@@ -1,4 +1,4 @@
-import { Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -37,7 +37,7 @@ export class EdgeCases extends BaseTestCases {
 
       await repo.create({
         data: {
-          code: `ARRAY_LARGE_${UuidHelper.getInstance().v4()}`,
+          code: `ARRAY_LARGE_${UUIDHelper.getInstance().v4()}`,
           name: 'Large Array Product',
           description: 'ARRAY_OPERATOR_TEST',
           price: 999,
@@ -93,7 +93,7 @@ export class EdgeCases extends BaseTestCases {
 
       await repo.create({
         data: {
-          code: `ARRAY_SPECIAL_${UuidHelper.getInstance().v4()}`,
+          code: `ARRAY_SPECIAL_${UUIDHelper.getInstance().v4()}`,
           name: 'Special Chars Product',
           description: 'ARRAY_OPERATOR_TEST',
           price: 888,
@@ -156,7 +156,7 @@ export class EdgeCases extends BaseTestCases {
       // Create product with duplicate tags
       const product = await repo.create({
         data: {
-          code: `ARRAY_DUP_${UuidHelper.getInstance().v4()}`,
+          code: `ARRAY_DUP_${UUIDHelper.getInstance().v4()}`,
           name: 'Duplicate Tags Product',
           description: 'ARRAY_OPERATOR_TEST',
           price: 777,
@@ -217,7 +217,7 @@ export class EdgeCases extends BaseTestCases {
     try {
       await repo.create({
         data: {
-          code: `ARRAY_CASE_${UuidHelper.getInstance().v4()}`,
+          code: `ARRAY_CASE_${UUIDHelper.getInstance().v4()}`,
           name: 'Case Test Product',
           description: 'ARRAY_OPERATOR_TEST',
           price: 666,
@@ -277,7 +277,7 @@ export class EdgeCases extends BaseTestCases {
     try {
       const product = await repo.create({
         data: {
-          code: `ARRAY_EMPTY_STR_${UuidHelper.getInstance().v4()}`,
+          code: `ARRAY_EMPTY_STR_${UUIDHelper.getInstance().v4()}`,
           name: 'Empty String Product',
           description: 'ARRAY_OPERATOR_TEST',
           price: 555,
@@ -329,7 +329,7 @@ export class EdgeCases extends BaseTestCases {
     try {
       const product = await repo.create({
         data: {
-          code: `ARRAY_NUMERIC_${UuidHelper.getInstance().v4()}`,
+          code: `ARRAY_NUMERIC_${UUIDHelper.getInstance().v4()}`,
           name: 'Numeric Strings Product',
           description: 'ARRAY_OPERATOR_TEST',
           price: 444,
@@ -379,7 +379,7 @@ export class EdgeCases extends BaseTestCases {
       // Create product with null tags (if schema allows)
       const product = await repo.create({
         data: {
-          code: `ARRAY_NULL_${UuidHelper.getInstance().v4()}`,
+          code: `ARRAY_NULL_${UUIDHelper.getInstance().v4()}`,
           name: 'Null Tags Product',
           description: 'ARRAY_OPERATOR_TEST',
           price: 333,

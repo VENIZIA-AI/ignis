@@ -1,8 +1,8 @@
 import 'reflect-metadata';
 import { BaseApplication } from '@/applications';
-import { BaseRestController, type TRouteContext } from '@/controllers';
+import { BaseRESTController, type TRouteContext } from '@/controllers';
 import { controller } from '@/metadata';
-import { OpenApiResponses } from '@venizia/ignis-kernel';
+import { OpenAPIResponse } from '@venizia/ignis-kernel';
 import {
   ControllerTransports,
   MetadataRegistry,
@@ -18,7 +18,7 @@ import { beforeEach, describe, expect, test } from 'bun:test';
 class PanelController {}
 
 @controller({ path: '/status' })
-class StatusController extends BaseRestController {
+class StatusController extends BaseRESTController {
   constructor() {
     super({ scope: StatusController.name, path: '/status' });
   }
@@ -28,7 +28,7 @@ class StatusController extends BaseRestController {
       configs: {
         method: HTTP.Methods.GET,
         path: '/',
-        responses: OpenApiResponses.jsonResponse({
+        responses: OpenAPIResponse.json({
           schema: z.object({ status: z.string() }),
           description: 'Status',
         }),

@@ -1,6 +1,6 @@
 import type { TBunServerInstance } from '@/applications';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { UuidHelper } from '@venizia/ignis-helpers/core';
+import { UUIDHelper } from '@venizia/ignis-helpers/core';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 
 export class WebSocketBunHandler {
@@ -22,7 +22,7 @@ export class WebSocketBunHandler {
       // Accept connection - authentication happens post-connect via 'authenticate' event
       const isUpgraded = server.upgrade(req, {
         data: {
-          clientId: UuidHelper.getInstance().v4(),
+          clientId: UUIDHelper.getInstance().v4(),
         },
       });
 

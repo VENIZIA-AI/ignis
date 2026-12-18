@@ -82,7 +82,7 @@ There is none. `SearchBaseRepository.assertNoTransaction()` throws when `options
 
 ## Signature divergences from the base contract
 
-Method parameters are bivariant in TypeScript, so a search repository can drop a parameter the base declares and still satisfy `ICrudRepository`. `tsc` will not catch it, and the generated CRUD controller passes the request's `filter` through the base type. Assume a divergence is a bug until it appears below.
+Method parameters are bivariant in TypeScript, so a search repository can drop a parameter the base declares and still satisfy `ICRUDRepository`. `tsc` will not catch it, and the generated CRUD controller passes the request's `filter` through the base type. Assume a divergence is a bug until it appears below.
 
 | Verb | Search signature | Why |
 | --- | --- | --- |

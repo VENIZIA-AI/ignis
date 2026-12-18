@@ -1,14 +1,14 @@
-import { HttpDataSource } from '@/http/datasource';
+import { HTTPDataSource } from '@/http/datasource';
 import { describe, expect, test } from 'bun:test';
 
-const dataSource = new HttpDataSource({ baseUrl: 'https://api.example.com/v1' });
+const dataSource = new HTTPDataSource({ baseUrl: 'https://api.example.com/v1' });
 
 const build = (query: Record<string, unknown>) => {
   return dataSource.buildUrl({ paths: ['x'], query });
 };
 
 /** The query rule is the helpers' `toQueryString`: one encoder for the fetchers and for this data source. */
-describe('HttpDataSource.buildUrl query values', () => {
+describe('HTTPDataSource.buildUrl query values', () => {
   test('a null, an undefined and an empty array leave the pair out', () => {
     expect(build({ a: '', b: undefined, c: null, d: [], e: 1 })).toBe(
       'https://api.example.com/v1/x?a=&e=1',

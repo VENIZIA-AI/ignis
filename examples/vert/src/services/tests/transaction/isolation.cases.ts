@@ -1,5 +1,5 @@
 import { IsolationLevels } from '@venizia/ignis-connectors/postgres';
-import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -15,7 +15,7 @@ export class IsolationCases extends BaseTestCases {
       '[CASE 4] Read within Transaction - Uncommitted data visible in transaction',
     );
 
-    const code = `TX_READ_WITHIN_${UuidHelper.getInstance().v4()}`;
+    const code = `TX_READ_WITHIN_${UUIDHelper.getInstance().v4()}`;
     const transaction = await repo.beginTransaction();
 
     try {
@@ -85,7 +85,7 @@ export class IsolationCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 9] Isolation Level - SERIALIZABLE');
 
-    const code = `TX_SERIALIZABLE_${UuidHelper.getInstance().v4()}`;
+    const code = `TX_SERIALIZABLE_${UUIDHelper.getInstance().v4()}`;
     const transaction = await repo.beginTransaction({
       isolationLevel: IsolationLevels.SERIALIZABLE,
     });
@@ -127,7 +127,7 @@ export class IsolationCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 12] Concurrent Transactions on Same Data');
 
-    const code = `TX_CONCURRENT_${UuidHelper.getInstance().v4()}`;
+    const code = `TX_CONCURRENT_${UUIDHelper.getInstance().v4()}`;
 
     try {
       // Create initial record
@@ -272,7 +272,7 @@ export class IsolationCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 19] Transaction With Count and Exists Operations');
 
-    const group = `TX_COUNT_EXISTS_${UuidHelper.getInstance().v4()}`;
+    const group = `TX_COUNT_EXISTS_${UUIDHelper.getInstance().v4()}`;
     const transaction = await repo.beginTransaction();
 
     try {

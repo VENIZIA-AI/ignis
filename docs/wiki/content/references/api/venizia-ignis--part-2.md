@@ -226,14 +226,14 @@ export declare class ExecutionRunner extends BaseHelper implements IExecutionRun
 
 Source: `packages/core-server/src/execution/runner.ts`
 
-## `GrpcHeader`
+## `GRPCHeader`
 
 *class*
 
 The headers of a native gRPC call: from the node request to Hono, and from Hono into the answer.
 
 ```ts
-export declare class GrpcHeader {
+export declare class GRPCHeader {
     /** The headers of a node request, without the `:` pseudo headers of HTTP/2. */
     static fromNode(opts: {
         headers: IncomingHttpHeaders;
@@ -255,7 +255,7 @@ export declare class GrpcHeader {
 
 Source: `packages/core-server/src/controllers/grpc/native/header.ts`
 
-## `GrpcListenerHelper`
+## `GRPCListenerHelper`
 
 *class*
 
@@ -263,7 +263,7 @@ The native gRPC port: a `node:http2` server that passes each call through the ap
 lets the RPC's route write the answer, trailers included, on the stream. Only RPC paths are served, with POST.
 
 ```ts
-export declare class GrpcListenerHelper extends BaseHelper {
+export declare class GRPCListenerHelper extends BaseHelper {
     private readonly listener;
     private server?;
     private readonly sessions;
@@ -273,7 +273,7 @@ export declare class GrpcListenerHelper extends BaseHelper {
     private stopping?;
     /** Called when the last session closed, while stopping. */
     private onDrained?;
-    constructor(listener: IGrpcListenerOptions);
+    constructor(listener: IGRPCListenerOptions);
     /** The address the listener is bound to; `undefined` until `start()`. */
     getAddress(): {
         host: string;
@@ -297,7 +297,7 @@ export declare class GrpcListenerHelper extends BaseHelper {
 
 Source: `packages/core-server/src/controllers/grpc/native/listener.helper.ts`
 
-## `GrpcNativeCallStore`
+## `GRPCNativeCallStore`
 
 *class*
 
@@ -306,13 +306,13 @@ The env of `app.fetch` for a native gRPC request: it carries the node stream to 
 An instance is only made by the listener, so no request of the HTTP server can pass for one.
 
 ```ts
-export declare class GrpcNativeCallStore {
-    readonly call: IGrpcNativeCall;
-    constructor(call: IGrpcNativeCall);
+export declare class GRPCNativeCallStore {
+    readonly call: IGRPCNativeCall;
+    constructor(call: IGRPCNativeCall);
     /** The native call of a request, or `undefined` for a request of the HTTP server. */
     static read(opts: {
         env: unknown;
-    }): IGrpcNativeCall | undefined;
+    }): IGRPCNativeCall | undefined;
     /** The caller's address from the TCP connection, or `null` when the socket gives none. */
     requestIP(): {
         address: string;
@@ -324,16 +324,16 @@ export declare class GrpcNativeCallStore {
 
 Source: `packages/core-server/src/controllers/grpc/native/call.store.ts`
 
-## `GrpcNativeWriter`
+## `GRPCNativeWriter`
 
 *class*
 
 Writes the answer of a native gRPC call on its node stream.
 
 ```ts
-export declare class GrpcNativeWriter {
+export declare class GRPCNativeWriter {
     /** Hands the call to ConnectRPC's handler, which reads the node request and writes the answer and its trailers. */
-    static answer(opts: IGrpcNativeAnswer): Promise<void>;
+    static answer(opts: IGRPCNativeAnswer): Promise<void>;
     /**
      * Refuses a call before ConnectRPC saw it: one HEADERS frame that also ends the stream ("trailers-only"). A gRPC
      * error travels on HTTP 200. `headers` are the ones a middleware set on its answer.
@@ -361,7 +361,7 @@ export declare class GrpcNativeWriter {
 
 Source: `packages/core-server/src/controllers/grpc/native/native.writer.ts`
 
-## `GrpcRequestAdapter`
+## `GRPCRequestAdapter`
 
 *class*
 
@@ -371,7 +371,7 @@ with the Hono context in its context values. That route serves Connect and gRPC-
 also writes a native gRPC call on the node stream, which can send the response trailers `Bun.serve` cannot.
 
 ```ts
-export declare class GrpcRequestAdapter<RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ServiceType = Parameters<ConnectRouter['service']>[0], ConfigurableOptions extends object = {}> extends BaseHelper {
+export declare class GRPCRequestAdapter<RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ServiceType = Parameters<ConnectRouter['service']>[0], ConfigurableOptions extends object = {}> extends BaseHelper {
     private readonly options;
     private readonly peers;
     /** The Hono context of the call, as ConnectRPC carries it to the RPC handler. */
@@ -404,7 +404,7 @@ export declare class GrpcRequestAdapter<RouteEnv extends Env = Env, RouteSchema 
     private close;
     private toAnswer;
     /**
-     * Runs the pre-built auth middlewares (`AbstractGrpcController.buildRpcMiddlewares`) in order. Each one must call
+     * Runs the pre-built auth middlewares (`AbstractGRPCController.buildRpcMiddlewares`) in order. Each one must call
      * `next()` to pass the call on; one that answers, or does neither, ends it.
      */
     private passMiddlewares;
@@ -432,12 +432,12 @@ export declare class GrpcRequestAdapter<RouteEnv extends Env = Env, RouteSchema 
 
 /** What an adapter is built from. */
 interface IAdapterOptions<RouteEnv extends Env, RouteSchema extends Schema, BasePath extends string, ServiceType, ConfigurableOptions extends object> {
-    controller: AbstractGrpcController<RouteEnv, RouteSchema, BasePath, ServiceType, ConfigurableOptions>;
+    controller: AbstractGRPCController<RouteEnv, RouteSchema, BasePath, ServiceType, ConfigurableOptions>;
     interceptors?: Interceptor[];
-    module?: IConnectRpcModule;
-    limits?: IGrpcLimits;
+    module?: IConnectRPCModule;
+    limits?: IGRPCLimits;
     /** Set when the native gRPC port is on: handlers of the gRPC protocol are built too. */
-    native?: IGrpcNativeAdapterOptions;
+    native?: IGRPCNativeAdapterOptions;
     /** Aborted when `stop()` runs out of time on the application port: every handler's `rpc.signal` follows it. */
     shutdownTimeoutSignal?: AbortSignal;
     /** The server's `idleTimeout` in seconds, given back to a connection when a call ends. */
@@ -447,34 +447,34 @@ interface IAdapterOptions<RouteEnv extends Env, RouteSchema extends Schema, Base
 
 Source: `packages/core-server/src/controllers/grpc/adapter.ts`
 
-## `GrpcStatus`
+## `GRPCStatus`
 
 *class*
 
 The gRPC codes of the HTTP statuses a native call can be refused with.
 
 ```ts
-export declare class GrpcStatus {
+export declare class GRPCStatus {
     /**
      * The gRPC code of an HTTP answer a call got before it reached ConnectRPC: the table of the gRPC specification, which
      * a client of the HTTP port applies too.
      */
-    static fromHttp(opts: {
+    static fromHTTP(opts: {
         status: number;
-    }): TGrpcResultCode;
+    }): TGRPCResultCode;
 }
 ```
 
 Source: `packages/core-server/src/controllers/grpc/native/status.ts`
 
-## `GrpcTimeoutGuard`
+## `GRPCTimeoutGuard`
 
 *class*
 
 The idle timeout of the server for one call: `Bun.serve` closes a request that stays quiet for `idleTimeout`.
 
 ```ts
-export declare class GrpcTimeoutGuard {
+export declare class GRPCTimeoutGuard {
     /** `Bun.serve`'s own default `idleTimeout`, in seconds. */
     static readonly DEFAULT_IDLE_TIMEOUT_SECONDS = 10;
     /**
@@ -556,7 +556,7 @@ Source: `packages/core-server/src/components/health-check/component.ts`
 Serves the health routes: the root summary and `/ping` always, `/stats` only when `IHealthCheckOptions.stats` allows it and the request is authorized.
 
 ```ts
-export declare class HealthCheckController extends BaseRestController {
+export declare class HealthCheckController extends BaseRESTController {
     private readonly healthOptions;
     private readonly appInfo?;
     /**
@@ -565,7 +565,7 @@ export declare class HealthCheckController extends BaseRestController {
      */
     constructor(healthOptions?: IHealthCheckOptions, appInfo?: IApplicationInfo | undefined);
     binding(): TValueOrPromise<void>;
-    pingPong(context: TRouteContext): import("@venizia/ignis-kernel").TJsonResponse<unknown, 200>;
+    pingPong(context: TRouteContext): import("@venizia/ignis-kernel").TJSONResponse<unknown, 200>;
 }
 ```
 
@@ -688,14 +688,14 @@ export declare class HealthCheckReporter {
 
 Source: `packages/core-server/src/components/health-check/reporter.ts`
 
-## `HealthCheckRestPaths`
+## `HealthCheckRESTPaths`
 
 *class*
 
 Routes of the health check controller, relative to the configured base path.
 
 ```ts
-export declare class HealthCheckRestPaths {
+export declare class HealthCheckRESTPaths {
     static readonly ROOT = "/";
     static readonly PING = "/ping";
     static readonly STATS = "/stats";
@@ -704,7 +704,7 @@ export declare class HealthCheckRestPaths {
 
 Source: `packages/core-server/src/components/health-check/common/rest-paths.ts`
 
-## `IApiReferenceOptions`
+## `IAPIReferenceOptions`
 
 *interface*
 
@@ -712,17 +712,17 @@ Every field is optional: a partially-filled binding falls back to the component 
 
 **Example**
 ```typescript
-import { ApiReferenceBindingKeys, type BaseApplication, type IApiReferenceOptions } from '@venizia/ignis';
+import { APIReferenceBindingKeys, type BaseApplication, type IAPIReferenceOptions } from '@venizia/ignis';
 
 export const bindApiReference = (application: BaseApplication) => {
   application
-    .bind({ key: ApiReferenceBindingKeys.API_REFERENCE_OPTIONS })
+    .bind({ key: APIReferenceBindingKeys.API_REFERENCE_OPTIONS })
     .toValue({ restOptions: { base: { path: '/docs' }, ui: { type: 'swagger' } } });
 };
 ```
 
 ```ts
-export interface IApiReferenceOptions {
+export interface IAPIReferenceOptions {
     restOptions?: {
         base?: {
             path?: string;
@@ -752,7 +752,7 @@ export interface IApiReferenceOptions {
         }>;
     };
     uiConfig?: Record<string, unknown>;
-    securitySchemes?: Record<string, TApiReferenceSecurityScheme>;
+    securitySchemes?: Record<string, TAPIReferenceSecurityScheme>;
 }
 ```
 
@@ -841,7 +841,7 @@ Source: `packages/core-server/src/components/auth/authenticate/services/bearer/a
 
 *interface*
 
-Result from GrpcRequestAdapter.build().
+Result from GRPCRequestAdapter.build().
 
 ```ts
 export interface IConnectAdapterResult<RouteEnv extends Env = Env> {
@@ -884,58 +884,58 @@ export interface IGetProviderParams {
 
 Source: `packages/core-server/src/components/api-reference/common/types.ts`
 
-## `IGrpcBindRouteOptions`
+## `IGRPCBindRouteOptions`
 
 *interface*
 
 Fluent binding for two-step RPC registration: bindRoute({ configs }).to({ handler }).
 
 ```ts
-export interface IGrpcBindRouteOptions<RouteEnv extends Env = Env> {
-    configs: IRpcMetadata;
+export interface IGRPCBindRouteOptions<RouteEnv extends Env = Env> {
+    configs: IRPCMetadata;
     to: (opts: {
-        handler: TRpcHandler<unknown, unknown, RouteEnv>;
-    }) => IGrpcDefineRouteOptions;
+        handler: TRPCHandler<unknown, unknown, RouteEnv>;
+    }) => IGRPCDefineRouteOptions;
 }
 ```
 
 Source: `packages/core-server/src/controllers/grpc/common/types.ts`
 
-## `IGrpcController`
+## `IGRPCController`
 
 *interface*
 
 gRPC controller interface defining RPC registration and configuration contract.
 
 ```ts
-export interface IGrpcController<RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ServiceType = unknown, ConfigurableOptions extends object = {}> extends IConfigurable<ConfigurableOptions> {
+export interface IGRPCController<RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ServiceType = unknown, ConfigurableOptions extends object = {}> extends IConfigurable<ConfigurableOptions> {
     /** The generated service descriptor, from `@controller`. */
     service: ServiceType;
     /** Holds one route per RPC once `configure()` ran; mounted under the controller's path. */
     router: Hono<RouteEnv, RouteSchema, BasePath>;
     /** The registered RPCs, keyed by the method name of the service. */
-    definitions: Record<string, IRpcRegistration<RouteEnv>>;
+    definitions: Record<string, IRPCRegistration<RouteEnv>>;
     getRouter(): Hono<RouteEnv, RouteSchema, BasePath>;
     bindRoute(opts: {
-        configs: IRpcMetadata;
-    }): IGrpcBindRouteOptions<RouteEnv>;
+        configs: IRPCMetadata;
+    }): IGRPCBindRouteOptions<RouteEnv>;
     defineRoute(opts: {
-        configs: IRpcMetadata;
-        handler: TRpcHandler<unknown, unknown, RouteEnv>;
-    }): IGrpcDefineRouteOptions;
+        configs: IRPCMetadata;
+        handler: TRPCHandler<unknown, unknown, RouteEnv>;
+    }): IGRPCDefineRouteOptions;
 }
 ```
 
 Source: `packages/core-server/src/controllers/grpc/common/types.ts`
 
-## `IGrpcControllerOptions`
+## `IGRPCControllerOptions`
 
 *interface*
 
 Configuration options for gRPC controller instantiation.
 
 ```ts
-export interface IGrpcControllerOptions {
+export interface IGRPCControllerOptions {
     /** The logger scope, usually the class name. */
     scope: string;
     /** Falls back to @controller decorator path if not provided. */
@@ -945,29 +945,29 @@ export interface IGrpcControllerOptions {
 
 Source: `packages/core-server/src/controllers/grpc/common/types.ts`
 
-## `IGrpcDefineRouteOptions`
+## `IGRPCDefineRouteOptions`
 
 *interface*
 
 Return type from defineRoute - contains processed configs.
 
 ```ts
-export interface IGrpcDefineRouteOptions {
-    configs: IRpcMetadata;
+export interface IGRPCDefineRouteOptions {
+    configs: IRPCMetadata;
 }
 ```
 
 Source: `packages/core-server/src/controllers/grpc/common/types.ts`
 
-## `IGrpcListenerOptions`
+## `IGRPCListenerOptions`
 
 *interface*
 
 What a native gRPC listener is built from.
 
 ```ts
-export interface IGrpcListenerOptions {
-    options: IGrpcNativeOptions;
+export interface IGRPCListenerOptions {
+    options: IGRPCNativeOptions;
     /** `/package.Service/Method` to the path the RPC is mounted at in the application. */
     routes: Map<string, string>;
     /** The `fetch` the HTTP server runs, so global middleware sees every call. */
@@ -981,14 +981,14 @@ export interface IGrpcListenerOptions {
 
 Source: `packages/core-server/src/controllers/grpc/native/listener.helper.ts`
 
-## `IGrpcNativeAdapterOptions`
+## `IGRPCNativeAdapterOptions`
 
 *interface*
 
 What the adapter needs to answer calls of the native gRPC port too.
 
 ```ts
-export interface IGrpcNativeAdapterOptions {
+export interface IGRPCNativeAdapterOptions {
     /** Aborted when the port stops: every handler's `rpc.signal` follows it. */
     shutdownSignal: AbortSignal;
 }
@@ -996,15 +996,15 @@ export interface IGrpcNativeAdapterOptions {
 
 Source: `packages/core-server/src/controllers/grpc/common/types.ts`
 
-## `IGrpcNativeAnswer`
+## `IGRPCNativeAnswer`
 
 *interface*
 
 What the native writer answers a call with.
 
 ```ts
-export interface IGrpcNativeAnswer {
-    call: IGrpcNativeCall;
+export interface IGRPCNativeAnswer {
+    call: IGRPCNativeCall;
     handler: UniversalHandler;
     contextValues: ContextValues;
     /** The headers earlier middleware set, merged into the answer. */
@@ -1015,14 +1015,14 @@ export interface IGrpcNativeAnswer {
 
 Source: `packages/core-server/src/controllers/grpc/native/common/types.ts`
 
-## `IGrpcNativeCall`
+## `IGRPCNativeCall`
 
 *interface*
 
 One native gRPC request, as `node:http2` gives it.
 
 ```ts
-export interface IGrpcNativeCall {
+export interface IGRPCNativeCall {
     request: Http2ServerRequest;
     response: Http2ServerResponse;
 }
@@ -1103,18 +1103,18 @@ export interface IResolvedClaimsConfig {
 
 Source: `packages/core-server/src/components/auth/authenticate/services/bearer/abstract.service.ts`
 
-## `IRpcRegistration`
+## `IRPCRegistration`
 
 *interface*
 
 Unified registration entry: metadata + handler + pre-built middlewares stored together.
 
 ```ts
-export interface IRpcRegistration<RouteEnv extends Env = Env> {
-    configs: IRpcMetadata;
-    handler: TRpcHandler<unknown, unknown, RouteEnv>;
+export interface IRPCRegistration<RouteEnv extends Env = Env> {
+    configs: IRPCMetadata;
+    handler: TRPCHandler<unknown, unknown, RouteEnv>;
     /** `authenticate` first, then one per `authorize` spec. An empty list is a public RPC: it keeps the idle timeout. */
-    middlewares: TRpcMiddleware<RouteEnv>[];
+    middlewares: TRPCMiddleware<RouteEnv>[];
 }
 ```
 

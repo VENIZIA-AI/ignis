@@ -10,9 +10,9 @@ import { ModelFactory } from '@/relational/postgres/models';
 import { PGliteDefaultRepository } from './pglite-repositories';
 import {
   defineScopeWriteJsonCases,
-  type IJsonRow,
-  type IJsonScopeContext,
-  type TJsonScopeMode,
+  type IJSONRow,
+  type IJSONScopeContext,
+  type TJSONScopeMode,
 } from './scope-write-json-cases';
 import { EmptyPGlite } from '../fixtures/empty-pglite';
 
@@ -43,10 +43,10 @@ class AssignItem extends ItemBase {}
 class SharedItem extends ItemBase {}
 
 @datasource({ driver: PGliteDriver })
-class JsonScopeDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchema, {}, PGlite> {
+class JSONScopeDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchema, {}, PGlite> {
   constructor(opts: { client: PGlite }) {
     super({
-      name: JsonScopeDataSource.name,
+      name: JSONScopeDataSource.name,
       config: {},
       schema: { [TABLE_NAME]: itemsTable },
     });
@@ -66,9 +66,9 @@ class JsonScopeDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchem
 }
 
 let client: PGlite;
-let dataSource: JsonScopeDataSource;
+let dataSource: JSONScopeDataSource;
 
-const repositoryOf = (opts: { mode: TJsonScopeMode }) => {
+const repositoryOf = (opts: { mode: TJSONScopeMode }) => {
   switch (opts.mode) {
     case 'assign': {
       return new PGliteDefaultRepository<typeof itemsTable>(dataSource, {
@@ -94,7 +94,7 @@ beforeAll(async () => {
   await client.exec(
     `CREATE TABLE ${TABLE_NAME} (id serial primary key, name text not null, meta jsonb)`,
   );
-  dataSource = new JsonScopeDataSource({ client });
+  dataSource = new JSONScopeDataSource({ client });
 });
 
 afterAll(async () => {
@@ -105,7 +105,7 @@ const isMeta = (value: unknown): value is Record<string, unknown> | null => {
   return value === null || (typeof value === 'object' && !Array.isArray(value));
 };
 
-const context: IJsonScopeContext = {
+const context: IJSONScopeContext = {
   setScope: (opts) => {
     scope = opts.scope;
   },
@@ -125,7 +125,7 @@ const context: IJsonScopeContext = {
       `SELECT name, meta FROM ${TABLE_NAME} ORDER BY id`,
     );
 
-    return rows.map((row): IJsonRow => {
+    return rows.map((row): IJSONRow => {
       return {
         name: row.name,
         meta: isMeta(row.meta) ? row.meta : null,

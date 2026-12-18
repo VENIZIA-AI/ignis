@@ -4,7 +4,7 @@ import { BaseApplication, ServerBootSteps } from '@/applications';
 import type { IApplicationConfigs, IApplicationInfo } from '@/applications';
 import { BindingNamespaces } from '@venizia/ignis-kernel';
 import { RequestTrackerComponent } from '@/components';
-import { BindingKeys, BindingScopes } from '@venizia/ignis-kernel';
+import { BindingKey, BindingScopes } from '@venizia/ignis-kernel';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
@@ -18,7 +18,7 @@ class TraceApplication extends BaseApplication {
     await super.registerDefaultMiddlewares();
 
     this.bind({
-      key: BindingKeys.build<unknown>({
+      key: BindingKey.build<unknown>({
         namespace: BindingNamespaces.COMPONENT,
         key: RequestTrackerComponent.name,
       }),

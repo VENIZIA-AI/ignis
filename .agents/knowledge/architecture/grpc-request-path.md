@@ -6,7 +6,7 @@ resource: packages/core-server/src/controllers/grpc/adapter.ts
 tags: [architecture, grpc]
 ---
 
-`GrpcRequestAdapter.build` registers one Hono route per RPC. The route hands the request to ConnectRPC's universal
+`GRPCRequestAdapter.build` registers one Hono route per RPC. The route hands the request to ConnectRPC's universal
 handler with the Hono context in ConnectRPC's context values.
 
 - Application port: the router is built with `grpc: false` (`Bun.serve` sends no trailers). The answer goes through
@@ -19,7 +19,7 @@ handler with the Hono context in ConnectRPC's context values.
 - No `acceptCompression` and no maximum timeout are passed to ConnectRPC: a compressed request is `unimplemented`.
 - An RPC name the service does not declare, a kind mismatch, or an `authenticate` that names no strategy throws at
   boot. REST routes have the same rule (see [Controller system](/architecture/controller-system.md)).
-- `GrpcSignalIterable` (`signal-iterable.ts`) wraps a streamed request and a streamed answer: a read rejects when
+- `GRPCSignalIterable` (`signal-iterable.ts`) wraps a streamed request and a streamed answer: a read rejects when
   `rpc.signal` aborts, with the signal's `ConnectError` or `canceled`. One listener per iterator and a promise per read,
   so nothing accumulates per message. An abandoned answer gets `return()` without being awaited.
 

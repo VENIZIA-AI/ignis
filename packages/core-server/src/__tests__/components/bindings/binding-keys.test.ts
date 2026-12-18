@@ -4,8 +4,8 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { ApiReferenceBindingKeys } from '@/components/api-reference/common/keys';
-import { GrpcBindingKeys } from '@/components/controller/grpc/common/types';
+import { APIReferenceBindingKeys } from '@/components/api-reference/common/keys';
+import { GRPCBindingKeys } from '@/components/controller/grpc/common/types';
 import { HealthCheckBindingKeys } from '@/components/health-check/common/keys';
 import { ServerInfoBindingKeys } from '@/components/server-info/common/keys';
 import { SocketIOBindingKeys } from '@/components/socket-io/common/keys';
@@ -15,8 +15,8 @@ import { Container } from '@venizia/ignis-kernel';
 
 describe('the component binding keys keep their strings', () => {
   test.each([
-    [ApiReferenceBindingKeys.API_REFERENCE_OPTIONS, '@app/api-reference/options'],
-    [GrpcBindingKeys.GRPC_COMPONENT_OPTIONS, '@app/grpc/options'],
+    [APIReferenceBindingKeys.API_REFERENCE_OPTIONS, '@app/api-reference/options'],
+    [GRPCBindingKeys.GRPC_COMPONENT_OPTIONS, '@app/grpc/options'],
     [HealthCheckBindingKeys.HEALTH_CHECK_OPTIONS, '@app/health-check/options'],
     [HealthCheckBindingKeys.APPLICATION_INFO, '@app/health-check/application-info'],
     [ServerInfoBindingKeys.SERVER_INFO_OPTIONS, '@app/server-info/options'],

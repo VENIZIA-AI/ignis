@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test';
-import { SearchToggles } from '@/search/core/controllers/toggles';
+import { SearchToggle } from '@/search/core/controllers/toggles';
 
 const read = (toggle: unknown) => {
-  return SearchToggles.read({ scope: 'ProbeController', name: 'modes.raw', toggle });
+  return SearchToggle.read({ scope: 'ProbeController', name: 'modes.raw', toggle });
 };
 
-describe('SearchToggles - a refusal', () => {
+describe('SearchToggle - a refusal', () => {
   test('names the option and the types, never a value', () => {
     const toggle: unknown = JSON.parse('{"use":"SECRET-use","key":"SECRET-key"}');
 

@@ -1,8 +1,8 @@
-import type { TBrowserApiMatch } from './browser-api-patterns';
+import type { TBrowserAPIMatch } from './browser-api-patterns';
 
 /** How a hand-written form shows up in code. */
-export type TFrameworkApiMatch =
-  | TBrowserApiMatch
+export type TFrameworkAPIMatch =
+  | TBrowserAPIMatch
   /**
    * A member of a global object read or called: `localStorage.getItem`; `window.` in front is the same object. With
    * `property`, the source of a regular expression, only a member whose name matches it. With `isReadOnly`, an
@@ -85,10 +85,10 @@ const STATUS_LITERALS: string = [
 ].join(', ');
 
 /** One hand-written form `@venizia/prefer-framework-api` reports anywhere in a file. */
-export interface IFrameworkApiPattern {
+export interface IFrameworkAPIPattern {
   /** The name `ignore` takes to switch the row off. */
   id: string;
-  match: TFrameworkApiMatch;
+  match: TFrameworkAPIMatch;
   /** The whole message. */
   message: string;
   /** The row applies only in a package that depends on a package whose name starts with this. */
@@ -98,11 +98,11 @@ export interface IFrameworkApiPattern {
 }
 
 /**
- * The forms the framework replaces outside React, one row each. Unlike `BrowserApiPatterns`, a row counts anywhere in a
+ * The forms the framework replaces outside React, one row each. Unlike `BrowserAPIPatterns`, a row counts anywhere in a
  * file: a service or a module function can call the API as well as a component.
  */
-export class FrameworkApiPatterns {
-  static readonly TABLE: ReadonlyArray<IFrameworkApiPattern> = [
+export class FrameworkAPIPatterns {
+  static readonly TABLE: ReadonlyArray<IFrameworkAPIPattern> = [
     {
       id: 'application-error-instanceof',
       match: {

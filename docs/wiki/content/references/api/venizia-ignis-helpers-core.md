@@ -115,27 +115,27 @@ The declarations are on 4 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#hfqueuehelper)
 
-## `HttpBodies`
+## `HTTPBody`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#httpbodies)
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#httpbody)
 
-## `HttpHeaders`
+## `HTTPHeader`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#httpheaders)
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#httpheader)
 
-## `HttpRedirects`
+## `HTTPRedirect`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#httpredirects)
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#httpredirect)
 
-## `HttpResponseReader`
+## `HTTPResponseReader`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#httpresponsereader)
 
-## `HttpRetry`
+## `HTTPRetry`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#httpretry)
 
-## `HttpStatus`
+## `HTTPStatus`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#httpstatus)
 
@@ -219,7 +219,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 *interface* - [Declaration](/references/api/venizia-ignis-helpers-core--part-2#ihfqueuenode)
 
-## `IHttpRetryOptions`
+## `IHTTPRetryOptions`
 
 *interface* - [Declaration](/references/api/venizia-ignis-helpers-core--part-2#ihttpretryoptions)
 
@@ -247,11 +247,11 @@ The declarations are on 4 pages; each export below links to its own.
 
 *interface* - [Declaration](/references/api/venizia-ignis-helpers-core--part-2#inativefetchrequestoptions)
 
-## `INextOpaqueUidOptions`
+## `INextOpaqueUIDOptions`
 
 *interface* - [Declaration](/references/api/venizia-ignis-helpers-core--part-2#inextopaqueuidoptions)
 
-## `INextTokenUidOptions`
+## `INextTokenUIDOptions`
 
 *interface* - [Declaration](/references/api/venizia-ignis-helpers-core--part-2#inexttokenuidoptions)
 
@@ -259,11 +259,11 @@ The declarations are on 4 pages; each export below links to its own.
 
 *interface* - [Declaration](/references/api/venizia-ignis-helpers-core--part-2#inodewithpath)
 
-## `INumericUidOptions`
+## `INumericUIDOptions`
 
 *interface* - [Declaration](/references/api/venizia-ignis-helpers-core--part-2#inumericuidoptions)
 
-## `IOpaqueUidOptions`
+## `IOpaqueUIDOptions`
 
 *interface* - [Declaration](/references/api/venizia-ignis-helpers-core--part-2#iopaqueuidoptions)
 
@@ -315,7 +315,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 *interface* - [Declaration](/references/api/venizia-ignis-helpers-core--part-2#isnowflakeparsedid)
 
-## `ITokenUidOptions`
+## `ITokenUIDOptions`
 
 *interface* - [Declaration](/references/api/venizia-ignis-helpers-core--part-2#itokenuidoptions)
 
@@ -323,19 +323,19 @@ The declarations are on 4 pages; each export below links to its own.
 
 *interface* - [Declaration](/references/api/venizia-ignis-helpers-core--part-2#itreenode)
 
-## `IUidSegment`
+## `IUIDSegment`
 
 *interface* - [Declaration](/references/api/venizia-ignis-helpers-core--part-2#iuidsegment)
 
-## `IUrlSafetyPolicy`
+## `IURLSafetyPolicy`
 
 *interface* - [Declaration](/references/api/venizia-ignis-helpers-core--part-2#iurlsafetypolicy)
 
-## `IUrlTrustedHosts`
+## `IURLTrustedHosts`
 
 *interface* - [Declaration](/references/api/venizia-ignis-helpers-core--part-2#iurltrustedhosts)
 
-## `IUuidInspection`
+## `IUUIDInspection`
 
 *interface* - [Declaration](/references/api/venizia-ignis-helpers-core--part-2#iuuidinspection)
 
@@ -371,11 +371,11 @@ The declarations are on 4 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-2#nativefetchnetworkrequest)
 
-## `NumericUidHelper`
+## `NumericUIDHelper`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-2#numericuidhelper)
 
-## `OpaqueUidHelper`
+## `OpaqueUIDHelper`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-2#opaqueuidhelper)
 
@@ -435,7 +435,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#snowflakeconfig)
 
-## `SnowflakeUidHelper`
+## `SnowflakeUIDHelper`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#snowflakeuidhelper)
 
@@ -463,7 +463,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 *type* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#tfetcherworker)
 
-## `THttpHeaders`
+## `THTTPHeaders`
 
 *type* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#thttpheaders)
 
@@ -491,7 +491,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#toggle)
 
-## `TokenUidHelper`
+## `TokenUIDHelper`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#tokenuidhelper)
 
@@ -531,39 +531,39 @@ The declarations are on 4 pages; each export below links to its own.
 
 *type* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#ttrustedorigin)
 
-## `TUidCaseForm`
+## `TUIDCaseForm`
 
 *type* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#tuidcaseform)
 
-## `TUidTokenEncoding`
+## `TUIDTokenEncoding`
 
 *type* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#tuidtokenencoding)
 
-## `UidAlphabets`
+## `UIDAlphabets`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#uidalphabets)
 
-## `UidCaseForms`
+## `UIDCaseForms`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#uidcaseforms)
 
-## `UidTokenEncodings`
+## `UIDTokenEncodings`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#uidtokenencodings)
 
-## `UrlBuilder`
+## `URLBuilder`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#urlbuilder)
 
-## `UrlFetchError`
+## `URLFetchError`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-4#urlfetcherror)
 
-## `UrlPolicy`
+## `URLPolicy`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-4#urlpolicy)
 
-## `UrlSafetyDefaults`
+## `URLSafetyDefaults`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-4#urlsafetydefaults)
 
@@ -571,7 +571,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 *const* - [Declaration](/references/api/venizia-ignis-helpers-core--part-4#urlsafetyerrors)
 
-## `UrlSchemes`
+## `URLSchemes`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-4#urlschemes)
 
@@ -579,23 +579,23 @@ The declarations are on 4 pages; each export below links to its own.
 
 *const* - [Declaration](/references/api/venizia-ignis-helpers-core--part-4#uuid-pattern)
 
-## `UuidHelper`
+## `UUIDHelper`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-4#uuidhelper)
 
-## `UuidNamespaces`
+## `UUIDNamespaces`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-4#uuidnamespaces)
 
-## `UuidV4Generator`
+## `UUIDV4Generator`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-4#uuidv4generator)
 
-## `UuidV5Generator`
+## `UUIDV5Generator`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-4#uuidv5generator)
 
-## `UuidV7Generator`
+## `UUIDV7Generator`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-4#uuidv7generator)
 

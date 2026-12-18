@@ -3,7 +3,7 @@ import { createClient } from '@libsql/client';
 import { rm } from 'node:fs/promises';
 import { customType, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
+import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
 import { BaseSqliteEntity } from '@/relational/sqlite/models';
 import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
 import { defineIncludeVirtualCases } from './include-virtual-cases';
@@ -24,7 +24,7 @@ defineIncludeVirtualCases({
     },
     Entity: BaseSqliteEntity,
     DataSource: BaseSqliteDataSource,
-    driver: LibSqlDriver,
+    driver: LibSQLDriver,
     Repository: DefaultSqliteRepository,
     open: async ({ setup, encoding }) => {
       // A file database, so that a transaction sees the same data.

@@ -5,7 +5,7 @@ import type {
 } from '@/helpers/inversion';
 import { ArtifactNamespaces, BindingNamespaces } from '@/common/bindings';
 import { ArtifactTypes, MetadataRegistry, type TBindingKey } from '@/helpers/inversion';
-import { ArtifactBindingKeys } from './artifact-keys';
+import { ArtifactBindingKey } from './artifact-keys';
 import { getError } from '@venizia/ignis-helpers/core';
 
 /** The root stereotype: marks a class as an artifact the application registers, with its registration defaults. Every other stereotype calls it. */
@@ -36,7 +36,7 @@ export const injectable = <ApplicationType = unknown>(
     // The key this class WOULD get; `registerArtifact` overwrites it with the one actually bound.
     registry.setBindingKey({
       target,
-      key: ArtifactBindingKeys.resolve({
+      key: ArtifactBindingKey.resolve({
         target,
         namespace: ArtifactNamespaces.resolve({ type: opts.type }),
         binding: opts.binding,

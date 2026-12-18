@@ -5,7 +5,7 @@ import type { BaseConfiguration } from '@/configurations/base';
 import type { IDataSource, IDataSourceOpening } from '@/datasources';
 import { DataSourceCloseDefaults, DataSourceOpenModes } from '@/datasources';
 import { OPENING_HANDLES } from '@/datasources/opening-handles';
-import { ArtifactBindingKeys } from '@/decorators/artifact-keys';
+import { ArtifactBindingKey } from '@/decorators/artifact-keys';
 import { ArtifactTypes } from '@/helpers/inversion/common/constants';
 import { Container } from '@/helpers/inversion/container';
 import { MetadataRegistry } from '@/helpers/inversion/registry';
@@ -128,7 +128,7 @@ export interface IArtifactApplicationConfigs {
 /**
  * The registration flow of an application, with no router and no Hono: `component`, `configuration`,
  * `controller`, `service`, `repository` and `dataSource` bind a class under a derived or pinned key, and
- * the same-key guard runs on every one. `RestApplication` inherits it; a browser host extends it directly.
+ * the same-key guard runs on every one. `RESTApplication` inherits it; a browser host extends it directly.
  */
 export abstract class ArtifactApplication extends Container {
   protected configs: IArtifactApplicationConfigs;
@@ -288,7 +288,7 @@ export abstract class ArtifactApplication extends Container {
       caller,
     });
 
-    const { key } = ArtifactBindingKeys.resolve({ target, namespace, binding: pinned });
+    const { key } = ArtifactBindingKey.resolve({ target, namespace, binding: pinned });
 
     const hotReload = this.configs.bootChecks?.allowHotReload
       ? this.trackHotReload({ key, target, isPinned: pinned !== undefined, caller })
@@ -356,7 +356,7 @@ export abstract class ArtifactApplication extends Container {
     });
   }
 
-  /** SINGLETON like `component()`: `RestComponent` mounts the one instance it resolves, so a second resolution must be that instance, not an unmounted twin. */
+  /** SINGLETON like `component()`: `RESTComponent` mounts the one instance it resolves, so a second resolution must be that instance, not an unmounted twin. */
   controller<Base>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base> {
     return this.registerArtifact({
       target,
@@ -402,7 +402,7 @@ export abstract class ArtifactApplication extends Container {
 
   /**
    * `configured` is the drain's state, mutated in place: a fresh `Set` gives a one-shot complete
-   * drain (`RestComponent`); `registerDynamicBindings` passes its persistent per-namespace `Set`,
+   * drain (`RESTComponent`); `registerDynamicBindings` passes its persistent per-namespace `Set`,
    * which is why a second sweep touches only what the first one missed.
    */
   async drainByTag<T>(opts: {
@@ -622,7 +622,7 @@ export abstract class ArtifactApplication extends Container {
         return { target, definition };
       });
     });
-    const collisions = ArtifactBindingKeys.findDerivedCollisions({
+    const collisions = ArtifactBindingKey.findDerivedCollisions({
       entries: [
         ...categories.flatMap(([targets, namespace]) => {
           return targets.map((target) => {
@@ -644,7 +644,7 @@ export abstract class ArtifactApplication extends Container {
     });
 
     for (const key of collisions) {
-      const message = ArtifactBindingKeys.describeCollision({ key, caller: 'registerArtifacts' });
+      const message = ArtifactBindingKey.describeCollision({ key, caller: 'registerArtifacts' });
 
       if (!this.configs.bootChecks?.allowDerivedKeyCollision) {
         throw getError({ message });
@@ -737,7 +737,7 @@ export abstract class ArtifactApplication extends Container {
     // The key the registration actually bound - a call-site override included.
     const componentKey =
       registry.getBindingKey({ target }) ??
-      ArtifactBindingKeys.resolve({
+      ArtifactBindingKey.resolve({
         target,
         namespace: defaultNamespace,
         binding: declared?.binding,

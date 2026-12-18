@@ -2,7 +2,7 @@ import 'reflect-metadata';
 
 import { BindingNamespaces } from '@/common/bindings';
 import type { TRepositoryMetadata } from '@/helpers/inversion';
-import { BindingKeys, MetadataKeys } from '@/helpers/inversion';
+import { BindingKey, MetadataKeys } from '@/helpers/inversion';
 import type { MetadataRegistry } from '@/helpers/inversion';
 import { Resolver } from '@venizia/ignis-helpers/common';
 import type { IInjectMetadata } from '@venizia/ignis-inversion';
@@ -75,7 +75,7 @@ export const registerDataSourceInjection = (opts: {
     );
   }
 
-  const derivedKey = BindingKeys.build<unknown>({
+  const derivedKey = BindingKey.build<unknown>({
     namespace: BindingNamespaces.DATASOURCE,
     key: typeof resolvedDataSource === 'string' ? resolvedDataSource : resolvedDataSource.name,
   });

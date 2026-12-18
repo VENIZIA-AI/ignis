@@ -11,7 +11,7 @@ import type { OxlintConfig } from 'oxlint';
  *
  * ```ts
  * const LINT_IGNORE = ['src/components/shadcn/**', 'dev-dist/**'];
- * defineConfig(ReactOxlintConfigs.create({ ignore: LINT_IGNORE })); // oxlint.config.mts
+ * defineConfig(ReactOxlintConfig.create({ ignore: LINT_IGNORE })); // oxlint.config.mts
  * export default [LintIgnore.eslint({ patterns: LINT_IGNORE }), ...reactHouseConfigs]; // eslint.config.mjs
  * ```
  */

@@ -1,36 +1,36 @@
-import type { RestApplication } from '@/applications/rest';
+import type { RESTApplication } from '@/applications/rest';
 import { ControllerTransports } from '@/controllers/common/constants';
-import type { AbstractRestController } from '@/controllers/rest/abstract';
+import type { AbstractRESTController } from '@/controllers/rest/abstract';
 import { BindingNamespaces } from '@/common/bindings';
 import { Binding, BindingValueTypes, MetadataRegistry } from '@/helpers/inversion';
 import { BaseComponent } from '@/components/base';
 import type { Env, Schema } from 'hono';
 import { getError } from '@venizia/ignis-helpers/core';
 import { HTTP, Value } from '@venizia/ignis-helpers/common';
-import type { IRestComponentConfig } from './component-types';
-import { RestBindingKeys } from './component-types';
+import type { IRESTComponentConfig } from './component-types';
+import { RESTBindingKeys } from './component-types';
 
-const DEFAULT_OPTIONS: IRestComponentConfig = {};
+const DEFAULT_OPTIONS: IRESTComponentConfig = {};
 
 /**
- * Generic over the same Hono env/schema/base-path `RestApplication` is: a bare `RestApplication`
- * parameter (defaulting to `RestApplication<Env, {}, '/'>`) fails to typecheck when passed `this`
- * from inside a differently-instantiated generic `RestApplication` subclass - `defaultHook`'s
+ * Generic over the same Hono env/schema/base-path `RESTApplication` is: a bare `RESTApplication`
+ * parameter (defaulting to `RESTApplication<Env, {}, '/'>`) fails to typecheck when passed `this`
+ * from inside a differently-instantiated generic `RESTApplication` subclass - `defaultHook`'s
  * contravariance makes the defaulted instantiation incompatible with an arbitrary one. Matching the
  * caller's own instantiation here removes the mismatch instead of widening to `any`.
  */
-export class RestComponent<
+export class RESTComponent<
   AppEnv extends Env = Env,
   AppSchema extends Schema = {},
   BasePath extends string = '/',
 > extends BaseComponent {
-  constructor(private application: RestApplication<AppEnv, AppSchema, BasePath>) {
+  constructor(private application: RESTApplication<AppEnv, AppSchema, BasePath>) {
     super({
-      scope: RestComponent.name,
+      scope: RESTComponent.name,
       initDefault: { enable: true, container: application },
       bindings: {
-        [RestBindingKeys.REST_COMPONENT_OPTIONS]: Binding.bind({
-          key: RestBindingKeys.REST_COMPONENT_OPTIONS,
+        [RESTBindingKeys.REST_COMPONENT_OPTIONS]: Binding.bind({
+          key: RESTBindingKeys.REST_COMPONENT_OPTIONS,
         }).toValue(DEFAULT_OPTIONS),
       },
     });
@@ -40,7 +40,7 @@ export class RestComponent<
     const logger = this.logger.for(this.binding.name);
     const router = this.application.getRootRouter();
 
-    await this.application.drainByTag<AbstractRestController>({
+    await this.application.drainByTag<AbstractRESTController>({
       tag: BindingNamespaces.CONTROLLER,
       configured: new Set<string>(),
       onEach: async ({ binding }) => {
@@ -52,7 +52,7 @@ export class RestComponent<
 
         const metadata = MetadataRegistry.getInstance().controllers.metadata({ target });
 
-        // Skip gRPC controllers (GrpcComponent configures them) and IPC controllers (no server mounts them)
+        // Skip gRPC controllers (GRPCComponent configures them) and IPC controllers (no server mounts them)
         if (
           metadata?.transport === ControllerTransports.GRPC ||
           metadata?.transport === ControllerTransports.IPC
@@ -67,7 +67,7 @@ export class RestComponent<
           });
         }
 
-        const instance = this.application.get<AbstractRestController>({
+        const instance = this.application.get<AbstractRESTController>({
           key: binding.key,
           isOptional: false,
         });

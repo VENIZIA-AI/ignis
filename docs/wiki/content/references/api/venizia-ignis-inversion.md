@@ -31,9 +31,9 @@ The declarations are on 2 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-inversion--part-1#binding)
 
-## `BindingKeys`
+## `BindingKey`
 
-*class* - [Declaration](/references/api/venizia-ignis-inversion--part-1#bindingkeys)
+*class* - [Declaration](/references/api/venizia-ignis-inversion--part-1#bindingkey)
 
 ## `BindingScopes`
 

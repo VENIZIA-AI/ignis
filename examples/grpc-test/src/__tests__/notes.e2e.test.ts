@@ -1,8 +1,8 @@
 // End to end: boots the real application (in-memory PGlite, a free port for each server) and calls it
 // with real clients over Connect, gRPC-Web and native gRPC.
-import { GrpcBindingKeys } from '@venizia/ignis/grpc';
+import { GRPCBindingKeys } from '@venizia/ignis/grpc';
 import { AppEnvs, Execution, getError, HTTP } from '@venizia/ignis-helpers';
-import { BindingKeys, BindingNamespaces } from '@venizia/ignis';
+import { BindingKey, BindingNamespaces } from '@venizia/ignis';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
 import { Code, ConnectError, createClient, type Transport } from '@connectrpc/connect';
 import {
@@ -12,12 +12,12 @@ import {
 } from '@connectrpc/connect-node';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Application } from '@/application';
-import { ApplicationConfigs } from '@/common/application-configs';
+import { ApplicationConfig } from '@/common/application-configs';
 import { EnvKeys } from '@/common/env-keys';
 import { NotesService } from '@/generated/notes/v1/notes_pb';
 import { NoteService } from '@/services/note.service';
 import { BearerToken } from '@clients/bearer-token';
-import { NotesGrpcJsClient } from '@clients/grpc-js.client';
+import { NotesGRPCJsClient } from '@clients/grpc-js.client';
 import { NotesTour } from '@clients/tour';
 import { NotesWebClient } from '@clients/web/notes-web.client';
 
@@ -138,20 +138,20 @@ beforeAll(async () => {
 
   application = new Application({
     scope: 'E2eTest',
-    config: { ...ApplicationConfigs.build({ port: 0 }), host: HOST, artifacts: AutoArtifacts },
+    config: { ...ApplicationConfig.build({ port: 0 }), host: HOST, artifacts: AutoArtifacts },
   });
   application.init();
   await application.start();
 
   noteService = application.get({
-    key: BindingKeys.build<NoteService>({
+    key: BindingKey.build<NoteService>({
       namespace: BindingNamespaces.SERVICE,
       key: NoteService.name,
     }),
   });
   apiUrl = `http://${HOST}:${application.getServerPort()}/api/grpc`;
 
-  const address = application.get({ key: GrpcBindingKeys.GRPC_NATIVE_LISTENER }).getAddress();
+  const address = application.get({ key: GRPCBindingKeys.GRPC_NATIVE_LISTENER }).getAddress();
   nativeAddress = `${HOST}:${address?.port}`;
 }, 30_000);
 
@@ -476,7 +476,7 @@ describe('the example clients', () => {
   });
 
   test('grpc-js: all four call kinds on the native port', async () => {
-    const client = new NotesGrpcJsClient({ address: nativeAddress });
+    const client = new NotesGRPCJsClient({ address: nativeAddress });
 
     try {
       await client.signIn({ username: 'alice', password: PASSWORD });

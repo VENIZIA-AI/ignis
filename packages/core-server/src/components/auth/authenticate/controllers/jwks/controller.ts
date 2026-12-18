@@ -1,16 +1,16 @@
-import { BaseRestController } from '@venizia/ignis-kernel';
+import { BaseRESTController } from '@venizia/ignis-kernel';
 import { inject } from '@venizia/ignis-kernel';
 import { BindingNamespaces } from '@venizia/ignis-kernel';
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { BindingKeys } from '@venizia/ignis-inversion';
+import { BindingKey } from '@venizia/ignis-inversion';
 import { JWKSIssuerTokenService } from '../../services';
 import { RouteConfigs } from './definitions';
 
 /** Serves the public JWKS from `JWKSIssuerTokenService` for external verifiers, with a one-hour `Cache-Control` max-age. Mounted at `/certs` unless the issuer options set `rest.path`. */
-export class JWKSController extends BaseRestController {
+export class JWKSController extends BaseRESTController {
   constructor(
     @inject({
-      key: BindingKeys.build<JWKSIssuerTokenService>({
+      key: BindingKey.build<JWKSIssuerTokenService>({
         namespace: BindingNamespaces.SERVICE,
         key: JWKSIssuerTokenService.name,
       }),

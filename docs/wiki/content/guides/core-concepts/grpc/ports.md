@@ -60,10 +60,10 @@ bun add @connectrpc/connect-node
 ```
 
 ```typescript
-import { GrpcBindingKeys } from '@venizia/ignis/grpc';
+import { GRPCBindingKeys } from '@venizia/ignis/grpc';
 
 // in preConfigure()
-this.bind({ key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
+this.bind({ key: GRPCBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
   native: { use: true, port: 50051 },   // listens on 127.0.0.1, clear text
 });
 ```

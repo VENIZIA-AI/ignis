@@ -1,8 +1,8 @@
 import type { Context, Env } from 'hono';
-import { GrpcNativeCallStore } from './native/call.store';
+import { GRPCNativeCallStore } from './native/call.store';
 
 /** The idle timeout of the server for one call: `Bun.serve` closes a request that stays quiet for `idleTimeout`. */
-export class GrpcTimeoutGuard {
+export class GRPCTimeoutGuard {
   /** `Bun.serve`'s own default `idleTimeout`, in seconds. */
   static readonly DEFAULT_IDLE_TIMEOUT_SECONDS = 10;
 
@@ -12,7 +12,7 @@ export class GrpcTimeoutGuard {
    * test) has no timeout to lift. Call `restore` when the call ends.
    */
   static lift<RouteEnv extends Env>(opts: { context: Context<RouteEnv> }) {
-    const call = GrpcNativeCallStore.read({ env: opts.context.env });
+    const call = GRPCNativeCallStore.read({ env: opts.context.env });
 
     if (call) {
       call.request.stream.setTimeout(0);
@@ -20,7 +20,7 @@ export class GrpcTimeoutGuard {
       return;
     }
 
-    GrpcTimeoutGuard.set({ context: opts.context, seconds: 0 });
+    GRPCTimeoutGuard.set({ context: opts.context, seconds: 0 });
   }
 
   /**
@@ -28,7 +28,7 @@ export class GrpcTimeoutGuard {
    * Bun applies it only when set before the response ends.
    */
   static restore<RouteEnv extends Env>(opts: { context: Context<RouteEnv>; seconds: number }) {
-    GrpcTimeoutGuard.set(opts);
+    GRPCTimeoutGuard.set(opts);
   }
 
   private static set<RouteEnv extends Env>(opts: { context: Context<RouteEnv>; seconds: number }) {

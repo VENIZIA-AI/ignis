@@ -7,8 +7,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { RelationsFactory } from '@/relational/core/models/relation-factory';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
-import { many, ModelFactory, one, RelationDeclarations } from '@/relational/sqlite/models';
+import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
+import { many, ModelFactory, one, RelationDeclaration } from '@/relational/sqlite/models';
 import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
 
 /**
@@ -104,19 +104,19 @@ const relationsOf = (opts: {
   source: typeof productTable | typeof variantTable | typeof optionTable;
   entity: {
     relationDefinitions:
-      | Parameters<typeof RelationDeclarations.toRelationConfigs>[0]['relations']
+      | Parameters<typeof RelationDeclaration.toConfigs>[0]['relations']
       | undefined;
   };
 }) => {
   return RelationsFactory.create({
     source: opts.source,
-    relations: RelationDeclarations.toRelationConfigs({
+    relations: RelationDeclaration.toConfigs({
       relations: opts.entity.relationDefinitions ?? {},
     }),
   }).relations;
 };
 
-@datasource({ driver: LibSqlDriver })
+@datasource({ driver: LibSQLDriver })
 class SharedThroughDataSource extends BaseSqliteDataSource<
   { url: string },
   TAnyDataSourceSchema,

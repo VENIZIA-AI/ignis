@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { HTTP, type THttpMethod } from '@/common';
+import { HTTP, type THTTPMethod } from '@/common';
 import { NativeFetchNetworkRequest } from '@/modules/network';
 // Module path, never the barrel: axios is an optional peer.
 import { AxiosNetworkRequest } from '@/modules/network/http-request/fetcher/axios-fetcher';
@@ -28,7 +28,7 @@ const withEchoServer = async (assertion: (opts: { baseUrl: string }) => Promise<
 describe('HTTP method case - every method, both spellings, both clients', () => {
   for (const method of METHODS) {
     const lower = method;
-    const upper = method.toUpperCase() as THttpMethod;
+    const upper = method.toUpperCase() as THTTPMethod;
 
     test(`NativeFetch: '${lower}' and '${upper}' both reach the wire as ${upper}`, async () => {
       await withEchoServer(async ({ baseUrl }) => {
@@ -37,7 +37,7 @@ describe('HTTP method case - every method, both spellings, both clients', () => 
           networkOptions: { baseUrl },
         });
 
-        const spellings = [lower, upper] as THttpMethod[];
+        const spellings = [lower, upper] as THTTPMethod[];
 
         for (const spelling of spellings) {
           const response = await client
@@ -56,7 +56,7 @@ describe('HTTP method case - every method, both spellings, both clients', () => 
           networkOptions: { baseUrl },
         });
 
-        const spellings = [lower, upper] as THttpMethod[];
+        const spellings = [lower, upper] as THTTPMethod[];
 
         for (const spelling of spellings) {
           const response = await client

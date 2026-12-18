@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { DuckTyping } from '@/common/internal';
 import type { IDatabaseTransaction } from '@/relational/postgres/datasources/common';
-import { SupabaseRls } from '@/relational/postgres/supabase';
+import { SupabaseRLS } from '@/relational/postgres/supabase';
 import type { SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 
@@ -48,11 +48,11 @@ const buildTransaction = () => {
   return { executed, transaction };
 };
 
-describe('SupabaseRls.withAuthContext', () => {
+describe('SupabaseRLS.withAuthContext', () => {
   test('issues set_config then set local role, inside the caller transaction', async () => {
     const { transaction, executed } = buildTransaction();
 
-    await SupabaseRls.withAuthContext({
+    await SupabaseRLS.withAuthContext({
       transaction,
       claims: { sub: 'user-1' },
       role: 'authenticated',
@@ -67,7 +67,7 @@ describe('SupabaseRls.withAuthContext', () => {
     const { transaction, executed } = buildTransaction();
     const claims = { sub: "u'1", role: 'authenticated' };
 
-    await SupabaseRls.withAuthContext({ transaction, claims, role: 'authenticated' });
+    await SupabaseRLS.withAuthContext({ transaction, claims, role: 'authenticated' });
 
     const { sql: text, params } = compile(executed[0]);
 
@@ -79,7 +79,7 @@ describe('SupabaseRls.withAuthContext', () => {
   test('the config is transaction-scoped (set_config is_local = true)', async () => {
     const { transaction, executed } = buildTransaction();
 
-    await SupabaseRls.withAuthContext({ transaction, claims: {}, role: 'authenticated' });
+    await SupabaseRLS.withAuthContext({ transaction, claims: {}, role: 'authenticated' });
 
     // Plain `SET` would leak the identity to the next borrower of a pooled connection.
     expect(compile(executed[0]).sql).toContain('true');
@@ -102,7 +102,7 @@ describe('SupabaseRls.withAuthContext', () => {
       let caught: unknown;
 
       try {
-        await SupabaseRls.withAuthContext({ transaction, claims: {}, role });
+        await SupabaseRLS.withAuthContext({ transaction, claims: {}, role });
       } catch (error) {
         caught = error;
       }
@@ -117,7 +117,7 @@ describe('SupabaseRls.withAuthContext', () => {
   test('role defaults to the claims role - PostgREST semantics', async () => {
     const { transaction, executed } = buildTransaction();
 
-    await SupabaseRls.withAuthContext({
+    await SupabaseRLS.withAuthContext({
       transaction,
       claims: { sub: 'user-1', role: 'service_role' },
     });
@@ -128,7 +128,7 @@ describe('SupabaseRls.withAuthContext', () => {
   test('an explicit role overrides the claims role', async () => {
     const { transaction, executed } = buildTransaction();
 
-    await SupabaseRls.withAuthContext({
+    await SupabaseRLS.withAuthContext({
       transaction,
       claims: { role: 'authenticated' },
       role: 'supabase_auth_admin',
@@ -146,7 +146,7 @@ describe('SupabaseRls.withAuthContext', () => {
       let caught: unknown;
 
       try {
-        await SupabaseRls.withAuthContext({
+        await SupabaseRLS.withAuthContext({
           transaction,
           claims: claims as Record<string, unknown>,
         });
@@ -165,7 +165,7 @@ describe('SupabaseRls.withAuthContext', () => {
     let caught: unknown;
 
     try {
-      await SupabaseRls.withAuthContext({
+      await SupabaseRLS.withAuthContext({
         transaction,
         claims: { role: 'anon; drop table users; --' },
       });
@@ -185,7 +185,7 @@ describe('SupabaseRls.withAuthContext', () => {
       name: 'Nguyễn Văn A',
     };
 
-    await SupabaseRls.withAuthContext({ transaction, claims });
+    await SupabaseRLS.withAuthContext({ transaction, claims });
 
     const { params } = compile(executed[0]);
     expect(JSON.parse(params[0] as string)).toEqual(claims);
@@ -197,7 +197,7 @@ describe('SupabaseRls.withAuthContext', () => {
     for (const role of roles) {
       const { transaction } = buildTransaction();
 
-      await SupabaseRls.withAuthContext({ transaction, claims: {}, role });
+      await SupabaseRLS.withAuthContext({ transaction, claims: {}, role });
     }
   });
 });

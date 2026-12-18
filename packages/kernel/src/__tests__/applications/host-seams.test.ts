@@ -1,4 +1,4 @@
-import { AbstractApplication, RestApplication } from '@/applications';
+import { AbstractApplication, RESTApplication } from '@/applications';
 import type { IApplicationConfigs, IApplicationInfo } from '@/applications';
 import { CoreBindings } from '@/common/bindings';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
@@ -10,7 +10,7 @@ const HOST_SEAMS = ['getProjectRoot'];
 /** No `host`/`port` seam any more: address resolution belongs to the layer that binds a socket - see `server-address.test.ts` in `@venizia/ignis`. */
 const RETIRED_SEAMS = ['getEnvServerHost', 'getEnvServerPort'];
 
-class KernelApplication extends RestApplication {
+class KernelApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'kernel-seams-app', version: '0.0.0', description: 'Host seam probe' };
   }
@@ -54,7 +54,7 @@ describe('the host seams the kernel leaves inert', () => {
   test('each is declared on AbstractApplication itself, so an override has something to override', () => {
     for (const seam of HOST_SEAMS) {
       expect(Object.getOwnPropertyNames(AbstractApplication.prototype)).toContain(seam);
-      expect(Object.getOwnPropertyNames(RestApplication.prototype)).not.toContain(seam);
+      expect(Object.getOwnPropertyNames(RESTApplication.prototype)).not.toContain(seam);
     }
   });
 
@@ -87,7 +87,7 @@ describe('no address resolution left in the kernel', () => {
   test('neither env seam exists any more', () => {
     for (const seam of RETIRED_SEAMS) {
       expect(Object.getOwnPropertyNames(AbstractApplication.prototype)).not.toContain(seam);
-      expect(Object.getOwnPropertyNames(RestApplication.prototype)).not.toContain(seam);
+      expect(Object.getOwnPropertyNames(RESTApplication.prototype)).not.toContain(seam);
     }
   });
 

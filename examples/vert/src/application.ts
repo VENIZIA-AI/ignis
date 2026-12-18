@@ -1,5 +1,5 @@
 import {
-  ApiReferenceComponent,
+  APIReferenceComponent,
   AuthenticateComponent,
   Authentication,
   AuthenticationStrategyRegistry,
@@ -17,7 +17,7 @@ import {
   type IApplicationInfo,
   JWKSIssuerAuthenticationStrategy,
   ScopedCasbinAdapter,
-  BindingKeys,
+  BindingKey,
 } from '@venizia/ignis';
 import { StaticAssetComponent } from '@venizia/ignis/static-asset';
 import {
@@ -92,7 +92,7 @@ export class Application extends BaseApplication {
   // The framework features this application turns on. Their options come from PlatformComponent.
   override preConfigure(): void {
     this.component(HealthCheckComponent);
-    this.component(ApiReferenceComponent);
+    this.component(APIReferenceComponent);
     this.component(AuthenticateComponent);
     this.component(AuthorizeComponent);
     this.component(StaticAssetComponent);
@@ -127,7 +127,7 @@ export class Application extends BaseApplication {
     }
 
     await this.get({
-      key: BindingKeys.build<RepositoryTestService>({
+      key: BindingKey.build<RepositoryTestService>({
         namespace: BindingNamespaces.SERVICE,
         key: RepositoryTestService.name,
       }),
@@ -140,7 +140,7 @@ export class Application extends BaseApplication {
    */
   private registerAuthorizationEnforcer(): void {
     const dataSource = this.get({
-      key: BindingKeys.build<PostgresDataSource>({
+      key: BindingKey.build<PostgresDataSource>({
         namespace: BindingNamespaces.DATASOURCE,
         key: PostgresDataSource.name,
       }),

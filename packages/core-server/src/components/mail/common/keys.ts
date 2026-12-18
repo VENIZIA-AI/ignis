@@ -1,4 +1,4 @@
-import { BindingKeys } from '@venizia/ignis-inversion';
+import { BindingKey } from '@venizia/ignis-inversion';
 import type { TGetMailQueueExecutorFn, TGetMailTransportFn } from '../providers';
 import type { MailService, TemplateEngineService } from '../services';
 import type {
@@ -14,52 +14,53 @@ import type {
 /** DI binding keys the mail component registers and reads: options, queue executor config, transport and queue provider/instance, services and verification generators. */
 export class MailKeys {
   // Options & Configs
-  static readonly MAIL_OPTIONS = BindingKeys.build<TMailOptions>({
+  static readonly MAIL_OPTIONS = BindingKey.build<TMailOptions>({
     key: '@app/components/mail/options',
   });
 
-  static readonly MAIL_QUEUE_EXECUTOR_CONFIG = BindingKeys.build<TMailQueueExecutorConfig>({
+  static readonly MAIL_QUEUE_EXECUTOR_CONFIG = BindingKey.build<TMailQueueExecutorConfig>({
     key: '@app/components/mail/queue/executor-config',
   });
 
   // Transporter
-  static readonly MAIL_TRANSPORT_PROVIDER = BindingKeys.build<TGetMailTransportFn>({
+  static readonly MAIL_TRANSPORT_PROVIDER = BindingKey.build<TGetMailTransportFn>({
     key: '@app/components/mail/transport-provider',
   });
 
-  static readonly MAIL_TRANSPORT_INSTANCE = BindingKeys.build<IMailTransport>({
+  static readonly MAIL_TRANSPORT_INSTANCE = BindingKey.build<IMailTransport>({
     key: '@app/components/mail/transport-instance',
   });
 
   // Services
-  static readonly MAIL_TEMPLATE_ENGINE = BindingKeys.build<TemplateEngineService>({
+  static readonly MAIL_TEMPLATE_ENGINE = BindingKey.build<TemplateEngineService>({
     key: '@app/components/mail/services/template-engine',
   });
 
-  static readonly MAIL_SERVICE = BindingKeys.build<MailService>({
+  static readonly MAIL_SERVICE = BindingKey.build<MailService>({
     key: '@app/components/mail/service',
   });
 
   // Generators
-  static readonly MAIL_VERIFICATION_CODE_GENERATOR = BindingKeys.build<IVerificationCodeGenerator>({
+  static readonly MAIL_VERIFICATION_CODE_GENERATOR = BindingKey.build<IVerificationCodeGenerator>({
     key: '@app/components/mail/verification/code-generator',
   });
 
-  static readonly MAIL_VERIFICATION_TOKEN_GENERATOR =
-    BindingKeys.build<IVerificationTokenGenerator>({
+  static readonly MAIL_VERIFICATION_TOKEN_GENERATOR = BindingKey.build<IVerificationTokenGenerator>(
+    {
       key: '@app/components/mail/verification/token-generator',
-    });
+    },
+  );
 
-  static readonly MAIL_VERIFICATION_DATA_GENERATOR = BindingKeys.build<IVerificationDataGenerator>({
+  static readonly MAIL_VERIFICATION_DATA_GENERATOR = BindingKey.build<IVerificationDataGenerator>({
     key: '@app/components/mail/verification/data-generator',
   });
 
   // Queue
-  static readonly MAIL_QUEUE_EXECUTOR_PROVIDER = BindingKeys.build<TGetMailQueueExecutorFn>({
+  static readonly MAIL_QUEUE_EXECUTOR_PROVIDER = BindingKey.build<TGetMailQueueExecutorFn>({
     key: '@app/components/mail/queue-executor-provider',
   });
 
-  static readonly MAIL_QUEUE_EXECUTOR_INSTANCE = BindingKeys.build<IMailQueueExecutor>({
+  static readonly MAIL_QUEUE_EXECUTOR_INSTANCE = BindingKey.build<IMailQueueExecutor>({
     key: '@app/components/mail/queue-executor-instance',
   });
 }

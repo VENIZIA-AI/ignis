@@ -25,11 +25,11 @@ IGNIS gRPC controllers follow the same patterns as REST controllers (decorator-b
 
 | Item | Description |
 |------|-------------|
-| **AbstractGrpcController** | Abstract base class with RPC registration, ConnectRPC adapter mounting, idempotent `configure()` |
-| **BaseGrpcController** | Recommended concrete base class with `bindRoute()` and `defineRoute()` implementations |
-| **GrpcRequestAdapter** | Internal bridge from IGNIS handlers to ConnectRPC: one Hono route per RPC |
-| **GrpcComponent** | Auto-discovers gRPC controllers, mounts them and runs the native port |
-| **GrpcListenerHelper** | The native gRPC port (`node:http2`) |
+| **AbstractGRPCController** | Abstract base class with RPC registration, ConnectRPC adapter mounting, idempotent `configure()` |
+| **BaseGRPCController** | Recommended concrete base class with `bindRoute()` and `defineRoute()` implementations |
+| **GRPCRequestAdapter** | Internal bridge from IGNIS handlers to ConnectRPC: one Hono route per RPC |
+| **GRPCComponent** | Auto-discovers gRPC controllers, mounts them and runs the native port |
+| **GRPCListenerHelper** | The native gRPC port (`node:http2`) |
 | **@controller** | Class decorator with `transport: ControllerTransports.GRPC` and `service` field |
 | **@unary** | Method decorator for unary RPCs |
 | **@serverStream** | Method decorator for server-streaming RPCs |
@@ -43,20 +43,20 @@ Install, code generation and a first call are in [Build a gRPC service](/guides/
 
 | Import | From |
 |---|---|
-| `BaseGrpcController`, decorators, `ControllerTransports`, `IGrpcNativeOptions` | `@venizia/ignis` |
-| `GrpcComponent`, `GrpcBindingKeys`, `IGrpcComponentConfig` | `@venizia/ignis/grpc` |
+| `BaseGRPCController`, decorators, `ControllerTransports`, `IGRPCNativeOptions` | `@venizia/ignis` |
+| `GRPCComponent`, `GRPCBindingKeys`, `IGRPCComponentConfig` | `@venizia/ignis/grpc` |
 | `GRPC` constants | `@venizia/ignis-helpers` |
 
 `@connectrpc/connect` and `@connectrpc/connect-node` (native port only) are optional peers of `@venizia/ignis`. `@bufbuild/protobuf` is used by your generated code.
 
-## `BaseGrpcController`
+## `BaseGRPCController`
 
-The recommended base class for gRPC controllers. Extends `AbstractGrpcController` with concrete `bindRoute()` and `defineRoute()` implementations.
+The recommended base class for gRPC controllers. Extends `AbstractGRPCController` with concrete `bindRoute()` and `defineRoute()` implementations.
 
 ### Constructor Options
 
 ```typescript
-interface IGrpcControllerOptions {
+interface IGRPCControllerOptions {
   scope: string;
   path?: string;  // Falls back to @controller decorator path if not provided
 }
@@ -66,10 +66,10 @@ The `scope` is used for scoped logging (`this.logger.for('methodName')`). The `p
 
 ### Generic Parameters
 
-`BaseGrpcController` accepts five generic parameters:
+`BaseGRPCController` accepts five generic parameters:
 
 ```typescript
-class BaseGrpcController<
+class BaseGRPCController<
   RouteEnv extends Env = Env,
   RouteSchema extends Schema = {},
   BasePath extends string = '/',
@@ -86,7 +86,7 @@ class BaseGrpcController<
 | `ServiceType` | `unknown` | ConnectRPC service descriptor type |
 | `ConfigurableOptions` | `{}` | Extra options passed to `configure()` |
 
-`AbstractGrpcController` differs by defaulting `ServiceType` to `Parameters<ConnectRouter['service']>[0]` (the actual ConnectRPC service descriptor type), providing stricter type checking on the `service` field.
+`AbstractGRPCController` differs by defaulting `ServiceType` to `Parameters<ConnectRouter['service']>[0]` (the actual ConnectRPC service descriptor type), providing stricter type checking on the `service` field.
 
 ### The `@controller` Decorator
 
@@ -98,7 +98,7 @@ gRPC controllers use the same `@controller` decorator as REST controllers, with 
   transport: ControllerTransports.GRPC,
   service: GreeterServiceDef,  // Generated ConnectRPC service descriptor
 })
-export class GreeterController extends BaseGrpcController {
+export class GreeterController extends BaseGRPCController {
   // ...
 }
 ```
@@ -106,13 +106,13 @@ export class GreeterController extends BaseGrpcController {
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `path` | `string` | Yes | HTTP base path for this controller's RPC endpoints |
-| `transport` | `ControllerTransports.GRPC` | Yes | Marks this controller for gRPC transport (picked up by `GrpcComponent`) |
+| `transport` | `ControllerTransports.GRPC` | Yes | Marks this controller for gRPC transport (picked up by `GRPCComponent`) |
 | `service` | `ServiceType` | Yes | ConnectRPC service descriptor from generated protobuf code |
 | `tags` | `string[]` | No | Metadata tags (inherited from base controller metadata) |
 | `description` | `string` | No | Controller description (inherited from base controller metadata) |
 
 > [!NOTE]
-> If `service` is missing or falsy at configure time, the `GrpcComponent` logs a warning and skips the controller entirely -- no routes are mounted.
+> If `service` is missing or falsy at configure time, the `GRPCComponent` logs a warning and skips the controller entirely -- no routes are mounted.
 
 ### Route Definition Patterns
 
@@ -126,7 +126,7 @@ Like REST controllers, gRPC controllers support three route definition patterns:
   transport: ControllerTransports.GRPC,
   service: GreeterServiceDef,
 })
-export class GreeterController extends BaseGrpcController {
+export class GreeterController extends BaseGRPCController {
   override binding() {}
 
   @unary({ configs: { name: 'sayHello' } })
@@ -175,13 +175,13 @@ override binding() {}
 
 ### The `definitions` Property
 
-A `Record<string, IRpcRegistration>` that stores all registered RPC handlers keyed by their proto method name. Populated by both decorator-based and imperative registration. The `GrpcRequestAdapter` reads this to build ConnectRPC handlers.
+A `Record<string, IRPCRegistration>` that stores all registered RPC handlers keyed by their proto method name. Populated by both decorator-based and imperative registration. The `GRPCRequestAdapter` reads this to build ConnectRPC handlers.
 
 ```typescript
-interface IRpcRegistration<RouteEnv extends Env = Env> {
-  configs: IRpcMetadata;
-  handler: TRpcHandler<unknown, unknown, RouteEnv>;
-  middlewares: TRpcMiddleware<RouteEnv>[];  // Pre-built auth middleware
+interface IRPCRegistration<RouteEnv extends Env = Env> {
+  configs: IRPCMetadata;
+  handler: TRPCHandler<unknown, unknown, RouteEnv>;
+  middlewares: TRPCMiddleware<RouteEnv>[];  // Pre-built auth middleware
 }
 ```
 
@@ -189,11 +189,11 @@ If you register a handler with the same `name` as an existing one, it overwrites
 
 ### The `configure()` Lifecycle
 
-The `configure()` method on `AbstractGrpcController` is idempotent (guarded by `isConfigured` flag). It runs the following steps in order:
+The `configure()` method on `AbstractGRPCController` is idempotent (guarded by `isConfigured` flag). It runs the following steps in order:
 
 1. **`binding()`** -- Your override, registers imperative/fluent routes
 2. **`registerRpcsFromRegistry()`** -- Discovers decorator-based RPCs from `MetadataRegistry` and calls `bindRoute()` for each
-3. **`GrpcRequestAdapter.build()`** -- Creates one Hono route per RPC and mounts them on `this.router`
+3. **`GRPCRequestAdapter.build()`** -- Creates one Hono route per RPC and mounts them on `this.router`
 
 ## RPC Decorators
 
@@ -201,7 +201,7 @@ All RPC decorators live in `packages/kernel/src/decorators/routes/rpc.ts`. They 
 
 ### `@rpc` -- Generic
 
-The base decorator. Requires the full `IRpcMetadata` config including `method`:
+The base decorator. Requires the full `IRPCMetadata` config including `method`:
 
 ```typescript
 @rpc({ configs: { name: 'sayHello', method: GRPC.Methods.UNARY } })
@@ -237,28 +237,28 @@ See [call kinds and streaming](/guides/core-concepts/grpc/call-kinds).
 
 ### Decorator Config
 
-All decorators accept `{ configs: ... }` where configs extends `IRpcMetadata` (with `method` omitted for the shorthand variants):
+All decorators accept `{ configs: ... }` where configs extends `IRPCMetadata` (with `method` omitted for the shorthand variants):
 
 ```typescript
 // @unary, @serverStream, @clientStream, @bidiStream
-{ configs: Omit<IRpcMetadata, 'method'> }
+{ configs: Omit<IRPCMetadata, 'method'> }
 
 // @rpc (generic)
-{ configs: IRpcMetadata }
+{ configs: IRPCMetadata }
 ```
 
 ## Type Definitions
 
-### `IRpcMetadata`
+### `IRPCMetadata`
 
 Metadata stored per RPC method in the `MetadataRegistry`.
 
 ```typescript
-interface IRpcMetadata {
+interface IRPCMetadata {
   /** Proto method name -- must match the RPC name in your .proto service definition. */
   name: string;
   /** RPC method type. */
-  method: TGrpcMethod;  // 'unary' | 'server_streaming' | 'client_streaming' | 'bidi_streaming'
+  method: TGRPCMethod;  // 'unary' | 'server_streaming' | 'client_streaming' | 'bidi_streaming'
   /** Per-RPC authentication. Leave it out for a public RPC; one that names no strategy stops the boot. */
   authenticate?: { strategies?: TAuthStrategy[]; mode?: TAuthMode };
   /** Per-RPC authorization spec(s). */
@@ -266,35 +266,35 @@ interface IRpcMetadata {
 }
 ```
 
-### `IRpcRegistration`
+### `IRPCRegistration`
 
 Unified entry stored in the controller's `definitions` map. Combines metadata, handler function, and pre-built auth middleware.
 
 ```typescript
-interface IRpcRegistration<RouteEnv extends Env = Env> {
-  configs: IRpcMetadata;
-  handler: TRpcHandler<unknown, unknown, RouteEnv>;
-  middlewares: TRpcMiddleware<RouteEnv>[];
+interface IRPCRegistration<RouteEnv extends Env = Env> {
+  configs: IRPCMetadata;
+  handler: TRPCHandler<unknown, unknown, RouteEnv>;
+  middlewares: TRPCMiddleware<RouteEnv>[];
 }
 ```
 
-### `TRpcMiddleware`
+### `TRPCMiddleware`
 
-Pre-built middleware function for gRPC auth enforcement, created by `AbstractGrpcController.buildRpcMiddlewares()`.
+Pre-built middleware function for gRPC auth enforcement, created by `AbstractGRPCController.buildRpcMiddlewares()`.
 
 ```typescript
-type TRpcMiddleware<RouteEnv extends Env = Env> = (
+type TRPCMiddleware<RouteEnv extends Env = Env> = (
   context: TRouteContext<RouteEnv>,
   next: Next,
 ) => TValueOrPromise<void | Response>;
 ```
 
-### `TRpcHandler`
+### `TRPCHandler`
 
 The handler signature for gRPC RPC methods. Receives the deserialized protobuf request, the Hono context and ConnectRPC's context of the call (`rpc`).
 
 ```typescript
-type TRpcHandler<
+type TRPCHandler<
   RequestType = unknown,
   ResponseType = unknown,
   RouteEnv extends Env = Env,
@@ -315,44 +315,44 @@ type TRpcHandler<
 | `requestHeader` | the request headers |
 | `responseHeader`, `responseTrailer` | headers and trailers of the answer |
 
-### `IGrpcControllerOptions`
+### `IGRPCControllerOptions`
 
 Constructor options for gRPC controllers.
 
 ```typescript
-interface IGrpcControllerOptions {
+interface IGRPCControllerOptions {
   scope: string;
   path?: string;
 }
 ```
 
-### `IGrpcBindRouteOptions`
+### `IGRPCBindRouteOptions`
 
 Fluent binding returned by `bindRoute()`.
 
 ```typescript
-interface IGrpcBindRouteOptions<RouteEnv extends Env = Env> {
-  configs: IRpcMetadata;
-  to: (opts: { handler: TRpcHandler<unknown, unknown, RouteEnv> }) => IGrpcDefineRouteOptions;
+interface IGRPCBindRouteOptions<RouteEnv extends Env = Env> {
+  configs: IRPCMetadata;
+  to: (opts: { handler: TRPCHandler<unknown, unknown, RouteEnv> }) => IGRPCDefineRouteOptions;
 }
 ```
 
-### `IGrpcDefineRouteOptions`
+### `IGRPCDefineRouteOptions`
 
 Return type from both `defineRoute()` and `bindRoute().to()`.
 
 ```typescript
-interface IGrpcDefineRouteOptions {
-  configs: IRpcMetadata;
+interface IGRPCDefineRouteOptions {
+  configs: IRPCMetadata;
 }
 ```
 
-### `IGrpcController`
+### `IGRPCController`
 
 The full interface that gRPC controllers implement. Extends `IConfigurable`.
 
 ```typescript
-interface IGrpcController<
+interface IGRPCController<
   RouteEnv extends Env = Env,
   RouteSchema extends Schema = {},
   BasePath extends string = '/',
@@ -361,20 +361,20 @@ interface IGrpcController<
 > extends IConfigurable<ConfigurableOptions> {
   service: ServiceType;
   router: Hono<RouteEnv, RouteSchema, BasePath>;
-  definitions: Record<string, IRpcRegistration<RouteEnv>>;
+  definitions: Record<string, IRPCRegistration<RouteEnv>>;
 
   getRouter(): Hono<RouteEnv, RouteSchema, BasePath>;
-  bindRoute(opts: { configs: IRpcMetadata }): IGrpcBindRouteOptions<RouteEnv>;
+  bindRoute(opts: { configs: IRPCMetadata }): IGRPCBindRouteOptions<RouteEnv>;
   defineRoute(opts: {
-    configs: IRpcMetadata;
-    handler: TRpcHandler<unknown, unknown, RouteEnv>;
-  }): IGrpcDefineRouteOptions;
+    configs: IRPCMetadata;
+    handler: TRPCHandler<unknown, unknown, RouteEnv>;
+  }): IGRPCDefineRouteOptions;
 }
 ```
 
 ### `IConnectAdapterResult`
 
-Return type from `GrpcRequestAdapter.build()`.
+Return type from `GRPCRequestAdapter.build()`.
 
 ```typescript
 interface IConnectAdapterResult<RouteEnv extends Env = Env> {
@@ -383,9 +383,9 @@ interface IConnectAdapterResult<RouteEnv extends Env = Env> {
 }
 ```
 
-## `GrpcRequestAdapter`
+## `GRPCRequestAdapter`
 
-Internal bridge to ConnectRPC. `AbstractGrpcController.configure()` creates it; you do not call it.
+Internal bridge to ConnectRPC. `AbstractGRPCController.configure()` creates it; you do not call it.
 
 ```
 route of the RPC (global middleware has run)
@@ -401,11 +401,11 @@ route of the RPC (global middleware has run)
 
 ```typescript
 static async build(opts: {
-  controller: AbstractGrpcController<...>;
+  controller: AbstractGRPCController<...>;
   interceptors?: Interceptor[];         // from '@connectrpc/connect'
-  module?: IConnectRpcModule;
-  limits?: IGrpcLimits;
-  native?: IGrpcNativeAdapterOptions;   // set when the native port is on
+  module?: IConnectRPCModule;
+  limits?: IGRPCLimits;
+  native?: IGRPCNativeAdapterOptions;   // set when the native port is on
   shutdownTimeoutSignal?: AbortSignal;  // aborts rpc.signal on the application port
   idleTimeout?: number;                 // seconds, restored when a call ends
 }): Promise<IConnectAdapterResult<RouteEnv>>
@@ -419,7 +419,7 @@ By default `Modular.load` resolves the peers from the project root, so an applic
 
 ## Native gRPC listener
 
-`GrpcListenerHelper` is the `node:http2` server of the [native port](/guides/core-concepts/grpc/ports#turn-on-the-native-grpc-port), bound at `GrpcBindingKeys.GRPC_NATIVE_LISTENER` when the port is on.
+`GRPCListenerHelper` is the `node:http2` server of the [native port](/guides/core-concepts/grpc/ports#turn-on-the-native-grpc-port), bound at `GRPCBindingKeys.GRPC_NATIVE_LISTENER` when the port is on.
 
 | Method | Does |
 |---|---|
@@ -427,24 +427,24 @@ By default `Modular.load` resolves the peers from the project root, so an applic
 | `stop()` | [drains and closes](/guides/core-concepts/grpc/shutdown); run by a post-stop hook. A second call waits for the first |
 | `getAddress()` | `{ host, port }`, or `undefined` when not listening |
 
-`GrpcNativeCallStore` is the `env` of a native request: `GrpcNativeCallStore.read({ env })` answers the node request and response, and `requestIP()` serves `getConnInfo` from `hono/bun`.
+`GRPCNativeCallStore` is the `env` of a native request: `GRPCNativeCallStore.read({ env })` answers the node request and response, and `requestIP()` serves `getConnInfo` from `hono/bun`.
 
-## `GrpcComponent`
+## `GRPCComponent`
 
 Auto-discovers and configures gRPC controllers during the application lifecycle.
 
 ### Configuration
 
 ```typescript
-interface IGrpcComponentConfig {
+interface IGRPCComponentConfig {
   interceptors?: Interceptor[];
-  limits?: IGrpcLimits;
-  module?: IConnectRpcModule;
-  native?: TToggle<IGrpcNativeOptions>;
+  limits?: IGRPCLimits;
+  module?: IConnectRPCModule;
+  native?: TToggle<IGRPCNativeOptions>;
 }
 ```
 
-Defaults and ranges: [Configuration and limits](/guides/core-concepts/grpc/configuration). The component binds an empty default under `GrpcBindingKeys.GRPC_COMPONENT_OPTIONS` (`'@app/grpc/options'`) and assigns the options to every gRPC controller before `configure()`.
+Defaults and ranges: [Configuration and limits](/guides/core-concepts/grpc/configuration). The component binds an empty default under `GRPCBindingKeys.GRPC_COMPONENT_OPTIONS` (`'@app/grpc/options'`) and assigns the options to every gRPC controller before `configure()`.
 
 ### Behavior
 
@@ -464,9 +464,9 @@ The component uses a re-fetch loop with `Set` tracking. Once the whole batch is 
 
 ### Automatic Registration
 
-`GrpcComponent` is instantiated and configured automatically by `BaseApplication` when `appConfigs.transports` includes `ControllerTransports.GRPC`. You do not need to register it manually.
+`GRPCComponent` is instantiated and configured automatically by `BaseApplication` when `appConfigs.transports` includes `ControllerTransports.GRPC`. You do not need to register it manually.
 
-`BaseApplication` does not switch over transports. It overrides `registerControllers()`, lets `RestApplication` handle REST first, then walks whatever is left:
+`BaseApplication` does not switch over transports. It overrides `registerControllers()`, lets `RESTApplication` handle REST first, then walks whatever is left:
 
 ```typescript
 // Simplified from BaseApplication.registerControllers()
@@ -483,7 +483,7 @@ for (const transport of transports) {
     throw getError({ message: `[registerControllers] Unsupported transport: '${transport}'` });
   }
 
-  const grpcComponent = new GrpcComponent(this);
+  const grpcComponent = new GRPCComponent(this);
   await grpcComponent.configure();
 }
 ```
@@ -553,7 +553,7 @@ GRPC.HeaderValues.GRPC_WEB_TEXT  // 'application/grpc-web-text'
 
 ## Component-based registration
 
-A component registers gRPC controllers as it does REST ones: call `this.application.controller(...)` in its `binding()`. `GrpcComponent` finds them through its re-fetch loop. See [Components](./components.md).
+A component registers gRPC controllers as it does REST ones: call `this.application.controller(...)` in its `binding()`. `GRPCComponent` finds them through its re-fetch loop. See [Components](./components.md).
 
 ## Behaviour guides
 

@@ -1,4 +1,4 @@
-import { Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { eq, like } from 'drizzle-orm';
 import { User } from '../../../models/entities';
 import { BaseTestCases } from '../base-test.cases';
@@ -101,7 +101,7 @@ export class EdgeCases extends BaseTestCases {
     this.context.logCase('[CASE 12] Verify hidden data is actually stored in DB');
 
     try {
-      const uniqueId = UuidHelper.getInstance().v4();
+      const uniqueId = UUIDHelper.getInstance().v4();
       const testPassword = `testPw${uniqueId}`;
       const testSecret = `testSecret${uniqueId}`;
       const testRealm = `HIDDEN_TEST_VERIFY_${uniqueId}`;
@@ -163,7 +163,7 @@ export class EdgeCases extends BaseTestCases {
     const transaction = await repo.beginTransaction();
 
     try {
-      const uniqueId = UuidHelper.getInstance().v4();
+      const uniqueId = UUIDHelper.getInstance().v4();
       const created = await repo.create({
         data: {
           realm: `HIDDEN_TEST_TX_${uniqueId}`,
@@ -246,10 +246,10 @@ export class EdgeCases extends BaseTestCases {
     );
 
     try {
-      const uid1 = UuidHelper.getInstance().v4();
-      const uid2 = UuidHelper.getInstance().v4();
-      const uid3 = UuidHelper.getInstance().v4();
-      const uid4 = UuidHelper.getInstance().v4();
+      const uid1 = UUIDHelper.getInstance().v4();
+      const uid2 = UUIDHelper.getInstance().v4();
+      const uid3 = UUIDHelper.getInstance().v4();
+      const uid4 = UUIDHelper.getInstance().v4();
       await repo.createAll({
         data: [
           {
@@ -340,7 +340,7 @@ export class EdgeCases extends BaseTestCases {
     this.context.logCase('[CASE 20] Handle null hidden field values correctly');
 
     try {
-      const uniqueId = UuidHelper.getInstance().v4();
+      const uniqueId = UUIDHelper.getInstance().v4();
       const created = await repo.create({
         data: {
           realm: `HIDDEN_TEST_NULL_${uniqueId}`,

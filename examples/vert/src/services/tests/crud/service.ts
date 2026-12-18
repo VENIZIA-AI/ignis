@@ -10,7 +10,7 @@ import { ValueCases } from './values.cases';
 // CRUD Test Service - Basic repository operations (no transaction)
 // ----------------------------------------------------------------
 @service()
-export class CrudTestService extends BaseTestService {
+export class CRUDTestService extends BaseTestService {
   // ----------------------------------------------------------------
   async run(): Promise<void> {
     const context = this.caseContext();
@@ -20,7 +20,7 @@ export class CrudTestService extends BaseTestService {
     const deleteCases = new DeleteCases(context);
     const valueCases = new ValueCases(context);
 
-    this.logSection('[CrudTestService] Starting repository test cases (no transaction)');
+    this.logSection('[CRUDTestService] Starting repository test cases (no transaction)');
 
     // Basic CRUD operations
     await createCases.case1CreateSingle();
@@ -45,6 +45,6 @@ export class CrudTestService extends BaseTestService {
     await readCases.case18FindWithEmptyResult();
     await valueCases.case19DoublePrecisionValues();
 
-    this.logSection('[CrudTestService] All repository test cases completed');
+    this.logSection('[CRUDTestService] All repository test cases completed');
   }
 }

@@ -323,7 +323,7 @@ export class PersistableRelationalRepository<
    * Inserts one row, or updates the row that already holds its key: one `INSERT ... ON CONFLICT (key) DO UPDATE`
    * statement, with no read before it.
    *
-   * - `on` is a key declared with `UniqueKeys.of`; omitted, the primary key. Every column of the key must hold a value
+   * - `on` is a key declared with `UniqueKey.of`; omitted, the primary key. Every column of the key must hold a value
    *   (a scope column `write.mode: 'assign'` fills counts); a null is refused with a 400 unless the key is
    *   `nullsNotDistinct`.
    * - `update` lists the columns the update branch writes, each one set in `data` and none of the key. Without it, every
@@ -335,7 +335,7 @@ export class PersistableRelationalRepository<
    *   written but not returned.
    * @example
    * ```typescript
-   * import { UniqueKeys } from '@venizia/ignis-connectors/relational';
+   * import { UniqueKey } from '@venizia/ignis-connectors/relational';
    * import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
    * import { pgTable, serial, text, uniqueIndex } from 'drizzle-orm/pg-core';
    *
@@ -344,7 +344,7 @@ export class PersistableRelationalRepository<
    *   { id: serial('id').primaryKey(), key: text('key').notNull(), value: text('value') },
    *   (t) => [uniqueIndex('setting_key').on(t.key)],
    * );
-   * const settingKey = UniqueKeys.of({ table: settings, index: 'setting_key' });
+   * const settingKey = UniqueKey.of({ table: settings, index: 'setting_key' });
    * declare const repo: DefaultCRUDRepository<typeof settings>;
    * const { data } = await repo.upsert({ data: { key: 'theme', value: 'dark' }, on: settingKey });
    * ```

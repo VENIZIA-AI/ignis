@@ -1,6 +1,6 @@
 // The application class. `src/index.ts` starts it; the smoke test boots the same class.
 import {
-  ApiReferenceComponent,
+  APIReferenceComponent,
   BaseApplication,
   HealthCheckComponent,
   type IApplicationInfo,
@@ -21,7 +21,7 @@ export class Application extends BaseApplication {
   override staticConfigure(): void {}
 
   override preConfigure(): TValueOrPromise<void> {
-    this.component(ApiReferenceComponent);
+    this.component(APIReferenceComponent);
     this.component(HealthCheckComponent);
     this.setupSocketIO();
   }

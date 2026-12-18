@@ -213,9 +213,9 @@ The stats route declares this header in its OpenAPI definition, so the API refer
 ### REST paths
 | Constant | Value | Full path (default) |
 |----------|-------|---------------------|
-| `HealthCheckRestPaths.ROOT` | `/` | `GET /health` |
-| `HealthCheckRestPaths.STATS` | `/stats` | `GET /health/stats` |
-| `HealthCheckRestPaths.PING` | `/ping` | `POST /health/ping` |
+| `HealthCheckRESTPaths.ROOT` | `/` | `GET /health` |
+| `HealthCheckRESTPaths.STATS` | `/stats` | `GET /health/stats` |
+| `HealthCheckRESTPaths.PING` | `/ping` | `POST /health/ping` |
 
 Paths are relative to the base path configured in `IHealthCheckOptions.restOptions.path`.
 
@@ -275,5 +275,5 @@ so a test can supply the ambient environment without writing `process.env`.
 - [`packages/core-server/src/components/health-check/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/health-check/common/types.ts) - `IHealthCheckOptions`
 - [`packages/core-server/src/components/health-check/common/keys.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/health-check/common/keys.ts) - `HealthCheckBindingKeys`
 - [`packages/core-server/src/components/health-check/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/health-check/common/constants.ts) - `HealthCheckHeaders`
-- [`packages/core-server/src/components/health-check/common/rest-paths.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/health-check/common/rest-paths.ts) - `HealthCheckRestPaths`
+- [`packages/core-server/src/components/health-check/common/rest-paths.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/health-check/common/rest-paths.ts) - `HealthCheckRESTPaths`
 - [`packages/helpers/src/registries/build-info.registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/registries/build-info.registry.ts) - `BuildInfoRegistry`

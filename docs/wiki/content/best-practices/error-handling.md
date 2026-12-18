@@ -180,10 +180,10 @@ Notice `findOne` and `findById` return the record or `null` - there's no separat
 Controllers stay thin. Call the service, return the response, and let the global handler catch what the service throws.
 
 ```typescript
-import { BaseRestController, controller, get, post } from '@venizia/ignis';
+import { BaseRESTController, controller, get, post } from '@venizia/ignis';
 
 @controller({ path: '/users' })
-export class UserController extends BaseRestController {
+export class UserController extends BaseRESTController {
 
   @post({ configs: RouteConfigs.CREATE_USER })
   async createUser(context: TRouteContext) {

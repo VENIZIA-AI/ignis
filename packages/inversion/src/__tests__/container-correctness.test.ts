@@ -5,7 +5,7 @@ import { BindingScopes } from '../modules/binding/common/constants';
 import { Container } from '../modules/container/container';
 import { inject } from '../modules/metadata/injectors';
 import { metadataRegistry } from '../modules/registry';
-import { BindingKeys } from '@/modules/binding/common/constants';
+import { BindingKey } from '@/modules/binding/common/constants';
 
 const buildContainer = () => {
   return new Container({ scope: 'container-correctness-test' });
@@ -13,12 +13,12 @@ const buildContainer = () => {
 
 describe("a subclass's property @inject leaves its parent and siblings alone", () => {
   class Parent {
-    @inject({ key: BindingKeys.build<unknown>({ key: 'deps.a' }) })
+    @inject({ key: BindingKey.build<unknown>({ key: 'deps.a' }) })
     a: string;
   }
 
   class Child extends Parent {
-    @inject({ key: BindingKeys.build<unknown>({ key: 'deps.b' }) })
+    @inject({ key: BindingKey.build<unknown>({ key: 'deps.b' }) })
     b: string;
   }
 
@@ -26,7 +26,7 @@ describe("a subclass's property @inject leaves its parent and siblings alone", (
 
   test('the parent resolves without the child-only binding', () => {
     const container = buildContainer();
-    container.bind({ key: BindingKeys.build<unknown>({ key: 'deps.a' }) }).toValue('A');
+    container.bind({ key: BindingKey.build<unknown>({ key: 'deps.a' }) }).toValue('A');
 
     const parent = container.resolve(Parent);
 
@@ -36,15 +36,15 @@ describe("a subclass's property @inject leaves its parent and siblings alone", (
 
   test('a sibling resolves without the child-only binding', () => {
     const container = buildContainer();
-    container.bind({ key: BindingKeys.build<unknown>({ key: 'deps.a' }) }).toValue('A');
+    container.bind({ key: BindingKey.build<unknown>({ key: 'deps.a' }) }).toValue('A');
 
     expect(container.resolve(Sibling).a).toBe('A');
   });
 
   test('the child still gets both', () => {
     const container = buildContainer();
-    container.bind({ key: BindingKeys.build<unknown>({ key: 'deps.a' }) }).toValue('A');
-    container.bind({ key: BindingKeys.build<unknown>({ key: 'deps.b' }) }).toValue('B');
+    container.bind({ key: BindingKey.build<unknown>({ key: 'deps.a' }) }).toValue('A');
+    container.bind({ key: BindingKey.build<unknown>({ key: 'deps.b' }) }).toValue('B');
 
     const child = container.resolve(Child);
 
@@ -98,7 +98,7 @@ describe('metadata that carries a class and a fallback key', () => {
       index: 0,
       metadata: {
         target: Unrecorded,
-        key: BindingKeys.build<unknown>({ key: 'derived.Unrecorded' }),
+        key: BindingKey.build<unknown>({ key: 'derived.Unrecorded' }),
         index: 0,
         isOptional: false,
       },
@@ -106,7 +106,7 @@ describe('metadata that carries a class and a fallback key', () => {
 
     const container = buildContainer();
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'derived.Unrecorded' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'derived.Unrecorded' }) })
       .toValue('by-hand');
 
     expect(container.resolve(Holder).value).toBe('by-hand');
@@ -116,7 +116,7 @@ describe('metadata that carries a class and a fallback key', () => {
     class Pinned {}
     metadataRegistry.setBindingKey({
       target: Pinned,
-      key: BindingKeys.build<unknown>({ key: 'pinned.Pinned' }),
+      key: BindingKey.build<unknown>({ key: 'pinned.Pinned' }),
     });
 
     class Reader {
@@ -127,14 +127,14 @@ describe('metadata that carries a class and a fallback key', () => {
       index: 0,
       metadata: {
         target: Pinned,
-        key: BindingKeys.build<unknown>({ key: 'derived.zz' }),
+        key: BindingKey.build<unknown>({ key: 'derived.zz' }),
         index: 0,
         isOptional: false,
       },
     });
 
     const container = buildContainer();
-    container.bind({ key: BindingKeys.build<unknown>({ key: 'pinned.Pinned' }) }).toValue('pinned');
+    container.bind({ key: BindingKey.build<unknown>({ key: 'pinned.Pinned' }) }).toValue('pinned');
 
     expect(container.resolve(Reader).value).toBe('pinned');
   });
@@ -143,36 +143,36 @@ describe('metadata that carries a class and a fallback key', () => {
 describe('a dependency cycle is named, not a stack overflow', () => {
   class CycleX {
     constructor(
-      @inject({ key: BindingKeys.build<unknown>({ key: 'cycle.y' }) }) readonly y: unknown,
+      @inject({ key: BindingKey.build<unknown>({ key: 'cycle.y' }) }) readonly y: unknown,
     ) {}
   }
 
   class CycleY {
     constructor(
-      @inject({ key: BindingKeys.build<unknown>({ key: 'cycle.x' }) }) readonly x: unknown,
+      @inject({ key: BindingKey.build<unknown>({ key: 'cycle.x' }) }) readonly x: unknown,
     ) {}
   }
 
   test('the error names the path', () => {
     const container = buildContainer();
-    container.bind({ key: BindingKeys.build<unknown>({ key: 'cycle.x' }) }).toClass(CycleX);
-    container.bind({ key: BindingKeys.build<unknown>({ key: 'cycle.y' }) }).toClass(CycleY);
+    container.bind({ key: BindingKey.build<unknown>({ key: 'cycle.x' }) }).toClass(CycleX);
+    container.bind({ key: BindingKey.build<unknown>({ key: 'cycle.y' }) }).toClass(CycleY);
 
     expect(() => {
-      return container.get({ key: BindingKeys.build<unknown>({ key: 'cycle.x' }) });
+      return container.get({ key: BindingKey.build<unknown>({ key: 'cycle.x' }) });
     }).toThrow(/Circular dependency \| .*cycle\.[xy] -> cycle\.[xy]/);
   });
 
   test('the container still resolves after a cycle was reported', () => {
     const container = buildContainer();
-    container.bind({ key: BindingKeys.build<unknown>({ key: 'cycle.x' }) }).toClass(CycleX);
-    container.bind({ key: BindingKeys.build<unknown>({ key: 'cycle.y' }) }).toClass(CycleY);
-    container.bind({ key: BindingKeys.build<unknown>({ key: 'plain' }) }).toValue(1);
+    container.bind({ key: BindingKey.build<unknown>({ key: 'cycle.x' }) }).toClass(CycleX);
+    container.bind({ key: BindingKey.build<unknown>({ key: 'cycle.y' }) }).toClass(CycleY);
+    container.bind({ key: BindingKey.build<unknown>({ key: 'plain' }) }).toValue(1);
 
     expect(() => {
-      return container.get({ key: BindingKeys.build<unknown>({ key: 'cycle.x' }) });
+      return container.get({ key: BindingKey.build<unknown>({ key: 'cycle.x' }) });
     }).toThrow();
-    expect(container.get({ key: BindingKeys.build<number>({ key: 'plain' }) })).toBe(1);
+    expect(container.get({ key: BindingKey.build<number>({ key: 'plain' }) })).toBe(1);
   });
 
   test('a diamond is not a cycle', () => {
@@ -180,28 +180,28 @@ describe('a dependency cycle is named, not a stack overflow', () => {
 
     class Left {
       constructor(
-        @inject({ key: BindingKeys.build<unknown>({ key: 'diamond.leaf' }) }) readonly leaf: Leaf,
+        @inject({ key: BindingKey.build<unknown>({ key: 'diamond.leaf' }) }) readonly leaf: Leaf,
       ) {}
     }
 
     class Right {
       constructor(
-        @inject({ key: BindingKeys.build<unknown>({ key: 'diamond.leaf' }) }) readonly leaf: Leaf,
+        @inject({ key: BindingKey.build<unknown>({ key: 'diamond.leaf' }) }) readonly leaf: Leaf,
       ) {}
     }
 
     class Top {
       constructor(
-        @inject({ key: BindingKeys.build<unknown>({ key: 'diamond.left' }) }) readonly left: Left,
-        @inject({ key: BindingKeys.build<unknown>({ key: 'diamond.right' }) })
+        @inject({ key: BindingKey.build<unknown>({ key: 'diamond.left' }) }) readonly left: Left,
+        @inject({ key: BindingKey.build<unknown>({ key: 'diamond.right' }) })
         readonly right: Right,
       ) {}
     }
 
     const container = buildContainer();
-    container.bind({ key: BindingKeys.build<unknown>({ key: 'diamond.leaf' }) }).toClass(Leaf);
-    container.bind({ key: BindingKeys.build<unknown>({ key: 'diamond.left' }) }).toClass(Left);
-    container.bind({ key: BindingKeys.build<unknown>({ key: 'diamond.right' }) }).toClass(Right);
+    container.bind({ key: BindingKey.build<unknown>({ key: 'diamond.leaf' }) }).toClass(Leaf);
+    container.bind({ key: BindingKey.build<unknown>({ key: 'diamond.left' }) }).toClass(Left);
+    container.bind({ key: BindingKey.build<unknown>({ key: 'diamond.right' }) }).toClass(Right);
 
     expect(container.resolve(Top).right.leaf).toBeInstanceOf(Leaf);
   });
@@ -212,27 +212,25 @@ describe('the singleton cache holds any value, falsy ones included', () => {
     let session: string | null = null;
     const container = buildContainer();
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'session' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'session' }) })
       .toProvider(() => {
         return session;
       })
       .setScope(BindingScopes.SINGLETON);
 
-    expect(container.get({ key: BindingKeys.build<unknown>({ key: 'session' }) })).toBeNull();
+    expect(container.get({ key: BindingKey.build<unknown>({ key: 'session' }) })).toBeNull();
 
     session = 'signed-in';
     container.clear();
 
-    expect(container.get({ key: BindingKeys.build<unknown>({ key: 'session' }) })).toBe(
-      'signed-in',
-    );
+    expect(container.get({ key: BindingKey.build<unknown>({ key: 'session' }) })).toBe('signed-in');
   });
 
   test('a singleton that answers undefined runs once', () => {
     let calls = 0;
     const container = buildContainer();
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'nothing' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'nothing' }) })
       .toProvider(() => {
         calls += 1;
 
@@ -240,8 +238,8 @@ describe('the singleton cache holds any value, falsy ones included', () => {
       })
       .setScope(BindingScopes.SINGLETON);
 
-    container.get({ key: BindingKeys.build<unknown>({ key: 'nothing' }) });
-    container.get({ key: BindingKeys.build<unknown>({ key: 'nothing' }) });
+    container.get({ key: BindingKey.build<unknown>({ key: 'nothing' }) });
+    container.get({ key: BindingKey.build<unknown>({ key: 'nothing' }) });
 
     expect(calls).toBe(1);
   });
@@ -250,7 +248,7 @@ describe('the singleton cache holds any value, falsy ones included', () => {
     let calls = 0;
     const container = buildContainer();
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'config' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'config' }) })
       .toProvider(() => {
         calls += 1;
 
@@ -260,7 +258,7 @@ describe('the singleton cache holds any value, falsy ones included', () => {
 
     const read = () => {
       return container
-        .get({ key: BindingKeys.build<Promise<string>>({ key: 'config' }) })
+        .get({ key: BindingKey.build<Promise<string>>({ key: 'config' }) })
         .catch((error: Error) => {
           return error.message;
         });
@@ -280,7 +278,7 @@ describe('the singleton cache holds any value, falsy ones included', () => {
     let calls = 0;
     const container = buildContainer();
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'config' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'config' }) })
       .toProvider(() => {
         calls += 1;
 
@@ -288,15 +286,15 @@ describe('the singleton cache holds any value, falsy ones included', () => {
       })
       .setScope(BindingScopes.SINGLETON);
 
-    await container.get({ key: BindingKeys.build<unknown>({ key: 'config' }) });
-    await container.get({ key: BindingKeys.build<unknown>({ key: 'config' }) });
+    await container.get({ key: BindingKey.build<unknown>({ key: 'config' }) });
+    await container.get({ key: BindingKey.build<unknown>({ key: 'config' }) });
 
     expect(calls).toBe(1);
   });
 });
 
 const chainKey = (level: number) => {
-  return BindingKeys.build<unknown>({ key: `chain.${level}` });
+  return BindingKey.build<unknown>({ key: `chain.${level}` });
 };
 
 describe('a deep resolution that throws leaves nothing behind', () => {
@@ -310,7 +308,7 @@ describe('a deep resolution that throws leaves nothing behind', () => {
       });
     }
 
-    container.bind({ key: BindingKeys.build<unknown>({ key: 'chain.80' }) }).toProvider(() => {
+    container.bind({ key: BindingKey.build<unknown>({ key: 'chain.80' }) }).toProvider(() => {
       if (!isReady) {
         throw new Error('not ready');
       }
@@ -319,11 +317,11 @@ describe('a deep resolution that throws leaves nothing behind', () => {
     });
 
     expect(() => {
-      return container.get({ key: BindingKeys.build<unknown>({ key: 'chain.0' }) });
+      return container.get({ key: BindingKey.build<unknown>({ key: 'chain.0' }) });
     }).toThrow('not ready');
 
     isReady = true;
-    expect(container.get({ key: BindingKeys.build<unknown>({ key: 'chain.0' }) })).toBe('end');
+    expect(container.get({ key: BindingKey.build<unknown>({ key: 'chain.0' }) })).toBe('end');
   });
 });
 
@@ -331,7 +329,7 @@ describe('a missing namespaced key names the key', () => {
   test('the message carries namespace.key, not [object Object]', () => {
     expect(() => {
       return buildContainer().get({
-        key: BindingKeys.build<unknown>({ namespace: 'services', key: 'Mail' }),
+        key: BindingKey.build<unknown>({ namespace: 'services', key: 'Mail' }),
       });
     }).toThrow(/Binding key: services\.Mail is not bounded/);
   });

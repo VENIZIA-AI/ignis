@@ -15,7 +15,7 @@ interface ISource {
   read(): string;
 }
 
-class JsonSource implements ISource {
+class JSONSource implements ISource {
   constructor(public readonly url: string) {}
 
   read() {
@@ -59,26 +59,26 @@ declare const configurations: IConfigurationMixin;
 declare const dataSources: IRepositoryMixin;
 
 const typeCases = () => {
-  components.component(FooComponent, { options: { source: new JsonSource('/x') } });
-  components.component(FooComponent, { options: { source: new JsonSource('/x'), flag: true } });
+  components.component(FooComponent, { options: { source: new JSONSource('/x') } });
+  components.component(FooComponent, { options: { source: new JSONSource('/x'), flag: true } });
   components.component(FooComponent);
   components.component<FooComponent, IFooOptions>(FooComponent, {
-    options: { source: new JsonSource('/x') },
+    options: { source: new JSONSource('/x') },
   });
 
   // @ts-expect-error a field the options do not have
-  components.component(FooComponent, { options: { source: new JsonSource('/x'), wrong: 1 } });
+  components.component(FooComponent, { options: { source: new JSONSource('/x'), wrong: 1 } });
 
   // @ts-expect-error a required field is missing
   components.component(FooComponent, { options: { flag: true } });
 
   configurations.configuration(FooConfiguration, { options: { a: 'x' } });
   configurations.configuration(FooConfiguration);
-  configurations.configuration(NarrowConfiguration, { options: { source: new JsonSource('/x') } });
+  configurations.configuration(NarrowConfiguration, { options: { source: new JSONSource('/x') } });
 
   dataSources.dataSource(FooDataSource);
   dataSources.dataSource(FooDataSource, { options: { pool: 1 } });
-  dataSources.dataSource(NarrowDataSource, { options: { source: new JsonSource('/x') } });
+  dataSources.dataSource(NarrowDataSource, { options: { source: new JSONSource('/x') } });
 
   // @ts-expect-error a field the options do not have
   dataSources.dataSource(FooDataSource, { options: { pool: 1, wrong: 1 } });

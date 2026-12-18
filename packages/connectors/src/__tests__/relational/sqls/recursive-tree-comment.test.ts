@@ -2,7 +2,7 @@ import { Database } from 'bun:sqlite';
 import { describe, expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { integer, sqliteTable, SQLiteSyncDialect, text } from 'drizzle-orm/sqlite-core';
-import { RecursiveTreeDirections, RecursiveTreeSql } from '@/relational/core/query/recursive-tree';
+import { RecursiveTreeDirections, RecursiveTreeSQL } from '@/relational/core/query/recursive-tree';
 
 const nodes = sqliteTable('comment_nodes', {
   id: text('id').primaryKey(),
@@ -14,13 +14,13 @@ const dialect = new SQLiteSyncDialect();
 
 /**
  * A line comment ends a fragment the app wrote; it must not swallow the bracket and the terms after it. */
-describe('RecursiveTreeSql.walk - a line comment in an app fragment', () => {
+describe('RecursiveTreeSQL.walk - a line comment in an app fragment', () => {
   const idsOf = ({ fragment }: { fragment: 'filter' | 'anchorFilter' | 'recursiveFilter' }) => {
     const db = new Database(':memory:');
     db.run(
       "create table comment_nodes (id text primary key, parent_id text, weight integer); insert into comment_nodes values ('a', null, 1), ('b', 'a', 2), ('c', 'b', 3)",
     );
-    const walked = RecursiveTreeSql.walk({
+    const walked = RecursiveTreeSQL.walk({
       name: 'walked',
       table: nodes,
       rootId: 'a',

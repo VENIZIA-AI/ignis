@@ -5,10 +5,10 @@ import { dirname, join } from 'node:path';
 import ts from 'typescript';
 import { CodemodCommand } from '../cli/codemod';
 import { BindingKeysCommand } from '../cli/codemod/binding-keys';
-import { CodemodFiles } from '../cli/codemod/files';
+import { CodemodFile } from '../cli/codemod/files';
 import { TypedRouteContext } from '../cli/codemod/typed-route-context';
 import { SatisfiesRewrite } from '../cli/codemod/typed-route-context-satisfies';
-import { CliOutput } from '../common/cli-output';
+import { CLIOutput } from '../common/cli-output';
 
 /** The types the command asks: `valid()` answers the config's `body`, and `unknown` for a config that holds none. */
 const FRAMEWORK = `export interface IAuthRouteConfig {
@@ -80,8 +80,8 @@ class Project {
   }
 
   async run(flags: string[]) {
-    using log = spyOn(CliOutput, 'log').mockImplementation(() => {});
-    using warn = spyOn(CliOutput, 'warn').mockImplementation(() => {});
+    using log = spyOn(CLIOutput, 'log').mockImplementation(() => {});
+    using warn = spyOn(CLIOutput, 'warn').mockImplementation(() => {});
     const code = await CodemodCommand.run({
       root: this.root,
       args: ['typed-route-context', ...this.names, ...flags],
@@ -445,7 +445,7 @@ describe('devz codemod typed-route-context: a config it cannot rewrite safely', 
         ],
       },
     });
-    using _dirty = spyOn(CodemodFiles, 'dirty').mockImplementation(({ target }) => {
+    using _dirty = spyOn(CodemodFile, 'dirty').mockImplementation(({ target }) => {
       return new Set(target.endsWith('routes.ts') ? [target] : []);
     });
 

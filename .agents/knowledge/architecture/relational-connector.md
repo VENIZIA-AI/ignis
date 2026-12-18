@@ -297,7 +297,7 @@ A consumer's `ReportDataSource` shape. Falsified by `__tests__/relational/dataso
 | `isoTimestamp`, `PgSequenceOptions` | pg-core column/sequence concepts with no SQLite equivalent |
 | `IsolationLevels` (`READ COMMITTED`/`REPEATABLE READ`/`SERIALIZABLE`) | SQLite has no isolation levels - its BEGIN axis is a locking mode, not a level |
 | `PostgresQueryOperators` (`query/operators.ts`) | Drizzle root exports (`ilike`, `arrayContains`, `arrayContained`, `arrayOverlaps`) that compile to literal Postgres SQL and fail on SQLite at the database |
-| `SqlQueryOperators.common` (`core/query/operators.ts`) | The handlers both SQL engines share (comparisons, null and presence, `in`/`nin`, `between`, `like`, subqueries): `PostgresQueryOperators` and `SqliteQueryOperators` spread it into their `FNS` with their own class name as `scope` (it prefixes the `between` error) and add or replace only what they differ on. Not exported from a barrel |
+| `SQLQueryOperator.common` (`core/query/operators.ts`) | The handlers both SQL engines share (comparisons, null and presence, `in`/`nin`, `between`, `like`, subqueries): `PostgresQueryOperators` and `SqliteQueryOperators` spread it into their `FNS` with their own class name as `scope` (it prefixes the `between` error) and add or replace only what they differ on. Not exported from a barrel |
 | `UpdateBuilder.composeJsonSet()` (`query/update.ts`) | Chained `jsonb_set(...)` and `::jsonb` casts. Only that one method: the split, the validation and `toUpdateData` sit in the neutral `RelationalUpdateBuilder` |
 | `PostgresFilterBuilder` (`query/filter.ts`) | Binds the neutral `FilterBuilder`'s abstract `operators` to `PostgresQueryOperators.FNS`, and owns the `#>>`/`#>` JSON extractions and the `::numeric` guard cast |
 
@@ -348,7 +348,7 @@ overrides only `operators`, `jsonNeedsNumericCast`, `buildJsonWhereCondition` an
 **one** abstract member, `composeJsonSet({ target, path, value })`. It owns the plain-versus-JSON
 split, the column-not-found throws, `toUpdateData`, and the two path validators - and that last part
 is why it is a base rather than a copied skeleton: an engine composing through `sql.raw` is
-injectable the moment it forgets `JsonPath.validateComponents`.
+injectable the moment it forgets `JSONPath.validateComponents`.
 
 Each call receives the expression built so far, so two paths on one column nest rather than discard
 each other. For a one-level path `UpdateBuilder` returns `jsonb_set(target, '{"a"}', '"v"'::jsonb, true)`.
@@ -460,7 +460,7 @@ single test pins the expected families and engines by name.
 
 `upsert` is `INSERT ... ON CONFLICT (key) [WHERE predicate] DO UPDATE SET ... WHERE setWhere`, the same
 shape on Postgres, PGlite and SQLite, so one conformance suite (`conformance/upsert-cases.ts`) runs on both engines.
-The key is a handle from `UniqueKeys.of({ table, index })`, read from `getTableConfig` (pg-core or sqlite-core, by
+The key is a handle from `UniqueKey.of({ table, index })`, read from `getTableConfig` (pg-core or sqlite-core, by
 `is(table, PgTable)` / `is(table, SQLiteTable)`) when the entity module loads: indexes, unique constraints and
 `.unique()` columns; a missing, non-unique or expression index throws there. Drizzle's table type does not carry its
 indexes, so the handle carries the table itself (`IUniqueKey<Schema>.table`): a key of another table is a compile

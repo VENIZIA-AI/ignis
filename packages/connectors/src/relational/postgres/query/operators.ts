@@ -1,5 +1,5 @@
 import type { IQueryHandlerOptions } from '@venizia/ignis-kernel';
-import { SqlQueryOperators } from '@/relational/core/query/operators';
+import { SQLQueryOperator } from '@/relational/core/query/operators';
 import type { SQL, SQLWrapper } from 'drizzle-orm';
 import { not, sql } from 'drizzle-orm';
 
@@ -29,9 +29,9 @@ const buildPgArrayComparison = (opts: {
 };
 
 /** Drizzle-backed handlers for the neutral QueryOperators vocabulary (SQL branch only); the operator NAMES live in `QueryOperators` of `@venizia/ignis-filter`, shared with the Search dialects. */
-export class PostgresQueryOperators extends SqlQueryOperators {
+export class PostgresQueryOperators extends SQLQueryOperator {
   static readonly FNS = {
-    ...SqlQueryOperators.common({ scope: 'PostgresQueryOperators' }),
+    ...SQLQueryOperator.common({ scope: 'PostgresQueryOperators' }),
 
     [this.CONTAINS]: (opts: IQueryHandlerOptions) => {
       const value = Array.isArray(opts.value) ? opts.value : [opts.value];

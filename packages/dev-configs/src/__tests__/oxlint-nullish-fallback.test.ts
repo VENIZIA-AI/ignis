@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import {
-  BrowserOxlintConfigs,
-  OxlintConfigs,
+  BrowserOxlintConfig,
+  BaseOxlintConfig,
   oxlintConfigs,
-  ReactOxlintConfigs,
+  ReactOxlintConfig,
 } from '../linters/oxlint-presets';
 import { eslintConfigs } from '../linters/eslint';
 import { PreferNullishCoalescingRule } from '../linters/rules';
@@ -27,12 +27,12 @@ describe('prefer-nullish-coalescing in the oxlint presets', () => {
     );
   });
 
-  test('OxlintConfigs.create() without options is the base preset', () => {
-    expect(rule(OxlintConfigs.create())).toEqual(rule(oxlintConfigs));
+  test('BaseOxlintConfig.create() without options is the base preset', () => {
+    expect(rule(BaseOxlintConfig.create())).toEqual(rule(oxlintConfigs));
   });
 
   test('lenientFallback adds number on top of string', () => {
-    expect(rule(OxlintConfigs.create({ lenientFallback: true }))).toEqual([
+    expect(rule(BaseOxlintConfig.create({ lenientFallback: true }))).toEqual([
       'error',
       { ignorePrimitives: { string: true, number: true } },
     ]);
@@ -45,8 +45,8 @@ describe('prefer-nullish-coalescing in the oxlint presets', () => {
   });
 
   test('the browser and React presets inherit the string option', () => {
-    expect(rule(BrowserOxlintConfigs.create())).toEqual(rule(oxlintConfigs));
-    expect(rule(ReactOxlintConfigs.create())).toEqual(rule(oxlintConfigs));
+    expect(rule(BrowserOxlintConfig.create())).toEqual(rule(oxlintConfigs));
+    expect(rule(ReactOxlintConfig.create())).toEqual(rule(oxlintConfigs));
   });
 });
 

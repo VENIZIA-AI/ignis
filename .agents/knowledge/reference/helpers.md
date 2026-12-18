@@ -38,7 +38,7 @@ generated:
 | `temporal/` | `AbstractTemporalHelper` · `TemporalHelper` |
 | `timing/` | _(see source)_ |
 | `tree/` | _(see source)_ |
-| `uid/` | `NumericUidHelper` · `OpaqueUidHelper` · `SnowflakeUidHelper` · `TokenUidHelper` · `UuidHelper` |
+| `uid/` | `NumericUIDHelper` · `OpaqueUIDHelper` · `SnowflakeUIDHelper` · `TokenUIDHelper` · `UUIDHelper` |
 | `worker-thread/` | `AbstractWorkerBusHelper` · `AbstractWorkerHelper` · `AbstractWorkerMessageBusHandlerHelper` · `AbstractWorkerThreadHelper` · `BaseWorkerBusHelper` · `BaseWorkerHelper` · `BaseWorkerMessageBusHandlerHelper` · `BaseWorkerThreadHelper` · `WorkerPoolHelper` |
 
 ## Utilities

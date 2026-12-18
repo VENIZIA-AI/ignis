@@ -5,10 +5,10 @@ import { z } from '@hono/zod-openapi';
 import {
   AnyObjectSchema,
   AuthenticateBindingKeys,
-  BindingKeys,
+  BindingKey,
   Container,
   BindingNamespaces,
-  type TAuthenticationRestOptions,
+  type TAuthenticationRESTOptions,
   type TChangePasswordRequest,
   type TDefineAuthControllerOpts,
   type TSignInRequest,
@@ -16,7 +16,7 @@ import {
 } from '@venizia/ignis-kernel';
 import { describe, expect, expectTypeOf, test } from 'bun:test';
 
-const SERVICE_KEY = BindingKeys.build<unknown>({
+const SERVICE_KEY = BindingKey.build<unknown>({
   namespace: BindingNamespaces.SERVICE,
   key: 'PayloadTypesAuthService',
 });
@@ -66,7 +66,7 @@ describe('auth controller payload request schemas', () => {
 
   test('custom bodies bind and resolve through the container key', () => {
     const container = new Container();
-    const rest: TAuthenticationRestOptions<
+    const rest: TAuthenticationRESTOptions<
       TSignInRequest,
       { username: string; credential: string },
       TPinChangePassword
@@ -85,7 +85,7 @@ describe('auth controller payload request schemas', () => {
 
     container
       .bind<
-        TAuthenticationRestOptions<
+        TAuthenticationRESTOptions<
           TSignInRequest,
           { username: string; credential: string },
           TPinChangePassword
@@ -113,12 +113,12 @@ describe('auth controller payload request schemas', () => {
 
   test('the default key still rejects custom bodies', () => {
     const container = new Container();
-    const rest: TAuthenticationRestOptions<TSignInRequest, TSignUpRequest, TPinChangePassword> = {
+    const rest: TAuthenticationRESTOptions<TSignInRequest, TSignUpRequest, TPinChangePassword> = {
       useAuthController: false,
     };
 
     container
-      .bind<TAuthenticationRestOptions<TSignInRequest, TSignUpRequest, TPinChangePassword>>({
+      .bind<TAuthenticationRESTOptions<TSignInRequest, TSignUpRequest, TPinChangePassword>>({
         // @ts-expect-error REST_OPTIONS names the built-in bodies; custom ones use restOptions<...>()
         key: AuthenticateBindingKeys.REST_OPTIONS,
       })

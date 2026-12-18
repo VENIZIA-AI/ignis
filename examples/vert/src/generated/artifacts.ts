@@ -18,14 +18,14 @@ import { AuthenticationService } from '../services/authentication.service';
 import { RepositoryTestService } from '../services/repository-test.service';
 import { AdvancedFilterQueryTestService } from '../services/tests/advanced-filter/service';
 import { ArrayOperatorTestService } from '../services/tests/array-operators/service';
-import { CrudTestService } from '../services/tests/crud/service';
+import { CRUDTestService } from '../services/tests/crud/service';
 import { DefaultFilterTestService } from '../services/tests/default-filter/service';
 import { FieldSelectionTestService } from '../services/tests/field-selection-test.service';
 import { HiddenPropertiesTestService } from '../services/tests/hidden-properties/service';
 import { InclusionTestService } from '../services/tests/inclusion/service';
-import { JsonFilterTestService } from '../services/tests/json-filter/service';
-import { JsonOrderByTestService } from '../services/tests/json-orderby-test.service';
-import { JsonUpdateTestService } from '../services/tests/json-update/service';
+import { JSONFilterTestService } from '../services/tests/json-filter/service';
+import { JSONOrderByTestService } from '../services/tests/json-orderby-test.service';
+import { JSONUpdateTestService } from '../services/tests/json-update/service';
 import { ComprehensiveOperatorTestService } from '../services/tests/operators/service';
 import { RowLockingTestService } from '../services/tests/row-locking/service';
 import { TransactionTestService } from '../services/tests/transaction/service';
@@ -52,14 +52,14 @@ export const GeneratedArtifacts = {
     ArrayOperatorTestService,
     AuthenticationService,
     ComprehensiveOperatorTestService,
-    CrudTestService,
+    CRUDTestService,
     DefaultFilterTestService,
     FieldSelectionTestService,
     HiddenPropertiesTestService,
     InclusionTestService,
-    JsonFilterTestService,
-    JsonOrderByTestService,
-    JsonUpdateTestService,
+    JSONFilterTestService,
+    JSONOrderByTestService,
+    JSONUpdateTestService,
     RepositoryTestService,
     RowLockingTestService,
     TransactionTestService,

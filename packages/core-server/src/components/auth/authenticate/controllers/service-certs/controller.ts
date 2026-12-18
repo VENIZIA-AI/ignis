@@ -1,19 +1,19 @@
 import {
   AuthenticateBindingKeys,
-  BaseRestController,
+  BaseRESTController,
   BindingNamespaces,
   inject,
 } from '@venizia/ignis-kernel';
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { BindingKeys } from '@venizia/ignis-inversion';
+import { BindingKey } from '@venizia/ignis-inversion';
 import { ServiceAssertionSignerService } from '../../services/service/signer.service';
 import { ServiceCertsRouteConfigs } from './definitions';
 
 /** Publishes this service's assertion-signing public key. Mounted only when signing keys are configured. */
-export class ServiceCertsController extends BaseRestController {
+export class ServiceCertsController extends BaseRESTController {
   constructor(
     @inject({
-      key: BindingKeys.build<ServiceAssertionSignerService>({
+      key: BindingKey.build<ServiceAssertionSignerService>({
         namespace: BindingNamespaces.SERVICE,
         key: ServiceAssertionSignerService.name,
       }),

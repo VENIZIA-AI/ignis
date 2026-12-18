@@ -4,7 +4,7 @@ import type { IConfigurable, TClass } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { BindingVerifier, Resolver, type TBindingSkip } from '@venizia/ignis-inversion';
 import {
-  type AbstractRestController,
+  type AbstractRESTController,
   AuthorizationEnforcerRegistry,
   type Binding,
   BindingNamespaces,
@@ -162,7 +162,7 @@ const assertNoDuplicateRoutes = (opts: { application: BaseApplication }): void =
     mounted.set(signature, owners);
   };
 
-  const controllerBindings = application.findByTag<AbstractRestController>({
+  const controllerBindings = application.findByTag<AbstractRESTController>({
     tag: BindingNamespaces.CONTROLLER,
   });
 
@@ -181,7 +181,7 @@ const assertNoDuplicateRoutes = (opts: { application: BaseApplication }): void =
       continue;
     }
 
-    const instance = application.get<AbstractRestController>({
+    const instance = application.get<AbstractRESTController>({
       key: binding.key,
       isOptional: true,
     });

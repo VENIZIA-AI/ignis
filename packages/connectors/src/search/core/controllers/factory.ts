@@ -7,15 +7,15 @@ import type {
 } from '@venizia/ignis-kernel';
 import type { AbstractEntity } from '@venizia/ignis-kernel';
 import {
-  CrudControllerFactory,
+  CRUDControllerFactory,
   Injection,
-  OpenApiResponses,
+  OpenAPIResponse,
   SchemaTypes,
 } from '@venizia/ignis-kernel';
 import { MetadataRegistry } from '@venizia/ignis-kernel/metadata';
 import type { TAuthMode, TAuthStrategy } from '@venizia/ignis-kernel';
 import type { IAuthorizationSpec } from '@venizia/ignis-kernel';
-import type { TCrudRepositoryClass } from '@venizia/ignis-kernel';
+import type { TCRUDRepositoryClass } from '@venizia/ignis-kernel';
 import { z } from '@hono/zod-openapi';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
@@ -54,7 +54,7 @@ export interface ISearchRoutes {
 
 /** Configuration options for creating a search controller via SearchControllerFactory.build. */
 export interface ISearchControllerOptions<
-  Repository extends TCrudRepositoryClass = TCrudRepositoryClass,
+  Repository extends TCRUDRepositoryClass = TCRUDRepositoryClass,
   Shape extends z.ZodRawShape = {},
   TOutDocument extends object = TRepositoryDataObject<InstanceType<Repository>>,
   Inject extends TInjectMap = {},
@@ -278,12 +278,12 @@ export class SearchControllerFactory extends BaseHelper {
         authorize,
         request: {
           ...(opts.requestHeaders?.search ? { headers: opts.requestHeaders.search } : {}),
-          body: OpenApiResponses.jsonContent({
+          body: OpenAPIResponse.jsonContent({
             description: 'Search input, discriminated by mode',
             schema: searchBodySchema,
           }),
         },
-        responses: OpenApiResponses.jsonResponse({
+        responses: OpenAPIResponse.json({
           description: 'Search results',
           schema: SearchResponseSchema,
         }),
@@ -297,12 +297,12 @@ export class SearchControllerFactory extends BaseHelper {
         authorize,
         request: {
           ...(opts.requestHeaders?.multiSearch ? { headers: opts.requestHeaders.multiSearch } : {}),
-          body: OpenApiResponses.jsonContent({
+          body: OpenAPIResponse.jsonContent({
             description: 'Multi-search input - one or more per-collection native search params',
             schema: MultiSearchInputSchema,
           }),
         },
-        responses: OpenApiResponses.jsonResponse({
+        responses: OpenAPIResponse.json({
           description: 'Federated (or, when union is true, merged) search results',
           schema: MultiSearchResponseSchema,
         }),
@@ -312,7 +312,7 @@ export class SearchControllerFactory extends BaseHelper {
 
   /** Creates a search controller with the routes you list: `POST /search` via `repository.search()`, and `POST /multi-search` via `repository.dataSource.multiSearch()`. The path is the `@controller({ path })` of the subclass. */
   static build<
-    Repository extends TCrudRepositoryClass,
+    Repository extends TCRUDRepositoryClass,
     RouteEnv extends Env = Env,
     RouteSchema extends Schema = {},
     BasePath extends string = '/',
@@ -426,7 +426,7 @@ export class SearchControllerFactory extends BaseHelper {
       }
     };
 
-    CrudControllerFactory.registerRepositoryInjection({
+    CRUDControllerFactory.registerRepositoryInjection({
       target: controllerClass,
       factoryName: 'SearchControllerFactory.build',
       repositoryName: repository.name,

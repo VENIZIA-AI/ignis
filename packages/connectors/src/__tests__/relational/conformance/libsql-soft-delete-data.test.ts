@@ -1,8 +1,8 @@
 import type { TScopeResolution } from './scope-resolution';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
+import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
 import { BaseSqliteEntity } from '@/relational/sqlite/models';
-import { UniqueKeys } from '@/relational/core/models';
+import { UniqueKey } from '@/relational/core/models';
 import {
   SoftDeletableRelationalRepository,
   type TSoftDeletableTableSchema,
@@ -82,7 +82,7 @@ class PlainItem extends BaseSqliteEntity<typeof itemTable> {
   static override schema = itemTable;
 }
 
-@datasource({ driver: LibSqlDriver })
+@datasource({ driver: LibSQLDriver })
 class SoftDeleteDataSource extends BaseSqliteDataSource<
   { url: string },
   TAnyDataSourceSchema,
@@ -132,7 +132,7 @@ defineSoftDeleteDataCases(() => {
     plain,
     open,
     deletedAtColumn: 'removed_at',
-    codeKey: UniqueKeys.of<TSoftDeletableTableSchema>({
+    codeKey: UniqueKey.of<TSoftDeletableTableSchema>({
       table: itemTable,
       index: 'soft_delete_data_libsql_code',
     }),

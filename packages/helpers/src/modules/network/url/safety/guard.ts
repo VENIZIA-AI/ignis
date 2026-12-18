@@ -1,25 +1,25 @@
 // The server half of the url guard: resolving a hostname needs `node:dns`, so nothing here may be re-exported from the
-// `./core` subpath. A fetcher (browser-pure) is handed `UrlGuard` as its `guardEngine`.
+// `./core` subpath. A fetcher (browser-pure) is handed `URLGuard` as its `guardEngine`.
 
 import { DurationMultipliers } from '@/common/constants/duration';
 import { getError } from '@/modules/error';
 import { lookup } from 'node:dns/promises';
 import type { IFetchGuardHop, IFetchGuardRoute } from '../../http-request/fetcher/common/guard';
-import { UrlSafetyDefaults } from './common/constants';
+import { URLSafetyDefaults } from './common/constants';
 import { UrlSafetyErrors } from './common/errors';
-import type { IUrlSafetyPolicy } from './common/types';
-import { UrlPolicy } from './policy';
+import type { IURLSafetyPolicy } from './common/types';
+import { URLPolicy } from './policy';
 
 /** One guarded call: it carries the trust of the redirect chain so far, so a hop after an untrusted one never enters a trusted private origin. */
-class UrlGuardRoute implements IFetchGuardRoute {
+class URLGuardRoute implements IFetchGuardRoute {
   readonly timeoutMs: number | undefined;
   private isChainTrusted = true;
   private isFirstHop = true;
 
   constructor(
-    private readonly policy: IUrlSafetyPolicy,
-    // Passed in because this class is defined before `UrlGuard`, which owns the resolver.
-    private readonly resolve: typeof UrlGuard.resolvePublicAddresses,
+    private readonly policy: IURLSafetyPolicy,
+    // Passed in because this class is defined before `URLGuard`, which owns the resolver.
+    private readonly resolve: typeof URLGuard.resolvePublicAddresses,
   ) {
     this.timeoutMs = policy.timeout
       ? (DurationMultipliers.toMilliseconds(policy.timeout) ?? undefined)
@@ -34,16 +34,16 @@ class UrlGuardRoute implements IFetchGuardRoute {
 
     if (this.isFirstHop) {
       // The first url: its shape, then its origin decides whether the chain starts trusted.
-      target = UrlPolicy.assertSafeUrl({ url, policy });
-      this.isChainTrusted = UrlPolicy.isTrustedOrigin({ origin: target.origin, policy });
+      target = URLPolicy.assertSafeUrl({ url, policy });
+      this.isChainTrusted = URLPolicy.isTrustedOrigin({ origin: target.origin, policy });
       this.isFirstHop = false;
     } else {
       // Trust is entered only through a trusted hop: once a hop is not trusted, every later hop gets the full guard.
       const parsed = new URL(url);
 
       this.isChainTrusted =
-        this.isChainTrusted && UrlPolicy.isTrustedOrigin({ origin: parsed.origin, policy });
-      target = UrlPolicy.assertSafeUrl({ url, policy, isTrustedAllowed: this.isChainTrusted });
+        this.isChainTrusted && URLPolicy.isTrustedOrigin({ origin: parsed.origin, policy });
+      target = URLPolicy.assertSafeUrl({ url, policy, isTrustedAllowed: this.isChainTrusted });
     }
 
     const addresses = await this.resolve({
@@ -56,7 +56,7 @@ class UrlGuardRoute implements IFetchGuardRoute {
     // A proxy resolves the name itself, so there is nothing to pin: the caller chose it (`policy.proxy`).
     // A pinned https connection names the host for the certificate; a literal address has no name to verify.
     const tlsServerName =
-      target.protocol === 'https:' && !UrlPolicy.isLiteralHost({ hostname: target.hostname })
+      target.protocol === 'https:' && !URLPolicy.isLiteralHost({ hostname: target.hostname })
         ? target.hostname
         : undefined;
 
@@ -65,14 +65,14 @@ class UrlGuardRoute implements IFetchGuardRoute {
 }
 
 /**
- * The server half of the url guard, the one name for it. As a fetcher's engine: `new NativeFetcher({ ..., guardEngine: UrlGuard })`, then `guard: {}` (or a policy)
+ * The server half of the url guard, the one name for it. As a fetcher's engine: `new NativeFetcher({ ..., guardEngine: URLGuard })`, then `guard: {}` (or a policy)
  * on a call. Per hop the host is resolved ONCE, every answer is checked, and the request connects to those addresses and
  * to no other, so a DNS answer that changes after the check (DNS rebinding) is never looked up again.
  */
-export class UrlGuard {
-  static createRoute(opts: { policy: IUrlSafetyPolicy }): IFetchGuardRoute {
-    return new UrlGuardRoute(opts.policy, (resolveOpts) => {
-      return UrlGuard.resolvePublicAddresses(resolveOpts);
+export class URLGuard {
+  static createRoute(opts: { policy: IURLSafetyPolicy }): IFetchGuardRoute {
+    return new URLGuardRoute(opts.policy, (resolveOpts) => {
+      return URLGuard.resolvePublicAddresses(resolveOpts);
     });
   }
 
@@ -88,19 +88,19 @@ export class UrlGuard {
   static async resolvePublicAddresses(opts: {
     hostname: string;
     trusted?: boolean;
-    policy?: IUrlSafetyPolicy;
+    policy?: IURLSafetyPolicy;
     signal?: AbortSignal;
   }): Promise<string[]> {
     const { hostname, trusted, policy, signal } = opts;
 
-    if (policy?.allowPrivateAddress ?? UrlSafetyDefaults.ALLOW_PRIVATE_ADDRESS) {
+    if (policy?.allowPrivateAddress ?? URLSafetyDefaults.ALLOW_PRIVATE_ADDRESS) {
       return [];
     }
 
     // `URL.hostname` keeps the brackets on an IPv6 literal; `lookup` does not accept them, and the
     // ENOTFOUND that follows reads as a transient DNS failure rather than the refusal it should be.
-    const address = UrlPolicy.readHostAddress({ hostname });
-    const addresses = await UrlGuard.withDeadline({
+    const address = URLPolicy.readHostAddress({ hostname });
+    const addresses = await URLGuard.withDeadline({
       work: lookup(address, { all: true }),
       signal,
     });
@@ -112,11 +112,11 @@ export class UrlGuard {
       });
     }
 
-    const isLiteral = UrlPolicy.isLiteralHost({ hostname });
+    const isLiteral = URLPolicy.isLiteralHost({ hostname });
     const offender = addresses.find((entry) => {
       return trusted
-        ? !isLiteral && UrlPolicy.isMetadataAddress({ address: entry.address })
-        : UrlPolicy.isNonPublicAddress({ address: entry.address });
+        ? !isLiteral && URLPolicy.isMetadataAddress({ address: entry.address })
+        : URLPolicy.isNonPublicAddress({ address: entry.address });
     });
 
     if (offender) {
@@ -140,17 +140,17 @@ export class UrlGuard {
   static async assertPublicHost(opts: {
     hostname: string;
     trusted?: boolean;
-    policy?: IUrlSafetyPolicy;
+    policy?: IURLSafetyPolicy;
   }): Promise<void> {
-    await UrlGuard.resolvePublicAddresses(opts);
+    await URLGuard.resolvePublicAddresses(opts);
   }
 
   /** Both halves, in the order they must run: shape first, then the network. */
-  static async assertReachableUrl(opts: { url: string; policy?: IUrlSafetyPolicy }): Promise<URL> {
-    const parsed = UrlPolicy.assertSafeUrl(opts);
-    await UrlGuard.assertPublicHost({
+  static async assertReachableUrl(opts: { url: string; policy?: IURLSafetyPolicy }): Promise<URL> {
+    const parsed = URLPolicy.assertSafeUrl(opts);
+    await URLGuard.assertPublicHost({
       hostname: parsed.hostname,
-      trusted: UrlPolicy.isTrustedOrigin({ origin: parsed.origin, policy: opts.policy }),
+      trusted: URLPolicy.isTrustedOrigin({ origin: parsed.origin, policy: opts.policy }),
       policy: opts.policy,
     });
 

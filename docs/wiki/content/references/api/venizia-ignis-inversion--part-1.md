@@ -345,21 +345,21 @@ export declare class Binding<T = unknown> extends BaseHelper implements IBinding
 
 Source: `packages/inversion/src/modules/binding/binding.ts`
 
-## `BindingKeys`
+## `BindingKey`
 
 *class*
 
 Helpers for building binding keys.
 
 ````ts
-export declare class BindingKeys {
+export declare class BindingKey {
     /**
      * Builds a binding key: `<namespace>.<key>`, or `key` alone without a namespace. The type argument names the value
      * bound under it and is required; `build<unknown>` is the explicit form for a key with no common value type.
      * In generic code, where `T` is not yet known, build `unknown` and return it as `TBindingKey<T>` (the brand is bivariant).
      *
      * ```ts
-     * const MAILER = BindingKeys.build<IMailer>({ namespace: 'services', key: 'Mailer' });
+     * const MAILER = BindingKey.build<IMailer>({ namespace: 'services', key: 'Mailer' });
      * container.get({ key: MAILER }); // IMailer
      * ```
      */
@@ -1042,7 +1042,7 @@ Source: `packages/inversion/src/common/types.ts`
 
 *type*
 
-A binding key: a string made by `BindingKeys.build<T>`, branded with the type of the value bound under it (compile
+A binding key: a string made by `BindingKey.build<T>`, branded with the type of the value bound under it (compile
 time only). `bind`, `get`, `getBinding` and `gets` infer `T` from it. Bivariant.
 
 ```ts
@@ -1477,7 +1477,7 @@ Source: `packages/inversion/src/modules/error/common/types.ts`
 
 *type*
 
-The default type argument of `BindingKeys.build`: left unwritten, the call does not compile.
+The default type argument of `BindingKey.build`: left unwritten, the call does not compile.
 
 ```ts
 export type TTypeArgumentRequired = {

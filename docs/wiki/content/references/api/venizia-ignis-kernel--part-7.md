@@ -19,7 +19,7 @@ receiver - a method must call another via `RouteConfigResolver.other(...)`, neve
 
 ```ts
 export declare class RouteConfigResolver {
-    /** Path params always reach the validator as strings, so a number-typed id must be coerced before `z.number()` sees it - `OpenApiSchemas.idParams` alone rejects `/accounts/7`. */
+    /** Path params always reach the validator as strings, so a number-typed id must be coerced before `z.number()` sees it - `OpenAPISchema.idParams` alone rejects `/accounts/7`. */
     private static idPathParamsSchema;
     /**
      * The default body of a write route: the entity schema without the keys the entity stamps, and on
@@ -271,7 +271,7 @@ export declare class RouteConfigResolver {
             update: UpdateSchema;
         };
         serverStampedKeys?: string[];
-        routes?: TCrudRoutes;
+        routes?: TCRUDRoutes;
     }): {
         readonly RESTORE_BY?: {
             method: "post";
@@ -726,7 +726,7 @@ Source: `packages/kernel/src/controllers/common/constants.ts`
 Generic RPC decorator. Registers RPC config in metadata registry.
 
 ```ts
-export declare const rpc: <RpcRouteConfigType extends IRpcMetadata>(opts: {
+export declare const rpc: <RpcRouteConfigType extends IRPCMetadata>(opts: {
     configs: RpcRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```

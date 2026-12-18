@@ -1,5 +1,5 @@
 import type { TIdSchemaType } from '@venizia/ignis-kernel';
-import type { TJsonValue } from '@venizia/ignis-helpers/common';
+import type { TJSONValue } from '@venizia/ignis-helpers/common';
 import type { PgSequenceOptions } from 'drizzle-orm/pg-core';
 import type { TBigIntMode } from '../constants';
 import type { TToggle } from '@venizia/ignis-helpers/core';
@@ -11,7 +11,7 @@ export type TDataTypeEnricherOptions = {
     nValue: number;
     tValue: string;
     bValue: Buffer;
-    jValue: TJsonValue[] | { [key: string]: TJsonValue };
+    jValue: TJSONValue[] | { [key: string]: TJSONValue };
     boValue: boolean;
   }>;
 };

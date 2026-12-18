@@ -11,14 +11,14 @@ import {
   Authentication,
   BaseAppErrorMiddleware,
   controller,
-  CrudControllerFactory,
-  CrudRoutes,
+  CRUDControllerFactory,
+  CRUDRoutes,
   datasource,
   model,
   repository as repositoryDecorator,
   RequestContextRegistry,
   type TAnyDataSourceSchema,
-  type TCrudRepositoryClass,
+  type TCRUDRepositoryClass,
 } from '@venizia/ignis-kernel';
 import { AuditUserResolver } from '@/relational/core/models/enrichers';
 import { BasePostgresDataSource } from '@/relational/postgres/datasources';
@@ -32,7 +32,7 @@ import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
 import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
 import type { TTableInsert, TTableObject } from '@/relational/core/models';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
+import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
 import {
   BaseSqliteEntity,
   SqliteTzEnricher,
@@ -240,7 +240,7 @@ class PostgresRouteDataSource extends BasePostgresDataSource<{}, TAnyDataSourceS
   }
 }
 
-@datasource({ driver: LibSqlDriver })
+@datasource({ driver: LibSQLDriver })
 class SqliteRouteDataSource extends BaseSqliteDataSource<
   { url: string },
   TAnyDataSourceSchema,
@@ -276,14 +276,14 @@ class SqliteRouteRepository extends DefaultSqliteRepository<typeof sqliteRouteTa
 type TRouteRepository = PostgresRouteRepository | SqliteRouteRepository;
 
 /** Builds the generated CRUD controller over a repository class and returns its router. */
-const buildRouter = async <Repository extends TCrudRepositoryClass>(opts: {
+const buildRouter = async <Repository extends TCRUDRepositoryClass>(opts: {
   repositoryClass: Repository;
   repository: InstanceType<Repository>;
 }): Promise<OpenAPIHono> => {
-  const RouteController = CrudControllerFactory.build({
+  const RouteController = CRUDControllerFactory.build({
     repository: opts.repositoryClass,
     routes: {
-      ...CrudRoutes.READ,
+      ...CRUDRoutes.READ,
       create: true,
       updateById: true,
       updateBy: true,

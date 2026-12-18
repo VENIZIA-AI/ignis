@@ -11,10 +11,10 @@ description: "Every export of @venizia/ignis-helpers/uuid, from the built declar
 
 ## Re-exported
 
-- `IUuidInspection` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `IUUIDInspection` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `UUID_PATTERN` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
-- `UuidHelper` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
-- `UuidNamespaces` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
-- `UuidV4Generator` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
-- `UuidV5Generator` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
-- `UuidV7Generator` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `UUIDHelper` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `UUIDNamespaces` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `UUIDV4Generator` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `UUIDV5Generator` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `UUIDV7Generator` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)

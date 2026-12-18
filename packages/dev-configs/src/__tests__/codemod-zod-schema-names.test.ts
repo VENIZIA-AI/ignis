@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { dirname, join, resolve } from 'node:path';
 import ts from 'typescript';
 import { ZodSchemaNamesCommand } from '../cli/codemod/zod-schema-names';
-import { CliOutput } from '../common/cli-output';
+import { CLIOutput } from '../common/cli-output';
 
 const Z = "import { z } from 'zod';";
 const ZOD = dirname(Bun.resolveSync('zod/package.json', resolve(__dirname, '../../../helpers')));
@@ -89,7 +89,7 @@ beforeEach(() => {
   const methods: Array<'log' | 'warn' | 'error'> = ['log', 'warn', 'error'];
 
   for (const method of methods) {
-    spyOn(CliOutput, method).mockImplementation((...args) => {
+    spyOn(CLIOutput, method).mockImplementation((...args) => {
       output.push(args.join(' '));
     });
   }

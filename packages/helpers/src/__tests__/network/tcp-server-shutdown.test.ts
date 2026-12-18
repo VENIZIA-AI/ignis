@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { connect, createServer, type Socket } from 'node:net';
-import { NetworkTcpServer } from '@/modules/network';
+import { NetworkTCPServer } from '@/modules/network';
 
 /** server.close() never resolves while a client is attached (node holds the handle until every socket is destroyed), so shutdown() must tear clients down itself - getServer().close() alone hangs. */
-const openServers: NetworkTcpServer[] = [];
+const openServers: NetworkTCPServer[] = [];
 const openSockets: Socket[] = [];
 
 afterEach(async () => {
@@ -20,9 +20,9 @@ afterEach(async () => {
   }
 });
 
-const startServer = async (): Promise<{ server: NetworkTcpServer; port: number }> => {
-  const server = await new Promise<NetworkTcpServer>((resolve) => {
-    const instance = new NetworkTcpServer({
+const startServer = async (): Promise<{ server: NetworkTCPServer; port: number }> => {
+  const server = await new Promise<NetworkTCPServer>((resolve) => {
+    const instance = new NetworkTCPServer({
       identifier: 'shutdown-test',
       serverOptions: {},
       listenOptions: { port: 0, host: '127.0.0.1' },
@@ -65,7 +65,7 @@ const waitFor = async (predicate: () => boolean, timeoutMs = 2_000): Promise<voi
   }
 };
 
-describe('NetworkTcpServer.shutdown', () => {
+describe('NetworkTCPServer.shutdown', () => {
   test('resolves even while clients are still attached - the sockets are destroyed first', async () => {
     const { server, port } = await startServer();
     await connectClient(port);
@@ -137,7 +137,7 @@ describe('NetworkTcpServer.shutdown', () => {
   });
 
   test('shutdown on a server that never listened resolves', async () => {
-    const server = new NetworkTcpServer({
+    const server = new NetworkTCPServer({
       identifier: 'shutdown-unconfigured',
       serverOptions: {},
       listenOptions: { port: 0, host: '127.0.0.1' },
@@ -150,8 +150,8 @@ describe('NetworkTcpServer.shutdown', () => {
   });
 
   test('a pending authenticate timer does not outlive shutdown', async () => {
-    const server = await new Promise<NetworkTcpServer>((resolve) => {
-      const instance = new NetworkTcpServer({
+    const server = await new Promise<NetworkTCPServer>((resolve) => {
+      const instance = new NetworkTCPServer({
         identifier: 'shutdown-auth',
         serverOptions: {},
         listenOptions: { port: 0, host: '127.0.0.1' },
@@ -184,7 +184,7 @@ describe('NetworkTcpServer.shutdown', () => {
   });
 });
 
-describe('NetworkTcpServer - a failed listen must not crash the process', () => {
+describe('NetworkTCPServer - a failed listen must not crash the process', () => {
   test('a port already in use is logged and routed to onServerError, never thrown', async () => {
     const blocker = createServer();
     await new Promise<void>((resolve) => {
@@ -202,7 +202,7 @@ describe('NetworkTcpServer - a failed listen must not crash the process', () => 
     process.on('uncaughtException', onUncaught);
 
     let reported: Error | undefined;
-    const server = new NetworkTcpServer({
+    const server = new NetworkTCPServer({
       identifier: 'listen-conflict',
       serverOptions: {},
       listenOptions: { port, host: '127.0.0.1' },

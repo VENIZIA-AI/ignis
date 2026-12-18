@@ -9,8 +9,8 @@ import { Execution } from '@venizia/ignis-helpers/core';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { requestId } from 'hono/request-id';
-import { BaseGrpcController } from '@/controllers/grpc/base';
-import { GrpcRequestAdapter } from '@/controllers/grpc/adapter';
+import { BaseGRPCController } from '@/controllers/grpc/base';
+import { GRPCRequestAdapter } from '@/controllers/grpc/adapter';
 
 /** `greeter.v1.GreeterService` with one unary method, `SayHello`: the descriptor `protoc-gen-es` writes. */
 const GreeterService = serviceDesc(
@@ -25,7 +25,7 @@ const seen: { aborted: string[]; header?: string; contextHeader?: string; left?:
   aborted: [],
 };
 
-class GreeterController extends BaseGrpcController {
+class GreeterController extends BaseGRPCController {
   override binding() {
     this.defineRoute({
       configs: { name: 'sayHello', method: GRPC.Methods.UNARY },
@@ -202,7 +202,7 @@ describe('gRPC adapter on the wire', () => {
   });
 
   test('the adapter answers a router and the paths it serves', async () => {
-    const adapter = await GrpcRequestAdapter.build({ controller, module: { connect, protocol } });
+    const adapter = await GRPCRequestAdapter.build({ controller, module: { connect, protocol } });
 
     expect(adapter.paths).toEqual(['/greeter.v1.GreeterService/SayHello']);
     // Each path is registered twice, whatever its methods: the body marker, then the call.

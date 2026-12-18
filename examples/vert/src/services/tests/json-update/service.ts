@@ -10,7 +10,7 @@ import { PathsCases } from './paths.cases';
 // Uses ConfigurationRepository which has the jValue JSONB column
 // ----------------------------------------------------------------
 @service()
-export class JsonUpdateTestService extends BaseTestService {
+export class JSONUpdateTestService extends BaseTestService {
   // ----------------------------------------------------------------
   async run(): Promise<void> {
     const context = this.caseContext();
@@ -19,7 +19,7 @@ export class JsonUpdateTestService extends BaseTestService {
     const integrityCases = new IntegrityCases(context);
     const edgeCases = new EdgeCases(context);
 
-    this.logSection('[JsonUpdateTestService] Starting JSON path update test cases');
+    this.logSection('[JSONUpdateTestService] Starting JSON path update test cases');
 
     // Baseline tests (normal column updates)
     await pathsCases.case1UpdateByIdNormalColumns();
@@ -55,6 +55,6 @@ export class JsonUpdateTestService extends BaseTestService {
     await edgeCases.case15SecuritySqlInjectionInPath();
     await edgeCases.case16SecuritySqlInjectionInValue();
 
-    this.logSection('[JsonUpdateTestService] All JSON path update test cases completed');
+    this.logSection('[JSONUpdateTestService] All JSON path update test cases completed');
   }
 }

@@ -1,6 +1,6 @@
 import { HTTP } from '@/common/constants/http';
 import { getError } from '@/modules/error';
-import type { IUrlSafetyPolicy } from '@/modules/network/url/safety/common/types';
+import type { IURLSafetyPolicy } from '@/modules/network/url/safety/common/types';
 import {
   type IQueryStringOptions,
   QueryStringSeparators,
@@ -16,10 +16,10 @@ import {
   type TFetcherLogger,
 } from './base-fetcher';
 import { BodyLimit } from './common/body-limit';
-import { HttpResponseReader } from './common/response-reader';
+import { HTTPResponseReader } from './common/response-reader';
 import type { IFetchGuard } from './common/guard';
 import type { IFetcherDefaults, IFetcherHooks } from './common/types';
-import { HttpBodies, HttpHeaders } from './common/utilities';
+import { HTTPBody, HTTPHeader } from './common/utilities';
 
 /** The fields of `RequestInit` a call or a fetcher cannot set because the pipeline owns them. */
 type TOwnedInitFields = 'body' | 'headers' | 'method' | 'signal' | 'redirect';
@@ -76,7 +76,7 @@ export class NativeFetcher extends AbstractNetworkFetchableHelper<
       return true;
     }
 
-    return HttpBodies.isAnyOf({
+    return HTTPBody.isAnyOf({
       body,
       names: ['Blob', 'FormData', 'URLSearchParams', 'ReadableStream'],
     });
@@ -94,7 +94,7 @@ export class NativeFetcher extends AbstractNetworkFetchableHelper<
     baseUrl?: string;
     defaults?: IFetcherDefaults;
     hooks?: IFetcherHooks;
-    /** The server half of the url guard (`UrlGuard`); a call that passes `guard` needs it. */
+    /** The server half of the url guard (`URLGuard`); a call that passes `guard` needs it. */
     guardEngine?: IFetchGuard;
     /** What sends a request, in place of the global `fetch` (read at call time): a test double, a proxy, an instrumented client. */
     fetch?: TNativeFetchSender;
@@ -127,7 +127,7 @@ export class NativeFetcher extends AbstractNetworkFetchableHelper<
 
   /** With a guard the pipeline alone picks the connection: an option that picks one is refused, per call or in `defaultConfigs`. */
   protected override assertCallSupported(opts: {
-    guard?: IUrlSafetyPolicy;
+    guard?: IURLSafetyPolicy;
     extra: Record<string | symbol, unknown>;
   }): void {
     if (opts.guard === undefined) {
@@ -319,7 +319,7 @@ export class NativeFetcher extends AbstractNetworkFetchableHelper<
         });
       },
       readJson: async ({ maxBytes }) => {
-        const text = await HttpResponseReader.readText({ response, maxBytes });
+        const text = await HTTPResponseReader.readText({ response, maxBytes });
 
         return JSON.parse(text);
       },
@@ -365,7 +365,7 @@ export class NativeFetchNetworkRequest extends BaseNetworkRequest<'native'> {
     } = networkOptions;
 
     // Case-insensitive, like the wire: a caller's `Content-Type` replaces the default one.
-    const mergedHeaders = HttpHeaders.withJsonDefault({
+    const mergedHeaders = HTTPHeader.withJsonDefault({
       layers: [headers === undefined ? undefined : new Headers(headers), opts.defaults?.headers],
     });
 

@@ -6,7 +6,7 @@ import {
   BaseSqliteEntity,
   SoftDeletableSqliteRepository,
 } from '@venizia/ignis-connectors/sqlite';
-import { LibSqlDriver } from '@venizia/ignis-connectors/sqlite/libsql';
+import { LibSQLDriver } from '@venizia/ignis-connectors/sqlite/libsql';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   Execution,
@@ -63,7 +63,7 @@ class HarnessItem extends BaseSqliteEntity<typeof itemsTable> {
   static override schema = itemsTable;
 }
 
-@datasource({ driver: LibSqlDriver })
+@datasource({ driver: LibSQLDriver })
 class HarnessDataSource extends BaseSqliteDataSource<{ url: string }, TAnyDataSourceSchema> {
   constructor() {
     super({

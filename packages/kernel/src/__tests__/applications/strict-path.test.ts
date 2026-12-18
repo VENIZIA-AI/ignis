@@ -1,9 +1,9 @@
-import { RestApplication } from '@/applications/rest';
+import { RESTApplication } from '@/applications/rest';
 import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 
-class StrictPathApplication extends RestApplication {
+class StrictPathApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'strict-path-app', version: '0.0.0', description: '' };
   }
@@ -35,7 +35,7 @@ const requestStatus = async (opts: { config: IApplicationConfigs; path: string }
   return response.status;
 };
 
-describe('RestApplication - trailing-slash strictness', () => {
+describe('RESTApplication - trailing-slash strictness', () => {
   test('path.isStrict: false answers the trailing-slash variant of the base and of a route', async () => {
     const config = { path: { base: '/api', isStrict: false } };
 

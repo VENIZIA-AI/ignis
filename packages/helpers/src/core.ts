@@ -21,15 +21,15 @@ export * from './modules/pool';
 export * from './modules/queue/internal/hf';
 export * from './modules/temporal';
 export * from './modules/uid';
-// The url guard, pure half only: `UrlPolicy` decides a url and a literal address with string and
-// number work. Its sibling `UrlGuard` reaches `node:dns` and stays out of this subpath.
+// The url guard, pure half only: `URLPolicy` decides a url and a literal address with string and
+// number work. Its sibling `URLGuard` reaches `node:dns` and stays out of this subpath.
 export * from './modules/network/url/safety/common/constants';
 export type {
-  IUrlSafetyPolicy,
-  IUrlTrustedHosts,
+  IURLSafetyPolicy,
+  IURLTrustedHosts,
   TTrustedOrigin,
 } from './modules/network/url/safety/common/types';
-export { UrlFetchError, UrlSafetyErrors } from './modules/network/url/safety/common/errors';
+export { URLFetchError, UrlSafetyErrors } from './modules/network/url/safety/common/errors';
 export * from './modules/network/url/safety/policy';
 export * from './modules/network/url/query-string';
 export * from './modules/network/url/query-string.constant';

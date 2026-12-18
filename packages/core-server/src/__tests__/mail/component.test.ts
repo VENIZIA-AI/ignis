@@ -1,4 +1,4 @@
-import { BindingKeys } from '@venizia/ignis-kernel';
+import { BindingKey } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 import { MailComponent } from '@/components/mail/component';
 import {
@@ -37,7 +37,7 @@ const buildComponent = (opts: {
     // The same key, untyped: some tests bind a config the type refuses on purpose.
     container
       .bind({
-        key: BindingKeys.build<unknown>({ key: String(MailKeys.MAIL_QUEUE_EXECUTOR_CONFIG) }),
+        key: BindingKey.build<unknown>({ key: String(MailKeys.MAIL_QUEUE_EXECUTOR_CONFIG) }),
       })
       .toValue(opts.queueConfig ?? { type: 'direct' });
   }

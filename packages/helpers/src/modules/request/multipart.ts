@@ -1,7 +1,7 @@
 import type { TContentDispositionType } from '@/common/constants/content-disposition';
 import type { TConstValue } from '@/common/types';
 import { getError } from '@/modules/error';
-import { MIN_TOKEN_BYTES, TokenUidHelper, UidTokenEncodings } from '@/modules/uid';
+import { MIN_TOKEN_BYTES, TokenUIDHelper, UIDTokenEncodings } from '@/modules/uid';
 import { RequestBodyErrors, RequestReader } from './request-reader';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -61,13 +61,13 @@ const LEADING_DOTS = /^\.+/;
 /** Multipart body parsing and `Content-Disposition` header building and parsing for requests and uploads. */
 export class Multipart {
   /** Built on first use: a helper opens a logger, which is work an import alone should not do. */
-  private static uploadTokens?: TokenUidHelper;
+  private static uploadTokens?: TokenUIDHelper;
 
   /** Uniqueness for a spooled filename, not a secret; the helper's 16-byte floor is the shortest it makes. */
-  private static getUploadTokens(): TokenUidHelper {
-    Multipart.uploadTokens ??= new TokenUidHelper({
+  private static getUploadTokens(): TokenUIDHelper {
+    Multipart.uploadTokens ??= new TokenUIDHelper({
       bytes: MIN_TOKEN_BYTES,
-      encoding: UidTokenEncodings.HEX,
+      encoding: UIDTokenEncodings.HEX,
     });
 
     return Multipart.uploadTokens;

@@ -107,7 +107,7 @@ Commit the file. Never edit it by hand - the next `generate` overwrites it.
 ## 3. Pass the index in the config
 
 ```typescript
-import { ApiReferenceComponent, HealthCheckComponent } from '@venizia/ignis';
+import { APIReferenceComponent, HealthCheckComponent } from '@venizia/ignis';
 import { GeneratedArtifacts } from './generated/artifacts';
 
 export const configs: IApplicationConfigs = {
@@ -115,7 +115,7 @@ export const configs: IApplicationConfigs = {
   artifacts: [
     GeneratedArtifacts,
     { configurations: [BillingConfiguration] },
-    { components: [HealthCheckComponent, ApiReferenceComponent] },
+    { components: [HealthCheckComponent, APIReferenceComponent] },
   ],
 };
 ```
@@ -223,7 +223,7 @@ configs: {
 
 ### Browser subpaths
 
-A browser app imports from the subpaths of `@venizia/ignis-kernel`, one per role: `/component` (`BaseComponent`), `/provider` (`BaseProvider`), `/service` (`BaseService` and the `IService` type) and `/application` (`ArtifactApplication` and `IArtifactApplicationConfigs`). The root exports the same classes. None of the four has `hono`, `@hono` or `drizzle-orm` in its bundle or its type declarations. Extend `ArtifactApplication`, which has no router, instead of `RestApplication`.
+A browser app imports from the subpaths of `@venizia/ignis-kernel`, one per role: `/component` (`BaseComponent`), `/provider` (`BaseProvider`), `/service` (`BaseService` and the `IService` type) and `/application` (`ArtifactApplication` and `IArtifactApplicationConfigs`). The root exports the same classes. None of the four has `hono`, `@hono` or `drizzle-orm` in its bundle or its type declarations. Extend `ArtifactApplication`, which has no router, instead of `RESTApplication`.
 
 `/metadata` (the decorators, `ArtifactGroup` and the registries) has no `hono` in its bundle, but its type declarations are not clean: type checking needs `hono`, `@hono/zod-openapi`, `drizzle-orm`, `jose` and `casbin` installed.
 
@@ -319,7 +319,7 @@ Every stereotype accepts the same six options. Use them on the class, never at a
 export class KafkaComponent extends BaseComponent {}
 
 @controller({ path: '/test', when: () => process.env.NODE_ENV !== Environment.PRODUCTION })
-export class TestController extends BaseRestController {}
+export class TestController extends BaseRESTController {}
 ```
 
 ## Composing indexes across packages
@@ -363,7 +363,7 @@ Or ask the container from a script, before `start()`:
 ```typescript
 application.init();
 await application.registerArtifacts(configs.artifacts!);
-application.isBound({ key: BindingKeys.build<unknown>({ key: 'services.PricingService' }) }); // true
+application.isBound({ key: BindingKey.build<unknown>({ key: 'services.PricingService' }) }); // true
 ```
 
 A bound key is not yet a resolvable one: a dependency a `when` excluded, or an `@inject` key nobody binds, only fails at the first `get`. Turn on the boot checks while you migrate, and the boot itself proves all three:

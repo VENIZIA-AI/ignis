@@ -1,5 +1,5 @@
-import { HttpDataSource } from '@/http/datasource';
-import { HttpRepository } from '@/http/repository';
+import { HTTPDataSource } from '@/http/datasource';
+import { HTTPRepository } from '@/http/repository';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 const originalFetch = globalThis.fetch;
@@ -29,8 +29,8 @@ const stubFetch = (spec: { body?: unknown; contentRange?: string }) => {
 type TRow = { id: string };
 
 const build = (opts?: { defaultLimit?: number; paths?: { count?: string } }) => {
-  return new HttpRepository<TRow>({
-    dataSource: new HttpDataSource({ baseUrl: 'https://api.example.com' }),
+  return new HTTPRepository<TRow>({
+    dataSource: new HTTPDataSource({ baseUrl: 'https://api.example.com' }),
     resource: 'tickets',
     ...opts,
   });
@@ -83,7 +83,7 @@ describe('an extra query rides beside the filter', () => {
   });
 
   test('a subclass reshapes it in buildQuery', async () => {
-    class KeywordRepository extends HttpRepository<TRow> {
+    class KeywordRepository extends HTTPRepository<TRow> {
       protected override buildQuery(opts: {
         method: string;
         query?: Record<string, unknown>;
@@ -97,7 +97,7 @@ describe('an extra query rides beside the filter', () => {
 
     const calls = stubFetch({});
     const repository = new KeywordRepository({
-      dataSource: new HttpDataSource({ baseUrl: 'https://api.example.com' }),
+      dataSource: new HTTPDataSource({ baseUrl: 'https://api.example.com' }),
       resource: 'tickets',
     });
 

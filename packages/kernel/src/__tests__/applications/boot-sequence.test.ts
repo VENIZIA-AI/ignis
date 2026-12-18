@@ -1,4 +1,4 @@
-import { RestApplication } from '@/applications/rest';
+import { RESTApplication } from '@/applications/rest';
 import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
 import { BindingNamespaces } from '@/common/bindings';
 import { BindingScopes } from '@/helpers/inversion';
@@ -9,7 +9,7 @@ import { describe, expect, test } from 'bun:test';
 import { BootSequence, BootSteps } from '@/applications/boot-sequence';
 import type { IBootSequenceStep } from '@/applications/boot-sequence';
 import { RecordingLogger } from '../support/recording-logger';
-import { BindingKeys } from '@/helpers/inversion';
+import { BindingKey } from '@/helpers/inversion';
 
 const buildConfigs = (): IApplicationConfigs => {
   return {
@@ -96,8 +96,8 @@ describe('BootSequence', () => {
   });
 });
 
-describe('RestApplication boot sequence', () => {
-  class OrderApp extends RestApplication {
+describe('RESTApplication boot sequence', () => {
+  class OrderApp extends RESTApplication {
     order: string[] = [];
 
     getAppInfo(): TValueOrPromise<IApplicationInfo> {
@@ -169,7 +169,7 @@ describe('RestApplication boot sequence', () => {
 
       override preConfigure(): void {
         this.sawServiceInPreConfigure = this.isBound({
-          key: BindingKeys.build<unknown>({ namespace: BindingNamespaces.SERVICE, key: 'Svc' }),
+          key: BindingKey.build<unknown>({ namespace: BindingNamespaces.SERVICE, key: 'Svc' }),
         });
         super.preConfigure();
       }
@@ -256,7 +256,7 @@ describe('RestApplication boot sequence', () => {
 describe('component nesting - arbitrary depth', () => {
   // Fixtures reach the owning application through a closure rather than `@inject`, so the test
   // exercises the drain loop alone and not the container's constructor injection.
-  let currentApp: RestApplication;
+  let currentApp: RESTApplication;
 
   class LeafComponent extends BaseComponent {
     static configured = false;
@@ -268,7 +268,7 @@ describe('component nesting - arbitrary depth', () => {
     override binding(): TValueOrPromise<void> {
       currentApp
         .bind({
-          key: BindingKeys.build<unknown>({
+          key: BindingKey.build<unknown>({
             namespace: BindingNamespaces.DATASOURCE,
             key: 'LeafDataSource',
           }),
@@ -302,7 +302,7 @@ describe('component nesting - arbitrary depth', () => {
     }
   }
 
-  class NestedApp extends RestApplication {
+  class NestedApp extends RESTApplication {
     getAppInfo(): TValueOrPromise<IApplicationInfo> {
       return { name: 'nested-component-app', version: '0.0.0', description: '' };
     }

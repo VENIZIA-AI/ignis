@@ -33,17 +33,17 @@ Bun ignores them when they only arrive through an `extends` of a package path, a
 ```typescript
 import { z } from '@hono/zod-openapi';
 import {
-  ApiReferenceComponent,
+  APIReferenceComponent,
   BaseApplication,
-  BaseRestController,
+  BaseRESTController,
   controller,
   get,
-  OpenApiResponses,
+  OpenAPIResponse,
 } from '@venizia/ignis';
 import type { Context } from 'hono';
 
 @controller({ path: '/hello' })
-class HelloController extends BaseRestController {
+class HelloController extends BaseRESTController {
   constructor() {
     super({ scope: HelloController.name });
   }
@@ -53,7 +53,7 @@ class HelloController extends BaseRestController {
   @get({
     configs: {
       path: '/',
-      responses: OpenApiResponses.jsonResponse({ schema: z.object({ message: z.string() }) }),
+      responses: OpenAPIResponse.json({ schema: z.object({ message: z.string() }) }),
     },
   })
   sayHello(context: Context) {
@@ -71,7 +71,7 @@ class Application extends BaseApplication {
   postConfigure() {}
 
   preConfigure() {
-    this.component(ApiReferenceComponent);
+    this.component(APIReferenceComponent);
     this.controller(HelloController);
   }
 }
@@ -108,13 +108,13 @@ Register a component with `this.component(...)` in `preConfigure()`.
 
 | Component | Import from | What it adds |
 |---|---|---|
-| `ApiReferenceComponent` | `@venizia/ignis` | The OpenAPI document and a Scalar or Swagger UI explorer (`@scalar/hono-api-reference` or `@hono/swagger-ui`) |
+| `APIReferenceComponent` | `@venizia/ignis` | The OpenAPI document and a Scalar or Swagger UI explorer (`@scalar/hono-api-reference` or `@hono/swagger-ui`) |
 | `HealthCheckComponent` | `@venizia/ignis` | `GET /health`, `POST /health/ping`, and `GET /health/stats` (closed outside development unless you enable it) |
 | `ServerInfoComponent` | `@venizia/ignis` | `GET /server/info/time`, a public route that carries only data safe to publish (the server clock) |
 | `AuthenticateComponent` | `@venizia/ignis` | JWT, Basic, and service-to-service authentication strategies |
 | `AuthorizeComponent` | `@venizia/ignis` | Casbin-based authorization (`casbin`) |
 | `RequestTrackerComponent` | `@venizia/ignis` | Logs each request and response - registered for you by `BaseApplication` |
-| `GrpcComponent` | `@venizia/ignis/grpc` | ConnectRPC transport for `@rpc` controllers (`@connectrpc/connect`) |
+| `GRPCComponent` | `@venizia/ignis/grpc` | ConnectRPC transport for `@rpc` controllers (`@connectrpc/connect`) |
 | `MailComponent` | `@venizia/ignis/mail` | Mail through Nodemailer, Mailgun or Amazon SES, with an optional BullMQ queue |
 | `SocketIOComponent` | `@venizia/ignis/socket-io` | A Socket.IO server with the Redis adapter |
 | `WebSocketComponent` | `@venizia/ignis/websocket` | Bun's native WebSocket server |
@@ -132,7 +132,7 @@ you use.
 | Import | What it gives | Extra peers |
 |---|---|---|
 | `@venizia/ignis` | `BaseApplication`, the kernel in full, the root components, and the Postgres entry of `@venizia/ignis-connectors` (`/postgres`) | none |
-| `/grpc` | `GrpcComponent` (`BaseGrpcController` and `@rpc` come from the root) | none to load |
+| `/grpc` | `GRPCComponent` (`BaseGRPCController` and `@rpc` come from the root) | none to load |
 | `/mail` | `MailComponent` | none to load |
 | `/socket-io` | `SocketIOComponent` | `socket.io`, `@socket.io/redis-adapter`, `@socket.io/redis-emitter` |
 | `/websocket` | `WebSocketComponent` | none |

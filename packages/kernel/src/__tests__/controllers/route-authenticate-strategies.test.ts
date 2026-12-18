@@ -3,13 +3,13 @@ import { AuthenticationStrategyRegistry } from '@/auth/authenticate/strategies/s
 import type { IAuthenticationStrategy } from '@/auth/authenticate/common/types';
 import type { IAuthRouteConfig } from '@/controllers/common/types';
 import { RouteConfigResolver } from '@/controllers/factory/definition';
-import { BaseRestController } from '@/controllers/rest/base';
+import { BaseRESTController } from '@/controllers/rest/base';
 import { BaseAppErrorMiddleware } from '@/middlewares';
 import { Container } from '@/helpers/inversion/container';
 import { OpenAPIHono, z } from '@hono/zod-openapi';
 import { describe, expect, spyOn, test } from 'bun:test';
 
-class ProbeController extends BaseRestController {
+class ProbeController extends BaseRESTController {
   override binding() {}
 }
 

@@ -1,10 +1,10 @@
-import { GRPC, HTTP, type TGrpcResultCode } from '@venizia/ignis-helpers/common';
+import { GRPC, HTTP, type TGRPCResultCode } from '@venizia/ignis-helpers/common';
 import { getError, ApplicationError, Parser, CoreErrorCodes } from '@venizia/ignis-helpers/core';
 import type { Context, Env, ErrorHandler } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { DatabaseErrorCodes } from '@venizia/ignis-kernel';
 
-const CODES = new Map<number, TGrpcResultCode>([
+const CODES = new Map<number, TGRPCResultCode>([
   [HTTP.ResultCodes.RS_4.BadRequest, GRPC.ResultCodes.INVALID_ARGUMENT],
   [HTTP.ResultCodes.RS_4.Unauthorized, GRPC.ResultCodes.UNAUTHENTICATED],
   [HTTP.ResultCodes.RS_4.Forbidden, GRPC.ResultCodes.PERMISSION_DENIED],
@@ -15,7 +15,7 @@ const CODES = new Map<number, TGrpcResultCode>([
 ]);
 
 /** The database errors a REST request answers 400 for, whose gRPC code says more than `invalid_argument`. */
-const DATABASE_CODES = new Map<string, TGrpcResultCode>([
+const DATABASE_CODES = new Map<string, TGRPCResultCode>([
   [DatabaseErrorCodes.UNIQUE_VIOLATION, GRPC.ResultCodes.ALREADY_EXISTS],
   [DatabaseErrorCodes.FOREIGN_KEY_VIOLATION, GRPC.ResultCodes.FAILED_PRECONDITION],
   [DatabaseErrorCodes.CONSTRAINT_VIOLATION, GRPC.ResultCodes.FAILED_PRECONDITION],
@@ -31,7 +31,7 @@ const DATABASE_ERROR_CODES = new Set<string>([
  * What a thrown error becomes for a gRPC client. The status and the message are the ones the server's error handler
  * answers a REST request with, so one policy decides what a client may read.
  */
-export class GrpcErrors {
+export class GRPCError {
   /** The reason `rpc.signal` gets when the native port stops: a client reads `unavailable`, and may try again. */
   static shuttingDown(opts: { connect: object }): unknown {
     const ConnectError: unknown = Reflect.get(opts.connect, 'ConnectError');
@@ -115,7 +115,7 @@ export class GrpcErrors {
     }
 
     const body: unknown = await response.json();
-    const messageCode = GrpcErrors.readMessageCode({ body });
+    const messageCode = GRPCError.readMessageCode({ body });
 
     // Only the framework's own errors and the database errors it classifies: another library's `statusCode` and text
     // were not written for this caller.

@@ -10,11 +10,11 @@ Five generators, and they answer different questions.
 
 | Helper | Reads back as | Pick it when |
 |---|---|---|
-| `SnowflakeUidHelper` | Timestamp, worker ID, sequence | The ID is a primary key and you want insert order for free |
-| `OpaqueUidHelper` | Nothing | The ID leaves your system - a human reads it, or a stranger sees it |
-| `UuidHelper` | The version, and for a v7 the creation time | You want a UUID - a database key, an idempotency key, or a public identifier |
-| `TokenUidHelper` | Nothing | The value is a **secret** - a verification link, an API key, a session, a password reset |
-| `NumericUidHelper` | Nothing | A human types it - a one-time code from an email or an app |
+| `SnowflakeUIDHelper` | Timestamp, worker ID, sequence | The ID is a primary key and you want insert order for free |
+| `OpaqueUIDHelper` | Nothing | The ID leaves your system - a human reads it, or a stranger sees it |
+| `UUIDHelper` | The version, and for a v7 the creation time | You want a UUID - a database key, an idempotency key, or a public identifier |
+| `TokenUIDHelper` | Nothing | The value is a **secret** - a verification link, an API key, a session, a password reset |
+| `NumericUIDHelper` | Nothing | A human types it - a one-time code from an email or an app |
 
 The rule that separates them: if the value must not be guessable, it is a token. Nothing else here is a secret.
 
@@ -22,20 +22,20 @@ A Snowflake ID is transparent by design. `parseId()` gives back the exact millis
 
 An opaque ID gives nothing back. You trade the ordering for that, and for a short ID a human can read out loud.
 
-A UUID is what the rest of the world expects in a column, and `UuidHelper` is the only place IGNIS mints one.
+A UUID is what the rest of the world expects in a column, and `UUIDHelper` is the only place IGNIS mints one.
 
-## UuidHelper
+## UUIDHelper
 
 One helper, three versions, chosen by what the ID is for.
 
 ```typescript
-import { UuidHelper, UuidNamespaces } from '@venizia/ignis-helpers/core';
+import { UUIDHelper, UUIDNamespaces } from '@venizia/ignis-helpers/core';
 
-const uuid = UuidHelper.getInstance();
+const uuid = UUIDHelper.getInstance();
 
 uuid.v7(); // '01a0b2ab-26d1-750c-98fb-10b72633ac2c' - database primary key
 uuid.v4(); // 'e6911088-8524-4b57-9fe6-2acaec5e0be4' - public identifier
-uuid.v5({ namespace: UuidNamespaces.URL, name: 'orders/4711/refund' }); // always the same ID
+uuid.v5({ namespace: UUIDNamespaces.URL, name: 'orders/4711/refund' }); // always the same ID
 ```
 
 | Use | Version | Why |
@@ -44,7 +44,7 @@ uuid.v5({ namespace: UuidNamespaces.URL, name: 'orders/4711/refund' }); // alway
 | Idempotency key, deterministic ID | `v5({ namespace, name })` | The same inputs answer the same ID on every host, forever - there is no state to store |
 | Public identifier | `v4()` | No clock, nothing to correlate a caller by, 122 random bits |
 
-`PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } })` fills a string ID with `v7()`. For a secret, use [`TokenUidHelper`](#tokenuidhelper).
+`PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } })` fills a string ID with `v7()`. For a secret, use [`TokenUIDHelper`](#tokenuidhelper).
 
 `getInstance()` answers one instance per copy of the module. The instance holds no state of its own: every caller draws v7 IDs from one sequence shared by the whole realm, so two installed copies of this package still climb together.
 
@@ -53,41 +53,41 @@ uuid.v5({ namespace: UuidNamespaces.URL, name: 'orders/4711/refund' }); // alway
 Every generator ignores the arguments it is called with, so you can hand one straight to a function that passes some:
 
 ```typescript
-import { UuidV4Generator, UuidV7Generator } from '@venizia/ignis-helpers/uuid';
+import { UUIDV4Generator, UUIDV7Generator } from '@venizia/ignis-helpers/uuid';
 
-const orderIds = Array.from({ length: 3 }, UuidV7Generator.generate); // Array.from passes (undefined, index)
-const tokens = ['alice', 'bob'].map(UuidV4Generator.generate); // map passes (value, index, array)
+const orderIds = Array.from({ length: 3 }, UUIDV7Generator.generate); // Array.from passes (undefined, index)
+const tokens = ['alice', 'bob'].map(UUIDV4Generator.generate); // map passes (value, index, array)
 ```
 
-The same holds for `UuidV4Generator.create()`, `UuidV7Generator.create()` and `UuidHelper.getInstance().v4` / `.v7`, and for Hono's `requestId({ generator: UuidV7Generator.generate })`, which passes the request context. `generate` reads no `this`, so it is safe to pass detached.
+The same holds for `UUIDV4Generator.create()`, `UUIDV7Generator.create()` and `UUIDHelper.getInstance().v4` / `.v7`, and for Hono's `requestId({ generator: UUIDV7Generator.generate })`, which passes the request context. `generate` reads no `this`, so it is safe to pass detached.
 
-The old names `uuidV4`, `uuidV5`, `uuidV7` and `createUuidV4`, `createUuidV5`, `createUuidV7` are removed; `bun run devz codemod namespace-functions` moves your calls to `UuidV4Generator.generate()`, `UuidV5Generator.generate({ namespace, name })`, `UuidV7Generator.generate()` and `.create()`.
+The old names `uuidV4`, `uuidV5`, `uuidV7` and `createUuidV4`, `createUuidV5`, `createUuidV7` are removed; `bun run devz codemod namespace-functions` moves your calls to `UUIDV4Generator.generate()`, `UUIDV5Generator.generate({ namespace, name })`, `UUIDV7Generator.generate()` and `.create()`.
 
 ### In a browser bundle, import the version you need
 
-`UuidHelper` is a thin facade over three generator classes, and every version is exported on its own from the `./uuid` subpath, one class per file. A bundle that needs one random ID should import that one class - the facade references all three, and a bundler cannot drop what a class references, so importing it also carries v5's SHA-1 digest, a status-code table and the error surface its namespace guard needs.
+`UUIDHelper` is a thin facade over three generator classes, and every version is exported on its own from the `./uuid` subpath, one class per file. A bundle that needs one random ID should import that one class - the facade references all three, and a bundler cannot drop what a class references, so importing it also carries v5's SHA-1 digest, a status-code table and the error surface its namespace guard needs.
 
-`UuidV4Generator`, `UuidV5Generator` and `UuidV7Generator` each have a `create()` factory and a `generate()` that uses the shared generator every caller should use. Build your own only when a private sequence is the point, which in practice means a test: `UuidV7Generator.create()` gives a generator with its own clock state and counter, so a test can drive it without disturbing the shared sequence.
+`UUIDV4Generator`, `UUIDV5Generator` and `UUIDV7Generator` each have a `create()` factory and a `generate()` that uses the shared generator every caller should use. Build your own only when a private sequence is the point, which in practice means a test: `UUIDV7Generator.create()` gives a generator with its own clock state and counter, so a test can drive it without disturbing the shared sequence.
 
 ```typescript
 // A browser framework that needs one tracing ID - about 400 B gzipped
-import { UuidV4Generator } from '@venizia/ignis-helpers/uuid';
+import { UUIDV4Generator } from '@venizia/ignis-helpers/uuid';
 
-const requestId = UuidV4Generator.generate();
+const requestId = UUIDV4Generator.generate();
 ```
 
 Measured with `bun build --target=browser --minify`, gzipped, against the published `dist`:
 
 | Import | gzip |
 |---|---|
-| `UuidV4Generator` from `./uuid` | **about 380 B** |
-| `UuidV7Generator` from `./uuid` | **about 550 B** |
-| `UuidV5Generator` from `./uuid` | 8.7 KB |
-| `UuidHelper` from `./uuid` or `./core` | 9.9 KB |
+| `UUIDV4Generator` from `./uuid` | **about 380 B** |
+| `UUIDV7Generator` from `./uuid` | **about 550 B** |
+| `UUIDV5Generator` from `./uuid` | 8.7 KB |
+| `UUIDHelper` from `./uuid` or `./core` | 9.9 KB |
 
 The two small numbers are asserted by a test, not just measured once: `uuid-bundle-budget.test.ts` bundles each entry and fails if the v4 entry passes 600 B or the v7 entry passes 800 B. Re-exporting either through anything that reaches `getError` puts it back over budget, and that test is what catches it. v5 is allowed to be large - it needs the digest and a framework error for a bad namespace - and the budgets prove importing v4 does not drag it in.
 
-On a server, keep importing `UuidHelper` from `./core`. The subpath exists for the case where nine kilobytes is the whole budget.
+On a server, keep importing `UUIDHelper` from `./core`. The subpath exists for the case where nine kilobytes is the whole budget.
 
 ### v5 is reproducible, which is the point and the limit
 
@@ -95,19 +95,19 @@ A version 5 ID is `SHA-1(namespace + name)` rendered as a UUID. Derive it from t
 
 ```typescript
 const idempotencyKey = uuid.v5({
-  namespace: UuidNamespaces.URL,
+  namespace: UUIDNamespaces.URL,
   name: `refund:${orderId}:${chargeId}`,
 });
 ```
 
 Two things to hold onto:
 
-- **It is not a secret.** Anyone with the namespace and the name computes the same ID. Never use one as a share link, a reset token or an API key - that is what [`TokenUidHelper`](#tokenuidhelper) is for.
+- **It is not a secret.** Anyone with the namespace and the name computes the same ID. Never use one as a share link, a reset token or an API key - that is what [`TokenUIDHelper`](#tokenuidhelper) is for.
 - **It gives a stable key, not exclusivity.** What enforces idempotency is the unique index on the column plus handling the conflict on insert. The ID only makes the second attempt recognisable.
 
 The namespace is read case-insensitively, and the nil UUID is accepted as one. A name holding a lone surrogate (malformed UTF-16) is refused with a 400: encoding would turn it into U+FFFD, and two different names would share an ID.
 
-The four namespaces RFC 9562 defines ship as `UuidNamespaces.DNS`, `.URL`, `.OID` and `.X500`. A namespace partitions the space, so the same name under two namespaces answers two IDs. If none of them fit, mint one with `v4()` **once** and pin it as a constant:
+The four namespaces RFC 9562 defines ship as `UUIDNamespaces.DNS`, `.URL`, `.OID` and `.X500`. A namespace partitions the space, so the same name under two namespaces answers two IDs. If none of them fit, mint one with `v4()` **once** and pin it as a constant:
 
 ```typescript
 const TENANT_NAMESPACE = '6f5a6a4e-70dd-4a4f-8e4e-2b2f2b2f2b2f'; // minted once, never generated
@@ -118,8 +118,8 @@ uuid.v5({ namespace: TENANT_NAMESPACE, name: tenantSlug });
 ### Reading an ID back
 
 ```typescript
-UuidHelper.isValid('2ed6657d-e927-568b-95e1-2665a8aea6a2'); // true - lowercase, version 1-8, RFC variant
-UuidHelper.isValid('00000000-0000-0000-0000-000000000000'); // false - the nil ID is a placeholder
+UUIDHelper.isValid('2ed6657d-e927-568b-95e1-2665a8aea6a2'); // true - lowercase, version 1-8, RFC variant
+UUIDHelper.isValid('00000000-0000-0000-0000-000000000000'); // false - the nil ID is a placeholder
 
 uuid.inspect({ value: uuid.v7() }); // { version: 7, createdAt: Date }
 uuid.inspect({ value: uuid.v4() }); // { version: 4 } - nothing to read out of random bits
@@ -146,14 +146,14 @@ The v5 output is verified identical to that package's, to the published RFC test
 ## In one example
 
 ```typescript
-import { SnowflakeUidHelper } from '@venizia/ignis-helpers';
+import { SnowflakeUIDHelper } from '@venizia/ignis-helpers';
 
-const generator = new SnowflakeUidHelper(); // workerId: 199, epoch: 2025-01-01 UTC
+const generator = new SnowflakeUIDHelper(); // workerId: 199, epoch: 2025-01-01 UTC
 const id = generator.nextId();
 // => e.g. "9du1sJXO88"
 ```
 
-Use one `SnowflakeUidHelper` instance per worker process. `nextId()` returns a URL-safe Base62 string, and it sorts in the same order the IDs were generated.
+Use one `SnowflakeUIDHelper` instance per worker process. `nextId()` returns a URL-safe Base62 string, and it sorts in the same order the IDs were generated.
 
 ## How it works
 
@@ -213,7 +213,7 @@ const sequence = generator.extractSequence(raw);
 Give each process a unique `workerId`. Keep `epoch` identical across every process, so ID ordering stays meaningful.
 
 ```typescript
-const generator = new SnowflakeUidHelper({ workerId: Number(process.env.WORKER_ID) });
+const generator = new SnowflakeUIDHelper({ workerId: Number(process.env.WORKER_ID) });
 ```
 
 ### Decode Base62 defensively
@@ -228,12 +228,12 @@ try {
 }
 ```
 
-## OpaqueUidHelper
+## OpaqueUIDHelper
 
 ```typescript
-import { OpaqueUidHelper } from '@venizia/ignis-helpers';
+import { OpaqueUIDHelper } from '@venizia/ignis-helpers';
 
-const generator = new OpaqueUidHelper({
+const generator = new OpaqueUIDHelper({
   prefix: { enable: true, value: 'INV' },
   delimiter: { enable: true, value: '-' },
   length: 6,
@@ -253,7 +253,7 @@ generator.nextId();
 | `delimiter` | `{ enable, value? }` | disabled, `_` | Separates prefix from body. Requires a prefix |
 | `length` | `number` | `6` | Characters in the body |
 | `caseForm` | `'upper' \| 'lower' \| 'mixed'` | `'upper'` | Folds the alphabet before sampling |
-| `alphabet` | `string` | `UidAlphabets.CROCKFORD` | The characters to draw from |
+| `alphabet` | `string` | `UIDAlphabets.CROCKFORD` | The characters to draw from |
 | `exclude` | `string` | `''` | Removed from `alphabet` |
 
 Four alphabets ship with it:
@@ -288,7 +288,7 @@ So do both. Give each entity type its own `prefix`, and put the column behind a 
 
 ```typescript
 const issued = new Set<string>();
-const generator = new OpaqueUidHelper({ length: 8 });
+const generator = new OpaqueUIDHelper({ length: 8 });
 
 const id = generator.nextId({
   isAvailable: candidate => !issued.has(candidate),
@@ -330,9 +330,9 @@ const id = await generator.nextId({
 Insert and catch the violation. Checking whether an ID exists and then inserting it leaves a window where another request takes the same ID between the two statements.
 
 ```typescript
-import { OpaqueUidHelper, Retry } from '@venizia/ignis-helpers';
+import { OpaqueUIDHelper, Retry } from '@venizia/ignis-helpers';
 
-const generator = new OpaqueUidHelper({
+const generator = new OpaqueUIDHelper({
   prefix: { enable: true, value: 'INV' },
   delimiter: { enable: true, value: '-' },
 });
@@ -365,21 +365,21 @@ Each of these fails loudly at construction, because each one fails silently at r
 
 ### Randomness
 
-`OpaqueUidHelper` draws from `crypto.getRandomValues`, and rejects samples that fall outside the alphabet rather than wrapping them. A `byte % 58` would favour the first 24 characters by about 1.5%, forever, and no caller could see it.
+`OpaqueUIDHelper` draws from `crypto.getRandomValues`, and rejects samples that fall outside the alphabet rather than wrapping them. A `byte % 58` would favour the first 24 characters by about 1.5%, forever, and no caller could see it.
 
 Unlike `crypto.randomUUID`, `getRandomValues` works outside a secure context. The generator runs on a plain-http origin and inside a browser Worker.
 
-## TokenUidHelper
+## TokenUIDHelper
 
 Secret tokens: random bytes from the platform CSPRNG, written as text. Use it for a verification link, an API key, a session id or a password reset.
 
 ```typescript
-import { TokenUidHelper } from '@venizia/ignis-helpers/core';
+import { TokenUIDHelper } from '@venizia/ignis-helpers/core';
 
-new TokenUidHelper().nextId();
+new TokenUIDHelper().nextId();
 // => "pGUoqQANg4StAyyBQsRA9KJ1NZDR3rXeq490SP0rKC3" (43 characters, 256 bits)
 
-const apiKeys = new TokenUidHelper({
+const apiKeys = new TokenUIDHelper({
   prefix: { enable: true, value: 'sk' },
   delimiter: { enable: true },
   checksum: true,
@@ -393,7 +393,7 @@ Three rules for a token:
 
 - **Store a hash, not the token.** A database leak then leaks nothing a caller can replay.
 - **Compare in constant time** with `Hash.equals` (see [Crypto Helper](/extensions/helpers/crypto/)), never `===`.
-- **Use `OpaqueUidHelper` for a short ID a human reads**, and `NumericUidHelper` for a code a human types.
+- **Use `OpaqueUIDHelper` for a short ID a human reads**, and `NumericUIDHelper` for a code a human types.
 
 ### Options
 
@@ -401,11 +401,11 @@ Three rules for a token:
 |---|---|---|---|
 | `bytes` | `number` | `32` | Entropy in bytes. A safe integer of at least `16` (128 bits), or the constructor throws |
 | `encoding` | `'base62' \| 'hex' \| 'base64url'` | `'base62'` | How the token is written. See below |
-| `prefix` | `{ enable, value? }` | disabled | Leads the token. Same rules as `OpaqueUidHelper` |
+| `prefix` | `{ enable, value? }` | disabled | Leads the token. Same rules as `OpaqueUIDHelper` |
 | `delimiter` | `{ enable, value? }` | disabled, `_` | Separates prefix from body. Requires a prefix, and must not share characters with the encoding |
 | `checksum` | `boolean` | `false` | Appends a CRC-32 of the body. Not with `base64url`. See [Checksum](#checksum) |
 
-`nextId({ prefix })` replaces the configured prefix for one call, the same way `OpaqueUidHelper` does.
+`nextId({ prefix })` replaces the configured prefix for one call, the same way `OpaqueUIDHelper` does.
 
 ### Encodings
 
@@ -447,28 +447,28 @@ apiKeys.isWellFormed({ key: 'sk_D4NQkNXTZSa4pqKWK6zcx98xdxYYzuzowbxRQLU3nQe1Nilb
 | `delimiter` sharing a character with the encoding | The token can no longer be split back into prefix and body |
 | `delimiter` enabled, `prefix` disabled | The delimiter would lead the token and separate nothing |
 
-## NumericUidHelper
+## NumericUIDHelper
 
 Zero-padded numeric codes, uniformly distributed. Use it for a code a human types.
 
 ```typescript
-import { NumericUidHelper } from '@venizia/ignis-helpers/core';
+import { NumericUIDHelper } from '@venizia/ignis-helpers/core';
 
-new NumericUidHelper().nextId(); // => "627100"
-new NumericUidHelper({ length: 8 }).nextId(); // => "22867114"
+new NumericUIDHelper().nextId(); // => "627100"
+new NumericUIDHelper({ length: 8 }).nextId(); // => "22867114"
 ```
 
 | Option | Type | Default | Meaning |
 |---|---|---|---|
 | `length` | `number` | `6` | Digits in the code. `10 ** length` must not exceed `2 ** 48`, so `14` at most. The constructor throws otherwise |
 
-Six digits is a million codes. The digits are not the defence: give the code an expiry and an attempt limit. For a secret nobody types, use `TokenUidHelper`.
+Six digits is a million codes. The digits are not the defence: give the code an expiry and an attempt limit. For a secret nobody types, use `TokenUIDHelper`.
 
 The code is a uniform integer in `[0, 10 ** length)`. A draw in the biased tail of the 48-bit range is thrown away and drawn again, so no code is likelier than another.
 
 ### Randomness
 
-`OpaqueUidHelper`, `TokenUidHelper` and `NumericUidHelper` all draw through one internal source over `crypto.getRandomValues`. It throws when Web Crypto is missing and never falls back to `Math.random`.
+`OpaqueUIDHelper`, `TokenUIDHelper` and `NumericUIDHelper` all draw through one internal source over `crypto.getRandomValues`. It throws when Web Crypto is missing and never falls back to `Math.random`.
 
 ## See also
 
@@ -481,17 +481,17 @@ The code is a uniform integer in `[0, 10 ** length)`. A draw in the biased tail 
 
 **Files:**
 
-- [`packages/helpers/src/modules/uid/uuid/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/uuid/helper.ts) - `UuidHelper`
-- [`packages/helpers/src/modules/uid/uuid/v4.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/uuid/v4.ts) - `UuidV4Generator` - the small path
-- [`packages/helpers/src/modules/uid/uuid/v5.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/uuid/v5.ts) - `UuidV5Generator`
+- [`packages/helpers/src/modules/uid/uuid/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/uuid/helper.ts) - `UUIDHelper`
+- [`packages/helpers/src/modules/uid/uuid/v4.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/uuid/v4.ts) - `UUIDV4Generator` - the small path
+- [`packages/helpers/src/modules/uid/uuid/v5.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/uuid/v5.ts) - `UUIDV5Generator`
 - [`packages/helpers/src/uuid.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/uuid.ts) - the `./uuid` subpath entry
-- [`packages/helpers/src/modules/uid/uuid/v7.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/uuid/v7.ts) - `UuidV7Generator`
+- [`packages/helpers/src/modules/uid/uuid/v7.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/uuid/v7.ts) - `UUIDV7Generator`
 - [`packages/helpers/src/modules/uid/uuid/sha1.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/uuid/sha1.ts) - the inline SHA-1 behind v5
-- [`packages/helpers/src/modules/uid/uuid/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/uuid/common/constants.ts) - `UuidNamespaces`
+- [`packages/helpers/src/modules/uid/uuid/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/uuid/common/constants.ts) - `UUIDNamespaces`
 - [`packages/helpers/src/modules/uid/request-id.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/request-id.ts) - `RequestIdGenerator`, a delegate over `v4()`
-- [`packages/helpers/src/modules/uid/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/helper.ts) - `SnowflakeUidHelper`, `SnowflakeConfig`
-- [`packages/helpers/src/modules/uid/opaque.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/opaque.ts) - `OpaqueUidHelper`
-- [`packages/helpers/src/modules/uid/token.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/token.ts) - `TokenUidHelper`
-- [`packages/helpers/src/modules/uid/numeric.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/numeric.ts) - `NumericUidHelper`
-- [`packages/helpers/src/modules/uid/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/common/constants.ts) - `UidAlphabets`, `UidCaseForms`, `UidTokenEncodings`
+- [`packages/helpers/src/modules/uid/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/helper.ts) - `SnowflakeUIDHelper`, `SnowflakeConfig`
+- [`packages/helpers/src/modules/uid/opaque.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/opaque.ts) - `OpaqueUIDHelper`
+- [`packages/helpers/src/modules/uid/token.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/token.ts) - `TokenUIDHelper`
+- [`packages/helpers/src/modules/uid/numeric.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/numeric.ts) - `NumericUIDHelper`
+- [`packages/helpers/src/modules/uid/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/common/constants.ts) - `UIDAlphabets`, `UIDCaseForms`, `UIDTokenEncodings`
 - [`packages/helpers/src/modules/uid/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/index.ts) - module barrel

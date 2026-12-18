@@ -113,7 +113,7 @@ Complete reference documentation for the IGNIS framework. Find detailed API docs
 **Define a Controller:**
 ```typescript
 @controller({ path: '/users' })
-class UserController extends BaseRestController {
+class UserController extends BaseRESTController {
   @get({
     configs: {
       path: '/{id}',
@@ -154,8 +154,8 @@ CronHelper.newInstance({
 // Core framework
 import {
   BaseApplication,
-  BaseRestController,
-  BaseGrpcController,
+  BaseRESTController,
+  BaseGRPCController,
   BaseService,
   DefaultCRUDRepository,
   controller,

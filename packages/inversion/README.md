@@ -18,13 +18,13 @@ must declare `experimentalDecorators: true` itself (see [Decorators](#decorators
 Bind values and classes under string keys, then ask the container for a key.
 
 ```typescript
-import { BindingScopes, Container, inject, BindingKeys } from '@venizia/ignis-inversion';
+import { BindingScopes, Container, inject, BindingKey } from '@venizia/ignis-inversion';
 
 class GreetingService {
   constructor(
-    @inject({ key: BindingKeys.build<string>({ key: 'config.prefix' }) })
+    @inject({ key: BindingKey.build<string>({ key: 'config.prefix' }) })
     private readonly prefix: string,
-    @inject({ key: BindingKeys.build<string>({ key: 'config.locale' }), isOptional: true })
+    @inject({ key: BindingKey.build<string>({ key: 'config.locale' }), isOptional: true })
     private readonly locale?: string,
   ) {}
 
@@ -35,14 +35,14 @@ class GreetingService {
 
 const container = new Container();
 
-container.bind({ key: BindingKeys.build<unknown>({ key: 'config.prefix' }) }).toValue('Hello');
+container.bind({ key: BindingKey.build<unknown>({ key: 'config.prefix' }) }).toValue('Hello');
 container
-  .bind({ key: BindingKeys.build<GreetingService>({ key: 'services.GreetingService' }) })
+  .bind({ key: BindingKey.build<GreetingService>({ key: 'services.GreetingService' }) })
   .toClass(GreetingService)
   .setScope(BindingScopes.SINGLETON);
 
 const service = container.get({
-  key: BindingKeys.build<GreetingService>({ key: 'services.GreetingService' }),
+  key: BindingKey.build<GreetingService>({ key: 'services.GreetingService' }),
 });
 console.log(service.greet('IGNIS')); // Hello IGNIS (en)
 
@@ -78,7 +78,7 @@ Every method takes an options object: `container.get({ key })`, never `container
 | `clearCache()`                                 | Discards the cached singleton                                                      |
 
 `AbstractContainer` (the contract) and `BaseContainer` (the storage) are exported for custom
-containers. `BindingKeys.build<T>({ namespace, key })` joins a namespace and a key with a dot and types the key with the value bound under it; it is the only way to make a key.
+containers. `BindingKey.build<T>({ namespace, key })` joins a namespace and a key with a dot and types the key with the value bound under it; it is the only way to make a key.
 
 ## Decorators
 
@@ -87,7 +87,7 @@ resolve through the key that class was registered under.
 
 | Option       | Type                               | Meaning                                                                      |
 | :----------- | :--------------------------------- | :--------------------------------------------------------------------------- |
-| `key`        | `TBindingKey`                      | The binding key to resolve, made by `BindingKeys.build<T>`                   |
+| `key`        | `TBindingKey`                      | The binding key to resolve, made by `BindingKey.build<T>`                   |
 | `target`     | class, or a function returning one | Resolve the class's recorded key. The function form survives an import cycle |
 | `isOptional` | `boolean`                          | Resolve an unbound key to `undefined` instead of throwing                    |
 

@@ -1,11 +1,11 @@
-import { RestApplication } from '@/applications/rest';
+import { RESTApplication } from '@/applications/rest';
 import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
 import { service } from '@/decorators';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { beforeEach, describe, expect, test } from 'bun:test';
-import { BindingKeys } from '@/helpers/inversion';
+import { BindingKey } from '@/helpers/inversion';
 
-class ReportingApplication extends RestApplication {
+class ReportingApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'unresolved-bindings-app', version: '0.0.0', description: '' };
   }
@@ -37,7 +37,7 @@ describe('getUnresolvedBindings', () => {
   });
 
   test('it names the service nobody read, and only that one', () => {
-    application.get({ key: BindingKeys.build<unknown>({ key: 'services.ReadService' }) });
+    application.get({ key: BindingKey.build<unknown>({ key: 'services.ReadService' }) });
 
     expect(application.getUnresolvedBindings()).toEqual(['services.NeverReadService']);
   });
@@ -58,7 +58,7 @@ describe('getUnresolvedBindings', () => {
    * taken over boot's own resolutions is empty for the wrong reason.
    */
   test('reading a service fills a count that starting again clears', () => {
-    application.get({ key: BindingKeys.build<unknown>({ key: 'services.ReadService' }) });
+    application.get({ key: BindingKey.build<unknown>({ key: 'services.ReadService' }) });
     expect(application.getResolutionCounts().get('services.ReadService')).toBe(1);
 
     application.startResolutionCounting();

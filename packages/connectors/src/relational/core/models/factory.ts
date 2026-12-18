@@ -1,7 +1,7 @@
 import type { TValueOrResolver } from '@venizia/ignis-helpers/common';
 import type { TRelationConfig, TRelationDefinitions, TTableSchemaWithId } from './common';
 import { BaseRelationalEntity } from './base';
-import { RelationDeclarations } from './relations';
+import { RelationDeclaration } from './relations';
 
 /**
  * The class `defineEntity` returns: every static and instance member of a hand-written
@@ -66,7 +66,7 @@ export class ModelFactory {
       }
 
       static override readonly relations: TValueOrResolver<Array<TRelationConfig>> = () => {
-        configs ??= RelationDeclarations.toRelationConfigs({ relations: readDefinitions() ?? {} });
+        configs ??= RelationDeclaration.toConfigs({ relations: readDefinitions() ?? {} });
 
         return configs;
       };

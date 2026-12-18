@@ -7,7 +7,7 @@ import { AuthenticationStrategyRegistry } from '@/auth/authenticate/strategies/s
 import { DroppedRouteDecorators } from '@/decorators/routes/common';
 import { MetadataRegistry } from '@/helpers/inversion/registry';
 import { RoutePathScopes, type TRoutePathScope } from '@/controllers/common/constants';
-import { OpenApiResponses } from '@/models/common';
+import { OpenAPIResponse } from '@/models/common';
 import type { Hook } from '@hono/zod-openapi';
 import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
 import type { RouteConfig as HonoRouteConfig } from '@hono/zod-openapi';
@@ -50,7 +50,7 @@ const hasPathParam = (opts: { path: string }): boolean => {
 };
 
 /** Abstract base class for all REST controllers, providing route registration and auth middleware integration. */
-export abstract class AbstractRestController<
+export abstract class AbstractRESTController<
   RouteEnv extends Env = Env,
   RouteSchema extends Schema = {},
   BasePath extends string = '/',
@@ -261,7 +261,7 @@ export abstract class AbstractRestController<
           middleware: mws,
           responses: Object.assign(
             {},
-            OpenApiResponses.htmlResponse({ description: 'HTML page' }),
+            OpenAPIResponse.html({ description: 'HTML page' }),
             responses,
           ),
           tags: [...tags, this.scope],

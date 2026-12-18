@@ -1,4 +1,4 @@
-import { BindingKeys } from '@venizia/ignis-inversion';
+import { BindingKey } from '@venizia/ignis-inversion';
 import { ArtifactTypes } from '@/helpers/inversion';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
@@ -103,32 +103,32 @@ export class ArtifactNamespaces {
 }
 
 /** Core binding keys for fundamental application components and configuration. */
-export class CoreBindings extends BindingKeys {
-  static readonly APPLICATION_INSTANCE = BindingKeys.build<unknown>({
+export class CoreBindings extends BindingKey {
+  static readonly APPLICATION_INSTANCE = BindingKey.build<unknown>({
     key: '@app/instance',
   });
 
-  static readonly APPLICATION_SERVER = BindingKeys.build<unknown>({
+  static readonly APPLICATION_SERVER = BindingKey.build<unknown>({
     key: '@app/server',
   });
 
-  static readonly APPLICATION_CONFIG = BindingKeys.build<unknown>({
+  static readonly APPLICATION_CONFIG = BindingKey.build<unknown>({
     key: '@app/config',
   });
 
-  static readonly APPLICATION_PROJECT_ROOT = BindingKeys.build<string>({
+  static readonly APPLICATION_PROJECT_ROOT = BindingKey.build<string>({
     key: '@app/project_root',
   });
 
-  static readonly APPLICATION_ROOT_ROUTER = BindingKeys.build<unknown>({
+  static readonly APPLICATION_ROOT_ROUTER = BindingKey.build<unknown>({
     key: '@app/router/root',
   });
 
-  static readonly APPLICATION_ENVIRONMENTS = BindingKeys.build<unknown>({
+  static readonly APPLICATION_ENVIRONMENTS = BindingKey.build<unknown>({
     key: '@app/environments',
   });
 
-  static readonly APPLICATION_MIDDLEWARE_OPTIONS = BindingKeys.build<unknown>({
+  static readonly APPLICATION_MIDDLEWARE_OPTIONS = BindingKey.build<unknown>({
     key: '@app/middleware_options',
   });
 
@@ -136,7 +136,7 @@ export class CoreBindings extends BindingKeys {
    * An `AbortSignal` that aborts as the application starts to stop, so a long request can send a last message and end.
    * It aborts no request. A server application binds it; a worker or browser application does not.
    */
-  static readonly APPLICATION_SHUTDOWN_SIGNAL = BindingKeys.build<AbortSignal>({
+  static readonly APPLICATION_SHUTDOWN_SIGNAL = BindingKey.build<AbortSignal>({
     key: '@app/shutdown_signal',
   });
 }

@@ -1,5 +1,5 @@
 import type { OxlintConfig } from 'oxlint';
-import { BrowserOxlintConfigs } from './browser';
+import { BrowserOxlintConfig } from './browser';
 import { LintIgnore } from './ignore';
 import { JSX_FILES } from './jsx-files';
 import type { IOxlintPresetOptions } from './oxlint';
@@ -8,24 +8,24 @@ import type { IOxlintPresetOptions } from './oxlint';
 const SOURCE_FILES = ['**/*.js', '**/*.jsx', '**/*.ts', '**/*.tsx', '**/*.mts', '**/*.cts'];
 
 /**
- * The React preset: `BrowserOxlintConfigs` (the base rules plus the secure-context ban) plus the React,
+ * The React preset: `BrowserOxlintConfig` (the base rules plus the secure-context ban) plus the React,
  * hooks and accessibility rules and `consistent-type-imports`. oxlint runs these plugins natively,
  * so nothing is passed in. `react/no-deprecated` has no oxlint port and is left out.
  *
  * Nothing in the base is relaxed - frontend code meets the backend's standard - and
- * `exhaustive-deps` is an error. Takes the same options as `OxlintConfigs`.
+ * `exhaustive-deps` is an error. Takes the same options as `BaseOxlintConfig`.
  *
  * ```ts
  * // .configs/lints/oxlint.config.mts
  * import { defineConfig } from 'oxlint';
- * import { ReactOxlintConfigs } from '@venizia/dev-configs/linters/oxlint';
+ * import { ReactOxlintConfig } from '@venizia/dev-configs/linters/oxlint';
  *
- * export default defineConfig(ReactOxlintConfigs.create());
+ * export default defineConfig(ReactOxlintConfig.create());
  * ```
  */
-export class ReactOxlintConfigs {
+export class ReactOxlintConfig {
   static create(opts: IOxlintPresetOptions = {}): OxlintConfig {
-    const browserConfigs = BrowserOxlintConfigs.create({ lenientFallback: opts.lenientFallback });
+    const browserConfigs = BrowserOxlintConfig.create({ lenientFallback: opts.lenientFallback });
 
     const config: OxlintConfig = {
       ...browserConfigs,

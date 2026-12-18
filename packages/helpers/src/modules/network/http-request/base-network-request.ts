@@ -2,7 +2,7 @@ import { HTTP } from '@/common/constants/http';
 import { Value } from '@venizia/ignis-inversion';
 import { BaseHelper } from '@/modules/base';
 import { getError } from '@/modules/error';
-import { UrlBuilder } from '../url/url-builder';
+import { URLBuilder } from '../url/url-builder';
 import { type TFetcherVariant } from './common';
 import { type IFetchable, type IRequestOptions } from './fetcher/base-fetcher';
 import { type TFetcherResponse, type TFetcherWorker } from './fetcher/common';
@@ -24,11 +24,11 @@ export class BaseNetworkRequest<T extends TFetcherVariant> extends BaseHelper {
 
   /** The paths as one path: each with one leading slash. */
   getRequestPath(opts: { paths: Array<string> }) {
-    return UrlBuilder.toText({ baseUrl: '', paths: opts?.paths ?? [] });
+    return URLBuilder.toText({ baseUrl: '', paths: opts?.paths ?? [] });
   }
 
   /**
-   * The url of a request: the base and the paths, checked by `UrlBuilder.join`. A path may not be a dot segment, hide one,
+   * The url of a request: the base and the paths, checked by `URLBuilder.join`. A path may not be a dot segment, hide one,
    * carry a backslash or a control character; a relative base is resolved against the page.
    */
   getRequestUrl(opts: { baseUrl?: string; paths: Array<string> }) {
@@ -41,7 +41,7 @@ export class BaseNetworkRequest<T extends TFetcherVariant> extends BaseHelper {
       });
     }
 
-    const url = UrlBuilder.join({
+    const url = URLBuilder.join({
       baseUrl,
       paths: opts?.paths ?? [],
       scope: this.scope,

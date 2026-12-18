@@ -15,7 +15,7 @@ import {
   StaticAssetFeatures,
   StaticAssetRoute,
 } from './context';
-import { StaticAssetDefinition, StaticAssetPaths } from './definition';
+import { StaticAssetDefinition, StaticAssetPath } from './definition';
 
 /** A MetaLink row as a client sees it. The table is the application's, so the columns are not listed here. */
 export const MetaLinkRowSchema = z.record(z.string(), z.unknown());
@@ -60,8 +60,8 @@ const deleteObject: IStaticAssetRoute = {
     return {
       config: StaticAssetDefinition.json({
         method: HTTP.Methods.DELETE,
-        path: `/objects/${StaticAssetPaths.object({ env })}`,
-        params: StaticAssetPaths.objectParams(),
+        path: `/objects/${StaticAssetPath.object({ env })}`,
+        params: StaticAssetPath.objectParams(),
         response: z.object({ success: z.boolean() }),
       }),
       handler: async (ctx) => {
@@ -219,8 +219,8 @@ const recreateMetaLink: IStaticAssetRoute = {
     return {
       config: StaticAssetDefinition.json({
         method: HTTP.Methods.PUT,
-        path: `/meta-links/${StaticAssetPaths.object({ env })}`,
-        params: StaticAssetPaths.objectParams(),
+        path: `/meta-links/${StaticAssetPath.object({ env })}`,
+        params: StaticAssetPath.objectParams(),
         response: z.object({
           success: z.boolean(),
           action: z

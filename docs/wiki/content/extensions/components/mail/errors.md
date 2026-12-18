@@ -30,7 +30,7 @@ The 4xx rows below come from the `MailErrors` catalog, which holds the status an
 The `invalid_header` row fires when an address, the subject or a header value holds a line break, CR or NUL, or is not a string. It also fires when a header name is not printable ASCII without a colon.
 
 > [!NOTE]
-> "Transport throws during `send()`/`verify()`" only fires for a **custom** transport. The built-in `NodemailerTransportHelper`, `MailgunTransportHelper` and `AmazonSesTransportHelper` never throw from `send()` or `verify()`. They catch internally and return `{ success: false, error }` (or `false` for `verify()`). A 400 validation error raised by `validateMessage()` is re-thrown unchanged, not wrapped as `SEND_FAILED`.
+> "Transport throws during `send()`/`verify()`" only fires for a **custom** transport. The built-in `NodemailerTransportHelper`, `MailgunTransportHelper` and `AmazonSESTransportHelper` never throw from `send()` or `verify()`. They catch internally and return `{ success: false, error }` (or `false` for `verify()`). A 400 validation error raised by `validateMessage()` is re-thrown unchanged, not wrapped as `SEND_FAILED`.
 
 ### `MailComponent` errors
 
@@ -58,7 +58,7 @@ The `invalid_header` row fires when an address, the subject or a header value ho
 |-----------|--------|-----------|---------|
 | `config` is missing `username`, `key`, or `domain` | 500 | `core.mail.invalid_configuration` | `Invalid Mailgun configuration \| Missing required keys: <keys>` |
 
-### `AmazonSesTransportHelper` errors
+### `AmazonSESTransportHelper` errors
 
 | Condition | Status | Error code | Message |
 |-----------|--------|-----------|---------|

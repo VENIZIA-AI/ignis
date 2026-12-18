@@ -1,5 +1,5 @@
 /**
- * Executes `RecursiveTreeSql` against a real Postgres (PGlite, the same engine in WASM). Every other
+ * Executes `RecursiveTreeSQL` against a real Postgres (PGlite, the same engine in WASM). Every other
  * suite for this class asserts on generated SQL text, which proves the string is shaped as intended
  * and nothing about whether Postgres accepts it or returns the right rows. PGlite lives here rather
  * than in `kernel`, which carries no database devDependency.
@@ -9,11 +9,11 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { PGlite } from '@electric-sql/pglite';
 import { sql } from 'drizzle-orm';
 import { PgDialect, pgTable, text } from 'drizzle-orm/pg-core';
-import { RecursiveTreeDirections, RecursiveTreeSql } from '@venizia/ignis-connectors/postgres';
+import { RecursiveTreeDirections, RecursiveTreeSQL } from '@venizia/ignis-connectors/postgres';
 import type { IRecursiveTreeOptions } from '@venizia/ignis-connectors/postgres';
 
 // String-literal keys, not identifiers: these are database column names crossing the wire boundary,
-// and `RecursiveTreeSql` emits them verbatim - renaming either to camelCase would test a schema the
+// and `RecursiveTreeSQL` emits them verbatim - renaming either to camelCase would test a schema the
 // generated SQL never queries.
 const merchants = pgTable('merchants', {
   id: text('id').primaryKey(),
@@ -25,7 +25,7 @@ type TWalkRow = { id: string; depth: number; ['is_cycle']?: boolean };
 let database: PGlite;
 
 const walk = async (opts: Omit<IRecursiveTreeOptions, 'name' | 'table'>): Promise<TWalkRow[]> => {
-  const cte = RecursiveTreeSql.walk({ name: 'tree', table: merchants, ...opts });
+  const cte = RecursiveTreeSQL.walk({ name: 'tree', table: merchants, ...opts });
   const query = new PgDialect().sqlToQuery(cte);
 
   // `is_cycle` only exists when `trackPath` emitted it - selecting it otherwise is a Postgres error.
@@ -56,7 +56,7 @@ afterAll(async () => {
   await database?.close();
 });
 
-describe('RecursiveTreeSql against a real Postgres', () => {
+describe('RecursiveTreeSQL against a real Postgres', () => {
   test('walks UP to the root', async () => {
     const rows = await walk({ rootId: 'C', direction: RecursiveTreeDirections.UP, maxDepth: 32 });
 
@@ -143,7 +143,7 @@ describe('RecursiveTreeSql against a real Postgres', () => {
   });
 });
 
-describe('RecursiveTreeSql against a real Postgres - several roots, no root, one filter for both terms', () => {
+describe('RecursiveTreeSQL against a real Postgres - several roots, no root, one filter for both terms', () => {
   test('several roots: the walk starts from each of them', async () => {
     const rows = await walk({
       rootId: ['A', 'R'],
@@ -209,7 +209,7 @@ describe('RecursiveTreeSql against a real Postgres - several roots, no root, one
 
   test('no root on an UP walk, and an empty list of roots, are refused', () => {
     expect(() => {
-      return RecursiveTreeSql.walk({
+      return RecursiveTreeSQL.walk({
         name: 'tree',
         table: merchants,
         direction: RecursiveTreeDirections.UP,
@@ -217,7 +217,7 @@ describe('RecursiveTreeSql against a real Postgres - several roots, no root, one
       });
     }).toThrow(/needs at least one root/);
     expect(() => {
-      return RecursiveTreeSql.walk({
+      return RecursiveTreeSQL.walk({
         name: 'tree',
         table: merchants,
         rootId: [],
@@ -276,7 +276,7 @@ describe('RecursiveTreeSql against a real Postgres - several roots, no root, one
   });
 
   test('the walk is a CTE the caller can join: name is the alias', async () => {
-    const cte = RecursiveTreeSql.walk({
+    const cte = RecursiveTreeSQL.walk({
       name: 'subtree',
       table: merchants,
       rootId: 'A',

@@ -20,7 +20,7 @@ export const TransactionErrors = {
 } as const satisfies Record<string, TErrorDefinition>;
 
 /** What a `COMMIT` may have answered. */
-export class CommitOutcomes {
+export class CommitOutcome {
   /** Throws {@link TransactionErrors.COMMIT_ROLLED_BACK} when `result`, the answer to a `COMMIT`, carries the tag `ROLLBACK`: the server aborted the transaction after an earlier statement failed, and kept none of its writes. */
   static assertCommitted(opts: { result: IStatementResult }): void {
     if (opts.result.command?.toUpperCase() === 'ROLLBACK') {

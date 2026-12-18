@@ -7,7 +7,7 @@ import { format } from 'node:util';
  * The writes are synchronous and complete before the call returns. `process.stdout.write` queues on a pipe in Bun, and
  * what is still queued when the process exits is lost.
  */
-export class CliOutput {
+export class CLIOutput {
   private static readonly STDOUT = 1;
   private static readonly STDERR = 2;
   private static readonly pause = new Int32Array(new SharedArrayBuffer(4));
@@ -33,20 +33,20 @@ export class CliOutput {
         }
 
         // The buffer is full: wait a millisecond for the reader.
-        Atomics.wait(CliOutput.pause, 0, 0, 1);
+        Atomics.wait(CLIOutput.pause, 0, 0, 1);
       }
     }
   }
 
   static log(...parts: Array<unknown>): void {
-    CliOutput.write({ fd: CliOutput.STDOUT, parts });
+    CLIOutput.write({ fd: CLIOutput.STDOUT, parts });
   }
 
   static warn(...parts: Array<unknown>): void {
-    CliOutput.write({ fd: CliOutput.STDERR, parts });
+    CLIOutput.write({ fd: CLIOutput.STDERR, parts });
   }
 
   static error(...parts: Array<unknown>): void {
-    CliOutput.write({ fd: CliOutput.STDERR, parts });
+    CLIOutput.write({ fd: CLIOutput.STDERR, parts });
   }
 }

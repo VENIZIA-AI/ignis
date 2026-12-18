@@ -77,7 +77,7 @@ export interface IMeilisearchDocumentsPage {
 }
 
 /** Narrow structural view of the client surface this connector needs - the real client and the in-test fake both satisfy it. */
-export interface IMeilisearchIndexApi {
+export interface IMeilisearchIndexAPI {
   addDocuments(documents: unknown[], options?: unknown): Promise<IMeilisearchTask>;
   updateDocuments(documents: unknown[], options?: unknown): Promise<IMeilisearchTask>;
   getDocument(id: string, options?: unknown): Promise<unknown>;
@@ -94,7 +94,7 @@ export interface IMeilisearchIndexApi {
 
 /** Narrow structural view of the Meilisearch client the connector needs, so a test fake can stand in for the real client. */
 export interface IMeilisearchClientLike {
-  index(uid: string): IMeilisearchIndexApi;
+  index(uid: string): IMeilisearchIndexAPI;
   createIndex(uid: string, options?: { primaryKey?: string }): Promise<IMeilisearchTask>;
   getIndex(uid: string): Promise<unknown>;
   getIndexes(params?: unknown): Promise<{ results: unknown[] }>;

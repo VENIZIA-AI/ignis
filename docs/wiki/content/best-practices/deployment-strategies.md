@@ -703,7 +703,7 @@ Add Prometheus metrics endpoint:
 ```typescript
 // src/controllers/metrics.controller.ts
 @controller({ path: '/metrics' })
-export class MetricsController extends BaseRestController {
+export class MetricsController extends BaseRESTController {
   @get({ configs: { path: '/', responses: { 200: { description: 'Prometheus metrics' } } } })
   getMetrics(context: Context) {
     return context.text(`

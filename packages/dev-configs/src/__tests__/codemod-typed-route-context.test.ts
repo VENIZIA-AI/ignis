@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CodemodCommand } from '../cli/codemod';
 import { TypedRouteContext } from '../cli/codemod/typed-route-context';
-import { CliOutput } from '../common/cli-output';
+import { CLIOutput } from '../common/cli-output';
 
 const rewrite = (lines: string[]) => {
   return TypedRouteContext.rewrite({
@@ -222,14 +222,14 @@ describe('devz codemod typed-route-context: the removed type arguments', () => {
 });
 
 describe('devz codemod typed-route-context: what the body argument checked stays checked', () => {
-  const HEAD = "import type { TJsonResponse, TRouteContext, TRouteHandler } from '@venizia/ignis';";
+  const HEAD = "import type { TJSONResponse, TRouteContext, TRouteHandler } from '@venizia/ignis';";
 
   test('json() takes satisfies, and the return type no longer names the body', () => {
     const result = rewrite([
       HEAD,
       "import type { TSale } from './sale';",
       'class C {',
-      '  private async find(opts: { context: TRouteContext<AppEnv, TSale> }): Promise<TJsonResponse<TSale, 200>> {',
+      '  private async find(opts: { context: TRouteContext<AppEnv, TSale> }): Promise<TJSONResponse<TSale, 200>> {',
       '    const { context } = opts;',
       '    if (x) { return context.json(row ?? fallback, 200); }',
       '    return opts.context.json({ ...row, total: 1 }, 200);',
@@ -238,13 +238,30 @@ describe('devz codemod typed-route-context: what the body argument checked stays
     ]);
 
     expect(result.output).toContain(
-      'opts: { context: TRouteContext<AppEnv> }): Promise<TJsonResponse<unknown, 200>> {',
+      'opts: { context: TRouteContext<AppEnv> }): Promise<TJSONResponse<unknown, 200>> {',
     );
     expect(result.output).toContain('return context.json((row ?? fallback) satisfies TSale, 200);');
     expect(result.output).toContain(
       'return opts.context.json({ ...row, total: 1 } satisfies TSale, 200);',
     );
     expect(result.output).toContain("import type { TSale } from './sale';");
+  });
+
+  test('the 0.5.0 name TJsonResponse is widened the same way', () => {
+    const result = rewrite([
+      "import type { TJsonResponse, TRouteContext } from '@venizia/ignis';",
+      "import type { TSale } from './sale';",
+      'class C {',
+      '  private async find(opts: { context: TRouteContext<AppEnv, TSale> }): Promise<TJsonResponse<TSale, 200>> {',
+      '    return opts.context.json({ ...row, total: 1 }, 200);',
+      '  }',
+      '}',
+    ]);
+
+    expect(result.output).toContain('Promise<TJsonResponse<unknown, 200>>');
+    expect(result.output).toContain(
+      'return opts.context.json({ ...row, total: 1 } satisfies TSale, 200);',
+    );
   });
 
   test('a TRouteHandler that named the response checks it in its json()', () => {
@@ -257,18 +274,18 @@ describe('devz codemod typed-route-context: what the body argument checked stays
 
   test('a typed method keeps the check, and a second run changes nothing', () => {
     const first = rewrite([
-      "import { post, type TJsonResponse, type TRouteContext } from '@venizia/ignis';",
+      "import { post, type TJSONResponse, type TRouteContext } from '@venizia/ignis';",
       ROUTES,
       'class C {',
       '  @post({ configs: Routes.A })',
-      '  a(context: TRouteContext<AppEnv, TSale>): TJsonResponse<TSale> {',
+      '  a(context: TRouteContext<AppEnv, TSale>): TJSONResponse<TSale> {',
       "    return context.json(context.req.valid<TInput>('json'));",
       '  }',
       '}',
     ]);
 
     expect(first.output).toContain(
-      'a(context: TContextOf<typeof Routes.A, AppEnv>): TJsonResponse<unknown> {',
+      'a(context: TContextOf<typeof Routes.A, AppEnv>): TJSONResponse<unknown> {',
     );
     expect(first.output).toContain(
       "return context.json(context.req.valid('json') satisfies TSale);",
@@ -396,8 +413,8 @@ describe('devz codemod typed-route-context: a config that carries no schema type
       '  d(): string { return 1; }',
       '}',
     ]);
-    using warn = spyOn(CliOutput, 'warn').mockImplementation(() => {});
-    using _log = spyOn(CliOutput, 'log').mockImplementation(() => {});
+    using warn = spyOn(CLIOutput, 'warn').mockImplementation(() => {});
+    using _log = spyOn(CLIOutput, 'log').mockImplementation(() => {});
 
     const code = await CodemodCommand.run({
       root,
@@ -517,8 +534,8 @@ describe('devz codemod typed-route-context: a type only the project declares', (
       "  a(context: TRouteContext<AppEnv>): number { return context.req.valid<{ name: number }>('json').name; }",
       '}',
     ]);
-    using warn = spyOn(CliOutput, 'warn').mockImplementation(() => {});
-    using _log = spyOn(CliOutput, 'log').mockImplementation(() => {});
+    using warn = spyOn(CLIOutput, 'warn').mockImplementation(() => {});
+    using _log = spyOn(CLIOutput, 'log').mockImplementation(() => {});
 
     await CodemodCommand.run({ root, args: ['typed-route-context', 'controller.ts', '--write'] });
     const output = readFileSync(join(root, 'controller.ts'), 'utf8');
@@ -531,8 +548,8 @@ describe('devz codemod typed-route-context: a type only the project declares', (
 
 describe('devz codemod typed-route-context: the command', () => {
   test('it is listed, and it is not reversible', async () => {
-    using log = spyOn(CliOutput, 'log').mockImplementation(() => {});
-    using error = spyOn(CliOutput, 'error').mockImplementation(() => {});
+    using log = spyOn(CLIOutput, 'log').mockImplementation(() => {});
+    using error = spyOn(CLIOutput, 'error').mockImplementation(() => {});
     await CodemodCommand.run({ root: '.', args: ['--list'] });
     const code = await CodemodCommand.run({
       root: '.',

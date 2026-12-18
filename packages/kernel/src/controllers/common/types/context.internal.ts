@@ -3,7 +3,7 @@
 import { ConstClass, type TConstValue } from '@venizia/ignis-helpers/common';
 import type { Context, Env } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
-import type { TJsonResponse } from './context';
+import type { TJSONResponse } from './context';
 
 /** The targets `req.valid()` can be asked for: the ones Hono validates. */
 export class ValidTargets extends ConstClass {
@@ -27,7 +27,7 @@ type TRequestPart<RouteConfig, Key extends string> = RouteConfig extends { reque
     : unknown
   : unknown;
 
-type TJsonBodyOf<Body> = Body extends { content: { 'application/json': { schema: infer Schema } } }
+type TJSONBodyOf<Body> = Body extends { content: { 'application/json': { schema: infer Schema } } }
   ? TSchemaOutput<Schema>
   : unknown;
 
@@ -41,7 +41,7 @@ type TFormBodyOf<Body> = Body extends {
 
 /** What `req.valid(target)` answers for the route config. */
 type TValidOf<RouteConfig, Target> = Target extends 'json'
-  ? TJsonBodyOf<TRequestPart<RouteConfig, 'body'>>
+  ? TJSONBodyOf<TRequestPart<RouteConfig, 'body'>>
   : Target extends 'form'
     ? TFormBodyOf<TRequestPart<RouteConfig, 'body'>>
     : Target extends 'query'
@@ -76,5 +76,5 @@ export interface IRouteContext<RouteConfig, RouteEnv extends Env> extends TConte
   json<StatusCode extends ContentfulStatusCode = 200>(
     body: unknown,
     status?: StatusCode,
-  ): TJsonResponse<unknown, StatusCode>;
+  ): TJSONResponse<unknown, StatusCode>;
 }

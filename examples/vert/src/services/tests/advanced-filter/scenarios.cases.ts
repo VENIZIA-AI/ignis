@@ -1,4 +1,4 @@
-import { Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -108,7 +108,7 @@ export class ScenariosCases extends BaseTestCases {
 
     try {
       const channel = await this.context.saleChannelRepository.create({
-        data: { name: 'AdvChannel', code: `CH_${UuidHelper.getInstance().v4()}` },
+        data: { name: 'AdvChannel', code: `CH_${UUIDHelper.getInstance().v4()}` },
       });
       const products = await this.context.productRepository.find({
         filter: { where: { code: { like: 'P_ADV_1%' } } },

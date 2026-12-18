@@ -2,14 +2,14 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import type TypeScript from 'typescript';
 import { BindingKeysCommand } from './binding-keys';
-import { CodemodFiles } from './files';
+import { CodemodFile } from './files';
 import {
   SatisfiesRewrite,
-  TextEdits,
+  TextEdit,
   type ILeftConfig,
   type ISatisfiesCandidate,
 } from './typed-route-context-satisfies';
-import { CliOutput } from '../../common/cli-output';
+import { CLIOutput } from '../../common/cli-output';
 
 const USAGE = `Usage: devz codemod typed-route-context [paths...] [--write [--all] | --check]
 
@@ -40,8 +40,8 @@ Then, in a file that imports the types from @venizia/ignis or @venizia/ignis-ker
   file: its TRouteContext becomes TContextOf<typeof CONFIG>, and valid<T>() on it loses its type argument;
 - the same for a private method that only the handlers of one route config in its class pass their context to;
 - TRouteContext<Env, Body> drops the body, and TRouteHandler<Response, Env> drops the response. What the argument
-  checked stays checked: each json() of that context takes "body satisfies Body", and a TJsonResponse<X> return type
-  of the function becomes TJsonResponse<unknown>, since json() no longer carries the body type.
+  checked stays checked: each json() of that context takes "body satisfies Body", and a TJSONResponse<X> return type
+  of the function becomes TJSONResponse<unknown>, since json() no longer carries the body type.
 
 Left as they are, for you: a handler of a CRUD override, a method that serves two routes or is also called another
 way, an inline or this.* config, and a context typed through an alias of yours. The typecheck then names each place
@@ -92,7 +92,9 @@ const DECORATORS = new Set(['api', 'get', 'post', 'put', 'patch', 'del']);
 const CONTEXT = 'TRouteContext';
 const HANDLER = 'TRouteHandler';
 const TYPED = 'TContextOf';
-const RESPONSE = 'TJsonResponse';
+const RESPONSE = 'TJSONResponse';
+/** The name 0.5.0 exported, which the code this codemod migrates still imports. */
+const JSON_RESPONSE_0_5_0 = 'TJsonResponse';
 
 /** A `valid<T>()` whose type argument was dropped: where the call and its method are, in the source and the output. */
 export interface IDroppedTypeArgument {
@@ -245,7 +247,8 @@ class RouteContextFile {
 
       for (const element of bindings.elements) {
         this.topLevel.add(element.name.text);
-        const imported = (element.propertyName ?? element.name).text;
+        const named = (element.propertyName ?? element.name).text;
+        const imported = named === JSON_RESPONSE_0_5_0 ? RESPONSE : named;
 
         if (isFramework && [CONTEXT, HANDLER, TYPED, RESPONSE].includes(imported)) {
           this.locals.set(element.name.text, imported);
@@ -644,8 +647,8 @@ class RouteContextFile {
 
   /**
    * Keeps what the removed body argument checked. In a function whose context, or whose `TRouteHandler` type, names a
-   * body: each `json()` of that context takes `body satisfies Body`, and a `TJsonResponse<X>` return type becomes
-   * `TJsonResponse<unknown>`, since `json()` no longer carries the body type.
+   * body: each `json()` of that context takes `body satisfies Body`, and a `TJSONResponse<X>` return type becomes
+   * `TJSONResponse<unknown>`, since `json()` no longer carries the body type.
    */
   private keepBodyChecks(node: TypeScript.Node) {
     const { typescript: ts } = this.options;
@@ -766,7 +769,7 @@ class RouteContextFile {
     this.replace({ start: end, end, text: `${isLoose ? ')' : ''} satisfies ${body}` });
   }
 
-  /** `TJsonResponse<X, Status>` in a return type becomes `TJsonResponse<unknown, Status>`. */
+  /** `TJSONResponse<X, Status>` in a return type becomes `TJSONResponse<unknown, Status>`. */
   private widenResponses(type: TypeScript.TypeNode | undefined) {
     const { typescript: ts } = this.options;
 
@@ -1259,11 +1262,11 @@ export class TypedRouteContextCommand {
         });
       },
       onRound: ({ round, limit, inDoubt }) => {
-        CliOutput.log(`proving  round ${round}/${limit}, ${inDoubt} config(s) in doubt`);
+        CLIOutput.log(`proving  round ${round}/${limit}, ${inDoubt} config(s) in doubt`);
         roundLimit = limit;
       },
     });
-    const { contents } = TextEdits.writeAll({ sources, candidates: proof.accepted });
+    const { contents } = TextEdit.writeAll({ sources, candidates: proof.accepted });
     const files = new Map(
       [...contents].map(([file, output]) => {
         const rewritten = proof.accepted.filter((candidate) => {
@@ -1303,7 +1306,7 @@ export class TypedRouteContextCommand {
       args.includes(TypedRouteContextFlags.HELP) ||
       args.includes(TypedRouteContextFlags.HELP_SHORT)
     ) {
-      CliOutput.log(USAGE);
+      CLIOutput.log(USAGE);
 
       return 0;
     }
@@ -1319,7 +1322,7 @@ export class TypedRouteContextCommand {
     });
 
     if (unknown.length > 0) {
-      CliOutput.error(
+      CLIOutput.error(
         `devz codemod: unknown option ${unknown
           .map((flag) => {
             return `"${flag}"`;
@@ -1334,14 +1337,14 @@ export class TypedRouteContextCommand {
     const isCheck = flags.includes(TypedRouteContextFlags.CHECK);
 
     if (isWrite && isCheck) {
-      CliOutput.error(
+      CLIOutput.error(
         `devz codemod: ${TypedRouteContextFlags.WRITE} and ${TypedRouteContextFlags.CHECK} contradict each other\n${USAGE}`,
       );
 
       return USAGE_ERROR_CODE;
     }
 
-    const refusal = CodemodFiles.refusal({
+    const refusal = CodemodFile.refusal({
       command: 'typed-route-context',
       isWrite,
       isAll: flags.includes(TypedRouteContextFlags.ALL),
@@ -1349,7 +1352,7 @@ export class TypedRouteContextCommand {
     });
 
     if (refusal) {
-      CliOutput.error(`${refusal}\n${USAGE}`);
+      CLIOutput.error(`${refusal}\n${USAGE}`);
 
       return USAGE_ERROR_CODE;
     }
@@ -1360,7 +1363,7 @@ export class TypedRouteContextCommand {
       const loaded = await import('typescript');
       typescript = loaded.default;
     } catch {
-      CliOutput.error('devz codemod: the "typescript" package is required to read your sources');
+      CLIOutput.error('devz codemod: the "typescript" package is required to read your sources');
 
       return 1;
     }
@@ -1372,11 +1375,11 @@ export class TypedRouteContextCommand {
     const dirtyFiles = new Set<string>();
 
     for (const target of targets) {
-      const files = CodemodFiles.collect({ target });
-      const dirty = isWrite ? CodemodFiles.dirty({ target }) : undefined;
+      const files = CodemodFile.collect({ target });
+      const dirty = isWrite ? CodemodFile.dirty({ target }) : undefined;
 
       if (files.length === 0 && paths.length > 0) {
-        CliOutput.warn(
+        CLIOutput.warn(
           `devz codemod: no source files under "${relative(root, target) || target}" (git ignores the path, or it holds none): nothing was read`,
         );
       }
@@ -1453,7 +1456,7 @@ export class TypedRouteContextCommand {
     let rewrittenCount = 0;
 
     for (const file of refused) {
-      CliOutput.warn(
+      CLIOutput.warn(
         `refused  ${show(file)}  has local changes (commit, stash or "git add" them, then run again)`,
       );
     }
@@ -1465,10 +1468,10 @@ export class TypedRouteContextCommand {
 
       changedCount += 1;
       rewrittenCount += rewritten;
-      CliOutput.log(`${isWrite ? 'changed' : 'would change'}  ${shown}  (${rewritten} place(s))`);
+      CLIOutput.log(`${isWrite ? 'changed' : 'would change'}  ${shown}  (${rewritten} place(s))`);
 
       if (keep) {
-        CliOutput.warn(
+        CLIOutput.warn(
           `kept     ${shown}  ${keep.size} valid<T>() type argument(s): without them the method does not type-check, or a call answers unknown; compare each with the route's schema`,
         );
       }
@@ -1477,7 +1480,7 @@ export class TypedRouteContextCommand {
 
       for (const error of pendingErrors) {
         const [line, code] = error.split(' ');
-        CliOutput.warn(`check by hand  ${shown}:${line}  ${code}`);
+        CLIOutput.warn(`check by hand  ${shown}:${line}  ${code}`);
       }
 
       if (isWrite) {
@@ -1486,7 +1489,7 @@ export class TypedRouteContextCommand {
     }
 
     for (const { file, line, name, reason } of satisfied.left) {
-      CliOutput.warn(`left     ${show(file)}:${line}  ${name}: ${reason}`);
+      CLIOutput.warn(`left     ${show(file)}:${line}  ${name}: ${reason}`);
     }
 
     if (satisfied.untried.length > 0) {
@@ -1500,7 +1503,7 @@ export class TypedRouteContextCommand {
       const next = isWrite
         ? '"git add" or commit what it wrote'
         : 'Run with --write, "git add" or commit what it writes';
-      CliOutput.warn(
+      CLIOutput.warn(
         `not tried  ${satisfied.untried.length} config(s) in ${files.join(', ')}: the codemod stops after ${satisfied.roundLimit} typecheck rounds. ${next}, then run it again`,
       );
     }
@@ -1508,7 +1511,7 @@ export class TypedRouteContextCommand {
     const refusedCount = refused.size;
     const leftCount = satisfied.left.length;
 
-    CliOutput.log(
+    CLIOutput.log(
       `devz codemod typed-route-context: ${changedCount} file(s) ${isWrite ? 'changed' : 'would change'}, ${rewrittenCount} place(s) ${isWrite ? 'rewritten' : 'would be rewritten'}` +
         (leftCount > 0 ? `, ${leftCount} config(s) left as declared` : '') +
         (satisfied.untried.length > 0 ? `, ${satisfied.untried.length} config(s) not tried` : '') +
@@ -1516,13 +1519,13 @@ export class TypedRouteContextCommand {
     );
 
     if (satisfied.exported > 0) {
-      CliOutput.log(
+      CLIOutput.log(
         `devz codemod typed-route-context: ${satisfied.exported} exported config(s) ${isWrite ? 'rewritten' : 'would be rewritten'}: typecheck their importers outside this run`,
       );
     }
 
     if (!isWrite && changedCount > 0) {
-      CliOutput.log(
+      CLIOutput.log(
         `Nothing was written. Run again with ${TypedRouteContextFlags.WRITE} to apply, then run your typecheck.`,
       );
     }

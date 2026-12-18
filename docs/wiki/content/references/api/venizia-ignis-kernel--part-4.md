@@ -558,14 +558,14 @@ export interface ICORSOptions extends IBaseMiddlewareOptions {
 
 Source: `packages/kernel/src/applications/common/types/middlewares.ts`
 
-## `ICrudControllerOptions`
+## `ICRUDControllerOptions`
 
 *interface*
 
-Configuration options for creating a CRUD controller via CrudControllerFactory.build.
+Configuration options for creating a CRUD controller via CRUDControllerFactory.build.
 
 ```ts
-export interface ICrudControllerOptions<Repository extends TCrudRepositoryClass = TCrudRepositoryClass> {
+export interface ICRUDControllerOptions<Repository extends TCRUDRepositoryClass = TCRUDRepositoryClass> {
     /** The repository class; its name is the binding key and its `@repository` model drives the schemas. */
     repository: Repository;
     isStrict?: {
@@ -580,7 +580,7 @@ export interface ICrudControllerOptions<Repository extends TCrudRepositoryClass 
     /** Authorization config applied to all routes (unless overridden per-route). */
     authorize?: IAuthorizationSpec | IAuthorizationSpec[];
     /** The routes the controller has: a route exists only when listed. */
-    routes?: TCrudRoutes<InstanceType<Repository>>;
+    routes?: TCRUDRoutes<InstanceType<Repository>>;
 }
 ```
 
@@ -899,14 +899,14 @@ export interface IExtraOptions extends IWithTransaction {
 
 Source: `packages/kernel/src/repositories/common/types/options.ts`
 
-## `IGrpcControllerMetadata`
+## `IGRPCControllerMetadata`
 
 *interface*
 
 Metadata of a gRPC controller; `service` is the gRPC service definition it implements.
 
 ```ts
-export interface IGrpcControllerMetadata<ServiceType = unknown> extends IBaseControllerMetadata {
+export interface IGRPCControllerMetadata<ServiceType = unknown> extends IBaseControllerMetadata {
     path: string;
     transport: typeof ControllerTransports.GRPC;
     service: ServiceType;
@@ -1278,7 +1278,7 @@ class Variant extends VariantBase {}
 ```typescript
 // A hand-written entity declares the same relation by hand.
 import { ScopeThrough } from '@venizia/ignis';
-import { BaseEntity, one, RelationDeclarations } from '@venizia/ignis-connectors/postgres';
+import { BaseEntity, one, RelationDeclaration } from '@venizia/ignis-connectors/postgres';
 import { integer, pgTable, serial } from 'drizzle-orm/pg-core';
 const productTable = pgTable('Product', { id: serial('id').primaryKey() });
 const variantTable = pgTable('Variant', { id: serial('id').primaryKey(), productId: integer('product_id').references(() => productTable.id) });
@@ -1286,7 +1286,7 @@ const relations = { product: one(productTable) };
 class VariantBase extends BaseEntity<typeof variantTable> {
   static override schema = variantTable;
   static readonly relationDefinitions = relations;
-  static override relations = () => RelationDeclarations.toRelationConfigs({ relations });
+  static override relations = () => RelationDeclaration.toConfigs({ relations });
 }
 const through = ScopeThrough.of({ entity: VariantBase, relation: 'product' });
 ```

@@ -49,7 +49,7 @@ describe('house messages write the framework import line', () => {
 
   test('randomUUID names the generator and its import', () => {
     expect(NoRestrictedPropertiesRule.SECURE_CONTEXT[0]?.message).toContain(
-      `import { UuidV4Generator } from '@venizia/ignis-helpers/uuid';`,
+      `import { UUIDV4Generator } from '@venizia/ignis-helpers/uuid';`,
     );
   });
 });

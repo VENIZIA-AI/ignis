@@ -2,7 +2,7 @@ import 'reflect-metadata';
 
 import { BaseApplication } from '@/applications';
 import type { IApplicationConfigs, IApplicationInfo } from '@/applications';
-import { BindingNamespaces, BindingKeys } from '@venizia/ignis-kernel';
+import { BindingNamespaces, BindingKey } from '@venizia/ignis-kernel';
 import type { Binding } from '@venizia/ignis-kernel';
 import type { IConfigurable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
@@ -67,12 +67,12 @@ describe('BaseApplication - registerDynamicBindings', () => {
 
     application
       .bind({
-        key: BindingKeys.build<unknown>({ namespace: BindingNamespaces.COMPONENT, key: 'Alpha' }),
+        key: BindingKey.build<unknown>({ namespace: BindingNamespaces.COMPONENT, key: 'Alpha' }),
       })
       .toValue(buildConfigurable({ name: 'Alpha', order }));
     application
       .bind({
-        key: BindingKeys.build<unknown>({ namespace: BindingNamespaces.COMPONENT, key: 'Beta' }),
+        key: BindingKey.build<unknown>({ namespace: BindingNamespaces.COMPONENT, key: 'Beta' }),
       })
       .toValue(buildConfigurable({ name: 'Beta', order }));
 
@@ -86,7 +86,7 @@ describe('BaseApplication - registerDynamicBindings', () => {
 
     application
       .bind({
-        key: BindingKeys.build<unknown>({ namespace: BindingNamespaces.COMPONENT, key: 'Parent' }),
+        key: BindingKey.build<unknown>({ namespace: BindingNamespaces.COMPONENT, key: 'Parent' }),
       })
       .toValue(
         buildConfigurable({
@@ -95,7 +95,7 @@ describe('BaseApplication - registerDynamicBindings', () => {
           onConfigure: () => {
             application
               .bind({
-                key: BindingKeys.build<unknown>({
+                key: BindingKey.build<unknown>({
                   namespace: BindingNamespaces.COMPONENT,
                   key: 'LateChild',
                 }),
@@ -120,7 +120,7 @@ describe('BaseApplication - registerDynamicBindings', () => {
     // Driver bound FIRST so the loop reaches it while `Sibling` is still ahead of it in the batch.
     application
       .bind({
-        key: BindingKeys.build<unknown>({ namespace: BindingNamespaces.COMPONENT, key: 'Driver' }),
+        key: BindingKey.build<unknown>({ namespace: BindingNamespaces.COMPONENT, key: 'Driver' }),
       })
       .toValue(
         buildConfigurable({
@@ -137,7 +137,7 @@ describe('BaseApplication - registerDynamicBindings', () => {
 
     application
       .bind({
-        key: BindingKeys.build<unknown>({ namespace: BindingNamespaces.COMPONENT, key: 'Sibling' }),
+        key: BindingKey.build<unknown>({ namespace: BindingNamespaces.COMPONENT, key: 'Sibling' }),
       })
       .toValue(sibling);
 
@@ -155,7 +155,7 @@ describe('BaseApplication - registerDynamicBindings', () => {
 
     application
       .bind({
-        key: BindingKeys.build<unknown>({ namespace: BindingNamespaces.COMPONENT, key: 'Alpha' }),
+        key: BindingKey.build<unknown>({ namespace: BindingNamespaces.COMPONENT, key: 'Alpha' }),
       })
       .toValue(buildConfigurable({ name: 'Alpha', order }));
 
@@ -166,7 +166,7 @@ describe('BaseApplication - registerDynamicBindings', () => {
 
     application
       .bind({
-        key: BindingKeys.build<unknown>({ namespace: BindingNamespaces.COMPONENT, key: 'Gamma' }),
+        key: BindingKey.build<unknown>({ namespace: BindingNamespaces.COMPONENT, key: 'Gamma' }),
       })
       .toValue(buildConfigurable({ name: 'Gamma', order }));
 
@@ -179,7 +179,7 @@ describe('BaseApplication - registerDynamicBindings', () => {
   test('onBeforeConfigure / onAfterConfigure fire around each binding, and the after-hook sees it configured', async () => {
     const order: string[] = [];
     const namespace = BindingNamespaces.COMPONENT;
-    const key = BindingKeys.build<unknown>({ namespace, key: 'Alpha' });
+    const key = BindingKey.build<unknown>({ namespace, key: 'Alpha' });
 
     const mark = (): string => {
       return application.isConfigured({ namespace, key }) ? 'configured' : 'pending';
@@ -207,7 +207,7 @@ describe('BaseApplication - registerDynamicBindings', () => {
 
     application
       .bind({
-        key: BindingKeys.build<unknown>({ namespace: BindingNamespaces.COMPONENT, key: 'Flaky' }),
+        key: BindingKey.build<unknown>({ namespace: BindingNamespaces.COMPONENT, key: 'Flaky' }),
       })
       .toValue(
         buildConfigurable({

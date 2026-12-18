@@ -21,7 +21,7 @@ Every public method takes one options object with nested refs: `{ bucket: { name
 - [`packages/helpers/src/modules/storage/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/common/constants.ts) - `StoragePresignDefaults`, `StoragePresignLimits`, `StorageConcurrency`
 - [`packages/helpers/src/modules/storage/common/errors.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/common/errors.ts) - `StorageErrors`
 - [`packages/helpers/src/modules/storage/common/storage-result.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/common/storage-result.ts) - `StorageResult` (`isNotFoundError`, `isPreconditionFailedError`, `realVersionId`, `toExpirySeconds`)
-- [`packages/helpers/src/common/constants/mime.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/mime.ts) - `ContentTypeTable`, `MimeTypes`
+- [`packages/helpers/src/common/constants/mime.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/mime.ts) - `ContentTypeTable`, `MIMETypes`
 
 ## Find what you need
 
@@ -244,7 +244,7 @@ storage.isValidObjectKey({ object: { key: 'folder/file.pdf/' } });  // false -- 
 getMediaType(opts: { mimeType: string }): string
 ```
 
-Categorizes a MIME type using the `MimeTypes` const-class: `UNKNOWN`, `IMAGE`, `VIDEO`, `TEXT`. It lowercases `mimeType` first, then checks whether it starts with `image`, `video`, or `text`.
+Categorizes a MIME type using the `MIMETypes` const-class: `UNKNOWN`, `IMAGE`, `VIDEO`, `TEXT`. It lowercases `mimeType` first, then checks whether it starts with `image`, `video`, or `text`.
 
 ```typescript
 storage.getMediaType({ mimeType: 'image/png' });        // 'image'

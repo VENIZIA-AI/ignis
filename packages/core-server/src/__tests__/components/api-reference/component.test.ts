@@ -2,11 +2,11 @@ import 'reflect-metadata';
 import { BaseApplication } from '@/applications';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 import { ControllerTransports } from '@venizia/ignis-kernel';
-import { ApiReferenceComponent } from '@/components/api-reference';
+import { APIReferenceComponent } from '@/components/api-reference';
 import {
-  ApiReferenceBindingKeys,
+  APIReferenceBindingKeys,
   DocumentUITypes,
-  type IApiReferenceOptions,
+  type IAPIReferenceOptions,
   type IUIConfig,
   type IUIProvider,
 } from '@/components/api-reference/common';
@@ -37,15 +37,15 @@ class TestApplication extends BaseApplication {
 }
 
 /** The part of the served OpenAPI document the tests read. */
-interface IOpenApiDocument {
+interface IOpenAPIDocument {
   openapi?: string;
   info: { title: string; version: string };
   servers: Array<{ url: string }>;
 }
 
-/** Boots an application with the ApiReferenceComponent configured. */
+/** Boots an application with the APIReferenceComponent configured. */
 const bootApiReferenceApplication = async (opts?: {
-  options?: Partial<IApiReferenceOptions>;
+  options?: Partial<IAPIReferenceOptions>;
   port?: number;
 }): Promise<TestApplication> => {
   const application = new TestApplication({
@@ -56,11 +56,11 @@ const bootApiReferenceApplication = async (opts?: {
 
   if (opts?.options) {
     application
-      .bind<IApiReferenceOptions>({ key: ApiReferenceBindingKeys.API_REFERENCE_OPTIONS })
-      .toValue(opts.options as IApiReferenceOptions);
+      .bind<IAPIReferenceOptions>({ key: APIReferenceBindingKeys.API_REFERENCE_OPTIONS })
+      .toValue(opts.options as IAPIReferenceOptions);
   }
 
-  const component = new ApiReferenceComponent(application);
+  const component = new APIReferenceComponent(application);
   await component.configure();
 
   return application;
@@ -69,21 +69,21 @@ const bootApiReferenceApplication = async (opts?: {
 const readDocument = async (opts: {
   application: TestApplication;
   path?: string;
-}): Promise<IOpenApiDocument> => {
+}): Promise<IOpenAPIDocument> => {
   const response = await opts.application.getRootRouter().request(opts.path ?? '/doc/openapi.json');
   expect(response.status).toBe(200);
 
-  return readJson<IOpenApiDocument>(response);
+  return readJson<IOpenAPIDocument>(response);
 };
 
-describe('ApiReferenceComponent — options binding', () => {
+describe('APIReferenceComponent — options binding', () => {
   test('registers its default options binding in the container', async () => {
     const application = await bootApiReferenceApplication();
 
-    expect(application.isBound({ key: ApiReferenceBindingKeys.API_REFERENCE_OPTIONS })).toBe(true);
+    expect(application.isBound({ key: APIReferenceBindingKeys.API_REFERENCE_OPTIONS })).toBe(true);
 
-    const bound = application.get<IApiReferenceOptions>({
-      key: ApiReferenceBindingKeys.API_REFERENCE_OPTIONS,
+    const bound = application.get<IAPIReferenceOptions>({
+      key: APIReferenceBindingKeys.API_REFERENCE_OPTIONS,
     });
     expect(bound.restOptions?.ui?.type).toBe(DocumentUITypes.SCALAR);
   });
@@ -105,7 +105,7 @@ describe('ApiReferenceComponent — options binding', () => {
   });
 });
 
-describe('ApiReferenceComponent — partial options resilience', () => {
+describe('APIReferenceComponent — partial options resilience', () => {
   test('an empty options binding does not crash the app at boot', async () => {
     const application = await bootApiReferenceApplication({ options: {} });
 
@@ -125,7 +125,7 @@ describe('ApiReferenceComponent — partial options resilience', () => {
   });
 });
 
-describe('ApiReferenceComponent — per application document', () => {
+describe('APIReferenceComponent — per application document', () => {
   test('the app info comes from the booting application, not a shared default', async () => {
     const application = await bootApiReferenceApplication();
 
@@ -145,7 +145,7 @@ describe('ApiReferenceComponent — per application document', () => {
   });
 });
 
-describe('ApiReferenceComponent — document url', () => {
+describe('APIReferenceComponent — document url', () => {
   test('the UI points at an absolute doc url, never a protocol-relative "//doc" one', async () => {
     const application = await bootApiReferenceApplication();
 

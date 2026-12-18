@@ -31,7 +31,7 @@ class GitHubApi extends NativeFetchNetworkRequest {
 }
 ```
 
-`getRequestUrl()` joins the constructor's `baseUrl` with the path segments and refuses a path that is a dot segment, or carries a backslash or a control character. `getNetworkService()` returns the underlying fetcher, which exposes `send()` plus `get`/`post`/`put`/`patch`/`delete`/`query` shortcuts. A status outside 2xx throws a `UrlFetchError`; pass a zod `schema` to get `{ data, status, headers, response }` with a typed `data`.
+`getRequestUrl()` joins the constructor's `baseUrl` with the path segments and refuses a path that is a dot segment, or carries a backslash or a control character. `getNetworkService()` returns the underlying fetcher, which exposes `send()` plus `get`/`post`/`put`/`patch`/`delete`/`query` shortcuts. A status outside 2xx throws a `URLFetchError`; pass a zod `schema` to get `{ data, status, headers, response }` with a typed `data`.
 
 ## How it works
 
@@ -43,12 +43,12 @@ class GitHubApi extends NativeFetchNetworkRequest {
   | `AxiosNetworkRequest` | Axios | `@venizia/ignis-helpers/axios` sub-path |
 
 - **`axios` is optional.** It is an optional peer dependency. `AxiosNetworkRequest` is exported only from the `/axios` sub-path, never from the root barrel.
-- **TCP and TLS share one hierarchy.** `BaseNetworkTcpServer`/`BaseNetworkTcpClient` are abstract classes. Each takes a create-function matching its transport, and each concrete pair only pre-wires that function:
+- **TCP and TLS share one hierarchy.** `BaseNetworkTCPServer`/`BaseNetworkTCPClient` are abstract classes. Each takes a create-function matching its transport, and each concrete pair only pre-wires that function:
 
   | Transport | Server class | Client class | Builtin module |
   |---|---|---|---|
-  | Plain TCP | `NetworkTcpServer` | `NetworkTcpClient` | `net` |
-  | TLS | `NetworkTlsTcpServer` | `NetworkTlsTcpClient` | `tls` |
+  | Plain TCP | `NetworkTCPServer` | `NetworkTCPClient` | `net` |
+  | TLS | `NetworkTLSTCPServer` | `NetworkTLSTCPClient` | `tls` |
 
   Constructor options and every method are otherwise identical between the plain and encrypted variants.
 
@@ -130,17 +130,17 @@ const { data } = await fetcher.get({
 });
 ```
 
-- A status outside 2xx throws a `UrlFetchError`. `acceptStatus` is the opt-out: a list of statuses that add to 2xx, or a function.
+- A status outside 2xx throws a `URLFetchError`. `acceptStatus` is the opt-out: a list of statuses that add to 2xx, or a function.
 - A body that does not fit the schema throws a `FetchSchemaError` (502) that names paths, never values.
 - A 5xx, a 429, a timeout and a network error are retried; a `Retry-After` is honoured.
-- For a url a user supplied, add `guardEngine: UrlGuard` and a per-call `guard`: see [URL Safety](/extensions/helpers/network/api#url-safety).
+- For a url a user supplied, add `guardEngine: URLGuard` and a per-call `guard`: see [URL Safety](/extensions/helpers/network/api#url-safety).
 
 ### Open a TCP connection
 
 ```typescript
-import { NetworkTcpClient, NetworkTcpServer } from '@venizia/ignis-helpers';
+import { NetworkTCPClient, NetworkTCPServer } from '@venizia/ignis-helpers';
 
-const server = new NetworkTcpServer({
+const server = new NetworkTCPServer({
   identifier: 'echo-server',
   serverOptions: {},
   listenOptions: { port: 9000, host: '0.0.0.0' },
@@ -148,7 +148,7 @@ const server = new NetworkTcpServer({
   onClientData: ({ id, data }) => server.emit({ clientId: id, payload: data }),
 });
 
-const client = new NetworkTcpClient({
+const client = new NetworkTCPClient({
   identifier: 'echo-client',
   options: { host: 'localhost', port: 9000 },
   reconnect: true,
@@ -160,14 +160,14 @@ client.connect({ resetReconnectCounter: true });
 client.emit({ payload: 'Hello, Server!' });
 ```
 
-`NetworkTlsTcpServer`/`NetworkTlsTcpClient` use the identical API. Pass certificates in `serverOptions`/`options`, typed `TlsOptions`/`ConnectionOptions` from `node:tls`.
+`NetworkTLSTCPServer`/`NetworkTLSTCPClient` use the identical API. Pass certificates in `serverOptions`/`options`, typed `TlsOptions`/`ConnectionOptions` from `node:tls`.
 
 ### Require TCP client authentication
 
 Set `authenticateOptions.required: true` with a positive `duration` in milliseconds. The constructor throws if `duration` is missing or negative. Clients that never call `doAuthenticate()` within that window are disconnected automatically.
 
 ```typescript
-const server = new NetworkTcpServer({
+const server = new NetworkTCPServer({
   identifier: 'auth-server',
   serverOptions: {},
   listenOptions: { port: 9000, host: '0.0.0.0' },
@@ -208,6 +208,6 @@ udpClient.getClient()?.send('Hello', 5001, '239.1.2.3');
 - [`packages/helpers/src/modules/network/http-request/base-network-request.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/http-request/base-network-request.ts) - `BaseNetworkRequest`
 - [`packages/helpers/src/modules/network/http-request/fetcher/native-fetcher.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/http-request/fetcher/native-fetcher.ts) - `NativeFetcher`, `NativeFetchNetworkRequest`
 - [`packages/helpers/src/modules/network/http-request/fetcher/axios-fetcher.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/http-request/fetcher/axios-fetcher.ts) - `AxiosFetcher`, `AxiosNetworkRequest` (sub-path export)
-- [`packages/helpers/src/modules/network/tcp-socket/base-tcp-server.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/base-tcp-server.ts) - `BaseNetworkTcpServer`
-- [`packages/helpers/src/modules/network/tcp-socket/base-tcp-client.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/base-tcp-client.ts) - `BaseNetworkTcpClient`
+- [`packages/helpers/src/modules/network/tcp-socket/base-tcp-server.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/base-tcp-server.ts) - `BaseNetworkTCPServer`
+- [`packages/helpers/src/modules/network/tcp-socket/base-tcp-client.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/base-tcp-client.ts) - `BaseNetworkTCPClient`
 - [`packages/helpers/src/modules/network/udp-socket/network-udp-client.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/udp-socket/network-udp-client.ts) - `NetworkUdpClient`

@@ -1,4 +1,4 @@
-import { ErrorSchema, OpenApiResponses, OpenApiSchemas } from '@/models/common/schemas';
+import { ErrorSchema, OpenAPIResponse, OpenAPISchema } from '@/models/common/schemas';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import { describe, expect, test } from 'bun:test';
 
@@ -31,8 +31,8 @@ const toResponses = (opts: { responses: TRouteResponses }) => {
 };
 
 describe('error responses use the OpenAPI range keys', () => {
-  test('OpenApiResponses.errorResponses declares ErrorSchema under exactly 4XX and 5XX', () => {
-    const responses = OpenApiResponses.errorResponses();
+  test('OpenAPIResponse.errors declares ErrorSchema under exactly 4XX and 5XX', () => {
+    const responses = OpenAPIResponse.errors();
 
     expect(Object.keys(responses).sort()).toEqual(['4XX', '5XX']);
 
@@ -44,9 +44,9 @@ describe('error responses use the OpenAPI range keys', () => {
     }
   });
 
-  test('OpenApiResponses.jsonResponse declares the error body under 4XX and 5XX', () => {
+  test('OpenAPIResponse.json declares the error body under 4XX and 5XX', () => {
     const responses = toResponses({
-      responses: OpenApiResponses.jsonResponse({ schema: z.object({ id: z.string() }) }),
+      responses: OpenAPIResponse.json({ schema: z.object({ id: z.string() }) }),
     });
 
     expect(Object.keys(responses).sort()).toEqual(['200', '4XX', '5XX']);
@@ -59,9 +59,9 @@ describe('error responses use the OpenAPI range keys', () => {
     }
   });
 
-  test('OpenApiResponses.htmlResponse declares the json error body under 4XX and 5XX', () => {
+  test('OpenAPIResponse.html declares the json error body under 4XX and 5XX', () => {
     const responses = toResponses({
-      responses: OpenApiResponses.htmlResponse({ description: 'A page' }),
+      responses: OpenAPIResponse.html({ description: 'A page' }),
     });
 
     expect(Object.keys(responses).sort()).toEqual(['200', '4XX', '5XX']);
@@ -79,8 +79,8 @@ describe('ErrorSchema is one named component', () => {
   test('every route references ErrorResponse, and the document declares it once', () => {
     const document = toDocument({
       routes: {
-        '/json': OpenApiResponses.jsonResponse({ schema: z.object({ id: z.string() }) }),
-        '/html': OpenApiResponses.htmlResponse({ description: 'A page' }),
+        '/json': OpenAPIResponse.json({ schema: z.object({ id: z.string() }) }),
+        '/html': OpenAPIResponse.html({ description: 'A page' }),
       },
     });
 
@@ -103,11 +103,11 @@ describe('ErrorSchema is one named component', () => {
   });
 });
 
-describe('OpenApiSchemas.idParams', () => {
+describe('OpenAPISchema.idParams', () => {
   test('a number id or a string id, as asked, both under the single key id', () => {
-    expect(Object.keys(OpenApiSchemas.idParams({ idType: 'string' }).shape)).toEqual(['id']);
-    expect(OpenApiSchemas.idParams({ idType: 'number' }).safeParse({ id: 7 }).success).toBe(true);
-    expect(OpenApiSchemas.idParams({ idType: 'string' }).safeParse({ id: 7 }).success).toBe(false);
-    expect(OpenApiSchemas.idParams({ idType: 'string' }).safeParse({ id: 'a' }).success).toBe(true);
+    expect(Object.keys(OpenAPISchema.idParams({ idType: 'string' }).shape)).toEqual(['id']);
+    expect(OpenAPISchema.idParams({ idType: 'number' }).safeParse({ id: 7 }).success).toBe(true);
+    expect(OpenAPISchema.idParams({ idType: 'string' }).safeParse({ id: 7 }).success).toBe(false);
+    expect(OpenAPISchema.idParams({ idType: 'string' }).safeParse({ id: 'a' }).success).toBe(true);
   });
 });

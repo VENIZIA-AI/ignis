@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 /**
  * A weight gate, not a purity gate: zod is browser-PURE, so `make purity-core-worker` has nothing to say
- * about it. `WorkerApplication` extends the kernel's `RestApplication`, which used to build its two
+ * about it. `WorkerApplication` extends the kernel's `RESTApplication`, which used to build its two
  * routers with `new OpenAPIHono` - loading `@hono/zod-openapi`, and with it zod (about 394 KB minified) and
  * zod-to-openapi (about 33 KB), into a worker that declares no validated or OpenAPI route. Nothing in a
  * type system stops that import coming back, so the measurement is the guard.
@@ -84,7 +84,7 @@ describe('a worker that uses no validation and no OpenAPI', () => {
     // Names the packages: a bare "expected [] received [...]" sends the reader hunting.
     expect(
       openApiPackagesOf(result.packages),
-      'The minimal worker bundles the OpenAPI layer. Look for a new import of @hono/zod-openapi, or of a module that has one, on the path from WorkerApplication through RestApplication.',
+      'The minimal worker bundles the OpenAPI layer. Look for a new import of @hono/zod-openapi, or of a module that has one, on the path from WorkerApplication through RESTApplication.',
     ).toEqual([]);
   });
 

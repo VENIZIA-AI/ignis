@@ -3,8 +3,8 @@ import { integer, jsonb, pgTable, serial, text, timestamp } from 'drizzle-orm/pg
 import type {
   TFilter,
   TIsoTimestamp,
-  TJsonColumnKey,
-  TJsonPathKey,
+  TJSONColumnKey,
+  TJSONPathKey,
   TWhere,
 } from '@venizia/ignis-filter';
 import { PostgresFilterBuilder, isoTimestamp } from '@venizia/ignis-connectors/postgres';
@@ -58,26 +58,26 @@ type TBrandedRow = {
 /** A row with a relation field, the shape a model type carries for `include`. */
 type TRowWithRelation = TRow & { creator?: { id: number; name: string } };
 
-describe('TJsonColumnKey<T> and TJsonPathKey<T>', () => {
+describe('TJSONColumnKey<T> and TJSONPathKey<T>', () => {
   test('a jsonb column typed unknown and one typed as an object are JSON columns', () => {
-    const columns: TJsonColumnKey<TRow>[] = ['metadata', 'settings'];
+    const columns: TJSONColumnKey<TRow>[] = ['metadata', 'settings'];
     expect(columns).toEqual(['metadata', 'settings']);
   });
 
   test('scalar, Date and isoTimestamp columns are not JSON columns', () => {
     // @ts-expect-error 'name' is a text column.
-    const textColumn: TJsonColumnKey<TRow> = 'name';
+    const textColumn: TJSONColumnKey<TRow> = 'name';
     // @ts-expect-error 'score' is a number column.
-    const numberColumn: TJsonColumnKey<TRow> = 'score';
+    const numberColumn: TJSONColumnKey<TRow> = 'score';
     // @ts-expect-error 'createdAt' is a Date column - a Date is an object, not a JSON value.
-    const dateColumn: TJsonColumnKey<TRow> = 'createdAt';
+    const dateColumn: TJSONColumnKey<TRow> = 'createdAt';
     // @ts-expect-error 'effectiveFrom' is an isoTimestamp column - its brand is an object type, not a JSON value.
-    const isoColumn: TJsonColumnKey<TRow> = 'effectiveFrom';
+    const isoColumn: TJSONColumnKey<TRow> = 'effectiveFrom';
     expect([textColumn, numberColumn, dateColumn, isoColumn]).toHaveLength(4);
   });
 
   test('a dot path and a bracket path on a JSON column are JSON-path keys', () => {
-    const keys: TJsonPathKey<TRow>[] = [
+    const keys: TJSONPathKey<TRow>[] = [
       'metadata.a',
       'metadata.a.b.c',
       'metadata[0]',
@@ -89,49 +89,49 @@ describe('TJsonColumnKey<T> and TJsonPathKey<T>', () => {
 
   test('a path on a misspelled, text, number, Date or isoTimestamp column is not a JSON-path key', () => {
     // @ts-expect-error 'metdata' is not a column.
-    const misspelled: TJsonPathKey<TRow> = 'metdata.a';
+    const misspelled: TJSONPathKey<TRow> = 'metdata.a';
     // @ts-expect-error 'name' is a text column.
-    const onText: TJsonPathKey<TRow> = 'name[0]';
+    const onText: TJSONPathKey<TRow> = 'name[0]';
     // @ts-expect-error 'score' is a number column.
-    const onNumber: TJsonPathKey<TRow> = 'score.a';
+    const onNumber: TJSONPathKey<TRow> = 'score.a';
     // @ts-expect-error 'createdAt' is a Date column.
-    const onDate: TJsonPathKey<TRow> = 'createdAt.a';
+    const onDate: TJSONPathKey<TRow> = 'createdAt.a';
     // @ts-expect-error 'effectiveFrom' is an isoTimestamp column.
-    const onIsoTimestamp: TJsonPathKey<TRow> = 'effectiveFrom.a';
+    const onIsoTimestamp: TJSONPathKey<TRow> = 'effectiveFrom.a';
     // @ts-expect-error a bare column name carries no path.
-    const bareColumn: TJsonPathKey<TRow> = 'metadata';
+    const bareColumn: TJSONPathKey<TRow> = 'metadata';
     expect([misspelled, onText, onNumber, onDate, onIsoTimestamp, bareColumn]).toHaveLength(6);
   });
 
   test('an optional JSON member is a JSON column and adds no undefined.* path', () => {
-    const keys: TJsonPathKey<TOptionalRow>[] = ['payload.label', 'extra.a'];
+    const keys: TJSONPathKey<TOptionalRow>[] = ['payload.label', 'extra.a'];
     // @ts-expect-error an optional member contributes its name, never the text 'undefined'.
-    const undefinedPath: TJsonPathKey<TOptionalRow> = 'undefined.label';
+    const undefinedPath: TJSONPathKey<TOptionalRow> = 'undefined.label';
     // @ts-expect-error 'label' is an optional text member.
-    const onOptionalText: TJsonPathKey<TOptionalRow> = 'label.a';
+    const onOptionalText: TJSONPathKey<TOptionalRow> = 'label.a';
     expect([...keys, undefinedPath, onOptionalText]).toHaveLength(4);
   });
 
   test('a member typed any is a JSON column', () => {
-    const keys: TJsonPathKey<TAnyMemberRow>[] = ['payload.a', 'payload[0]'];
+    const keys: TJSONPathKey<TAnyMemberRow>[] = ['payload.a', 'payload[0]'];
     expect(keys).toHaveLength(2);
   });
 
   test('a member typed purely TIsoTimestamp is not a JSON column', () => {
-    const columns: TJsonColumnKey<TBrandedRow>[] = ['data'];
+    const columns: TJSONColumnKey<TBrandedRow>[] = ['data'];
     // @ts-expect-error 'at' is a TIsoTimestamp - its brand is an object type, not a JSON value.
-    const branded: TJsonColumnKey<TBrandedRow> = 'at';
+    const branded: TJSONColumnKey<TBrandedRow> = 'at';
     // @ts-expect-error 'maybe' is an optional, nullable TIsoTimestamp.
-    const optionalBranded: TJsonColumnKey<TBrandedRow> = 'maybe';
+    const optionalBranded: TJSONColumnKey<TBrandedRow> = 'maybe';
     // @ts-expect-error a path on a TIsoTimestamp member.
-    const path: TJsonPathKey<TBrandedRow> = 'at.a';
+    const path: TJSONPathKey<TBrandedRow> = 'at.a';
     expect([...columns, branded, optionalBranded, path]).toHaveLength(4);
   });
 
   // Known limit, pinned as current behaviour and not as a goal: the key type cannot tell a relation
   // field from a JSON column, so a path through a relation type-checks. Changing this is deliberate.
   test('a relation-shaped object field is treated as a JSON column', () => {
-    const key: TJsonPathKey<TRowWithRelation> = 'creator.name';
+    const key: TJSONPathKey<TRowWithRelation> = 'creator.name';
     const where: TWhere<TRowWithRelation> = { 'creator.name': 'alpha' };
     expect(key).toBe('creator.name');
     expect(where).toEqual({ 'creator.name': 'alpha' });

@@ -1,10 +1,10 @@
 // `bun run client:grpc-js` - the four call kinds with @grpc/grpc-js on the native port. Add --tls when the server
 // runs with TLS.
 import { ClientSettings } from '@clients/client-settings';
-import { NotesGrpcJsClient } from '@clients/grpc-js.client';
+import { NotesGRPCJsClient } from '@clients/grpc-js.client';
 
 const port = ClientSettings.readPort({ key: 'APP_ENV_GRPC_PORT', fallback: '50051' });
-const client = new NotesGrpcJsClient({
+const client = new NotesGRPCJsClient({
   address: `127.0.0.1:${port}`,
   ca: ClientSettings.hasFlag({ name: 'tls' }) ? ClientSettings.readCertificate() : undefined,
 });

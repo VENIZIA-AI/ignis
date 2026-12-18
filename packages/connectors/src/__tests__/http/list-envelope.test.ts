@@ -1,9 +1,9 @@
-import { HttpDataSource } from '@/http/datasource';
-import { HttpRepository } from '@/http/repository';
+import { HTTPDataSource } from '@/http/datasource';
+import { HTTPRepository } from '@/http/repository';
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { captureRejection } from '../meilisearch/connector/test-helpers';
 
-describe('HttpRepository - a { count, data } list answer', () => {
+describe('HTTPRepository - a { count, data } list answer', () => {
   const spies: Array<{ mockRestore: () => void }> = [];
 
   afterEach(() => {
@@ -24,8 +24,8 @@ describe('HttpRepository - a { count, data } list answer', () => {
       ),
     );
 
-    return new HttpRepository<{ id: string }>({
-      dataSource: new HttpDataSource({ baseUrl: 'https://api.example.com' }),
+    return new HTTPRepository<{ id: string }>({
+      dataSource: new HTTPDataSource({ baseUrl: 'https://api.example.com' }),
       resource: 'items',
     });
   };

@@ -1,7 +1,7 @@
-import { BaseRestController } from '@venizia/ignis-kernel';
+import { BaseRESTController } from '@venizia/ignis-kernel';
 import { inject } from '@venizia/ignis-kernel';
 import { controller } from '@venizia/ignis-kernel';
-import { OpenApiResponses } from '@venizia/ignis-kernel';
+import { OpenAPIResponse } from '@venizia/ignis-kernel';
 import { AnyObjectSchema } from '@venizia/ignis-kernel';
 import { z } from '@hono/zod-openapi';
 import { ApplicationError, getError } from '@venizia/ignis-helpers/core';
@@ -59,7 +59,7 @@ export class AuthControllerFactory {
     >;
 
     @controller({ path: restPath })
-    class AuthController extends BaseRestController {
+    class AuthController extends BaseRESTController {
       service: TAuthService;
 
       constructor(authService: TAuthService) {
@@ -86,13 +86,13 @@ export class AuthControllerFactory {
             path: '/sign-in',
             method: HTTP.Methods.POST,
             request: {
-              body: OpenApiResponses.jsonContent({
+              body: OpenAPIResponse.jsonContent({
                 description: 'Sign-in request body',
                 required: true,
                 schema: payload?.signIn?.request?.schema ?? SignInRequestSchema,
               }),
             },
-            responses: OpenApiResponses.jsonResponse({
+            responses: OpenAPIResponse.json({
               schema: payload?.signIn?.response?.schema ?? AnyObjectSchema,
               description: 'Success Response',
             }),
@@ -114,13 +114,13 @@ export class AuthControllerFactory {
               ? { strategies: [Authentication.STRATEGY_JWT] }
               : undefined,
             request: {
-              body: OpenApiResponses.jsonContent({
+              body: OpenAPIResponse.jsonContent({
                 description: 'Sign-up request body',
                 required: true,
                 schema: payload?.signUp?.request?.schema ?? SignUpRequestSchema,
               }),
             },
-            responses: OpenApiResponses.jsonResponse({
+            responses: OpenAPIResponse.json({
               schema: payload?.signUp?.response?.schema ?? AnyObjectSchema,
               description: 'Success Response',
             }),
@@ -139,13 +139,13 @@ export class AuthControllerFactory {
             path: '/change-password',
             method: HTTP.Methods.POST,
             request: {
-              body: OpenApiResponses.jsonContent({
+              body: OpenAPIResponse.jsonContent({
                 description: 'Change password request body',
                 required: true,
                 schema: payload?.changePassword?.request?.schema ?? ChangePasswordRequestSchema,
               }),
             },
-            responses: OpenApiResponses.jsonResponse({
+            responses: OpenAPIResponse.json({
               schema: payload?.changePassword?.response?.schema ?? AnyObjectSchema,
               description: 'Success Response',
             }),
@@ -165,7 +165,7 @@ export class AuthControllerFactory {
             description: 'Refresh access token',
             path: '/token/refresh',
             method: HTTP.Methods.POST,
-            responses: OpenApiResponses.jsonResponse({
+            responses: OpenAPIResponse.json({
               schema: payload?.refreshToken?.response?.schema ?? AnyObjectSchema,
               description: 'Success Response',
             }),
@@ -203,7 +203,7 @@ export class AuthControllerFactory {
               }),
             },
             responses: {
-              [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponses.jsonContent({
+              [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.jsonContent({
                 description: 'Success Response',
                 schema: JWTTokenPayloadSchema.extend({
                   userInformation: (
@@ -245,7 +245,7 @@ export class AuthControllerFactory {
             description: 'Get current user information',
             path: '/me',
             method: HTTP.Methods.GET,
-            responses: OpenApiResponses.jsonResponse({
+            responses: OpenAPIResponse.json({
               schema: payload?.getUserInformation?.response?.schema ?? AnyObjectSchema,
               description: 'Success Response',
             }),

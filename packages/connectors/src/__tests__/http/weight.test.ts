@@ -9,7 +9,7 @@ import { join } from 'node:path';
 const HTTP_ENTRY = join(process.cwd(), 'src/http/index.ts');
 /**
  * The measured size is 64,339 bytes: the data source sends through `NativeFetcher`, whose pipeline (status check, retry,
- * hooks, the error classes) is browser-pure and ships with it; the guard's `UrlPolicy`, the duration units and the secret
+ * hooks, the error classes) is browser-pure and ships with it; the guard's `URLPolicy`, the duration units and the secret
  * key list stay out. The SQL stack was 140 KB more. A static of a class that ships is not tree-shaken, so a type guard
  * costs its bytes whether or not this entry calls it. The ceiling is the measured size rounded up to a multiple of 64.
  */

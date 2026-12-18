@@ -1,5 +1,5 @@
 import { getError } from '@venizia/ignis-helpers/core';
-import type { IBffTransport } from './common/types';
+import type { IBFFTransport } from './common/types';
 
 type TFetch = typeof globalThis.fetch;
 
@@ -9,9 +9,9 @@ interface IFetchCarrier {
 }
 
 /** Options for replacing `fetch` so matching requests go to a BFF transport. */
-export interface IInstallBffFetchOptions {
+export interface IInstallBFFFetchOptions {
   /** Anything implementing the transport contract, so an in-process transport works in a test. */
-  transport: IBffTransport;
+  transport: IBFFTransport;
   /**
    * Path prefixes the BFF owns, matched on a segment boundary: `/api` claims `/api` and `/api/...`,
    * never `/apix`. Everything else is passed to the original `fetch` untouched.
@@ -28,7 +28,7 @@ export interface IInstallBffFetchOptions {
 }
 
 /** Routes the page's own `fetch` into a BFF transport. */
-export class BffFetchBridge {
+export class BFFFetchBridge {
   /**
    * Marks the patched `fetch` so a second install is refused rather than silently stacking. `Symbol.for`
    * and not a private symbol: two copies of this package in one page must still see each other's mark.
@@ -100,7 +100,7 @@ export class BffFetchBridge {
    * @returns The uninstall function. It restores the previous `fetch` only if this bridge is still the
    * installed one - if something patched `fetch` afterwards, restoring would silently discard that.
    */
-  static install(opts: IInstallBffFetchOptions): () => void {
+  static install(opts: IInstallBFFFetchOptions): () => void {
     const { transport, basePath } = opts;
     const origins =
       opts.origin === undefined
@@ -112,10 +112,10 @@ export class BffFetchBridge {
           );
     const carrier: IFetchCarrier = opts.carrier ?? globalThis;
 
-    const prefixes = BffFetchBridge.toPrefixList(basePath);
+    const prefixes = BFFFetchBridge.toPrefixList(basePath);
     const previousFetch = carrier.fetch;
 
-    if (Object.getOwnPropertyDescriptor(previousFetch, BffFetchBridge.BRIDGE_MARKER)) {
+    if (Object.getOwnPropertyDescriptor(previousFetch, BFFFetchBridge.BRIDGE_MARKER)) {
       throw getError({
         message:
           '[installBffFetch] A BFF fetch bridge is already installed | Uninstall it first, or pass every prefix to a single install',
@@ -125,7 +125,7 @@ export class BffFetchBridge {
     const networkFetch = previousFetch.bind(carrier);
 
     const bridged = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-      const url = new URL(BffFetchBridge.resolveRequestUrl(input));
+      const url = new URL(BFFFetchBridge.resolveRequestUrl(input));
       const { pathname } = url;
       const isOwnOrigin = origins === undefined || origins.has(url.origin);
       const isOwnPath = prefixes.some((prefix) => {
@@ -145,7 +145,7 @@ export class BffFetchBridge {
     // replacement that dropped it would break any caller reaching for it. Copying the descriptors is
     // also what makes this satisfy `typeof fetch` rather than merely resembling it.
     Object.defineProperties(bridged, Object.getOwnPropertyDescriptors(previousFetch));
-    Object.defineProperty(bridged, BffFetchBridge.BRIDGE_MARKER, { value: true });
+    Object.defineProperty(bridged, BFFFetchBridge.BRIDGE_MARKER, { value: true });
 
     // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- a runtime may type `fetch` with more members (Bun adds `preconnect`); the copied descriptors provide them unseen by the compiler
     carrier.fetch = bridged as TFetch;

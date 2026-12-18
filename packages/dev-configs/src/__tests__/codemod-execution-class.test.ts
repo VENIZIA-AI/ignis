@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import ts from 'typescript';
-import { ClassRenames } from '../cli/codemod/class-renames';
+import { ClassRename } from '../cli/codemod/class-renames';
 import { ExecutionClassTable } from '../cli/codemod/execution-class';
 
 const rewrite = (lines: string[], reverse = false) => {
-  return ClassRenames.rewrite({
+  return ClassRename.rewrite({
     typescript: ts,
     fileName: 'file.ts',
     source: lines.join('\n'),

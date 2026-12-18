@@ -40,7 +40,7 @@ configure({ timeout: () => 5000 });
 - **Const classes replace string unions.** A class of `static readonly` fields, for example `RuntimeModules` or `DataTypes`, is a value namespace. `TConstValue<typeof X>` derives its own union type from those fields - one declaration, no duplicated string literals.
 
 > [!WARNING]
-> `TConstValue` only reads fields that are already a `string` or a `number`. `HTTP` groups its members under nested objects (`HTTP.Headers`, `HTTP.Methods`, `HTTP.ResultCodes`), so `TConstValue<typeof HTTP>` resolves to `never`. Reach one level in instead: `HTTP` ships `THttpMethod`, `THttpProtocol`, and `THttpResultCode`, each built with `TValueOf<typeof HTTP.Methods>` and friends.
+> `TConstValue` only reads fields that are already a `string` or a `number`. `HTTP` groups its members under nested objects (`HTTP.Headers`, `HTTP.Methods`, `HTTP.ResultCodes`), so `TConstValue<typeof HTTP>` resolves to `never`. Reach one level in instead: `HTTP` ships `THTTPMethod`, `THTTPProtocol`, and `THTTPResultCode`, each built with `TValueOf<typeof HTTP.Methods>` and friends.
 
 ## Common tasks
 

@@ -1,11 +1,11 @@
 import { z } from '@hono/zod-openapi';
 import {
   type BaseApplication,
-  BaseRestController,
+  BaseRESTController,
   controller,
   CoreBindings,
   inject,
-  OpenApiResponses,
+  OpenAPIResponse,
 } from '@venizia/ignis';
 import { WebSocketBindingKeys } from '@venizia/ignis/websocket';
 import {
@@ -23,12 +23,12 @@ const RouteConfigs = {
     method: HTTP.Methods.POST,
     path: '/messages',
     request: {
-      body: OpenApiResponses.jsonContent({
+      body: OpenAPIResponse.jsonContent({
         schema: MessageRequestSchema,
         description: 'A chat message',
       }),
     },
-    responses: OpenApiResponses.jsonResponse({
+    responses: OpenAPIResponse.json({
       schema: MessageResponseSchema,
       description: 'The message was pushed to the room every authenticated client joins',
     }),
@@ -37,7 +37,7 @@ const RouteConfigs = {
 
 /** Every authenticated client auto-joins `WebSocketDefaults.ROOM` - this pushes into it. */
 @controller({ path: '/chat' })
-export class ChatController extends BaseRestController {
+export class ChatController extends BaseRESTController {
   private _webSocket: WebSocketServerHelper | null = null;
 
   constructor(

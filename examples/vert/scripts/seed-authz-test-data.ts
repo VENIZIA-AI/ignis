@@ -12,7 +12,7 @@ import Redis from 'ioredis';
 import path from 'node:path';
 import { Pool } from 'pg';
 import { AppEnvs, Parser } from '@venizia/ignis-helpers';
-import { UuidV7Generator } from '@venizia/ignis-helpers/uuid';
+import { UUIDV7Generator } from '@venizia/ignis-helpers/uuid';
 
 const pool = new Pool({
   host: Parser.blankToUndefined({ input: AppEnvs.get('APP_ENV_POSTGRES_HOST') }) ?? '0.0.0.0',
@@ -46,8 +46,8 @@ const seed = async () => {
     await client.query('DELETE FROM "Organization"');
 
     // --- Organizations ---
-    const orgAlphaId = UuidV7Generator.generate();
-    const orgBetaId = UuidV7Generator.generate();
+    const orgAlphaId = UUIDV7Generator.generate();
+    const orgBetaId = UUIDV7Generator.generate();
 
     for (const [id, identifier, name] of [
       [orgAlphaId, 'org_alpha', 'Alpha Corp'],
@@ -60,10 +60,10 @@ const seed = async () => {
     }
 
     // --- Roles ---
-    const roleSuperAdminId = UuidV7Generator.generate();
-    const roleAdminId = UuidV7Generator.generate();
-    const roleUserId = UuidV7Generator.generate();
-    const roleGuestId = UuidV7Generator.generate();
+    const roleSuperAdminId = UUIDV7Generator.generate();
+    const roleAdminId = UUIDV7Generator.generate();
+    const roleUserId = UUIDV7Generator.generate();
+    const roleGuestId = UUIDV7Generator.generate();
 
     for (const [id, identifier, name, priority] of [
       [roleSuperAdminId, '999_super-admin', 'Super Admin', 999],
@@ -78,9 +78,9 @@ const seed = async () => {
     }
 
     // --- Permissions ---
-    const permReadConfigId = UuidV7Generator.generate();
-    const permCreateUserId = UuidV7Generator.generate();
-    const permReadDashboardId = UuidV7Generator.generate();
+    const permReadConfigId = UUIDV7Generator.generate();
+    const permCreateUserId = UUIDV7Generator.generate();
+    const permReadDashboardId = UUIDV7Generator.generate();
 
     for (const [id, code, name, subject, action, method] of [
       [permReadConfigId, 'configuration', 'Read Configuration', 'configuration', 'read', 'GET'],

@@ -22,7 +22,7 @@ IGNIS includes ready-to-use components for common features. The following are ex
 | **AuthenticateComponent** | JWT + Basic auth strategies, token services, strategy registry |
 | **AuthorizeComponent** | Casbin-based RBAC, permission mapping, `authorize()` middleware |
 | **HealthCheckComponent** | `GET /health`, `POST /health/ping`, and `GET /health/stats` when you opt in |
-| **ApiReferenceComponent** | Scalar (the default) or Swagger UI for API documentation |
+| **APIReferenceComponent** | Scalar (the default) or Swagger UI for API documentation |
 | **RequestTrackerComponent** | Request body parsing and the access log |
 
 The following components require direct subpath imports:
@@ -34,7 +34,7 @@ The following components require direct subpath imports:
 | **StaticAssetComponent** | `@venizia/ignis/static-asset` | File upload/download CRUD, S3 (incl. MinIO)/Disk storage |
 | **WebSocketComponent** | `@venizia/ignis/websocket` | Native WebSocket support |
 
-The `x-request-id` header is not a component feature. `RestApplication.registerDefaultMiddlewares()` installs it on every application, before `initialize()` runs.
+The `x-request-id` header is not a component feature. `RESTApplication.registerDefaultMiddlewares()` installs it on every application, before `initialize()` runs.
 
 See the [**Built-in Components Reference**](../../extensions/components/) for detailed documentation.
 
@@ -44,12 +44,12 @@ See the [**Built-in Components Reference**](../../extensions/components/) for de
 import {
   BaseApplication,
   BaseComponent,
-  BaseRestController,
+  BaseRESTController,
   Binding,
   controller,
   CoreBindings,
   inject,
-  TValueOrPromise, BindingKeys,
+  TValueOrPromise, BindingKey,
 } from '@venizia/ignis';
 
 // Define a service
@@ -59,9 +59,9 @@ class NotificationService {
 
 // Define a controller
 @controller({ path: '/notifications' })
-class NotificationController extends BaseRestController {
+class NotificationController extends BaseRESTController {
   constructor(
-    @inject({ key: BindingKeys.build<NotificationService>({ key: 'services.NotificationService' }) })
+    @inject({ key: BindingKey.build<NotificationService>({ key: 'services.NotificationService' }) })
     private _notificationService: NotificationService
   ) {
     super({ scope: NotificationController.name });
@@ -78,7 +78,7 @@ export class NotificationComponent extends BaseComponent {
       scope: NotificationComponent.name,
       initDefault: { enable: true, container: _application },
       bindings: {
-        'services.NotificationService': Binding.bind({ key: BindingKeys.build<NotificationService>({ key: 'services.NotificationService' }) })
+        'services.NotificationService': Binding.bind({ key: BindingKey.build<NotificationService>({ key: 'services.NotificationService' }) })
           .toClass(NotificationService),
       },
     });
@@ -109,7 +109,7 @@ Register components in your application's `preConfigure` method:
 export class Application extends BaseApplication {
   preConfigure(): TValueOrPromise<void> {
     this.component(HealthCheckComponent);
-    this.component(ApiReferenceComponent);
+    this.component(APIReferenceComponent);
     this.component(NotificationComponent);
   }
 }

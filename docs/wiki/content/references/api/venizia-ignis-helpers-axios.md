@@ -34,7 +34,7 @@ export declare class AxiosFetcher extends AbstractNetworkFetchableHelper<'axios'
         baseUrl?: string;
         defaults?: IFetcherDefaults;
         hooks?: IFetcherHooks;
-        /** The server half of the url guard (`UrlGuard`); a call that passes `guard` needs it. */
+        /** The server half of the url guard (`URLGuard`); a call that passes `guard` needs it. */
         guardEngine?: IFetchGuard;
         logger?: ILogger;
         /**
@@ -46,7 +46,7 @@ export declare class AxiosFetcher extends AbstractNetworkFetchableHelper<'axios'
     });
     protected readonly refusedCallFields: Readonly<Record<string, string>>;
     protected assertCallSupported(opts: {
-        guard?: IUrlSafetyPolicy;
+        guard?: IURLSafetyPolicy;
         extra: Record<string | symbol, unknown>;
     }): void;
     protected buildUrl(opts: {
@@ -68,7 +68,7 @@ Source: `packages/helpers/src/modules/network/http-request/fetcher/axios-fetcher
 
 *class*
 
-`BaseNetworkRequest` over an `AxiosFetcher`. Defaults: JSON content type and a 60000 ms `timeout`; a status outside 2xx throws a `UrlFetchError`.
+`BaseNetworkRequest` over an `AxiosFetcher`. Defaults: JSON content type and a 60000 ms `timeout`; a status outside 2xx throws a `URLFetchError`.
 
 ```ts
 export declare class AxiosNetworkRequest extends BaseNetworkRequest<'axios'> {

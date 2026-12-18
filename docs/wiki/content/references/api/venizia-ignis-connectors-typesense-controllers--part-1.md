@@ -16,7 +16,7 @@ Part 1 of 3 of [`@venizia/ignis-connectors/typesense/controllers`](/references/a
 Base tier of a generated search controller: the repository handle plus the search / multi-search verbs; SearchControllerFactory returns a thin subclass that only builds route configs and wires them.
 
 ```ts
-export declare abstract class AbstractSearchController<TEntity extends AbstractEntity<TAnyObjectSchema> = AbstractEntity<TAnyObjectSchema>, RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, TDataObject extends object = TEntityDataObject<TEntity>, TExtra extends object = {}, Inject extends TInjectMap = {}> extends BaseRestController<RouteEnv, RouteSchema, BasePath, ConfigurableOptions> {
+export declare abstract class AbstractSearchController<TEntity extends AbstractEntity<TAnyObjectSchema> = AbstractEntity<TAnyObjectSchema>, RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, TDataObject extends object = TEntityDataObject<TEntity>, TExtra extends object = {}, Inject extends TInjectMap = {}> extends BaseRESTController<RouteEnv, RouteSchema, BasePath, ConfigurableOptions> {
     repository: ReadableSearchRepository<TDataObject>;
     searchScope?: TSearchScopeResolver<RouteEnv, TExtra, Inject>;
     /** The `engineParams` names a caller may send, normalised (see {@link SearchEngineParams}). Empty: any `engineParams` is refused. */
@@ -58,11 +58,11 @@ export declare abstract class AbstractSearchController<TEntity extends AbstractE
     /** POST /search - single-collection keyword/semantic/hybrid/raw search. Carries the list headers of every IGNIS list endpoint; the body keeps `{ found, isFoundExact, hits }` because `isFoundExact` has no place in a `{ count, data }` envelope, and it is the only carrier of "found is an estimate". */
     search(opts: {
         context: TRouteContext<RouteEnv>;
-    }): Promise<import("@venizia/ignis-kernel").TJsonResponse<unknown, 200>>;
+    }): Promise<import("@venizia/ignis-kernel").TJSONResponse<unknown, 200>>;
     /** POST /multi-search - cross-collection search, forwarded verbatim to the engine. */
     multiSearch(opts: {
         context: TRouteContext<RouteEnv>;
-    }): Promise<import("@venizia/ignis-kernel").TJsonResponse<unknown, 200>>;
+    }): Promise<import("@venizia/ignis-kernel").TJSONResponse<unknown, 200>>;
 }
 ```
 
@@ -75,7 +75,7 @@ Source: `packages/connectors/src/search/core/controllers/abstract.ts`
 Configuration options for creating a search controller via SearchControllerFactory.build.
 
 ```ts
-export interface ISearchControllerOptions<Repository extends TCrudRepositoryClass = TCrudRepositoryClass, Shape extends z.ZodRawShape = {}, TOutDocument extends object = TRepositoryDataObject<InstanceType<Repository>>, Inject extends TInjectMap = {}, RouteEnv extends Env = Env> {
+export interface ISearchControllerOptions<Repository extends TCRUDRepositoryClass = TCRUDRepositoryClass, Shape extends z.ZodRawShape = {}, TOutDocument extends object = TRepositoryDataObject<InstanceType<Repository>>, Inject extends TInjectMap = {}, RouteEnv extends Env = Env> {
     /** The repository class; its name is the binding the container injects, and its `@repository({ model })` supplies the entity whose SELECT schema drives the `hits[].document` shape in the response. */
     repository: Repository;
     /** When true, /search and /search/ are different routes. @default true */

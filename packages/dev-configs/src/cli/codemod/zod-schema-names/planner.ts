@@ -3,9 +3,9 @@ import { ZodNameDetector } from './detector';
 import { ZodNameExports } from './exports';
 import { ZodNameLocator } from './locator';
 import { ZodNamesProject } from './project';
-import { ZodNameRefusals } from './refusals';
+import { ZodNameRefusal } from './refusals';
 import type { IZodNameCollision } from './refusals';
-import { ZodNameRewrites } from './rewrites';
+import { ZodNameRewrite } from './rewrites';
 import type { IZodListedName, IZodPlannedUnit, TTypeScript } from './types';
 import { ZodNameVerifier } from './verifier';
 
@@ -104,7 +104,7 @@ export class ZodNamePlanner {
       }
 
       const reason =
-        ZodNameRefusals.ofPlaces({ unit: found, files, shown }) ??
+        ZodNameRefusal.ofPlaces({ unit: found, files, shown }) ??
         exports.refusalOf({ unit: found });
 
       if (reason !== undefined) {
@@ -117,7 +117,7 @@ export class ZodNamePlanner {
     });
 
     const findCollisions = () => {
-      return ZodNameRefusals.collisions({ typescript, project, units: located, shown });
+      return ZodNameRefusal.collisions({ typescript, project, units: located, shown });
     };
 
     let collisions = findCollisions();
@@ -142,7 +142,7 @@ export class ZodNamePlanner {
       let next = new Map<string, { text: string; places: number }>();
 
       if (failed.size === 0) {
-        next = ZodNameRewrites.apply({
+        next = ZodNameRewrite.apply({
           units: [...accepted],
           read: (file) => {
             return project.read(file) ?? '';
@@ -269,7 +269,7 @@ export class ZodNamePlanner {
         return other !== unit && other.typeName === unit.typeName;
       });
       const isFirst = rivals.every((other) => {
-        return ZodNameRefusals.isBefore({ unit, other });
+        return ZodNameRefusal.isBefore({ unit, other });
       });
 
       if (rivals.length > 0 && isFirst) {

@@ -6,13 +6,13 @@ resource: examples/5-mins-qs
 tags: [examples, quickstart]
 ---
 
-`5-mins-qs` is the smallest IGNIS app, in three source files: `src/hello.controller.ts` (`HelloController`, one `@get` route), `src/application.ts` (a `BaseApplication` subclass that registers `ApiReferenceComponent`, plus the config and the logger provider) and `src/index.ts` (stamps the build info, calls `application.init()` and `application.start()`). No datasource, no repository, no auth.
+`5-mins-qs` is the smallest IGNIS app, in three source files: `src/hello.controller.ts` (`HelloController`, one `@get` route), `src/application.ts` (a `BaseApplication` subclass that registers `APIReferenceComponent`, plus the config and the logger provider) and `src/index.ts` (stamps the build info, calls `application.init()` and `application.start()`). No datasource, no repository, no auth.
 
 ## What it demonstrates
 
-- `@controller({ path: '/hello' })` with a decorator-based `@get` route, `OpenApiResponses.jsonContent` for the OpenAPI response schema, and the mandatory `binding()` override (empty here, since there is nothing to bind).
+- `@controller({ path: '/hello' })` with a decorator-based `@get` route, `OpenAPIResponse.jsonContent` for the OpenAPI response schema, and the mandatory `binding()` override (empty here, since there is nothing to bind).
 - `BaseApplication`'s mandatory configuration hooks (`staticConfigure`, `preConfigure`, `postConfigure`, `setupMiddlewares`) stubbed out explicitly, even where a hook does nothing, so a newcomer sees the complete shape.
-- `ApiReferenceComponent` registered in `preConfigure()` for interactive docs at `/doc/explorer`.
+- `APIReferenceComponent` registered in `preConfigure()` for interactive docs at `/doc/explorer`.
 - `artifacts: AutoArtifacts` in the application config: the boot package finds `HelloController`, so nothing registers it by hand.
 - `LoggerFactory.use({ provider: WinstonLogger })` before the application is built, because a compiled binary cannot load the default provider at run time.
 

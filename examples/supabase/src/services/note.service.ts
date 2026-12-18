@@ -1,15 +1,15 @@
 import { type SupabaseDataSource } from '@/datasources/supabase.datasource';
 import type { TNote } from '@/models/note.model';
 import { type NoteRepository } from '@/repositories/note.repository';
-import { BaseService, inject, service, BindingKeys } from '@venizia/ignis';
+import { BaseService, inject, service, BindingKey } from '@venizia/ignis';
 import type { IDatabaseTransaction } from '@venizia/ignis-connectors/postgres';
-import { SupabaseRls } from '@venizia/ignis-connectors/postgres/supabase';
+import { SupabaseRLS } from '@venizia/ignis-connectors/postgres/supabase';
 
 /**
  * Every write and every scoped read goes through `runAsUser`: open a transaction, establish the
  * caller's identity inside it, run the repository call, commit.
  *
- * The transaction is not decoration. `SupabaseRls.withAuthContext` uses `SET LOCAL` / `set_config(..., true)`,
+ * The transaction is not decoration. `SupabaseRLS.withAuthContext` uses `SET LOCAL` / `set_config(..., true)`,
  * which is transaction-scoped - and that is what makes it safe behind a pooler. A plain `SET` would
  * leak the caller's identity to whoever borrows the connection next.
  */
@@ -17,11 +17,11 @@ import { SupabaseRls } from '@venizia/ignis-connectors/postgres/supabase';
 export class NoteService extends BaseService {
   constructor(
     @inject({
-      key: BindingKeys.build<SupabaseDataSource>({ key: 'datasources.SupabaseDataSource' }),
+      key: BindingKey.build<SupabaseDataSource>({ key: 'datasources.SupabaseDataSource' }),
     })
     private dataSource: SupabaseDataSource,
 
-    @inject({ key: BindingKeys.build<NoteRepository>({ key: 'repositories.NoteRepository' }) })
+    @inject({ key: BindingKey.build<NoteRepository>({ key: 'repositories.NoteRepository' }) })
     private noteRepository: NoteRepository,
   ) {
     super({ scope: NoteService.name });
@@ -41,7 +41,7 @@ export class NoteService extends BaseService {
     const transaction = await this.dataSource.beginTransaction();
 
     try {
-      await SupabaseRls.withAuthContext({ transaction, claims });
+      await SupabaseRLS.withAuthContext({ transaction, claims });
       const result = await handler(transaction);
       await transaction.commit();
 
@@ -110,7 +110,7 @@ export class NoteService extends BaseService {
   /**
    * The control group. Same repository, same table - but through the pooled connector as the
    * connection's own role, with no auth context established. RLS does not apply: every row comes
-   * back. The only difference between this and `find()` above is `SupabaseRls.withAuthContext`.
+   * back. The only difference between this and `find()` above is `SupabaseRLS.withAuthContext`.
    */
   findUnscoped(): Promise<Array<TNote>> {
     return this.noteRepository.find<TNote>({ filter: {} });

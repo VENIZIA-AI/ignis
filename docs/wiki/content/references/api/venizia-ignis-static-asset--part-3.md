@@ -631,7 +631,7 @@ Adds routes of the application's own. Registration order decides a path collisio
 
 ```ts
 export type TStaticAssetDefineExtraRoutes = (opts: {
-    controller: BaseRestController;
+    controller: BaseRESTController;
     helper: IStorageHelper;
     basePath: string;
 }) => void;

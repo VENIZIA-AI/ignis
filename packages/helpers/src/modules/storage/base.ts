@@ -1,5 +1,5 @@
 import { Value } from '@venizia/ignis-inversion';
-import { ContentTypeTable, MimeTypes } from '@/common';
+import { ContentTypeTable, MIMETypes } from '@/common';
 import { BaseHelper } from '@/modules/base';
 import { getError } from '@/modules/error';
 import { Echo } from '@/modules/parser/echo';
@@ -215,19 +215,19 @@ export abstract class BaseStorageHelper extends BaseHelper implements IStorageHe
   getMediaType(opts: { mimeType: string }): string {
     const { mimeType } = opts;
 
-    if (mimeType?.toLowerCase()?.startsWith(MimeTypes.IMAGE)) {
-      return MimeTypes.IMAGE;
+    if (mimeType?.toLowerCase()?.startsWith(MIMETypes.IMAGE)) {
+      return MIMETypes.IMAGE;
     }
 
-    if (mimeType?.toLowerCase()?.startsWith(MimeTypes.VIDEO)) {
-      return MimeTypes.VIDEO;
+    if (mimeType?.toLowerCase()?.startsWith(MIMETypes.VIDEO)) {
+      return MIMETypes.VIDEO;
     }
 
-    if (mimeType?.toLowerCase()?.startsWith(MimeTypes.TEXT)) {
-      return MimeTypes.TEXT;
+    if (mimeType?.toLowerCase()?.startsWith(MIMETypes.TEXT)) {
+      return MIMETypes.TEXT;
     }
 
-    return MimeTypes.UNKNOWN;
+    return MIMETypes.UNKNOWN;
   }
 
   /** Public URL prefix; keeps its trailing slash. */

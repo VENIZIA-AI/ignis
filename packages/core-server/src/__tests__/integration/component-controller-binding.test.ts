@@ -4,9 +4,9 @@ import { BaseApplication } from '@/applications';
 import { type IApplicationConfigs, type IApplicationInfo } from '@venizia/ignis-kernel';
 import { BaseComponent } from '@venizia/ignis-kernel';
 import { ControllerTransports } from '@venizia/ignis-kernel';
-import { BaseRestController, type TRouteContext } from '@/controllers';
+import { BaseRESTController, type TRouteContext } from '@/controllers';
 import { controller } from '@/metadata';
-import { OpenApiResponses } from '@venizia/ignis-kernel';
+import { OpenAPIResponse } from '@venizia/ignis-kernel';
 import { MetadataRegistry } from '@venizia/ignis-kernel';
 import { z } from '@hono/zod-openapi';
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
@@ -17,7 +17,7 @@ const UsersRouteConfigs = {
   LIST: {
     method: HTTP.Methods.GET,
     path: '/',
-    responses: OpenApiResponses.jsonResponse({
+    responses: OpenAPIResponse.json({
       schema: z.object({ users: z.array(z.string()) }),
       description: 'List users',
     }),
@@ -25,7 +25,7 @@ const UsersRouteConfigs = {
 };
 
 @controller({ path: '/users' })
-class UsersController extends BaseRestController {
+class UsersController extends BaseRESTController {
   constructor() {
     super({ scope: UsersController.name, path: '/users' });
   }
@@ -40,7 +40,7 @@ class UsersController extends BaseRestController {
 }
 
 @controller({ path: '/orders' })
-class OrdersController extends BaseRestController {
+class OrdersController extends BaseRESTController {
   constructor() {
     super({ scope: OrdersController.name, path: '/orders' });
   }
@@ -50,7 +50,7 @@ class OrdersController extends BaseRestController {
       configs: {
         method: HTTP.Methods.GET,
         path: '/',
-        responses: OpenApiResponses.jsonResponse({
+        responses: OpenAPIResponse.json({
           schema: z.object({ orders: z.array(z.string()) }),
           description: 'List orders',
         }),
@@ -64,7 +64,7 @@ class OrdersController extends BaseRestController {
 }
 
 @controller({ path: '/products' })
-class ProductsController extends BaseRestController {
+class ProductsController extends BaseRESTController {
   constructor() {
     super({ scope: ProductsController.name, path: '/products' });
   }
@@ -74,7 +74,7 @@ class ProductsController extends BaseRestController {
       configs: {
         method: HTTP.Methods.GET,
         path: '/',
-        responses: OpenApiResponses.jsonResponse({
+        responses: OpenAPIResponse.json({
           schema: z.object({ products: z.array(z.string()) }),
           description: 'List products',
         }),
@@ -90,12 +90,12 @@ class ProductsController extends BaseRestController {
         method: HTTP.Methods.POST,
         path: '/',
         request: {
-          body: OpenApiResponses.jsonContent({
+          body: OpenAPIResponse.jsonContent({
             description: 'Create product',
             schema: z.object({ name: z.string() }),
           }),
         },
-        responses: OpenApiResponses.jsonResponse({
+        responses: OpenAPIResponse.json({
           schema: z.object({ id: z.string(), name: z.string() }),
           description: 'Created product',
         }),
@@ -110,7 +110,7 @@ class ProductsController extends BaseRestController {
 }
 
 @controller({ path: '/invoices' })
-class InvoicesController extends BaseRestController {
+class InvoicesController extends BaseRESTController {
   constructor() {
     super({ scope: InvoicesController.name, path: '/invoices' });
   }
@@ -120,7 +120,7 @@ class InvoicesController extends BaseRestController {
       configs: {
         method: HTTP.Methods.GET,
         path: '/',
-        responses: OpenApiResponses.jsonResponse({
+        responses: OpenAPIResponse.json({
           schema: z.object({ invoices: z.array(z.string()) }),
           description: 'List invoices',
         }),
@@ -134,7 +134,7 @@ class InvoicesController extends BaseRestController {
 }
 
 @controller({ path: '/status' })
-class StatusController extends BaseRestController {
+class StatusController extends BaseRESTController {
   constructor() {
     super({ scope: StatusController.name, path: '/status' });
   }
@@ -144,7 +144,7 @@ class StatusController extends BaseRestController {
       configs: {
         method: HTTP.Methods.GET,
         path: '/',
-        responses: OpenApiResponses.jsonResponse({
+        responses: OpenAPIResponse.json({
           schema: z.object({ status: z.string() }),
           description: 'App status',
         }),
@@ -157,9 +157,9 @@ class StatusController extends BaseRestController {
   }
 }
 
-// === Test Components - manually constructed (RestComponent/GrpcComponent pattern) ===
+// === Test Components - manually constructed (RESTComponent/GRPCComponent pattern) ===
 
-/** ComponentA registers UsersController and OrdersController, constructed manually like RestComponent/GrpcComponent rather than via DI. */
+/** ComponentA registers UsersController and OrdersController, constructed manually like RESTComponent/GRPCComponent rather than via DI. */
 class ComponentA extends BaseComponent {
   constructor(private application: BaseApplication) {
     super({ scope: ComponentA.name });
@@ -332,7 +332,7 @@ describe('Component → Controller binding integration', () => {
       let isBindingCalled = false;
 
       @controller({ path: '/tracked' })
-      class TrackedController extends BaseRestController {
+      class TrackedController extends BaseRESTController {
         constructor() {
           super({ scope: TrackedController.name, path: '/tracked' });
         }
@@ -343,7 +343,7 @@ describe('Component → Controller binding integration', () => {
             configs: {
               method: HTTP.Methods.GET,
               path: '/',
-              responses: OpenApiResponses.jsonResponse({
+              responses: OpenAPIResponse.json({
                 schema: z.object({ tracked: z.boolean() }),
                 description: 'Tracked',
               }),
@@ -374,7 +374,7 @@ describe('Component → Controller binding integration', () => {
 
       await app['registerControllers']();
 
-      // NOW controller binding() was called by RestComponent
+      // NOW controller binding() was called by RESTComponent
       expect(isBindingCalled).toBe(true);
 
       const rootRouter = app.getRootRouter();
@@ -388,7 +388,7 @@ describe('Component → Controller binding integration', () => {
 
   // --- Scenario 4: Dynamic binding - controllers added by components are found ---
   describe('dynamic binding loop', () => {
-    test('controllers added during component configure should be discovered by RestComponent', async () => {
+    test('controllers added during component configure should be discovered by RESTComponent', async () => {
       const componentA = new ComponentA(app);
       await configureComponentsAndControllers(app, [componentA]);
 
@@ -402,20 +402,20 @@ describe('Component → Controller binding integration', () => {
     });
   });
 
-  // --- Scenario 5: Transport filtering - gRPC controllers skipped by RestComponent ---
+  // --- Scenario 5: Transport filtering - gRPC controllers skipped by RESTComponent ---
   describe('transport-aware filtering', () => {
-    test('RestComponent should skip controllers with gRPC transport', async () => {
+    test('RESTComponent should skip controllers with gRPC transport', async () => {
       @controller({ path: '/grpc-service', transport: ControllerTransports.GRPC, service: {} })
-      class GrpcOnlyController extends BaseRestController {
+      class GRPCOnlyController extends BaseRESTController {
         constructor() {
-          super({ scope: GrpcOnlyController.name, path: '/grpc-service' });
+          super({ scope: GRPCOnlyController.name, path: '/grpc-service' });
         }
 
         override binding(): TValueOrPromise<void> {}
       }
 
       app.controller(UsersController); // REST
-      app.controller(GrpcOnlyController); // gRPC — should be skipped by RestComponent
+      app.controller(GRPCOnlyController); // gRPC — should be skipped by RESTComponent
 
       await app['registerControllers']();
 

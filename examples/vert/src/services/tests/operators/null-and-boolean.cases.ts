@@ -1,4 +1,4 @@
-import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -172,7 +172,7 @@ export class NullAndBooleanCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[JSON-BOOL] JSON boolean: Creating and querying boolean value');
 
-    const code = `JSON_BOOL_${UuidHelper.getInstance().v4()}`;
+    const code = `JSON_BOOL_${UUIDHelper.getInstance().v4()}`;
 
     try {
       // Create a record with boolean JSON value

@@ -8,7 +8,7 @@ import {
   type TUploadNaming,
 } from '@venizia/ignis-helpers';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { getError, UuidHelper } from '@venizia/ignis-helpers/core';
+import { getError, UUIDHelper } from '@venizia/ignis-helpers/core';
 import {
   StaticAssetErrors,
   StaticAssetMetaLinkCodes,
@@ -69,7 +69,7 @@ class StaticAssetUploadHandler {
       // A uuid folder right before the name, as the direct upload has: two uploads of one name never overwrite each other, and the caller's folder still groups the keys.
       const normalized = BaseStorageHelper.normalizeObjectName(naming);
       const nameStart = normalized.lastIndexOf('/') + 1;
-      const defaultKey = `${keyPrefix ?? ''}${normalized.slice(0, nameStart)}${UuidHelper.getInstance().v4()}/${normalized.slice(nameStart)}`;
+      const defaultKey = `${keyPrefix ?? ''}${normalized.slice(0, nameStart)}${UUIDHelper.getInstance().v4()}/${normalized.slice(nameStart)}`;
       const key = objectKey
         ? objectKey({ bucket: { name: bucketName }, file: naming.file, defaultKey })
         : defaultKey;

@@ -68,7 +68,7 @@ export type TTableColumnKey<Schema extends TTableSchemaWithId> = keyof Schema['_
   string;
 
 /**
- * A unique index or unique constraint of one table, read from its Drizzle declaration by `UniqueKeys.of`. It carries the
+ * A unique index or unique constraint of one table, read from its Drizzle declaration by `UniqueKey.of`. It carries the
  * table itself, so a key of one table does not type-check where another table's key is expected, even when the two
  * tables share their column names.
  */

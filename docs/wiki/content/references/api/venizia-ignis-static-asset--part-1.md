@@ -700,14 +700,14 @@ export interface IStaticAssetControllerOptions<Schema extends TMetaLinkCompatibl
 
 Source: `packages/core-server/src/components/static-asset/controller/factory.ts`
 
-## `IStaticAssetIngestFromUrlOptions`
+## `IStaticAssetIngestFromURLOptions`
 
 *interface*
 
 Where a fetched object lands, and what it is attached to.
 
 ```ts
-export interface IStaticAssetIngestFromUrlOptions {
+export interface IStaticAssetIngestFromURLOptions {
     helper: IStorageHelper;
     url: string;
     bucket: IBucketRef;
@@ -724,7 +724,7 @@ export interface IStaticAssetIngestFromUrlOptions {
     }) => string;
     folderPath?: string;
     /** Absent leaves IGNIS's own default: https only, no private address, 3 hops, 10s, 10 MB. */
-    policy?: IUrlSafetyPolicy;
+    policy?: IURLSafetyPolicy;
     /**
      * Folder nesting the key may carry.
      *
@@ -744,7 +744,7 @@ export interface IStaticAssetIngestFromUrlOptions {
 
 Source: `packages/core-server/src/components/static-asset/objects/ingest.ts`
 
-## `IStaticAssetIngestFromUrlResult`
+## `IStaticAssetIngestFromURLResult`
 
 *interface*
 
@@ -755,7 +755,7 @@ This does NOT write a meta link. The columns an application attaches to an objec
 a variant - come from its own domain, not from the object, so the row stays the caller's.
 
 ```ts
-export interface IStaticAssetIngestFromUrlResult {
+export interface IStaticAssetIngestFromURLResult {
     upload: IUploadResult;
     stat: IFileStat;
 }

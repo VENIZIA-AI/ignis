@@ -14,7 +14,7 @@ import { getError, ApplicationError } from '@venizia/ignis-helpers/core';
 import { Execution, Parser } from '@venizia/ignis-helpers';
 import { MailAttachment } from '../message/attachment';
 import { MailMessage } from '../message/message';
-import { MailMime } from '../message/mime';
+import { MailMIME } from '../message/mime';
 
 /** Sends mail through the bound transport. `send` validates the message, applies the attachment policy and defaults `from`; failures are thrown as application errors with a mail message code, except `sendBatch`, which reports each failure in its result. */
 export class MailService extends BaseService implements IMailService {
@@ -242,6 +242,6 @@ export class MailService extends BaseService implements IMailService {
       return from;
     }
 
-    return `"${MailMime.escapeQuotedString({ value: fromName })}" <${from}>`;
+    return `"${MailMIME.escapeQuotedString({ value: fromName })}" <${from}>`;
   }
 }

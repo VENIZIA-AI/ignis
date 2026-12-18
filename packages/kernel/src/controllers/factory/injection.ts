@@ -20,7 +20,7 @@ export type TInjected<Inject extends TInjectMap> = {
 export class Injection {
   /**
    * Records each declared class as constructor parameter `offset + n` of `target`: the metadata `@inject({ target })`
-   * writes, and the metadata `CrudControllerFactory.registerRepositoryInjection` writes for parameter 0. Recorded as
+   * writes, and the metadata `CRUDControllerFactory.registerRepositoryInjection` writes for parameter 0. Recorded as
    * metadata rather than a parameter decorator, which Bun drops in some configurations.
    */
   static register(opts: { target: TClass<unknown>; inject: TInjectMap; offset: number }): void {

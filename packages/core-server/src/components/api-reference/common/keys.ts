@@ -1,9 +1,9 @@
-import { BindingKeys } from '@venizia/ignis-inversion';
-import type { IApiReferenceOptions } from './types';
+import { BindingKey } from '@venizia/ignis-inversion';
+import type { IAPIReferenceOptions } from './types';
 
 /** Container keys of the API reference component. */
-export class ApiReferenceBindingKeys {
-  static readonly API_REFERENCE_OPTIONS = BindingKeys.build<IApiReferenceOptions>({
+export class APIReferenceBindingKeys {
+  static readonly API_REFERENCE_OPTIONS = BindingKey.build<IAPIReferenceOptions>({
     key: '@app/api-reference/options',
   });
 }

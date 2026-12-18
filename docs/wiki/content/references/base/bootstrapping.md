@@ -26,7 +26,7 @@ Decorators mark a class as an artifact and carry its registration defaults. A ge
 | `@injectable`, `@service`, `@component`, `@configuration`, `@provide` | `@venizia/ignis-kernel` (re-exported by `@venizia/ignis`) | Stereotype decorators and the provider method decorator |
 | `IArtifactRegistrationOptions`, `IArtifactMetadata`, `IProvideMetadata`, `ArtifactTypes` | `@venizia/ignis-kernel` | Metadata shapes and the artifact type vocabulary |
 | `IArtifactIndex`, `TArtifactIndexInput`, `IApplicationConfigs.artifacts` | `@venizia/ignis-kernel` | The index shape and where the application receives it |
-| `registerArtifacts()`, `registerConfiguredArtifacts()` | `RestApplication` | Registration from an index; the boot step |
+| `registerArtifacts()`, `registerConfiguredArtifacts()` | `RESTApplication` | Registration from an index; the boot step |
 | `ignis-artifacts`, `ArtifactIndexGenerator.generate()`, `ArtifactIndexGenerator.check()` | `@venizia/ignis-boot` | The generator, as a binary and as static methods |
 | `BuildInfoStamp`, `BuildInfoResolver` | `@venizia/ignis-boot/build-info` | The build stamp: baked at compile, resolved from git at start |
 | `BuildInfoRegistry`, `IBuildInfo`, `TBuildInfoRecord` | `@venizia/ignis-helpers/core` | Where a host registers its stamp at the entrypoint |
@@ -221,7 +221,7 @@ The four existing decorators accept `IArtifactRegistrationOptions` in addition t
 
 ```typescript
 @controller({ path: '/test', when: () => process.env.NODE_ENV !== Environment.PRODUCTION })
-export class TestController extends BaseRestController {}
+export class TestController extends BaseRESTController {}
 ```
 
 ## `@provide`

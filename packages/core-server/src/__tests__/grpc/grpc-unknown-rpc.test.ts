@@ -4,11 +4,11 @@ import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
 import { describe, test } from 'bun:test';
 import type { ConnectRouter } from '@connectrpc/connect';
 import { Rejection } from '@venizia/dev-configs/testing';
-import { GRPC, type TGrpcMethod } from '@venizia/ignis-helpers/common';
-import { BaseGrpcController } from '@/controllers/grpc/base';
-import type { IConnectRpcModule } from '@/controllers/grpc/common/types';
+import { GRPC, type TGRPCMethod } from '@venizia/ignis-helpers/common';
+import { BaseGRPCController } from '@/controllers/grpc/base';
+import type { IConnectRPCModule } from '@/controllers/grpc/common/types';
 
-const buildModule = (): IConnectRpcModule => {
+const buildModule = (): IConnectRPCModule => {
   const router: ConnectRouter = {
     handlers: [],
     service() {
@@ -47,7 +47,7 @@ const buildModule = (): IConnectRpcModule => {
 
 /** Configures a controller of a service that declares `sayHello` and `sayBye`, with one RPC registered under `name`. */
 const configureWith = async (opts: { name: string; service: object }) => {
-  class ProbeController extends BaseGrpcController {
+  class ProbeController extends BaseGRPCController {
     override binding() {
       this.defineRoute({
         configs: { name: opts.name, method: GRPC.Methods.UNARY },
@@ -104,8 +104,8 @@ const KINDS = [
 ];
 
 /** Configures a controller that declares one RPC of the service as `method`. */
-const declare = async (opts: { name: string; method: TGrpcMethod }) => {
-  class KindController extends BaseGrpcController {
+const declare = async (opts: { name: string; method: TGRPCMethod }) => {
+  class KindController extends BaseGRPCController {
     override binding() {
       this.defineRoute({
         configs: opts,

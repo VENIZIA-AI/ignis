@@ -29,7 +29,7 @@ whole row when the selection is empty, has no `true` entry or is not a literal (
 with no keys). `TRow<T, R, F>` is `R` when the caller named it (`find<MyRow>`), else `TSelectedRow`;
 `unknown` is the "not named" marker, which is why every read signature defaults `R = unknown`.
 `TByIdFilter<T, F>` is the by-id filter (`where` omitted, `fields` typed). The kernel contract, the
-abstract repository, the relational, soft-deletable and search repositories and `HttpRepository`
+abstract repository, the relational, soft-deletable and search repositories and `HTTPRepository`
 share the `find<R = unknown, const F extends TFields<T>>` shape, so an override with the old
 `<R = E>` shape stops compiling and a generic caller (`findById<DataObject>`) needs a cast. A field
 list kept in a constant needs `as const`. Pinned by `kernel/src/__tests__/repositories/repository-typed-fields.ts`.
@@ -54,11 +54,11 @@ only a runtime one - `core-server`'s `postgres-query-operators-between.test.ts` 
 on its two deliberately-wrong-arity cases, to reach the runtime guard from a type the compiler would
 otherwise reject.
 
-**JSON-path keys are typed too, as of 2026-09-26.** `TJsonColumnKey<T>` picks the columns of `T`
+**JSON-path keys are typed too, as of 2026-09-26.** `TJSONColumnKey<T>` picks the columns of `T`
 whose value can hold JSON - `unknown`, `any`, or an object other than `Date` or `TIsoTimestamp`
-(`TIsJsonValue<V>`). `TJsonPathKey<T>` is a dotted or bracketed key on one of those columns
-(`` `${TJsonColumnKey<T>}.${string}` | `${TJsonColumnKey<T>}[${string}` ``), and `TWhere<T>` adds
-`{ [key in TJsonPathKey<T>]?: unknown }` alongside its column keys - no cast, no `TWhere<any>`,
+(`TIsJSONValue<V>`). `TJSONPathKey<T>` is a dotted or bracketed key on one of those columns
+(`` `${TJSONColumnKey<T>}.${string}` | `${TJSONColumnKey<T>}[${string}` ``), and `TWhere<T>` adds
+`{ [key in TJSONPathKey<T>]?: unknown }` alongside its column keys - no cast, no `TWhere<any>`,
 needed to write `{ 'metadata.a.b': value }` against a row that has a `metadata` column.
 
 The value is typed `unknown` on purpose, not `TWhereValue<string | number | boolean>` as the design
@@ -74,13 +74,13 @@ signature already accepts everything, so the guard bought nothing once the value
 Two things this key check cannot tell apart, both pinned by tests rather than fixed:
 
 - **A relation-shaped object field type-checks as a JSON column.** A model type that carries a
-  relation (`{ creator?: { id; name } }`) makes `'creator.name'` a valid `TJsonPathKey`, though
-  `creator` is never a real column - `JsonPath.validateColumnType()` still throws
+  relation (`{ creator?: { id; name } }`) makes `'creator.name'` a valid `TJSONPathKey`, though
+  `creator` is never a real column - `JSONPath.validateColumnType()` still throws
   `Column 'creator' is not a JSON column` at runtime. The type layer only sees shapes, not the schema
   registry.
 - **A column typed purely `TIsoTimestamp` needs the explicit exclusion.** The brand
   (`string & { readonly isoTimestampBrand: unique symbol }`) is an object type, so without excluding
-  it from `TIsJsonValue<V>` a hand-written or `$type<TIsoTimestamp>()` column would count as JSON. A
+  it from `TIsJSONValue<V>` a hand-written or `$type<TIsoTimestamp>()` column would count as JSON. A
   column that reads `string | TIsoTimestamp` (drizzle's real `isoTimestamp` shape) was already
   excluded by accident - the plain `string` member alone made the distributive conditional land on
   "not JSON" - so this case is invisible until a column is typed with the bare brand.
@@ -91,7 +91,7 @@ See the [2026-09-26 changelog](https://ignis.venizia.ai/changelogs/2026-09-26-ty
 ## `TOrderEntry<T>`, opt-in
 
 `TOrderEntry<T> = TOrderKey<T> | `${TOrderKey<T>} ${TOrderDirection}`` where `TOrderKey<T>` is a
-column of `T` or one of its `TJsonPathKey<T>` entries, and `TOrderDirection` is `asc | desc | ASC |
+column of `T` or one of its `TJSONPathKey<T>` entries, and `TOrderDirection` is `asc | desc | ASC |
 DESC`. It checks a list built with `satisfies TOrderEntry<T>[]`; `TFilter<T>.order` itself stays
 `string[]` - typing it strictly would break every caller that builds an order entry from a plain
 `string` at runtime (measured, an owner ruling). The direction after a JSON-path key is not

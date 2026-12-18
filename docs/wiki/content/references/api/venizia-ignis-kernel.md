@@ -19,11 +19,11 @@ The declarations are on 9 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-1#abstractauthregistry)
 
-## `AbstractCrudController`
+## `AbstractCRUDController`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-1#abstractcrudcontroller)
 
-## `AbstractRestController`
+## `AbstractRESTController`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-1#abstractrestcontroller)
 
@@ -155,7 +155,7 @@ The declarations are on 9 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-2#baseconfiguration)
 
-## `BaseRestController`
+## `BaseRESTController`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-2#baserestcontroller)
 
@@ -227,11 +227,11 @@ The declarations are on 9 pages; each export below links to its own.
 
 *const* - [Declaration](/references/api/venizia-ignis-kernel--part-2#countschema)
 
-## `CrudControllerFactory`
+## `CRUDControllerFactory`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-3#crudcontrollerfactory)
 
-## `CrudRoutes`
+## `CRUDRoutes`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-3#crudroutes)
 
@@ -455,7 +455,7 @@ The declarations are on 9 pages; each export below links to its own.
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#icorsoptions)
 
-## `ICrudControllerOptions`
+## `ICRUDControllerOptions`
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#icrudcontrolleroptions)
 
@@ -523,7 +523,7 @@ The declarations are on 9 pages; each export below links to its own.
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#iextraoptions)
 
-## `IGrpcControllerMetadata`
+## `IGRPCControllerMetadata`
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#igrpccontrollermetadata)
 
@@ -671,15 +671,15 @@ The declarations are on 9 pages; each export below links to its own.
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#iresolvedrepositorymetadata)
 
-## `IRestApplication`
+## `IRESTApplication`
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#irestapplication)
 
-## `IRestComponentConfig`
+## `IRESTComponentConfig`
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#irestcomponentconfig)
 
-## `IRestControllerMetadata`
+## `IRESTControllerMetadata`
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#irestcontrollermetadata)
 
@@ -687,7 +687,7 @@ The declarations are on 9 pages; each export below links to its own.
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#irestorablerepository)
 
-## `IRpcMetadata`
+## `IRPCMetadata`
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#irpcmetadata)
 
@@ -795,13 +795,13 @@ The declarations are on 9 pages; each export below links to its own.
 
 *const* - [Declaration](/references/api/venizia-ignis-kernel--part-5#offsetschema)
 
-## `OpenApiResponses`
+## `OpenAPIResponse`
 
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#openapiresponses)
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#openapiresponse)
 
-## `OpenApiSchemas`
+## `OpenAPISchema`
 
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#openapischemas)
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#openapischema)
 
 ## `OrderBySchema`
 
@@ -811,7 +811,7 @@ The declarations are on 9 pages; each export below links to its own.
 
 *const* - [Declaration](/references/api/venizia-ignis-kernel--part-5#patch)
 
-## `PersistableCrudController`
+## `PersistableCRUDController`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#persistablecrudcontroller)
 
@@ -831,7 +831,7 @@ The declarations are on 9 pages; each export below links to its own.
 
 *const* - [Declaration](/references/api/venizia-ignis-kernel--part-6#put)
 
-## `ReadableCrudController`
+## `ReadableCRUDController`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#readablecrudcontroller)
 
@@ -875,27 +875,27 @@ The declarations are on 9 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#requestfilterguard)
 
-## `ResponseExtras`
+## `ResponseExtra`
 
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#responseextras)
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#responseextra)
 
 ## `ResponseFormats`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#responseformats)
 
-## `RestApplication`
+## `RESTApplication`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#restapplication)
 
-## `RestBindingKeys`
+## `RESTBindingKeys`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#restbindingkeys)
 
-## `RestComponent`
+## `RESTComponent`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#restcomponent)
 
-## `RestPaths`
+## `RESTPaths`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#restpaths)
 
@@ -991,7 +991,7 @@ The declarations are on 9 pages; each export below links to its own.
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tauthenticatefn)
 
-## `TAuthenticationRestOptions`
+## `TAuthenticationRESTOptions`
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tauthenticationrestoptions)
 
@@ -1091,11 +1091,11 @@ The declarations are on 9 pages; each export below links to its own.
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tcountresponse)
 
-## `TCrudRepositoryClass`
+## `TCRUDRepositoryClass`
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tcrudrepositoryclass)
 
-## `TCrudRoutes`
+## `TCRUDRoutes`
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tcrudroutes)
 
@@ -1223,7 +1223,7 @@ The declarations are on 9 pages; each export below links to its own.
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tjosestandard)
 
-## `TJsonResponse`
+## `TJSONResponse`
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tjsonresponse)
 
@@ -1486,7 +1486,7 @@ The declarations are on 9 pages; each export below links to its own.
 - `BaseProvider` from [`@venizia/ignis-kernel/provider`](/references/api/venizia-ignis-kernel-provider)
 - `BaseService` from [`@venizia/ignis-kernel/service`](/references/api/venizia-ignis-kernel-service)
 - `Binding` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
-- `BindingKeys` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
+- `BindingKey` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `BindingNamespaces` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `BindingScopes` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `BindingValueTypes` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
@@ -1502,8 +1502,8 @@ The declarations are on 9 pages; each export below links to its own.
 - `DataSourceRoot` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `DEFAULT_LIMIT` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `DEFAULT_MAX_LIMIT` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
-- `FilterKeys` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
-- `GrpcControllerRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
+- `FilterKey` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
+- `GRPCControllerRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `IArtifactApplicationConfigs` from [`@venizia/ignis-kernel/application`](/references/api/venizia-ignis-kernel-application)
 - `IArtifactGroup` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `IArtifactIndex` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
@@ -1512,7 +1512,7 @@ The declarations are on 9 pages; each export below links to its own.
 - `IBaseRepository` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `IBindingTag` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `ICreatableRepository` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
-- `ICrudRepository` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
+- `ICRUDRepository` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `IDataSource` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `IDeletableRepository` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `IIPCControllerMetadata` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
@@ -1538,7 +1538,7 @@ The declarations are on 9 pages; each export below links to its own.
 - `RepositoryTypes` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `RequestFilterParts` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `Resolver` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
-- `RestControllerRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
+- `RESTControllerRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `SchemaTypes` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `SearchErrorCodes` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `service` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
@@ -1561,8 +1561,8 @@ The declarations are on 9 pages; each export below links to its own.
 - `TInclusion` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `TInjectTarget` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `TIsoTimestamp` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
-- `TJsonColumnKey` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
-- `TJsonPathKey` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
+- `TJSONColumnKey` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
+- `TJSONPathKey` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `TOrderEntry` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `TParsedFieldNames` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `TParsedOrderEntry` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
@@ -1574,7 +1574,7 @@ The declarations are on 9 pages; each export below links to its own.
 - `TSchemaType` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `TSelectedRow` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `TSortDirection` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
-- `TSqlFragment` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
+- `TSQLFragment` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `TWhere` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `TWhereOperators` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `TWhereValue` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)

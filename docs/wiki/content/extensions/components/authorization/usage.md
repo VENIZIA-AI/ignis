@@ -31,10 +31,10 @@ Task-oriented examples for the Authorization component. See the [Overview](./) f
 
 ```typescript
 import { z } from '@hono/zod-openapi';
-import { BaseRestController, Authentication, AuthorizationActions, type TRouteContext } from '@venizia/ignis';
+import { BaseRESTController, Authentication, AuthorizationActions, type TRouteContext } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 
-class ArticleController extends BaseRestController {
+class ArticleController extends BaseRESTController {
   binding() {
     this.defineRoute({
       configs: {
@@ -47,7 +47,7 @@ class ArticleController extends BaseRestController {
           conditions: { ownerId: 'currentUser' }, // available to voters/custom enforcers - the built-in Casbin enforcer ignores it
         },
         request: { params: z.object({ id: z.string() }) },
-        responses: OpenApiResponses.jsonResponse({ description: 'Deleted article', schema: ArticleSchema }),
+        responses: OpenAPIResponse.json({ description: 'Deleted article', schema: ArticleSchema }),
       },
       handler: async (context: TRouteContext) => {
         const { id } = context.req.valid<{ id: string }>('param');
@@ -65,7 +65,7 @@ import { controller, post, type TRouteContext, AuthorizationActions, Authorizati
 import { HTTP } from '@venizia/ignis-helpers';
 
 @controller({ path: '/articles' })
-class ArticleController extends BaseRestController {
+class ArticleController extends BaseRESTController {
   @post({
     configs: {
       path: '/',
@@ -75,8 +75,8 @@ class ArticleController extends BaseRestController {
         resource: 'Article',
         allowedRoles: ['editor', AuthorizationRoles.ADMIN.identifier],
       },
-      request: { body: OpenApiResponses.jsonContent({ schema: CreateArticleSchema }) },
-      responses: OpenApiResponses.jsonResponse({ description: 'Created article', schema: ArticleSchema }),
+      request: { body: OpenAPIResponse.jsonContent({ schema: CreateArticleSchema }) },
+      responses: OpenAPIResponse.json({ description: 'Created article', schema: ArticleSchema }),
     },
   })
   async create(context: TRouteContext) {
@@ -99,7 +99,7 @@ authorize: [
 > [!NOTE]
 > When several specs run on the same route, rules are built once per ENFORCER, via `enforcer.buildRules()`, and cached on `Authorization.RULES` - a `Map` keyed by enforcer name - for the rest of the request. A second spec on the same enforcer reuses them; a spec on a different enforcer builds its own. The cache used to be a single slot shared by every enforcer, so one enforcer's rules could answer another's check.
 
-**gRPC route.** Same `authorize` field, inside RPC metadata. `AbstractGrpcController.buildRpcMiddlewares()` injects it in the same order as REST: authenticate, then authorize.
+**gRPC route.** Same `authorize` field, inside RPC metadata. `AbstractGRPCController.buildRpcMiddlewares()` injects it in the same order as REST: authenticate, then authorize.
 
 ```typescript
 @unary({
@@ -204,17 +204,17 @@ authorize: { action: AuthorizationActions.DELETE, resource: 'Article', allowedRo
 
 ## CRUD factory integration
 
-**Apply to every listed route.** Set `authorize` at the controller level in `CrudControllerFactory.build`. A write route (`create`, `updateById`, `updateBy`, `deleteById`, `deleteBy`) must not inherit a `read` spec, so give each listed write route its own, or do not list it.
+**Apply to every listed route.** Set `authorize` at the controller level in `CRUDControllerFactory.build`. A write route (`create`, `updateById`, `updateBy`, `deleteById`, `deleteBy`) must not inherit a `read` spec, so give each listed write route its own, or do not list it.
 
 ```typescript
-import { AuthorizationActions, CrudRoutes } from '@venizia/ignis';
+import { AuthorizationActions, CRUDRoutes } from '@venizia/ignis';
 
-CrudControllerFactory.build({
+CRUDControllerFactory.build({
   repository: ArticleRepository,
   authenticate: { strategies: [Authentication.STRATEGY_JWT] },
   authorize: { action: AuthorizationActions.READ, resource: 'Article' },
   routes: {
-    ...CrudRoutes.READ,
+    ...CRUDRoutes.READ,
     create: { authorize: { action: AuthorizationActions.CREATE, resource: 'Article' } },
     updateById: { authorize: { action: AuthorizationActions.UPDATE, resource: 'Article' } },
     updateBy: { authorize: { action: AuthorizationActions.UPDATE, resource: 'Article' } },
@@ -225,7 +225,7 @@ CrudControllerFactory.build({
 ```
 
 > [!WARNING] A write route cannot inherit a `read` authorize
-> `CrudControllerFactory.build` throws at boot when a listed write route would inherit a controller-level spec whose action is `read` (every spec, for an array). The error names the repository and the routes. Declare `routes.<route>.authorize` (a spec, an array or `{ skip: true }`), or leave the route out of `routes`.
+> `CRUDControllerFactory.build` throws at boot when a listed write route would inherit a controller-level spec whose action is `read` (every spec, for an array). The error names the repository and the routes. Declare `routes.<route>.authorize` (a spec, an array or `{ skip: true }`), or leave the route out of `routes`.
 
 **Override per endpoint.** `routes.<endpoint>.authorize` takes precedence over the controller-level spec.
 

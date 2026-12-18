@@ -5,7 +5,7 @@ import { describe, expect, test } from 'bun:test';
 
 import {
   controller as controllerDecorator,
-  CrudControllerFactory,
+  CRUDControllerFactory,
   repository,
   model,
 } from '@venizia/ignis-kernel';
@@ -283,15 +283,15 @@ describe('a CRUD controller over a search repository', () => {
       name: `hidden-filter-crud-${sequence}`,
       config: {},
     });
-    const Controller = CrudControllerFactory.build({
+    const Controller = CRUDControllerFactory.build({
       repository: HiddenFilterNestedRepository,
       routes: { count: true },
     });
 
     @controllerDecorator({ path: '/x' })
-    class HiddenFilterCrudController extends Controller {}
+    class HiddenFilterCRUDController extends Controller {}
 
-    const crudController = new HiddenFilterCrudController(
+    const crudController = new HiddenFilterCRUDController(
       new HiddenFilterNestedRepository(dataSource),
     );
 

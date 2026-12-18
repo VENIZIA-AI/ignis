@@ -16,7 +16,7 @@ Exhaustive reference for every utility type, resolver function, and constant cla
 - [`packages/helpers/src/common/constants/http.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/http.ts) - `HTTP`
 - [`packages/helpers/src/common/constants/content-disposition.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/content-disposition.ts) - `ContentDispositionTypes`
 - [`packages/helpers/src/common/constants/grpc.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/grpc.ts) - `GRPC`
-- [`packages/helpers/src/common/constants/mime.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/mime.ts) - `MimeTypes`, `FileExtensions`, `ContentTypes`, `ContentTypeTable`
+- [`packages/helpers/src/common/constants/mime.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/mime.ts) - `MIMETypes`, `FileExtensions`, `ContentTypes`, `ContentTypeTable`
 - [`packages/helpers/src/common/constants/duration.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/duration.ts) - `DurationUnits`, `DurationAliases`, `DurationMultipliers`, `IDuration`
 - [`packages/helpers/src/common/redact.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/redact.ts) - `Redact` (`secrets`, `toJsonSafe`, `urlCredentials`), `REDACTED`
 - [`packages/helpers/src/common/constants/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/index.ts) - constants barrel
@@ -41,7 +41,7 @@ Exhaustive reference for every utility type, resolver function, and constant cla
 | Schema data type constants | [DataTypes](#datatypes) |
 | HTTP headers, methods, status codes | [HTTP](#http) |
 | gRPC methods, headers, status codes | [GRPC](#grpc) |
-| Content-type classification (image, video, text) | [MimeTypes](#mimetypes) |
+| Content-type classification (image, video, text) | [MIMETypes](#mimetypes) |
 | A file extension, a MIME content type, or the lookup between them | [Content types and file extensions](#content-types-and-file-extensions) |
 | Reading `'30d'` into milliseconds, or converting between time units | [Duration](#duration) |
 | Keeping a secret out of a log line | [Redaction](#redaction) |
@@ -65,8 +65,8 @@ import type {
   TAbstractMixinConstructor,
   TMixinTarget,
   TAbstractMixinTarget,
-  TJsonPrimitive,
-  TJsonValue,
+  TJSONPrimitive,
+  TJSONValue,
   TResolver,
   TAsyncResolver,
   TValueOrResolver,
@@ -94,7 +94,7 @@ import {
   DataTypes,
   HTTP,
   GRPC,
-  MimeTypes,
+  MIMETypes,
   FileExtensions,
   ContentTypes,
   ContentTypeTable,
@@ -110,16 +110,16 @@ import { Redact, REDACTED } from '@venizia/ignis-helpers';
 // Derived constant types
 import type {
   TRuntimeModule,
-  TMimeTypes,
+  TMIMETypes,
   TFileExtension,
   TContentType,
   TDurationUnit,
   IDuration,
-  THttpMethod,
-  THttpProtocol,
-  THttpResultCode,
-  TGrpcMethod,
-  TGrpcResultCode,
+  THTTPMethod,
+  THTTPProtocol,
+  THTTPResultCode,
+  TGRPCMethod,
+  TGRPCResultCode,
 } from '@venizia/ignis-helpers';
 
 // JSX types (re-exported from hono/jsx)
@@ -231,16 +231,16 @@ type TPrettify<T> = { [K in keyof T]: T[K] } & {};
 `Source ->` [`types/json.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/types/json.ts)
 
 ```typescript
-type TJsonPrimitive = string | number | boolean | null;
-type TJsonValue = TJsonPrimitive | TJsonValue[] | { [key: string]: TJsonValue };
+type TJSONPrimitive = string | number | boolean | null;
+type TJSONValue = TJSONPrimitive | TJSONValue[] | { [key: string]: TJSONValue };
 ```
 
 | Type | Meaning | Use |
 |------|---------|-----|
-| `TJsonPrimitive` | A JSON scalar | A leaf of a JSON value |
-| `TJsonValue` | Any value JSON can hold: a scalar, an array of JSON values, or an object of them | A `jsonb` or JSON column that stores whatever the app puts in it, such as `jValue` of the data-type enrichers |
+| `TJSONPrimitive` | A JSON scalar | A leaf of a JSON value |
+| `TJSONValue` | Any value JSON can hold: a scalar, an array of JSON values, or an object of them | A `jsonb` or JSON column that stores whatever the app puts in it, such as `jValue` of the data-type enrichers |
 
-A value typed as an `interface` is not assignable to `TJsonValue`, because an interface has no index signature: spread it (`{ ...meta }`) or declare its shape as a `type`. A `readonly` array is refused too, at any depth (0.4.7 accepted one): copy each array with `[...list]`. An `as const` object of scalars is accepted, but one that holds a readonly array needs its arrays copied. A `Date` and an `undefined` member are not JSON either.
+A value typed as an `interface` is not assignable to `TJSONValue`, because an interface has no index signature: spread it (`{ ...meta }`) or declare its shape as a `type`. A `readonly` array is refused too, at any depth (0.4.7 accepted one): copy each array with `[...list]`. An `as const` object of scalars is accepted, but one that holds a readonly array needs its arrays copied. A `Date` and an `undefined` member are not JSON either.
 
 ## Const Value Extraction Types
 
@@ -258,11 +258,11 @@ The `& {}` keeps the union literal: a value copied into an object literal, a `le
 |------|---------|-----|
 | `TStringConstValue<T>` | The string-valued subset of `TValueOf<T>` | Deriving a string union from a const class with mixed value types |
 | `TNumberConstValue<T>` | The number-valued subset of `TValueOf<T>` | Deriving a numeric union from a const class with mixed value types |
-| `TConstValue<T>` | The string-or-number-valued subset of `TValueOf<T>` | The common case - deriving a union type from a const class (`RuntimeModules`, `MimeTypes`) |
+| `TConstValue<T>` | The string-or-number-valued subset of `TValueOf<T>` | The common case - deriving a union type from a const class (`RuntimeModules`, `MIMETypes`) |
 
 ```typescript
 type TRuntimeModule = TConstValue<typeof RuntimeModules>; // 'bun'
-type TMimeTypes = TConstValue<typeof MimeTypes>;          // 'unknown' | 'image' | 'video' | 'text'
+type TMIMETypes = TConstValue<typeof MIMETypes>;          // 'unknown' | 'image' | 'video' | 'text'
 ```
 
 ## Value Resolution Types and Functions
@@ -752,13 +752,13 @@ Status codes are grouped by class under `HTTP.ResultCodes.RS_1` through `HTTP.Re
 #### Derived types
 
 ```typescript
-type THttpMethod = TValueOf<typeof HTTP.Methods> | Uppercase<TValueOf<typeof HTTP.Methods>>;
+type THTTPMethod = TValueOf<typeof HTTP.Methods> | Uppercase<TValueOf<typeof HTTP.Methods>>;
 // 'get' | 'post' | ... | 'query' | 'GET' | 'POST' | ... | 'QUERY'
 
-type THttpProtocol = TValueOf<typeof HTTP.Protocols> | Uppercase<TValueOf<typeof HTTP.Protocols>>;
+type THTTPProtocol = TValueOf<typeof HTTP.Protocols> | Uppercase<TValueOf<typeof HTTP.Protocols>>;
 // 'http' | 'https' | 'HTTP' | 'HTTPS'
 
-type THttpResultCode = TValueOf<typeof HTTP.ResultCodes>;
+type THTTPResultCode = TValueOf<typeof HTTP.ResultCodes>;
 // union of the RS_1..RS_5 group objects (not a flat number union)
 ```
 
@@ -814,23 +814,23 @@ gRPC protocol constants for methods, headers, content types, and status codes.
 | `GRPC.ResultCodes.UNAUTHENTICATED` | `16` | Unauthenticated |
 
 ```typescript
-type TGrpcMethod = TValueOf<typeof GRPC.Methods>;
-type TGrpcResultCode = TValueOf<typeof GRPC.ResultCodes>;
+type TGRPCMethod = TValueOf<typeof GRPC.Methods>;
+type TGRPCResultCode = TValueOf<typeof GRPC.ResultCodes>;
 ```
 
-### MimeTypes
+### MIMETypes
 
 `Source ->` [`constants/mime.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/mime.ts)
 
 ```typescript
-class MimeTypes {
+class MIMETypes {
   static readonly UNKNOWN = 'unknown';
   static readonly IMAGE = 'image';
   static readonly VIDEO = 'video';
   static readonly TEXT = 'text';
 }
 
-type TMimeTypes = TConstValue<typeof MimeTypes>; // 'unknown' | 'image' | 'video' | 'text'
+type TMIMETypes = TConstValue<typeof MIMETypes>; // 'unknown' | 'image' | 'video' | 'text'
 ```
 
 Content type classification constants.

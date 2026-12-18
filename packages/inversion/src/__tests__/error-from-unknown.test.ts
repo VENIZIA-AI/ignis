@@ -77,11 +77,11 @@ describe('ApplicationError.fromUnknown - an Error', () => {
   });
 
   test('an Error subclass carrying statusCode keeps it', () => {
-    class HttpFailure extends Error {
+    class HTTPFailure extends Error {
       statusCode = 503;
     }
 
-    expect(wrap(new HttpFailure('Upstream is down')).statusCode).toBe(503);
+    expect(wrap(new HTTPFailure('Upstream is down')).statusCode).toBe(503);
   });
 
   test('an Error carrying status (an HTTPException) keeps it', () => {

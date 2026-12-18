@@ -3,7 +3,7 @@ import { BaseProvider } from '@venizia/ignis-kernel';
 import type { Container } from '@/helpers';
 import { getError, Parser } from '@venizia/ignis-helpers/core';
 import type {
-  IAmazonSesMailOptions,
+  IAmazonSESMailOptions,
   ICustomMailOptions,
   IMailgunMailOptions,
   IMailTransport,
@@ -12,7 +12,7 @@ import type {
 } from '../common';
 import { MailErrors, MailProviders } from '../common';
 import {
-  AmazonSesTransportHelper,
+  AmazonSESTransportHelper,
   MailgunTransportHelper,
   NodemailerTransportHelper,
 } from '../helpers';
@@ -91,11 +91,11 @@ export class MailTransportProvider extends BaseProvider<TGetMailTransportFn> {
     });
   }
 
-  private createAmazonSesTransport(options: TMailOptions): AmazonSesTransportHelper {
+  private createAmazonSesTransport(options: TMailOptions): AmazonSESTransportHelper {
     if (this.isAmazonSesOptions(options)) {
       this.logger.for(this.createAmazonSesTransport.name).info('Initializing Amazon SES transport');
 
-      return new AmazonSesTransportHelper({ config: options.config, module: options.module });
+      return new AmazonSESTransportHelper({ config: options.config, module: options.module });
     }
 
     throw getError({
@@ -140,7 +140,7 @@ export class MailTransportProvider extends BaseProvider<TGetMailTransportFn> {
     return options.provider === MailProviders.MAILGUN && 'config' in options;
   }
 
-  private isAmazonSesOptions(options: TMailOptions): options is IAmazonSesMailOptions {
+  private isAmazonSesOptions(options: TMailOptions): options is IAmazonSESMailOptions {
     return options.provider === MailProviders.AMAZON_SES && 'config' in options;
   }
 

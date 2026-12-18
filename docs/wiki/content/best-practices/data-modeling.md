@@ -14,7 +14,7 @@ The recommended pattern is to define the schema and relations as **static proper
 **Example (`src/models/entities/user.model.ts`):**
 
 ```typescript
-import { AuthModelColumns, BaseRelationalEntity, PostgresIdEnricher, model } from '@venizia/ignis';
+import { AuthModelColumn, BaseRelationalEntity, PostgresIdEnricher, model } from '@venizia/ignis';
 import { pgTable } from 'drizzle-orm/pg-core';
 
 @model()
@@ -22,7 +22,7 @@ export class User extends BaseRelationalEntity<typeof User.schema> {
   // 1. Define schema as a static property
   static override schema = pgTable('User', {
     ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
-    ...AuthModelColumns.buildUser({ idType: 'string' }),
+    ...AuthModelColumn.buildUser({ idType: 'string' }),
   });
 
   // 2. Define relations as a static method (return empty array if none)
@@ -45,7 +45,7 @@ Each enricher is a class with a static `generateColumnDefs` and `enrich` (SQLite
 | `PostgresTzEnricher.generateColumnDefs` | Adds timestamps | `createdAt`, `modifiedAt` (auto-updating); `deletedAt` via `{ deleted: { use: true, ... } }` |
 | `PostgresUserAuditEnricher.generateColumnDefs` | Adds audit fields | `createdBy`, `modifiedBy` (supports `allowAnonymous` option) |
 | `PostgresDataTypeEnricher.generateColumnDefs` | Adds generic value fields | `dataType`, `nValue` (number), `tValue` (text), `bValue` (bytea), `jValue` (jsonb), `boValue` (boolean) |
-| `AuthModelColumns.buildUser` | Auth user fields | `realm`, `status`, `type`, `activatedAt`, `lastLoginAt`, `parentId` |
+| `AuthModelColumn.buildUser` | Auth user fields | `realm`, `status`, `type`, `activatedAt`, `lastLoginAt`, `parentId` |
 
 **Usage Example:**
 
@@ -100,7 +100,7 @@ The `PostgresIdEnricher` enricher supports multiple ID strategies:
 ```typescript
 // String ID with the default UUID v7 generator (time-ordered)
 ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } })
-// Result: id TEXT PRIMARY KEY, filled by UuidHelper.getInstance().v7()
+// Result: id TEXT PRIMARY KEY, filled by UUIDHelper.getInstance().v7()
 
 // String ID with custom generator (e.g., nanoid, ulid)
 import { nanoid } from 'nanoid';
@@ -371,7 +371,7 @@ If you need to perform custom initialization or inject additional dependencies, 
 @repository({ model: User, dataSource: PostgresDataSource })
 export class UserRepository extends ReadableRepository<typeof User.schema> {
   constructor(
-    @inject({ key: BindingKeys.build<PostgresDataSource>({ key: 'datasources.PostgresDataSource' }) })
+    @inject({ key: BindingKey.build<PostgresDataSource>({ key: 'datasources.PostgresDataSource' }) })
     dataSource: PostgresDataSource,
   ) {
     super(dataSource);

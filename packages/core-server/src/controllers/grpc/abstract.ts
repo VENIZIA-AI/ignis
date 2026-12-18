@@ -1,7 +1,7 @@
 import type { ConnectRouter, Interceptor } from '@connectrpc/connect';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
-import type { IAuthorizationSpec, IRpcMetadata } from '@venizia/ignis-kernel';
+import type { IAuthorizationSpec, IRPCMetadata } from '@venizia/ignis-kernel';
 import {
   authenticate as authenticateFn,
   AuthenticationModes,
@@ -11,22 +11,22 @@ import {
 } from '@venizia/ignis-kernel';
 import type { Env, Schema } from 'hono';
 import { Hono } from 'hono';
-import { GrpcRequestAdapter } from './adapter';
+import { GRPCRequestAdapter } from './adapter';
 import type {
-  IConnectRpcModule,
-  IGrpcBindRouteOptions,
-  IGrpcController,
-  IGrpcControllerOptions,
-  IGrpcDefineRouteOptions,
-  IGrpcLimits,
-  IGrpcNativeAdapterOptions,
-  IRpcRegistration,
-  TRpcHandler,
-  TRpcMiddleware,
+  IConnectRPCModule,
+  IGRPCBindRouteOptions,
+  IGRPCController,
+  IGRPCControllerOptions,
+  IGRPCDefineRouteOptions,
+  IGRPCLimits,
+  IGRPCNativeAdapterOptions,
+  IRPCRegistration,
+  TRPCHandler,
+  TRPCMiddleware,
 } from './common/types';
 
 /** Abstract base class for gRPC controllers, providing RPC registration and ConnectRPC integration. */
-export abstract class AbstractGrpcController<
+export abstract class AbstractGRPCController<
   RouteEnv extends Env = Env,
   RouteSchema extends Schema = {},
   BasePath extends string = '/',
@@ -34,34 +34,34 @@ export abstract class AbstractGrpcController<
   ConfigurableOptions extends object = {},
 >
   extends BaseHelper
-  implements IGrpcController<RouteEnv, RouteSchema, BasePath, ServiceType, ConfigurableOptions>
+  implements IGRPCController<RouteEnv, RouteSchema, BasePath, ServiceType, ConfigurableOptions>
 {
   isConfigured = false;
 
   /** The registered RPCs, keyed by the method name of the service. */
-  definitions: Record<string, IRpcRegistration<RouteEnv>> = {};
+  definitions: Record<string, IRPCRegistration<RouteEnv>> = {};
 
   /** ConnectRPC service definition from @controller metadata. */
   service: ServiceType;
   /** The mount path under the application's base path; `@controller`'s `path` wins over the constructor's. */
   path: string;
-  /** Assigned by GrpcComponent from its options, before configure(). Absent means the adapter resolves the peer itself. */
-  connectRpcModule?: IConnectRpcModule;
-  /** ConnectRPC interceptors, assigned by GrpcComponent from its options before configure(). Applied to every RPC this controller registers. */
+  /** Assigned by GRPCComponent from its options, before configure(). Absent means the adapter resolves the peer itself. */
+  connectRpcModule?: IConnectRPCModule;
+  /** ConnectRPC interceptors, assigned by GRPCComponent from its options before configure(). Applied to every RPC this controller registers. */
   interceptors?: Interceptor[];
-  /** Size limits, assigned by GrpcComponent from its options before configure(). */
-  limits?: IGrpcLimits;
-  /** Assigned by GrpcComponent when the native gRPC port is on, before configure(). */
-  native?: IGrpcNativeAdapterOptions;
-  /** Assigned by GrpcComponent before configure(): aborted when `stop()` runs out of time on the application port. */
+  /** Size limits, assigned by GRPCComponent from its options before configure(). */
+  limits?: IGRPCLimits;
+  /** Assigned by GRPCComponent when the native gRPC port is on, before configure(). */
+  native?: IGRPCNativeAdapterOptions;
+  /** Assigned by GRPCComponent before configure(): aborted when `stop()` runs out of time on the application port. */
   shutdownTimeoutSignal?: AbortSignal;
   /** The `/package.Service/Method` paths this controller serves; empty until configure(). */
   rpcPaths: string[] = [];
-  /** The server's `idleTimeout` in seconds, assigned by GrpcComponent before configure(). */
+  /** The server's `idleTimeout` in seconds, assigned by GRPCComponent before configure(). */
   idleTimeout?: number;
   router: Hono<RouteEnv, RouteSchema, BasePath>;
 
-  constructor(opts: IGrpcControllerOptions) {
+  constructor(opts: IGRPCControllerOptions) {
     super(opts);
 
     const decoratorMetadata = MetadataRegistry.getInstance().controllers.grpc.metadata({
@@ -95,9 +95,9 @@ export abstract class AbstractGrpcController<
   }
 
   /** Builds pre-built auth middleware from RPC config (symmetric with REST's buildRouteMiddlewares). */
-  buildRpcMiddlewares(opts: { configs: IRpcMetadata }): TRpcMiddleware<RouteEnv>[] {
+  buildRpcMiddlewares(opts: { configs: IRPCMetadata }): TRPCMiddleware<RouteEnv>[] {
     const { configs } = opts;
-    const mws: TRpcMiddleware<RouteEnv>[] = [];
+    const mws: TRPCMiddleware<RouteEnv>[] = [];
 
     if (configs.authenticate) {
       const { strategies = [], mode = AuthenticationModes.ANY } = configs.authenticate;
@@ -143,7 +143,7 @@ export abstract class AbstractGrpcController<
   }
 
   /** Processes RPC config (symmetric with REST's getRouteConfigs). Returns configs as-is. */
-  getRouteConfigs(opts: { configs: IRpcMetadata }): IRpcMetadata {
+  getRouteConfigs(opts: { configs: IRPCMetadata }): IRPCMetadata {
     return opts.configs;
   }
 
@@ -172,7 +172,7 @@ export abstract class AbstractGrpcController<
 
       this.bindRoute({ configs }).to({
         // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the method is found by its decorated name; it is checked to be a function, and its signature is the decorator's promise
-        handler: (handler as TRpcHandler<unknown, unknown, RouteEnv>).bind(this),
+        handler: (handler as TRPCHandler<unknown, unknown, RouteEnv>).bind(this),
       });
 
       logger.debug(
@@ -198,7 +198,7 @@ export abstract class AbstractGrpcController<
     await this.binding();
     this.registerRpcsFromRegistry();
 
-    const adapter = await GrpcRequestAdapter.build({
+    const adapter = await GRPCRequestAdapter.build({
       controller: this,
       module: this.connectRpcModule,
       interceptors: this.interceptors,
@@ -222,11 +222,11 @@ export abstract class AbstractGrpcController<
   abstract binding(): TValueOrPromise<void>;
 
   /** Creates a fluent binding for registering an RPC (call .to() to attach handler). */
-  abstract bindRoute(opts: { configs: IRpcMetadata }): IGrpcBindRouteOptions<RouteEnv>;
+  abstract bindRoute(opts: { configs: IRPCMetadata }): IGRPCBindRouteOptions<RouteEnv>;
 
   /** Defines and registers an RPC with its handler in a single call. */
   abstract defineRoute(opts: {
-    configs: IRpcMetadata;
-    handler: TRpcHandler<unknown, unknown, RouteEnv>;
-  }): IGrpcDefineRouteOptions;
+    configs: IRPCMetadata;
+    handler: TRPCHandler<unknown, unknown, RouteEnv>;
+  }): IGRPCDefineRouteOptions;
 }

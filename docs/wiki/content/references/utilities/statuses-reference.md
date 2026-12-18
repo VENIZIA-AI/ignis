@@ -294,10 +294,10 @@ A namespace is the leading segment of a binding key, and a binding is tagged wit
 
 ### `CoreBindings`
 
-Application-level binding keys. Extends `BindingKeys` from `@venizia/ignis-inversion`.
+Application-level binding keys. Extends `BindingKey` from `@venizia/ignis-inversion`.
 
 ```typescript
-export class CoreBindings extends BindingKeys {
+export class CoreBindings extends BindingKey {
   static readonly APPLICATION_INSTANCE = '@app/instance';
   static readonly APPLICATION_SERVER = '@app/server';
   static readonly APPLICATION_CONFIG = '@app/config';

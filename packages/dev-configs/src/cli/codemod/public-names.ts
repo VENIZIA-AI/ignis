@@ -1,8 +1,8 @@
-import { ClassRenames, ClassRenamesCommand } from './class-renames';
+import { ClassRename, ClassRenamesCommand } from './class-renames';
 import type { IClassRename, ICodemodRewrite, IFileCodemod } from './class-renames';
-import { MemberMoves, MemberMoveTable } from './member-moves';
+import { MemberMove, MemberMoveTable } from './member-moves';
 import { GUARD_MAPPINGS } from './namespace-functions/mappings/guards';
-import { NamespaceFunctions } from './namespace-functions/rewriter';
+import { NamespaceFunction } from './namespace-functions/rewriter';
 
 const USAGE = `Usage: devz codemod public-names [paths...] [--write [--all] | --check]
 
@@ -54,7 +54,7 @@ export class PublicNamesTable {
   ];
 }
 
-export class PublicNames {
+export class PublicName {
   /** Whether `specifier` exports `name` as one of the old names this codemod moves. */
   private static isOldName(opts: { specifier: string; name: string }): boolean {
     const { specifier, name } = opts;
@@ -115,7 +115,7 @@ export class PublicNames {
 
       const specifier = statement.moduleReference.expression.text;
       const names = [...(reached.get(statement.name.text) ?? [])].filter((name) => {
-        return PublicNames.isOldName({ specifier, name });
+        return PublicName.isOldName({ specifier, name });
       });
 
       if (names.length === 0) {
@@ -145,19 +145,19 @@ export class PublicNames {
     source: string;
   }): ICodemodRewrite {
     const { typescript, fileName, source } = opts;
-    const guards = NamespaceFunctions.rewrite({
+    const guards = NamespaceFunction.rewrite({
       typescript,
       fileName,
       source,
       mappings: GUARD_MAPPINGS,
     });
-    const types = ClassRenames.rewrite({
+    const types = ClassRename.rewrite({
       typescript,
       fileName,
       source: guards.output,
       rows: PublicNamesTable.TYPE_ROWS,
     });
-    const members = MemberMoves.rewrite({
+    const members = MemberMove.rewrite({
       typescript,
       fileName,
       source: types.output,
@@ -169,7 +169,7 @@ export class PublicNames {
       changed: members.output !== source,
       rewritten: guards.rewritten + types.rewritten + members.rewritten,
       manual: [
-        ...PublicNames.findRequireImports(opts),
+        ...PublicName.findRequireImports(opts),
         ...guards.reports.map((report) => {
           return { line: report.line, note: report.reason };
         }),
@@ -198,7 +198,7 @@ const CODEMOD: IFileCodemod = {
     ];
   },
   rewrite: (input) => {
-    return PublicNames.rewrite(input);
+    return PublicName.rewrite(input);
   },
 };
 

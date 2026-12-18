@@ -15,7 +15,7 @@ export class SearchConnectorInternal {
   }
 
   /** The HTTP status an engine error carries, from whichever shape holds it: `httpStatus` (typesense-js) or `response.status` (the Meilisearch SDK). `undefined` for a transport failure (connect, DNS, timeout), which has none. */
-  static readHttpStatus(opts: { error: unknown }): number | undefined {
+  static readHTTPStatus(opts: { error: unknown }): number | undefined {
     const { error } = opts;
 
     if (!Parser.isRecord(error)) {
@@ -66,7 +66,7 @@ export class SearchConnectorInternal {
     details?: Record<string, unknown>;
   }): ApplicationError | undefined {
     const { method, error, details } = opts;
-    const status = SearchConnectorInternal.readHttpStatus({ error });
+    const status = SearchConnectorInternal.readHTTPStatus({ error });
     const engineMessage = SearchConnectorInternal.readEngineMessage({ error });
     const extra = details ? { extra: { details } } : {};
     const text = engineMessage ? ` ${engineMessage}` : '';

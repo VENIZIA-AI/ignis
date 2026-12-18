@@ -23,23 +23,23 @@ holds a real router instance, registers real Hono routes on it, and the applicat
 router onto the root router at the controller's path. There is no per-request framework layer between
 Hono and your handler.
 
-**REST is the framework's default behavior, not a component you opt into.** `RestComponent` is merely
+**REST is the framework's default behavior, not a component you opt into.** `RESTComponent` is merely
 the internal mechanism `registerControllers()` uses to mount REST routers; REST is what an IGNIS
 application does unless `configs.transports` says otherwise. Do not model it as extractable.
 
 ## The class hierarchy
 
-- `AbstractRestController extends BaseHelper` - owns `router: OpenAPIHono`, `path`, `definitions`,
+- `AbstractRESTController extends BaseHelper` - owns `router: OpenAPIHono`, `path`, `definitions`,
   `isConfigured`; resolves the path from `@controller` metadata (falling back to constructor options)
   and throws by class name if neither supplies one; integrates the authenticate/authorize middlewares
   into route configs.
-- `BaseRestController extends AbstractRestController` - the recommended base. Adds the concrete
+- `BaseRESTController extends AbstractRESTController` - the recommended base. Adds the concrete
   `bindRoute` / `defineRoute` / `defineJSXRoute` implementations plus `measure()`.
 
-`AbstractRestController`, `BaseRestController`, `CrudControllerFactory` and the CRUD tiers all live in
+`AbstractRESTController`, `BaseRESTController`, `CRUDControllerFactory` and the CRUD tiers all live in
 `@venizia/ignis-kernel`, under `packages/kernel/src/controllers`. gRPC is the one tier left in
-core, at `packages/core-server/src/controllers/grpc`, where a parallel `AbstractGrpcController` /
-`BaseGrpcController` pair sits: its peers are loaded through `node:module`, so it can never
+core, at `packages/core-server/src/controllers/grpc`, where a parallel `AbstractGRPCController` /
+`BaseGRPCController` pair sits: its peers are loaded through `node:module`, so it can never
 be browser-pure. `packages/core-server/src/controllers/index.ts` re-exports the kernel
 barrel, so `@/base/controllers` and the `@venizia/ignis` root entrypoint still resolve every moved
 symbol.
@@ -54,9 +54,9 @@ metadata registry; the controller's `configure()` later turns each into a real r
 
 ```typescript
 @controller({ path: '/users' })
-export class UserController extends BaseRestController {
+export class UserController extends BaseRESTController {
   constructor(
-    @inject({ key: BindingKeys.build<UserService>({ key: 'services.UserService' }) }) private userService: UserService,
+    @inject({ key: BindingKey.build<UserService>({ key: 'services.UserService' }) }) private userService: UserService,
   ) { super({ scope: UserController.name }); }
 
   @get({ configs: { path: '/', responses: { 200: { /* zod schema */ } } } })
@@ -84,22 +84,22 @@ always sits between the two decorator passes, and a custom static path there win
 
 ## The CRUD controller factory
 
-`CrudControllerFactory.build({ repository, authenticate, authorize, isStrict, routes })` generates a
+`CRUDControllerFactory.build({ repository, authenticate, authorize, isStrict, routes })` generates a
 fully typed CRUD controller from a repository class. The entity comes from the class's
 `@repository({ model })` metadata (a class or a thunk, which is how circular model imports are
 broken). The path is only on `@controller({ path })` of the subclass; the name is the class name.
 `routes` is the whole list: a route that is listed exists (`true`, or a config with its own
-`authenticate`, `authorize` and `request`), one that is not listed does not. `CrudRoutes.READ` lists
+`authenticate`, `authorize` and `request`), one that is not listed does not. `CRUDRoutes.READ` lists
 the four read routes. `restoreById` (`POST /{id}/restore`) and `restoreBy` (`POST /restore`, `where`
 in the query) are listed like the others and are checked against the UPDATE scope; the types refuse
 them for a repository class without both restore methods, and the build throws as a backstop. The row types come from the repository class: `AbstractRepository` carries the phantom markers `$inferData` and `$inferPersist` (as an entity does), `TRepositoryDataObject` and `TRepositoryPersistObject` read them, and the generated constructor takes `AbstractRepository<TDataObject, TPersistObject, any>`, so `this.repository` and the payloads are typed with the exact table row or search document. Under
-the factory sit `AbstractCrudController`, `ReadableCrudController` and `PersistableCrudController`,
+the factory sit `AbstractCRUDController`, `ReadableCRUDController` and `PersistableCRUDController`,
 mirroring the read/write split on the repository side.
 
 The default create and update bodies leave out the keys of the model's `properties.stamped` (default
 `AuditFields.values()`: the audit keys and `deletedAt`) and an update body never carries `id`; see
 [kernel](/packages/kernel.md). A factory of your own injects its
-repository through `CrudControllerFactory.registerRepositoryInjection`.
+repository through `CRUDControllerFactory.registerRepositoryInjection`.
 
 The factory generates NO body-filter twin of `find` or `count`. `POST /find` and `POST /count`
 shipped in `@venizia/ignis@0.2.1-2` and were removed the same day as a security defect: the twin
@@ -112,13 +112,13 @@ code. Do not reintroduce a generated twin without routing it through the overrid
 
 A route is public only with no `authenticate`. One that names no strategy (`strategies` empty, absent or not a list,
 `{ skip: true }` on a raw config included) throws when the route is built, over REST
-(`AbstractRestController.buildRouteMiddlewares`) and over gRPC. `RouteConfigResolver.resolveAuthenticate` answers
+(`AbstractRESTController.buildRouteMiddlewares`) and over gRPC. `RouteConfigResolver.resolveAuthenticate` answers
 `undefined` for `{ skip: true }` and for nothing configured, which is what the CRUD, search and static asset factories
 rely on; the auth controller leaves `authenticate` out of a public sign-up.
 
 ## Mounting
 
-`RestComponent.binding()` scans `controllers.*` bindings, skips anything whose metadata says the
+`RESTComponent.binding()` scans `controllers.*` bindings, skips anything whose metadata says the
 transport is gRPC or IPC, requires a non-empty `path` (throwing by binding key if absent), resolves the
 instance, awaits `instance.configure()`, then `router.route(metadata.path, instance.getRouter())`.
 Like the rest of the lifecycle it re-scans excluding what it already configured, so a controller

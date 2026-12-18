@@ -11,7 +11,7 @@ import {
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { index, pgTable, serial, text, timestamp, unique, uniqueIndex } from 'drizzle-orm/pg-core';
-import { UniqueKeys, type TTableSchemaWithId } from '@/relational/core/models';
+import { UniqueKey, type TTableSchemaWithId } from '@/relational/core/models';
 import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '@/relational/postgres/models';
@@ -225,12 +225,12 @@ defineUpsertCases(() => {
   return {
     items,
     assignItems,
-    codeKey: UniqueKeys.of<TTableSchemaWithId>({ table: itemTable, index: 'upsert_pg_item_code' }),
-    slugKey: UniqueKeys.of<TTableSchemaWithId>({
+    codeKey: UniqueKey.of<TTableSchemaWithId>({ table: itemTable, index: 'upsert_pg_item_code' }),
+    slugKey: UniqueKey.of<TTableSchemaWithId>({
       table: itemTable,
       index: 'upsert_pg_item_merchant_slug',
     }),
-    foreignKey: UniqueKeys.of<TTableSchemaWithId>({
+    foreignKey: UniqueKey.of<TTableSchemaWithId>({
       table: twinTable,
       index: 'upsert_pg_twin_code',
     }),
@@ -274,7 +274,7 @@ defineUpsertCases(() => {
 
 describe('upsert - a NULLS NOT DISTINCT key (Postgres only)', () => {
   test('a null key column is accepted and a second upsert of it updates the same row', async () => {
-    const key = UniqueKeys.of({ table: nndTable, index: 'upsert_pg_nnd_ab' });
+    const key = UniqueKey.of({ table: nndTable, index: 'upsert_pg_nnd_ab' });
 
     expect(key.nullsNotDistinct).toBe(true);
 

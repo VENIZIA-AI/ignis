@@ -10,7 +10,7 @@ import { integer, pgTable, text } from 'drizzle-orm/pg-core';
 import { RelationsFactory } from '@/relational/core/models/relation-factory';
 import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { many, ModelFactory, one, RelationDeclarations } from '@/relational/postgres/models';
+import { many, ModelFactory, one, RelationDeclaration } from '@/relational/postgres/models';
 import { PGliteDefaultRepository } from './pglite-repositories';
 import { EmptyPGlite } from '../fixtures/empty-pglite';
 
@@ -63,13 +63,13 @@ class OverrideDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchema
         ['override_toy']: toyTable,
         ownerRelations: RelationsFactory.create({
           source: ownerTable,
-          relations: RelationDeclarations.toRelationConfigs({
+          relations: RelationDeclaration.toConfigs({
             relations: OwnerBase.relationDefinitions ?? {},
           }),
         }).relations,
         toyRelations: RelationsFactory.create({
           source: toyTable,
-          relations: RelationDeclarations.toRelationConfigs({
+          relations: RelationDeclaration.toConfigs({
             relations: ToyBase.relationDefinitions ?? {},
           }),
         }).relations,

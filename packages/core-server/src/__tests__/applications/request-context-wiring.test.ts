@@ -7,7 +7,7 @@ import { RequestTrackerComponent } from '@/components';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   Authentication,
-  BindingKeys,
+  BindingKey,
   BindingNamespaces,
   BindingScopes,
   RequestContextRegistry,
@@ -35,7 +35,7 @@ class AuditContextApplication extends BaseApplication {
     await super.registerDefaultMiddlewares();
 
     this.bind({
-      key: BindingKeys.build<unknown>({
+      key: BindingKey.build<unknown>({
         namespace: BindingNamespaces.COMPONENT,
         key: RequestTrackerComponent.name,
       }),

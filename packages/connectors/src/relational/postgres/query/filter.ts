@@ -7,7 +7,7 @@ import type { SQL } from 'drizzle-orm';
 import type { IOrderRecord } from '@/relational/core/query/order-records';
 import { sql, StringChunk } from 'drizzle-orm';
 import { PostgresQueryOperators } from './operators';
-import { PostgresJsonPath } from './json-path';
+import { PostgresJSONPath } from './json-path';
 
 const SORT_KEYWORDS: Record<TConstValue<typeof Sorts>, string> = {
   [Sorts.ASC]: 'ASC',
@@ -41,7 +41,7 @@ export class PostgresFilterBuilder extends FilterBuilder {
 
     // The Drizzle column chunk is qualified or aliased like a plain key. `#>>` yields text, so a
     // numeric operand needs the regex-guarded cast (a non-numeric value stays NULL).
-    const pathSuffix = new StringChunk(` #>> '{${PostgresJsonPath.toElements({ path })}}'`);
+    const pathSuffix = new StringChunk(` #>> '{${PostgresJSONPath.toElements({ path })}}'`);
 
     const operators = this.toOperatorObject({ value });
 
@@ -87,7 +87,7 @@ export class PostgresFilterBuilder extends FilterBuilder {
     return sql.join([
       column,
       new StringChunk(
-        ` #> '{${PostgresJsonPath.toElements({ path })}}' ${SORT_KEYWORDS[direction]}`,
+        ` #> '{${PostgresJSONPath.toElements({ path })}}' ${SORT_KEYWORDS[direction]}`,
       ),
     ]);
   }
@@ -103,7 +103,7 @@ export class PostgresFilterBuilder extends FilterBuilder {
       column,
       expression: sql.join([
         column,
-        new StringChunk(` #> '{${PostgresJsonPath.toElements({ path })}}'`),
+        new StringChunk(` #> '{${PostgresJSONPath.toElements({ path })}}'`),
       ]),
     };
   }

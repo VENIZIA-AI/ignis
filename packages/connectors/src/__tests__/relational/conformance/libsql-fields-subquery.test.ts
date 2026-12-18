@@ -11,7 +11,7 @@ import { afterAll, beforeAll } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { alias, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
+import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
 import { BaseSqliteEntity } from '@/relational/sqlite/models';
 import {
   DefaultSqliteRepository,
@@ -153,7 +153,7 @@ const sameNamed = (schema: typeof scopedSame, settings: object) => {
   return SameRecord;
 };
 
-@datasource({ driver: LibSqlDriver })
+@datasource({ driver: LibSQLDriver })
 class SubqueryDataSource extends BaseSqliteDataSource<
   { url: string },
   TAnyDataSourceSchema,

@@ -185,7 +185,7 @@ Each controller gets its own folder: `definitions.ts` for route configs and Zod 
 Create `src/application.ts` - this is where you configure and register all your application resources:
 
 ```typescript
-import { BaseApplication, IApplicationConfigs, IApplicationInfo, ApiReferenceComponent, TValueOrPromise } from '@venizia/ignis';
+import { BaseApplication, IApplicationConfigs, IApplicationInfo, APIReferenceComponent, TValueOrPromise } from '@venizia/ignis';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
 import packageJson from '../package.json';
 
@@ -227,8 +227,8 @@ export class Application extends BaseApplication {
 
   // Hook 3: Register your resources (THIS IS THE MOST IMPORTANT ONE)
   preConfigure(): TValueOrPromise<void> {
-    // Register ApiReferenceComponent for API documentation at /api/doc/explorer
-    this.component(ApiReferenceComponent);
+    // Register APIReferenceComponent for API documentation at /api/doc/explorer
+    this.component(APIReferenceComponent);
 
     // Controllers, services, repositories and datasources need no call here:
     // their decorators mark them and AutoArtifacts registers them.
@@ -286,7 +286,7 @@ Each controller lives in its own folder with separate files for definitions, log
 Create `src/controllers/hello/definitions.ts` - route configs and schemas:
 
 ```typescript
-import { OpenApiResponses } from '@venizia/ignis';
+import { OpenAPIResponse } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 import { z } from '@hono/zod-openapi';
 
@@ -297,7 +297,7 @@ export const helloRouteConfigs = {
     method: HTTP.Methods.GET,
     path: '/',
     responses: {
-      [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponses.jsonContent({
+      [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.jsonContent({
         description: 'A simple hello message',
         schema: z.object({ message: z.string() }),
       }),
@@ -309,14 +309,14 @@ export const helloRouteConfigs = {
 Create `src/controllers/hello/hello.controller.ts` - the controller class:
 
 ```typescript
-import { BaseRestController, controller, api } from '@venizia/ignis';
+import { BaseRESTController, controller, api } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 import { type Context } from 'hono';
 import { BASE_PATH, helloRouteConfigs } from './definitions';
 
 // All routes in this controller will be under /api/hello (remember path.base: '/api')
 @controller({ path: BASE_PATH })
-export class HelloController extends BaseRestController {
+export class HelloController extends BaseRESTController {
   constructor() {
     super({ scope: HelloController.name, path: BASE_PATH });
   }

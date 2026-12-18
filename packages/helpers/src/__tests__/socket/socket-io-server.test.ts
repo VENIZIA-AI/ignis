@@ -623,7 +623,7 @@ describe('SocketIOServerHelper | authentication', () => {
 /** The Redis emitter reaches a socket only after a pub/sub round trip; the relay reproduces that delay. */
 const REDIS_ROUND_TRIP_MS = 5;
 
-const startHttpServer = async () => {
+const startHTTPServer = async () => {
   const httpServer = createServer();
   await new Promise<void>((resolve) => {
     httpServer.listen(0, '127.0.0.1', () => {
@@ -647,7 +647,7 @@ describe('SocketIOServerHelper | rejection over a real transport', () => {
         return false;
       },
     });
-    const { httpServer, host } = await startHttpServer();
+    const { httpServer, host } = await startHTTPServer();
     const ioServer = new IOServer(httpServer);
 
     helper['io'] = ioServer;

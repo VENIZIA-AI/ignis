@@ -1,9 +1,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import type ts from 'typescript';
-import { CliOutput } from '../../common/cli-output';
+import { CLIOutput } from '../../common/cli-output';
 import type { TConstValue } from '../../linters/rules/common';
-import { CodemodFiles } from './files';
+import { CodemodFile } from './files';
 
 type TTypeScript = typeof ts;
 
@@ -433,7 +433,7 @@ export class FunctionToArrowCommand {
       args.includes(FunctionToArrowFlags.HELP) ||
       args.includes(FunctionToArrowFlags.HELP_SHORT)
     ) {
-      CliOutput.log(USAGE);
+      CLIOutput.log(USAGE);
 
       return 0;
     }
@@ -460,12 +460,12 @@ export class FunctionToArrowCommand {
               })
               .join(', ')}`
           : `${FunctionToArrowFlags.WRITE} contradicts a dry run`;
-      CliOutput.error(`devz codemod: ${problem}\n${USAGE}`);
+      CLIOutput.error(`devz codemod: ${problem}\n${USAGE}`);
 
       return USAGE_ERROR_CODE;
     }
 
-    const refusal = CodemodFiles.refusal({
+    const refusal = CodemodFile.refusal({
       command: 'function-to-arrow',
       isWrite,
       isAll: flags.includes(FunctionToArrowFlags.ALL),
@@ -473,7 +473,7 @@ export class FunctionToArrowCommand {
     });
 
     if (refusal) {
-      CliOutput.error(`${refusal}\n${USAGE}`);
+      CLIOutput.error(`${refusal}\n${USAGE}`);
 
       return USAGE_ERROR_CODE;
     }
@@ -484,7 +484,7 @@ export class FunctionToArrowCommand {
       const loaded = await import('typescript');
       typescript = loaded.default;
     } catch {
-      CliOutput.error('devz codemod: the "typescript" package is required to read your sources');
+      CLIOutput.error('devz codemod: the "typescript" package is required to read your sources');
 
       return 1;
     }
@@ -498,11 +498,11 @@ export class FunctionToArrowCommand {
     const skips: Array<string> = [];
 
     for (const target of targets) {
-      const files = CodemodFiles.collect({ target });
-      const dirty = isWrite ? CodemodFiles.dirty({ target }) : undefined;
+      const files = CodemodFile.collect({ target });
+      const dirty = isWrite ? CodemodFile.dirty({ target }) : undefined;
 
       if (files.length === 0 && paths.length > 0) {
-        CliOutput.warn(
+        CLIOutput.warn(
           `devz codemod: no source files under "${relative(root, target) || target}" (git ignores the path, or it holds none): nothing was read`,
         );
       }
@@ -528,7 +528,7 @@ export class FunctionToArrowCommand {
 
         if (dirty?.has(file)) {
           refusedCount += 1;
-          CliOutput.warn(
+          CLIOutput.warn(
             `refused  ${shown}  has local changes (commit, stash or "git add" them, then run again)`,
           );
           continue;
@@ -536,7 +536,7 @@ export class FunctionToArrowCommand {
 
         changedCount += 1;
         rewrittenCount += result.rewritten;
-        CliOutput.log(
+        CLIOutput.log(
           `${isWrite ? 'changed' : 'would change'}  ${shown}  (${result.rewritten} function(s))`,
         );
 
@@ -547,16 +547,16 @@ export class FunctionToArrowCommand {
     }
 
     if (skips.length > 0) {
-      CliOutput.log(`left as they are (${skips.length}):\n${skips.join('\n')}`);
+      CLIOutput.log(`left as they are (${skips.length}):\n${skips.join('\n')}`);
     }
 
-    CliOutput.log(
+    CLIOutput.log(
       `devz codemod function-to-arrow: ${rewrittenCount} function(s) ${isWrite ? 'rewritten' : 'would be rewritten'} in ${changedCount} file(s), ${skips.length} left` +
         (refusedCount > 0 ? `, ${refusedCount} file(s) refused` : ''),
     );
 
     if (!isWrite && changedCount > 0) {
-      CliOutput.log(
+      CLIOutput.log(
         `Nothing was written. Run again with ${FunctionToArrowFlags.WRITE} to apply, then run your typecheck, formatter and tests.`,
       );
     }

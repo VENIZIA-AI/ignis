@@ -1,5 +1,5 @@
-import { HttpReadShapes } from './common/constants';
-import { HTTP, type THttpMethod } from '@venizia/ignis-helpers/common';
+import { HTTPReadShapes } from './common/constants';
+import { HTTP, type THTTPMethod } from '@venizia/ignis-helpers/common';
 import { FetchSchemaError, getError } from '@venizia/ignis-helpers/core';
 import type { z } from 'zod';
 import type {
@@ -17,50 +17,50 @@ import type {
 import { DataRange } from '@venizia/ignis-kernel/repository';
 import type { TSearchInput } from '../search/core/repositories/common/constants';
 import type {
-  IHttpCallOptions,
-  IHttpSearchResult,
-  IHttpWriteResult,
-  THttpBody,
-  THttpExtraQuery,
-  THttpRepositoryPaths,
+  IHTTPCallOptions,
+  IHTTPSearchResult,
+  IHTTPWriteResult,
+  THTTPBody,
+  THTTPExtraQuery,
+  THTTPRepositoryPaths,
   TExtraRequest,
   TExtraResult,
 } from './common/types';
-import type { HttpDataSource } from './datasource';
+import type { HTTPDataSource } from './datasource';
 
 /**
  * What a repository call takes. Only `headers` and `signal` cross HTTP; the shared repository
  * options (`transaction`, `log`, ...) are accepted for the common contract and have no effect.
  */
-type THttpRepositoryOptions = NonNullable<
+type THTTPRepositoryOptions = NonNullable<
   Parameters<IReadableRepository['existsWith']>[0]['options']
 > &
-  IHttpCallOptions;
+  IHTTPCallOptions;
 
 /**
  * One remote resource, read and written through the IGNIS CRUD routes, in the `@venizia/ignis-filter`
  * vocabulary. `P` is what a write sends - a partial row by default, since the server fills ids and
  * defaults. There is no `createAll`: the IGNIS REST contract has no bulk-create route.
  */
-export class HttpRepository<E extends object = object, P extends object = Partial<E>>
+export class HTTPRepository<E extends object = object, P extends object = Partial<E>>
   implements
-    IReadableRepository<E, THttpRepositoryOptions>,
-    IUpdatableRepository<E, P, THttpRepositoryOptions>,
-    IDeletableRepository<E, THttpRepositoryOptions>
+    IReadableRepository<E, THTTPRepositoryOptions>,
+    IUpdatableRepository<E, P, THTTPRepositoryOptions>,
+    IDeletableRepository<E, THTTPRepositoryOptions>
 {
-  dataSource: HttpDataSource;
+  dataSource: HTTPDataSource;
 
   protected resource: string;
   /** The route segments after the resource. */
-  protected paths: THttpRepositoryPaths & { search: string };
+  protected paths: THTTPRepositoryPaths & { search: string };
 
   /** The page size `find` asks for when its filter names no limit. Absent, the server's own default applies. */
   protected defaultLimit?: number;
 
   constructor(opts: {
-    dataSource: HttpDataSource;
+    dataSource: HTTPDataSource;
     resource: string;
-    paths?: THttpRepositoryPaths;
+    paths?: THTTPRepositoryPaths;
     defaultLimit?: number;
   }) {
     const { defaultLimit } = opts;
@@ -85,7 +85,7 @@ export class HttpRepository<E extends object = object, P extends object = Partia
    */
   protected buildQuery(opts: {
     method: string;
-    query?: THttpExtraQuery;
+    query?: THTTPExtraQuery;
     params: Record<string, unknown>;
   }): Record<string, unknown> {
     return { ...opts.query, ...opts.params };
@@ -125,8 +125,8 @@ export class HttpRepository<E extends object = object, P extends object = Partia
   /** From `Content-Range`, or `paths.count`. No total throws rather than reporting the page size. */
   async count(opts: {
     where: TWhere<E>;
-    query?: THttpExtraQuery;
-    options?: THttpRepositoryOptions;
+    query?: THTTPExtraQuery;
+    options?: THTTPRepositoryOptions;
   }): Promise<TCount> {
     if (this.paths.count) {
       const rs = await this.dataSource.read<{ count: number }>({
@@ -136,7 +136,7 @@ export class HttpRepository<E extends object = object, P extends object = Partia
           query: opts.query,
           params: { where: opts.where },
         }),
-        shape: HttpReadShapes.ONE,
+        shape: HTTPReadShapes.ONE,
         isEveryDefaultOff: true,
         ...this.toCallOptions({ options: opts.options }),
       });
@@ -178,8 +178,8 @@ export class HttpRepository<E extends object = object, P extends object = Partia
 
   async existsWith(opts: {
     where: TWhere<E>;
-    query?: THttpExtraQuery;
-    options?: THttpRepositoryOptions;
+    query?: THTTPExtraQuery;
+    options?: THTTPRepositoryOptions;
   }): Promise<boolean> {
     const rs = await this.dataSource.read<Array<E>>({
       paths: [this.resource],
@@ -203,13 +203,13 @@ export class HttpRepository<E extends object = object, P extends object = Partia
     const F extends TFields<E> = TFields<E>,
   >(opts: {
     filter: TFilter<E, F>;
-    query?: THttpExtraQuery;
-    options: THttpRepositoryOptions & { shouldQueryRange: true; extra: Extra };
+    query?: THTTPExtraQuery;
+    options: THTTPRepositoryOptions & { shouldQueryRange: true; extra: Extra };
   }): Promise<TDataWithRange<TRow<E, R, F>> & { extra: TExtraResult<Extra> }>;
   async find<R = unknown, const F extends TFields<E> = TFields<E>>(opts: {
     filter: TFilter<E, F>;
-    query?: THttpExtraQuery;
-    options: THttpRepositoryOptions & { shouldQueryRange: true };
+    query?: THTTPExtraQuery;
+    options: THTTPRepositoryOptions & { shouldQueryRange: true };
   }): Promise<TDataWithRange<TRow<E, R, F>>>;
   async find<
     R = unknown,
@@ -217,19 +217,19 @@ export class HttpRepository<E extends object = object, P extends object = Partia
     const F extends TFields<E> = TFields<E>,
   >(opts: {
     filter?: TFilter<E, F>;
-    query?: THttpExtraQuery;
-    options: THttpRepositoryOptions & { extra: Extra };
+    query?: THTTPExtraQuery;
+    options: THTTPRepositoryOptions & { extra: Extra };
   }): Promise<{ data: Array<TRow<E, R, F>>; extra: TExtraResult<Extra> }>;
   async find<R = unknown, const F extends TFields<E> = TFields<E>>(opts: {
     filter?: TFilter<E, F>;
-    query?: THttpExtraQuery;
-    options?: THttpRepositoryOptions;
+    query?: THTTPExtraQuery;
+    options?: THTTPRepositoryOptions;
   }): Promise<Array<TRow<E, R, F>>>;
   /** `extra` or the range decided at run time: the caller narrows the union. */
   async find<R = unknown, const F extends TFields<E> = TFields<E>>(opts: {
     filter?: TFilter<E, F>;
-    query?: THttpExtraQuery;
-    options?: THttpRepositoryOptions & { shouldQueryRange?: boolean; extra?: TExtraRequest };
+    query?: THTTPExtraQuery;
+    options?: THTTPRepositoryOptions & { shouldQueryRange?: boolean; extra?: TExtraRequest };
   }): Promise<
     | Array<TRow<E, R, F>>
     | TDataWithRange<TRow<E, R, F>>
@@ -237,8 +237,8 @@ export class HttpRepository<E extends object = object, P extends object = Partia
   >;
   async find<R = E>(opts: {
     filter?: TFilter<E>;
-    query?: THttpExtraQuery;
-    options?: THttpRepositoryOptions & { shouldQueryRange?: boolean; extra?: TExtraRequest };
+    query?: THTTPExtraQuery;
+    options?: THTTPRepositoryOptions & { shouldQueryRange?: boolean; extra?: TExtraRequest };
   }): Promise<Array<R> | TDataWithRange<R> | { data: Array<R>; extra?: Record<string, unknown> }> {
     const filter = this.resolveFindFilter({ filter: opts.filter });
     const rs = await this.dataSource.read<Array<R>>({
@@ -282,8 +282,8 @@ export class HttpRepository<E extends object = object, P extends object = Partia
 
   async findOne<R = unknown, const F extends TFields<E> = TFields<E>>(opts: {
     filter?: TFilter<E, F>;
-    query?: THttpExtraQuery;
-    options?: THttpRepositoryOptions;
+    query?: THTTPExtraQuery;
+    options?: THTTPRepositoryOptions;
   }): Promise<TRow<E, R, F> | null> {
     if (this.paths.findOne) {
       const one = await this.dataSource.read<TRow<E, R, F> | null>({
@@ -293,7 +293,7 @@ export class HttpRepository<E extends object = object, P extends object = Partia
           query: opts.query,
           params: { filter: opts.filter ?? {} },
         }),
-        shape: HttpReadShapes.ONE,
+        shape: HTTPReadShapes.ONE,
         isEveryDefaultOff: true,
         ...this.toCallOptions({ options: opts.options }),
       });
@@ -319,8 +319,8 @@ export class HttpRepository<E extends object = object, P extends object = Partia
   async findById<R = unknown, const F extends TFields<E> = TFields<E>>(opts: {
     id: string | number;
     filter?: TByIdFilter<E, F>;
-    query?: THttpExtraQuery;
-    options?: THttpRepositoryOptions;
+    query?: THTTPExtraQuery;
+    options?: THTTPRepositoryOptions;
   }): Promise<TRow<E, R, F> | null> {
     const rs = await this.dataSource.read<TRow<E, R, F>>({
       paths: this.getIdPaths({ id: opts.id }),
@@ -329,7 +329,7 @@ export class HttpRepository<E extends object = object, P extends object = Partia
         query: opts.query,
         params: { filter: opts.filter ?? {} },
       }),
-      shape: HttpReadShapes.ONE,
+      shape: HTTPReadShapes.ONE,
       ...this.toCallOptions({ options: opts.options }),
     });
 
@@ -343,15 +343,15 @@ export class HttpRepository<E extends object = object, P extends object = Partia
    */
   async search<R extends object = E>(opts: {
     input: TSearchInput;
-    query?: THttpExtraQuery;
-    options?: THttpRepositoryOptions;
-  }): Promise<IHttpSearchResult<R>> {
-    const rs = await this.dataSource.read<IHttpSearchResult<R> | null>({
+    query?: THTTPExtraQuery;
+    options?: THTTPRepositoryOptions;
+  }): Promise<IHTTPSearchResult<R>> {
+    const rs = await this.dataSource.read<IHTTPSearchResult<R> | null>({
       paths: this.getSearchPaths(),
       method: HTTP.Methods.POST,
       body: opts.input,
       query: this.buildQuery({ method: 'search', query: opts.query, params: {} }),
-      shape: HttpReadShapes.ONE,
+      shape: HTTPReadShapes.ONE,
       ...this.toCallOptions({ options: opts.options }),
     });
 
@@ -386,7 +386,7 @@ export class HttpRepository<E extends object = object, P extends object = Partia
   }
 
   /** What a call adds to its request: headers and an abort signal. Every other option stays local. */
-  protected toCallOptions(opts: { options?: THttpRepositoryOptions }): IHttpCallOptions {
+  protected toCallOptions(opts: { options?: THTTPRepositoryOptions }): IHTTPCallOptions {
     return { headers: opts.options?.headers, signal: opts.options?.signal };
   }
 
@@ -406,8 +406,8 @@ export class HttpRepository<E extends object = object, P extends object = Partia
 
   /** The server always answers the rows; `shouldReturn: false` drops them here, as a database repository would not fetch them. */
   protected toWriteResult<R>(opts: {
-    result: IHttpWriteResult<R>;
-    options?: THttpRepositoryOptions & { shouldReturn?: boolean };
+    result: IHTTPWriteResult<R>;
+    options?: THTTPRepositoryOptions & { shouldReturn?: boolean };
   }): TCount & { data: R | null } {
     const { result, options } = opts;
 
@@ -425,27 +425,27 @@ export class HttpRepository<E extends object = object, P extends object = Partia
    */
   protected async execute(opts: {
     paths: Array<string>;
-    method?: THttpMethod;
-    body?: THttpBody;
-    query?: THttpExtraQuery;
+    method?: THTTPMethod;
+    body?: THTTPBody;
+    query?: THTTPExtraQuery;
     schema?: undefined;
-    options?: THttpRepositoryOptions;
+    options?: THTTPRepositoryOptions;
   }): Promise<void>;
   protected async execute<S extends z.ZodType>(opts: {
     paths: Array<string>;
-    method?: THttpMethod;
-    body?: THttpBody;
-    query?: THttpExtraQuery;
+    method?: THTTPMethod;
+    body?: THTTPBody;
+    query?: THTTPExtraQuery;
     schema: S;
-    options?: THttpRepositoryOptions;
+    options?: THTTPRepositoryOptions;
   }): Promise<z.output<S>>;
   protected async execute(opts: {
     paths: Array<string>;
-    method?: THttpMethod;
-    body?: THttpBody;
-    query?: THttpExtraQuery;
+    method?: THTTPMethod;
+    body?: THTTPBody;
+    query?: THTTPExtraQuery;
     schema?: z.ZodType;
-    options?: THttpRepositoryOptions;
+    options?: THTTPRepositoryOptions;
   }): Promise<unknown> {
     const { paths, method = HTTP.Methods.POST, body, query, schema, options } = opts;
     const result = await this.dataSource.write<unknown>({
@@ -476,7 +476,7 @@ export class HttpRepository<E extends object = object, P extends object = Partia
   /** POST `/<resource>`. */
   async create<R = E>(opts: {
     data: P;
-    options?: THttpRepositoryOptions & { shouldReturn?: true };
+    options?: THTTPRepositoryOptions & { shouldReturn?: true };
   }): Promise<TCount & { data: R }> {
     const result = await this.dataSource.write<R>({
       paths: [this.resource],
@@ -491,18 +491,18 @@ export class HttpRepository<E extends object = object, P extends object = Partia
   async updateById(opts: {
     id: string | number;
     data: Partial<P>;
-    options: THttpRepositoryOptions & { shouldReturn: false };
+    options: THTTPRepositoryOptions & { shouldReturn: false };
   }): Promise<TCount & { data: undefined | null }>;
   async updateById<R = E>(opts: {
     id: string | number;
     data: Partial<P>;
-    options?: THttpRepositoryOptions & { shouldReturn?: true };
+    options?: THTTPRepositoryOptions & { shouldReturn?: true };
   }): Promise<TCount & { data: R }>;
   /** PATCH `/<resource>/<id>`. */
   async updateById<R = E>(opts: {
     id: string | number;
     data: Partial<P>;
-    options?: THttpRepositoryOptions & { shouldReturn?: boolean };
+    options?: THTTPRepositoryOptions & { shouldReturn?: boolean };
   }): Promise<TCount & { data: unknown }> {
     const result = await this.dataSource.write<R>({
       paths: this.getIdPaths({ id: opts.id }),
@@ -517,18 +517,18 @@ export class HttpRepository<E extends object = object, P extends object = Partia
   async updateBy(opts: {
     data: Partial<P>;
     where: TWhere<E>;
-    options: THttpRepositoryOptions & { shouldReturn: false; force?: boolean };
+    options: THTTPRepositoryOptions & { shouldReturn: false; force?: boolean };
   }): Promise<TCount & { data: undefined | null }>;
   async updateBy<R = E>(opts: {
     data: Partial<P>;
     where: TWhere<E>;
-    options?: THttpRepositoryOptions & { shouldReturn?: true; force?: boolean };
+    options?: THTTPRepositoryOptions & { shouldReturn?: true; force?: boolean };
   }): Promise<TCount & { data: Array<R> | null }>;
   /** PATCH `/<resource>`, the `where` in the body beside the data - a long id list outgrows a URL. */
   async updateBy(opts: {
     data: Partial<P>;
     where: TWhere<E>;
-    options?: THttpRepositoryOptions & { shouldReturn?: boolean; force?: boolean };
+    options?: THTTPRepositoryOptions & { shouldReturn?: boolean; force?: boolean };
   }): Promise<TCount & { data: unknown }> {
     return this.patchWhere({ ...opts, method: 'updateBy' });
   }
@@ -537,7 +537,7 @@ export class HttpRepository<E extends object = object, P extends object = Partia
     method: string;
     data: Partial<P>;
     where: TWhere<E>;
-    options?: THttpRepositoryOptions & { shouldReturn?: boolean };
+    options?: THTTPRepositoryOptions & { shouldReturn?: boolean };
   }): Promise<TCount & { data: unknown }> {
     const where = this.assertBulkWhere({ method: opts.method, where: opts.where });
 
@@ -553,16 +553,16 @@ export class HttpRepository<E extends object = object, P extends object = Partia
 
   async deleteById(opts: {
     id: string | number;
-    options: THttpRepositoryOptions & { shouldReturn: false };
+    options: THTTPRepositoryOptions & { shouldReturn: false };
   }): Promise<TCount & { data: undefined | null }>;
   async deleteById<R = E>(opts: {
     id: string | number;
-    options?: THttpRepositoryOptions & { shouldReturn?: true };
+    options?: THTTPRepositoryOptions & { shouldReturn?: true };
   }): Promise<TCount & { data: R }>;
   /** DELETE `/<resource>/<id>`. */
   async deleteById<R = E>(opts: {
     id: string | number;
-    options?: THttpRepositoryOptions & { shouldReturn?: boolean };
+    options?: THTTPRepositoryOptions & { shouldReturn?: boolean };
   }): Promise<TCount & { data: unknown }> {
     const result = await this.dataSource.write<R>({
       paths: this.getIdPaths({ id: opts.id }),
@@ -575,16 +575,16 @@ export class HttpRepository<E extends object = object, P extends object = Partia
 
   async deleteBy(opts: {
     where: TWhere<E>;
-    options: THttpRepositoryOptions & { shouldReturn: false; force?: boolean };
+    options: THTTPRepositoryOptions & { shouldReturn: false; force?: boolean };
   }): Promise<TCount & { data: undefined | null }>;
   async deleteBy<R = E>(opts: {
     where: TWhere<E>;
-    options?: THttpRepositoryOptions & { shouldReturn?: true; force?: boolean };
+    options?: THTTPRepositoryOptions & { shouldReturn?: true; force?: boolean };
   }): Promise<TCount & { data: Array<R> | null }>;
   /** DELETE `/<resource>`, the `where` in the body. */
   async deleteBy(opts: {
     where: TWhere<E>;
-    options?: THttpRepositoryOptions & { shouldReturn?: boolean; force?: boolean };
+    options?: THTTPRepositoryOptions & { shouldReturn?: boolean; force?: boolean };
   }): Promise<TCount & { data: unknown }> {
     return this.deleteWhere({ ...opts, method: 'deleteBy' });
   }
@@ -592,7 +592,7 @@ export class HttpRepository<E extends object = object, P extends object = Partia
   protected async deleteWhere(opts: {
     method: string;
     where: TWhere<E>;
-    options?: THttpRepositoryOptions & { shouldReturn?: boolean };
+    options?: THTTPRepositoryOptions & { shouldReturn?: boolean };
   }): Promise<TCount & { data: unknown }> {
     const where = this.assertBulkWhere({ method: opts.method, where: opts.where });
 

@@ -180,8 +180,8 @@ export const CONNECTORS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   passthrough({
     modules: RELATIONAL_AND_DIALECT_MODULES,
     oldName: 'toRelationConfigs',
-    className: 'RelationDeclarations',
-    method: 'toRelationConfigs',
+    className: 'RelationDeclaration',
+    method: 'toConfigs',
   }),
   passthrough({
     modules: [...RELATIONAL_MODULES, ...POSTGRES_MODULES],
@@ -198,7 +198,7 @@ export const CONNECTORS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
     return passthrough({
       modules: RELATIONAL_MODULES,
       oldName,
-      className: 'JsonPath',
+      className: 'JSONPath',
       method,
     });
   }),
@@ -217,7 +217,7 @@ export const CONNECTORS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   passthrough({
     modules: [`${CONNECTORS}/postgres/supabase`, `${CORE_SERVER}/postgres/supabase`],
     oldName: 'withAuthContext',
-    className: 'SupabaseRls',
+    className: 'SupabaseRLS',
     method: 'withAuthContext',
   }),
   passthrough({

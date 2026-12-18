@@ -7,9 +7,9 @@ import { CodemodCommand } from '../cli/codemod';
 import {
   CastKeepReasons,
   DropRedundantCastsCommand,
-  RedundantCasts,
+  RedundantCast,
 } from '../cli/codemod/drop-redundant-casts';
-import { CliOutput } from '../common/cli-output';
+import { CLIOutput } from '../common/cli-output';
 
 const TSCONFIG = JSON.stringify({
   compilerOptions: {
@@ -39,10 +39,10 @@ describe('drop-redundant-casts', () => {
     writeFileSync(join(root, 'tsconfig.json'), TSCONFIG);
     logs = [];
     warnings = [];
-    spyOn(CliOutput, 'log').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'log').mockImplementation((...args) => {
       logs.push(args.join(' '));
     });
-    spyOn(CliOutput, 'warn').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'warn').mockImplementation((...args) => {
       warnings.push(args.join(' '));
     });
   });
@@ -61,7 +61,7 @@ describe('drop-redundant-casts', () => {
   };
 
   const run = (paths: string[], includeTests = false) => {
-    return RedundantCasts.run({
+    return RedundantCast.run({
       typescript: ts,
       tsconfigPath: join(root, 'tsconfig.json'),
       root,

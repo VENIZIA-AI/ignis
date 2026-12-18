@@ -15,7 +15,7 @@ import { ExecutionFrames } from '@/modules/execution';
 const DEFAULT_MAX_RETRY = 5;
 
 /** Options of a TCP client. `createClientFn` opens the socket, so one client type serves plain and TLS. */
-export interface INetworkTcpClientProps<
+export interface INetworkTCPClientProps<
   SocketClientOptions extends PlainConnectionOptions | TlsConnectionOptions,
   SocketClientType extends PlainSocketClient | TlsSocketClient,
 > {
@@ -48,7 +48,7 @@ export interface INetworkTcpClientProps<
 }
 
 /** TCP or TLS client that opens its socket through `createClientFn`, reports connect, data, close and error to the `on*` callbacks, and reconnects when enabled. */
-export class BaseNetworkTcpClient<
+export class BaseNetworkTCPClient<
   SocketClientOptions extends PlainConnectionOptions | TlsConnectionOptions,
   SocketClientType extends PlainSocketClient | TlsSocketClient,
 > extends BaseHelper {
@@ -74,9 +74,9 @@ export class BaseNetworkTcpClient<
   protected onClosed?: (opts: { client: SocketClientType }) => void;
   protected onError?: (error: unknown) => void;
 
-  constructor(opts: INetworkTcpClientProps<SocketClientOptions, SocketClientType>) {
+  constructor(opts: INetworkTCPClientProps<SocketClientOptions, SocketClientType>) {
     super({
-      scope: opts.scope ?? opts.identifier ?? BaseNetworkTcpClient.name,
+      scope: opts.scope ?? opts.identifier ?? BaseNetworkTCPClient.name,
       identifier: opts.identifier,
     });
     this.options = opts.options;
@@ -182,7 +182,7 @@ export class BaseNetworkTcpClient<
     if (this.isConnected()) {
       this.logger
         .for(this.connect.name)
-        .info('[%s] NetworkTcpClient is already initialized!', this.identifier);
+        .info('[%s] NetworkTCPClient is already initialized!', this.identifier);
 
       return;
     }
@@ -259,7 +259,7 @@ export class BaseNetworkTcpClient<
     if (!this.client) {
       this.logger
         .for(this.disconnect.name)
-        .info('[%s] NetworkTcpClient is not initialized yet!', this.identifier);
+        .info('[%s] NetworkTCPClient is not initialized yet!', this.identifier);
 
       return;
     }
@@ -271,7 +271,7 @@ export class BaseNetworkTcpClient<
     this.reconnectTimeout = null;
     this.logger
       .for(this.disconnect.name)
-      .info('[%s] NetworkTcpClient is destroyed!', this.identifier);
+      .info('[%s] NetworkTCPClient is destroyed!', this.identifier);
   }
 
   forceReconnect() {

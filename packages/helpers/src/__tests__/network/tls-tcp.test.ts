@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
-import { NetworkTlsTcpClient, NetworkTlsTcpServer } from '@/modules/network';
+import { NetworkTLSTCPClient, NetworkTLSTCPServer } from '@/modules/network';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { type AddressInfo } from 'node:net';
@@ -26,8 +26,8 @@ const createDeferred = <T>(): IDeferred<T> => {
   return { promise, resolve };
 };
 
-const openServers: Array<NetworkTlsTcpServer> = [];
-const openClients: Array<NetworkTlsTcpClient> = [];
+const openServers: Array<NetworkTLSTCPServer> = [];
+const openClients: Array<NetworkTLSTCPClient> = [];
 
 beforeAll(() => {
   certificateDirectory = mkdtempSync(join(tmpdir(), 'ignis-tls-test-'));
@@ -83,9 +83,9 @@ afterEach(() => {
 
 const startServer = (opts: {
   onClientData?: (options: { id: string; data: Buffer | string }) => void;
-}): Promise<{ server: NetworkTlsTcpServer; port: number }> => {
+}): Promise<{ server: NetworkTLSTCPServer; port: number }> => {
   return new Promise((resolve) => {
-    const server = NetworkTlsTcpServer.newInstance({
+    const server = NetworkTLSTCPServer.newInstance({
       identifier: 'tls-tcp-test-server',
       serverOptions: { key, cert },
       listenOptions: { port: 0, host: '127.0.0.1' },
@@ -103,7 +103,7 @@ const startServer = (opts: {
   });
 };
 
-describe('NetworkTlsTcpServer / NetworkTlsTcpClient - real handshake', () => {
+describe('NetworkTLSTCPServer / NetworkTLSTCPClient - real handshake', () => {
   test('openssl produced a usable key pair', () => {
     expect(key).toContain('PRIVATE KEY');
     expect(cert).toContain('CERTIFICATE');
@@ -121,7 +121,7 @@ describe('NetworkTlsTcpServer / NetworkTlsTcpClient - real handshake', () => {
     const connected = createDeferred<void>();
     const clientReceived = createDeferred<string>();
 
-    const client = NetworkTlsTcpClient.newInstance({
+    const client = NetworkTLSTCPClient.newInstance({
       identifier: 'tls-tcp-test-client',
       options: { port, host: '127.0.0.1', ca: [cert] },
       onConnected: () => {
@@ -154,7 +154,7 @@ describe('NetworkTlsTcpServer / NetworkTlsTcpClient - real handshake', () => {
     const { server, port } = await startServer({});
 
     const failed = createDeferred<Error>();
-    const client = NetworkTlsTcpClient.newInstance({
+    const client = NetworkTLSTCPClient.newInstance({
       identifier: 'tls-tcp-test-client-untrusted',
       options: { port, host: '127.0.0.1' },
       onError: (error) => {
@@ -172,7 +172,7 @@ describe('NetworkTlsTcpServer / NetworkTlsTcpClient - real handshake', () => {
 
   test('the server REJECTS a required authentication without a duration', () => {
     expect(() => {
-      NetworkTlsTcpServer.newInstance({
+      NetworkTLSTCPServer.newInstance({
         identifier: 'tls-tcp-test-server-invalid-auth',
         serverOptions: { key, cert },
         listenOptions: { port: 0, host: '127.0.0.1' },

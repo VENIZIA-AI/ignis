@@ -20,7 +20,7 @@ import {
   type ISearchDataSourceOptions,
   type ISearchQueryDialect,
 } from '@venizia/ignis-connectors/search';
-import { type ICrudRepository } from '@venizia/ignis-kernel';
+import { type ICRUDRepository } from '@venizia/ignis-kernel';
 import { TypesenseQueryDialect } from '@venizia/ignis-connectors/typesense';
 import { MetadataRegistry } from '@venizia/ignis-kernel';
 
@@ -146,11 +146,11 @@ describe('registry dual-key: search-branch discovery sees a diverged tableName m
 });
 
 @repository({ model: DivergedEntity, dataSource: PostgresDivergedDataSource })
-class DivergedCrudRepository extends DefaultCRUDRepository<typeof divergedTable> {}
+class DivergedCRUDRepository extends DefaultCRUDRepository<typeof divergedTable> {}
 
 describe('DefaultCRUDRepository resolves @model settings for a divergent-name entity', () => {
   test('hiddenFields/defaultWhere/defaultLimit resolve through the base class-keyed getters', () => {
-    const repo = new DivergedCrudRepository(
+    const repo = new DivergedCRUDRepository(
       new PostgresDivergedDataSource({ name: 'diverged-crud-ds', config: {} }),
     );
 
@@ -163,16 +163,16 @@ describe('DefaultCRUDRepository resolves @model settings for a divergent-name en
   });
 });
 
-// Type-level only: fails to compile if DefaultCRUDRepository stops satisfying ICrudRepository.
+// Type-level only: fails to compile if DefaultCRUDRepository stops satisfying ICRUDRepository.
 function assertDefaultCrudSatisfiesICrudRepository(
-  repo: DivergedCrudRepository,
-): ICrudRepository<TTableObject<typeof divergedTable>, TTableInsert<typeof divergedTable>> {
+  repo: DivergedCRUDRepository,
+): ICRUDRepository<TTableObject<typeof divergedTable>, TTableInsert<typeof divergedTable>> {
   return repo;
 }
 
-describe('DefaultCRUDRepository satisfies ICrudRepository (type-level, compile-time only)', () => {
+describe('DefaultCRUDRepository satisfies ICRUDRepository (type-level, compile-time only)', () => {
   test('assignment compiles - see assertDefaultCrudSatisfiesICrudRepository above', () => {
-    const repo = new DivergedCrudRepository(
+    const repo = new DivergedCRUDRepository(
       new PostgresDivergedDataSource({ name: 'diverged-crud-type-ds', config: {} }),
     );
     expect(assertDefaultCrudSatisfiesICrudRepository(repo)).toBe(repo);

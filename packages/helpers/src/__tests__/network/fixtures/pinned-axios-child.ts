@@ -14,20 +14,20 @@ await mock.module('node:dns/promises', () => {
   };
 });
 
-const { UrlGuard } = await import('@/modules/network/url/safety/guard');
-const { UrlPolicy } = await import('@/modules/network/url/safety/policy');
-const { UrlSchemes } = await import('@/modules/network/url/safety/common/constants');
+const { URLGuard } = await import('@/modules/network/url/safety/guard');
+const { URLPolicy } = await import('@/modules/network/url/safety/policy');
+const { URLSchemes } = await import('@/modules/network/url/safety/common/constants');
 const { AxiosFetcher } = await import('@/modules/network/http-request/fetcher/axios-fetcher');
 
-const original = UrlPolicy.isNonPublicAddress.bind(UrlPolicy);
+const original = URLPolicy.isNonPublicAddress.bind(URLPolicy);
 
-spyOn(UrlPolicy, 'isNonPublicAddress').mockImplementation((opts) => {
+spyOn(URLPolicy, 'isNonPublicAddress').mockImplementation((opts) => {
   return opts.address === '127.0.0.1' ? false : original(opts);
 });
 
 const port = process.env.PIN_PORT;
-const guard = { allowedSchemes: [UrlSchemes.HTTP, UrlSchemes.HTTPS] };
-const fetcher = new AxiosFetcher({ name: 'pinned-axios', guardEngine: UrlGuard });
+const guard = { allowedSchemes: [URLSchemes.HTTP, URLSchemes.HTTPS] };
+const fetcher = new AxiosFetcher({ name: 'pinned-axios', guardEngine: URLGuard });
 
 describe('pinned axios in a child process', () => {
   test.skipIf(process.env.PIN_MODE !== 'tls')(

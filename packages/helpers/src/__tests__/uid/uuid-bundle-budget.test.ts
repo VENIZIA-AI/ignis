@@ -7,7 +7,7 @@ import { Spawn } from '@venizia/dev-configs/testing';
 
 /**
  * The `./uuid` subpath exists so a browser bundle can mint an id without the error surface, the
- * constants table and the digest `UuidHelper` carries - so its size IS the contract.
+ * constants table and the digest `UUIDHelper` carries - so its size IS the contract.
  *
  * Re-exporting a version through anything that reaches `getError` puts it back over budget while
  * every other test stays green. Sizes are gzipped, bundled from the built `dist`.
@@ -62,7 +62,7 @@ describe('the ./uuid subpath bundle budget', () => {
   test(`uuidV4 alone stays under ${BUDGETS.v4} B gzip`, async () => {
     const size = await gzippedSize({
       name: 'v4',
-      source: `import { UuidV4Generator } from '${UUID_ENTRY}';\nglobalThis.probe = UuidV4Generator.generate();\n`,
+      source: `import { UUIDV4Generator } from '${UUID_ENTRY}';\nglobalThis.probe = UUIDV4Generator.generate();\n`,
     });
 
     expect(size).toBeLessThanOrEqual(BUDGETS.v4);
@@ -71,7 +71,7 @@ describe('the ./uuid subpath bundle budget', () => {
   test(`uuidV7 alone stays under ${BUDGETS.v7} B gzip`, async () => {
     const size = await gzippedSize({
       name: 'v7',
-      source: `import { UuidV7Generator } from '${UUID_ENTRY}';\nglobalThis.probe = UuidV7Generator.generate();\n`,
+      source: `import { UUIDV7Generator } from '${UUID_ENTRY}';\nglobalThis.probe = UUIDV7Generator.generate();\n`,
     });
 
     expect(size).toBeLessThanOrEqual(BUDGETS.v7);
@@ -83,11 +83,11 @@ describe('the ./uuid subpath bundle budget', () => {
     const [v4Only, withV5] = await Promise.all([
       gzippedSize({
         name: 'shake-v4',
-        source: `import { UuidV4Generator } from '${UUID_ENTRY}';\nglobalThis.probe = UuidV4Generator.generate();\n`,
+        source: `import { UUIDV4Generator } from '${UUID_ENTRY}';\nglobalThis.probe = UUIDV4Generator.generate();\n`,
       }),
       gzippedSize({
         name: 'shake-v5',
-        source: `import { UuidV4Generator, UuidV5Generator, UuidNamespaces } from '${UUID_ENTRY}';\nglobalThis.probe = [UuidV4Generator.generate(), UuidV5Generator.generate({ namespace: UuidNamespaces.DNS, name: 'x' })];\n`,
+        source: `import { UUIDV4Generator, UUIDV5Generator, UUIDNamespaces } from '${UUID_ENTRY}';\nglobalThis.probe = [UUIDV4Generator.generate(), UUIDV5Generator.generate({ namespace: UUIDNamespaces.DNS, name: 'x' })];\n`,
       }),
     ]);
 

@@ -4,11 +4,11 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync }
 import { join } from 'node:path';
 import ts from 'typescript';
 import { CodemodCommand } from '../cli/codemod';
-import { ClassRenameTable, ClassRenames } from '../cli/codemod/class-renames';
-import { CliOutput } from '../common/cli-output';
+import { ClassRenameTable, ClassRename } from '../cli/codemod/class-renames';
+import { CLIOutput } from '../common/cli-output';
 
 const rewrite = (source: string, reverse = false) => {
-  return ClassRenames.rewrite({
+  return ClassRename.rewrite({
     typescript: ts,
     fileName: source.includes('<div') ? 'file.tsx' : 'file.ts',
     source,
@@ -49,6 +49,42 @@ describe('devz codemod class-renames: the rewrite', () => {
         `import { ${row.newName} } from '${specifier}';\n${row.newName}.x();\n`,
       );
     }
+  });
+
+  test('--reverse gives every new name back as the name 0.5.0 exported', () => {
+    const seen = new Set<string>();
+
+    for (const row of ClassRenameTable.ROWS) {
+      if (seen.has(row.newName)) {
+        continue;
+      }
+
+      seen.add(row.newName);
+
+      const specifier = `${row.packages[0]}/core`;
+      const result = rewrite(
+        `import { ${row.newName} } from '${specifier}';\n${row.newName}.x();\n`,
+        true,
+      );
+      const first = ClassRenameTable.ROWS.find((candidate) => {
+        return candidate.newName === row.newName;
+      });
+
+      expect(result.output).toContain(`import { ${first?.oldName} } from`);
+    }
+  });
+
+  test('an aliased import of an acronym name keeps its alias', () => {
+    const result = rewrite(
+      [
+        "import { UrlBuilder as Builder, type TJsonValue } from '@venizia/ignis-helpers';",
+        'Builder.x();',
+      ].join('\n'),
+    );
+
+    expect(result.output).toContain('URLBuilder as Builder');
+    expect(result.output).toContain('type TJSONValue');
+    expect(result.output).toContain('Builder.x();');
   });
 
   test('RetryUtility becomes Retry and its four renamed members follow', () => {
@@ -347,11 +383,11 @@ const UTILITY_RENAMES: ReadonlyArray<[string, string, string, string, string]> =
     'isNotFoundError',
     'isNotFoundError',
   ],
-  ['JsonPathUtility', 'JsonPath', '@venizia/ignis-connectors', 'isJsonPath', 'is'],
-  ['JsonPathUtility', 'JsonPath', '@venizia/ignis-connectors', 'parseJsonPath', 'parse'],
+  ['JsonPathUtility', 'JSONPath', '@venizia/ignis-connectors', 'isJsonPath', 'is'],
+  ['JsonPathUtility', 'JSONPath', '@venizia/ignis-connectors', 'parseJsonPath', 'parse'],
   [
     'JsonPathUtility',
-    'JsonPath',
+    'JSONPath',
     '@venizia/ignis-connectors',
     'validateJsonPathComponents',
     'validateComponents',
@@ -386,8 +422,24 @@ const UTILITY_RENAMES: ReadonlyArray<[string, string, string, string, string]> =
     'resolve',
   ],
   ['SearchResponseUtility', 'SearchResponse', '@venizia/ignis-connectors', 'isResponse', 'is'],
-  ['GrpcStatusUtility', 'GrpcStatus', '@venizia/ignis', 'fromHttp', 'fromHttp'],
-  ['GrpcHeaderUtility', 'GrpcHeader', '@venizia/ignis', 'fromNode', 'fromNode'],
+  ['GrpcStatusUtility', 'GRPCStatus', '@venizia/ignis', 'fromHttp', 'fromHTTP'],
+  ['OpenApiResponses', 'OpenAPIResponse', '@venizia/ignis-kernel', 'htmlResponse', 'html'],
+  ['OpenApiResponses', 'OpenAPIResponse', '@venizia/ignis-kernel', 'errorResponses', 'errors'],
+  [
+    'PlatformaticKafkaPlugins',
+    'PlatformaticKafkaPlugin',
+    '@venizia/ignis-helpers',
+    'buildWasmPlugin',
+    'buildWasm',
+  ],
+  [
+    'RelationDeclarations',
+    'RelationDeclaration',
+    '@venizia/ignis-connectors',
+    'toRelationConfigs',
+    'toConfigs',
+  ],
+  ['GrpcHeaderUtility', 'GRPCHeader', '@venizia/ignis', 'fromNode', 'fromNode'],
   ['RejectionHelper', 'Rejection', '@venizia/dev-configs/testing', 'rejectionOf', 'of'],
   ['RejectionUtility', 'Rejection', '@venizia/dev-configs/testing', 'expectRejection', 'expect'],
   ['SpawnUtility', 'Spawn', '@venizia/dev-configs/testing', 'spawnSyncBounded', 'syncBounded'],
@@ -448,6 +500,65 @@ describe('devz codemod class-renames: the classes that dropped the word Utility'
   });
 });
 
+describe('devz codemod class-renames: plural names and HTTP in capitals', () => {
+  test('a lint config that imports OxlintConfigs and the oxlint type gets BaseOxlintConfig, and the type stays', () => {
+    const result = rewrite(
+      [
+        `import type { OxlintConfig } from 'oxlint';`,
+        `import { OxlintConfigs } from '@venizia/dev-configs';`,
+        `const config: OxlintConfig = OxlintConfigs.create({ rules });`,
+        '',
+      ].join('\n'),
+    );
+
+    expect(result.output).toBe(
+      [
+        `import type { OxlintConfig } from 'oxlint';`,
+        `import { BaseOxlintConfig } from '@venizia/dev-configs';`,
+        `const config: OxlintConfig = BaseOxlintConfig.create({ rules });`,
+        '',
+      ].join('\n'),
+    );
+  });
+
+  test('an aliased import keeps its alias and a namespace member is renamed', () => {
+    const result = rewrite(
+      [
+        `import { HttpHeaders as Headers } from '@venizia/ignis-helpers';`,
+        `import * as kernel from '@venizia/ignis-kernel';`,
+        `Headers.merge({ headers });`,
+        `kernel.OpenApiResponses.htmlResponse({ x: 1 });`,
+        '',
+      ].join('\n'),
+    );
+
+    expect(result.output).toContain(
+      `import { HTTPHeader as Headers } from '@venizia/ignis-helpers';`,
+    );
+  });
+
+  test('--reverse gives the plural names and the 0.5.0 member names back', () => {
+    const result = rewrite(
+      [
+        `import { HTTPHeader, HTTPStatus } from '@venizia/ignis-helpers';`,
+        `import { OpenAPIResponse } from '@venizia/ignis-kernel';`,
+        `OpenAPIResponse.html({ x: 1 });`,
+        '',
+      ].join('\n'),
+      true,
+    );
+
+    expect(result.output).toBe(
+      [
+        `import { HttpHeaders, HttpStatus } from '@venizia/ignis-helpers';`,
+        `import { OpenApiResponses } from '@venizia/ignis-kernel';`,
+        `OpenApiResponses.htmlResponse({ x: 1 });`,
+        '',
+      ].join('\n'),
+    );
+  });
+});
+
 describe('devz codemod class-renames: SlugHelper keeps its name', () => {
   test.each(['SlugHelper', 'SlugUtility'])('%s is not renamed, forward or back', (name) => {
     const source = [
@@ -501,8 +612,8 @@ describe('devz codemod class-renames: the command', () => {
       ],
       { cwd: directory },
     );
-    log = spyOn(CliOutput, 'log').mockImplementation(() => {});
-    warn = spyOn(CliOutput, 'warn').mockImplementation(() => {});
+    log = spyOn(CLIOutput, 'log').mockImplementation(() => {});
+    warn = spyOn(CLIOutput, 'warn').mockImplementation(() => {});
   });
 
   afterEach(() => {
@@ -563,7 +674,7 @@ describe('devz codemod class-renames: the command', () => {
   });
 
   test('--write with no path is refused', async () => {
-    const error = spyOn(CliOutput, 'error').mockImplementation(() => {});
+    const error = spyOn(CLIOutput, 'error').mockImplementation(() => {});
 
     const result4 = await CodemodCommand.run({
       root: directory,

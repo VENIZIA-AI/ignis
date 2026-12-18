@@ -21,7 +21,7 @@ import { create } from '@bufbuild/protobuf';
 import type { HandlerContext } from '@connectrpc/connect';
 import {
   Authentication,
-  BaseGrpcController,
+  BaseGRPCController,
   bidiStream,
   clientStream,
   controller,
@@ -44,7 +44,7 @@ const MAY_CREATE = { ...SIGNED_IN, authorize: Permissions.NOTE_CREATE };
  * rules live in the services. `authenticate` and `authorize` run before a method does.
  */
 @controller({ path: '/grpc', transport: ControllerTransports.GRPC, service: NotesService })
-export class NotesController extends BaseGrpcController {
+export class NotesController extends BaseGRPCController {
   constructor(
     @inject({ target: AuthService }) private readonly authService: AuthService,
     @inject({ target: NoteService }) private readonly noteService: NoteService,

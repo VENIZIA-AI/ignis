@@ -60,9 +60,9 @@ Set `native: { use: true, port: 0 }` in the component options, then ask the list
 ```typescript
 import { createGrpcTransport } from '@connectrpc/connect-node';
 import { getError } from '@venizia/ignis-helpers';
-import { GrpcBindingKeys } from '@venizia/ignis/grpc';
+import { GRPCBindingKeys } from '@venizia/ignis/grpc';
 
-const listener = application.get({ key: GrpcBindingKeys.GRPC_NATIVE_LISTENER });
+const listener = application.get({ key: GRPCBindingKeys.GRPC_NATIVE_LISTENER });
 const address = listener.getAddress();
 
 if (!address) {

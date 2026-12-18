@@ -216,14 +216,14 @@ export declare class BaseRelationalEntity<Schema extends TTableSchemaWithId = TT
 
 Source: `packages/connectors/src/relational/core/models/base.ts`
 
-## `CommitOutcomes`
+## `CommitOutcome`
 
 *class*
 
 What a `COMMIT` may have answered.
 
 ```ts
-export declare class CommitOutcomes {
+export declare class CommitOutcome {
     /** Throws {@link TransactionErrors.COMMIT_ROLLED_BACK} when `result`, the answer to a `COMMIT`, carries the tag `ROLLBACK`: the server aborted the transaction after an earlier statement failed, and kept none of its writes. */
     static assertCommitted(opts: {
         result: IStatementResult;
@@ -750,7 +750,7 @@ Options for the recursive CTE fragment that walks a parent/child tree, up to anc
 export interface IRecursiveTreeOptions {
     /** CTE name the caller references in the SELECT it writes around this fragment. */
     name: string;
-    /** Runtime-checked with `is(table, Table)`; also the sole dialect selector (Postgres vs SQLite) - see {@link RecursiveTreeSql}. */
+    /** Runtime-checked with `is(table, Table)`; also the sole dialect selector (Postgres vs SQLite) - see {@link RecursiveTreeSQL}. */
     table: unknown;
     /**
      * Where the walk starts: one id, several ids (each is a root of the walk), or none. With no root a DOWN walk

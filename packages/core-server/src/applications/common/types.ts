@@ -39,7 +39,7 @@ export interface IServerRuntimeConfigs {
 }
 
 /**
- * The kernel's contract plus what only a listening server can answer. `RestApplication` deliberately
+ * The kernel's contract plus what only a listening server can answer. `RESTApplication` deliberately
  * implements none of these: a browser Worker has no host, no port, and nothing to `start()` - it
  * answers `postMessage` instead.
  */

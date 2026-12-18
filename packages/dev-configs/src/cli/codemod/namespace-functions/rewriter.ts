@@ -57,7 +57,7 @@ interface IUses {
  * needs no type checker, so it only follows names imported from a module the table lists. Every edit
  * is a text edit by position: the argument text, its comments and the untouched code stay as they are.
  */
-export class NamespaceFunctions {
+export class NamespaceFunction {
   static rewrite(opts: {
     typescript: TTypeScript;
     fileName: string;
@@ -92,7 +92,7 @@ export class NamespaceFunctions {
       }
     }
 
-    const bindings = NamespaceFunctions.findBindings({
+    const bindings = NamespaceFunction.findBindings({
       typescript,
       sourceFile,
       byModule,
@@ -103,11 +103,11 @@ export class NamespaceFunctions {
       return { output: source, changed: false, rewritten: 0, reports };
     }
 
-    const identifiers = NamespaceFunctions.collectIdentifiers({ typescript, sourceFile });
+    const identifiers = NamespaceFunction.collectIdentifiers({ typescript, sourceFile });
 
     const declarationsOf = (name: string) => {
       return (identifiers.get(name) ?? []).filter((identifier) => {
-        return NamespaceFunctions.isDeclarationName({ typescript, identifier });
+        return NamespaceFunction.isDeclarationName({ typescript, identifier });
       });
     };
 
@@ -125,13 +125,13 @@ export class NamespaceFunctions {
 
     for (const binding of bindings) {
       const { mapping } = binding;
-      const uses = NamespaceFunctions.findUses({ typescript, binding, identifiers });
+      const uses = NamespaceFunction.findUses({ typescript, binding, identifiers });
 
       if (uses.calls.length === 0 && uses.values.length === 0) {
         continue;
       }
 
-      const target = NamespaceFunctions.describeTarget({ mapping });
+      const target = NamespaceFunction.describeTarget({ mapping });
 
       for (const value of uses.values) {
         report({
@@ -165,7 +165,7 @@ export class NamespaceFunctions {
       let typeImport: IClassTypeImport | undefined;
 
       if (!isNamespaceReach) {
-        const valueImport = NamespaceFunctions.findClassImport({
+        const valueImport = NamespaceFunction.findClassImport({
           typescript,
           sourceFile,
           className: mapping.className,
@@ -174,7 +174,7 @@ export class NamespaceFunctions {
         typeImport =
           valueImport || !mapping.isTypeGuard
             ? undefined
-            : NamespaceFunctions.findClassTypeImport({
+            : NamespaceFunction.findClassTypeImport({
                 typescript,
                 sourceFile,
                 className: mapping.className,
@@ -218,7 +218,7 @@ export class NamespaceFunctions {
       let left = uses.values.length;
 
       for (const call of uses.calls) {
-        const problem = NamespaceFunctions.checkCall({ typescript, call, mapping });
+        const problem = NamespaceFunction.checkCall({ typescript, call, mapping });
 
         if (problem) {
           left += 1;
@@ -227,7 +227,7 @@ export class NamespaceFunctions {
         }
 
         edits.push(
-          ...NamespaceFunctions.planCall({
+          ...NamespaceFunction.planCall({
             typescript,
             sourceFile,
             call,
@@ -256,7 +256,7 @@ export class NamespaceFunctions {
             : undefined;
         const declaration =
           sameDeclaration ??
-          NamespaceFunctions.findNamedImport({ typescript, sourceFile, modules: classModules });
+          NamespaceFunction.findNamedImport({ typescript, sourceFile, modules: classModules });
 
         if (declaration) {
           additions.set(
@@ -265,7 +265,7 @@ export class NamespaceFunctions {
           );
           planned.set(
             mapping.className,
-            sameDeclaration ? binding.module : NamespaceFunctions.moduleOf({ declaration }),
+            sameDeclaration ? binding.module : NamespaceFunction.moduleOf({ declaration }),
           );
         } else {
           const module = mapping.newModules?.[0] ?? binding.module;
@@ -293,7 +293,7 @@ export class NamespaceFunctions {
 
     for (const declaration of changedDeclarations) {
       edits.push(
-        ...NamespaceFunctions.planImport({
+        ...NamespaceFunction.planImport({
           typescript,
           sourceFile,
           declaration,
@@ -470,7 +470,7 @@ export class NamespaceFunctions {
     for (const identifier of bindingIdentifiers) {
       if (
         identifier === binding.declarationName ||
-        !NamespaceFunctions.isReference({ typescript, identifier })
+        !NamespaceFunction.isReference({ typescript, identifier })
       ) {
         continue;
       }
@@ -554,7 +554,7 @@ export class NamespaceFunctions {
     const { typescript, identifier } = opts;
     const parent = identifier.parent;
 
-    if (NamespaceFunctions.isDeclarationName({ typescript, identifier })) {
+    if (NamespaceFunction.isDeclarationName({ typescript, identifier })) {
       return false;
     }
 
@@ -734,7 +734,7 @@ export class NamespaceFunctions {
     const { typescript, sourceFile, className, modules } = opts;
 
     for (const statement of sourceFile.statements) {
-      const declaration = NamespaceFunctions.asValueImport({ typescript, statement, modules });
+      const declaration = NamespaceFunction.asValueImport({ typescript, statement, modules });
       const named = declaration?.importClause?.namedBindings;
 
       if (!named || !typescript.isNamedImports(named)) {
@@ -814,7 +814,7 @@ export class NamespaceFunctions {
     const { typescript, sourceFile, modules } = opts;
 
     for (const statement of sourceFile.statements) {
-      const declaration = NamespaceFunctions.asValueImport({ typescript, statement, modules });
+      const declaration = NamespaceFunction.asValueImport({ typescript, statement, modules });
       const named = declaration?.importClause?.namedBindings;
 
       if (declaration && named && typescript.isNamedImports(named)) {

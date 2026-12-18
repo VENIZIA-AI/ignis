@@ -3,8 +3,8 @@ import { describe, expect, test } from 'bun:test';
 import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
 import { GRPC, HTTP } from '@venizia/ignis-helpers/common';
 import { Execution } from '@venizia/ignis-helpers/core';
-import { BaseGrpcController } from '@/controllers/grpc/base';
-import type { TRpcMiddleware } from '@/controllers/grpc/common/types';
+import { BaseGRPCController } from '@/controllers/grpc/base';
+import type { TRPCMiddleware } from '@/controllers/grpc/common/types';
 
 /** `greeter.v1.GreeterService` with one unary method, `SayHello`: the descriptor `protoc-gen-es` writes. */
 const GreeterService = serviceDesc(
@@ -15,10 +15,10 @@ const GreeterService = serviceDesc(
 );
 
 /** One real call through a controller whose RPC runs `middlewares` before its handler. */
-const call = async (middlewares: TRpcMiddleware[]) => {
+const call = async (middlewares: TRPCMiddleware[]) => {
   const ran: string[] = [];
 
-  class GreeterController extends BaseGrpcController {
+  class GreeterController extends BaseGRPCController {
     override buildRpcMiddlewares() {
       return middlewares;
     }
@@ -56,13 +56,13 @@ const call = async (middlewares: TRpcMiddleware[]) => {
   };
 };
 
-const answering = (status: number): TRpcMiddleware => {
+const answering = (status: number): TRPCMiddleware => {
   return () => {
     return new Response('from the middleware', { status });
   };
 };
 
-const passing: TRpcMiddleware = async (_context, next) => {
+const passing: TRPCMiddleware = async (_context, next) => {
   await next();
 };
 

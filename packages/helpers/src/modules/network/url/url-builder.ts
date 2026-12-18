@@ -17,7 +17,7 @@ const DOT_SEGMENT_PATTERN = /^(?:\.|%2e){1,2}$/i;
 const MAX_ECHOED_PATH_LENGTH = 200;
 
 /** Building the url of a request from a base and path segments, so a segment cannot leave the base. */
-export class UrlBuilder {
+export class URLBuilder {
   /** The origin of the page or Web Worker that runs this, or `undefined` on a server: the browser global `location` is not declared for a server build, so it is probed. */
   static readLocationOrigin(): string | undefined {
     const location: unknown = Reflect.get(globalThis, 'location');
@@ -109,7 +109,7 @@ export class UrlBuilder {
     const path = cut === -1 ? url : url.slice(0, cut);
     const rest = cut === -1 ? '' : url.slice(cut);
 
-    return `${UrlBuilder.join({ baseUrl, paths: path === '' ? [] : [path], scope }).toString()}${rest}`;
+    return `${URLBuilder.join({ baseUrl, paths: path === '' ? [] : [path], scope }).toString()}${rest}`;
   }
 
   /**
@@ -125,14 +125,14 @@ export class UrlBuilder {
   }): URL {
     const { baseUrl, paths, scope } = opts;
 
-    UrlBuilder.assertBase({ baseUrl, scope });
-    UrlBuilder.assertPaths({ paths, scope });
+    URLBuilder.assertBase({ baseUrl, scope });
+    URLBuilder.assertPaths({ paths, scope });
 
     const isRelative = !ABSOLUTE_URL_PATTERN.test(baseUrl);
-    const text = UrlBuilder.toText({ baseUrl, paths });
+    const text = URLBuilder.toText({ baseUrl, paths });
 
     // A page or a Web Worker has an origin to resolve '/api' against; a server has none.
-    const origin = isRelative ? (opts.origin ?? UrlBuilder.readLocationOrigin()) : undefined;
+    const origin = isRelative ? (opts.origin ?? URLBuilder.readLocationOrigin()) : undefined;
 
     if (isRelative && !origin) {
       throw getError({
@@ -143,7 +143,7 @@ export class UrlBuilder {
 
     const url = new URL(text, origin);
 
-    UrlBuilder.assertUnderBase({ url, baseUrl, origin, scope });
+    URLBuilder.assertUnderBase({ url, baseUrl, origin, scope });
 
     return url;
   }

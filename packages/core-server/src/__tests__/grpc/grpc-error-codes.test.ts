@@ -5,8 +5,8 @@ import type { ConnectRouter } from '@connectrpc/connect';
 import type { UniversalHandler, UniversalServerRequest } from '@connectrpc/connect/protocol';
 import { GRPC, HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import { BaseGrpcController } from '@/controllers/grpc/base';
-import type { IConnectRpcModule } from '@/controllers/grpc/common/types';
+import { BaseGRPCController } from '@/controllers/grpc/base';
+import type { IConnectRPCModule } from '@/controllers/grpc/common/types';
 
 /**
  * Runs one unary call through the controller's adapter and answers what the RPC handler ConnectRPC holds threw:
@@ -55,7 +55,7 @@ const thrownBy = async (opts: { failure: () => never; env: string }): Promise<un
       return this;
     },
   };
-  const module: IConnectRpcModule = {
+  const module: IConnectRPCModule = {
     connect: Object.assign(
       {
         createConnectRouter: () => {
@@ -83,7 +83,7 @@ const thrownBy = async (opts: { failure: () => never; env: string }): Promise<un
     },
   };
 
-  class ProbeController extends BaseGrpcController {
+  class ProbeController extends BaseGRPCController {
     override binding() {
       this.defineRoute({
         configs: { name: 'sayHello', method: GRPC.Methods.UNARY },

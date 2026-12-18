@@ -1,4 +1,4 @@
-import { Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -72,7 +72,7 @@ export class SecurityCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 15] XSS payloads should be stored and retrieved safely');
 
-    const testCode = `DF_XSS_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_XSS_${UUIDHelper.getInstance().v4()}`;
     const xssPayload = '<script>alert("xss")</script>';
 
     try {
@@ -142,7 +142,7 @@ export class SecurityCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 17] Very long string values should be handled');
 
-    const testCode = `DF_LONG_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_LONG_${UUIDHelper.getInstance().v4()}`;
     const longString = 'A'.repeat(10000);
 
     try {
@@ -183,7 +183,7 @@ export class SecurityCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 18] Special characters should be handled correctly');
 
-    const testCode = `DF_SPECIAL_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_SPECIAL_${UUIDHelper.getInstance().v4()}`;
     const specialChars = 'Test\n\t\r\'"\\`${}[]<>&|;';
 
     try {
@@ -216,7 +216,7 @@ export class SecurityCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 29] SQL injection attempts in order clause');
 
-    const testCode = `DF_ORDER_SEC_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_ORDER_SEC_${UUIDHelper.getInstance().v4()}`;
 
     try {
       // Create test data
@@ -290,7 +290,7 @@ export class SecurityCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 30] SQL injection attempts in fields selection');
 
-    const testCode = `DF_FIELDS_SEC_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_FIELDS_SEC_${UUIDHelper.getInstance().v4()}`;
 
     try {
       // Create test data
@@ -370,7 +370,7 @@ export class SecurityCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 31] SQL injection attempts in include/relation');
 
-    const testCode = `DF_INCLUDE_SEC_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_INCLUDE_SEC_${UUIDHelper.getInstance().v4()}`;
 
     try {
       // Create test data

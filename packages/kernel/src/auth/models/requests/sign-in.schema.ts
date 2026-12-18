@@ -1,4 +1,4 @@
-import { OpenApiSchemas } from '@/models/common';
+import { OpenAPISchema } from '@/models/common';
 import { z } from '@hono/zod-openapi';
 
 /** Validates a sign-in body: an `identifier` and a `credential`, each a `scheme` plus `value`, and an optional `clientId`. */
@@ -6,8 +6,8 @@ export const SignInRequestSchema = z
   .object({
     identifier: z
       .object({
-        scheme: OpenApiSchemas.requiredString({ min: 4 }),
-        value: OpenApiSchemas.requiredString({ min: 8 }),
+        scheme: OpenAPISchema.requiredString({ min: 4 }),
+        value: OpenAPISchema.requiredString({ min: 8 }),
       })
       .openapi({
         required: ['scheme', 'value'],
@@ -15,8 +15,8 @@ export const SignInRequestSchema = z
       }),
     credential: z
       .object({
-        scheme: OpenApiSchemas.requiredString(),
-        value: OpenApiSchemas.requiredString({ min: 8 }),
+        scheme: OpenAPISchema.requiredString(),
+        value: OpenAPISchema.requiredString({ min: 8 }),
       })
       .openapi({
         required: ['scheme', 'value'],

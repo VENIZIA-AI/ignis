@@ -195,9 +195,9 @@ When building services that support transactions, follow this pattern:
 ```typescript
 export class OrderService extends BaseService {
   constructor(
-    @inject({ key: BindingKeys.build<OrderRepository>({ key: 'repositories.OrderRepository' }) })
+    @inject({ key: BindingKey.build<OrderRepository>({ key: 'repositories.OrderRepository' }) })
     private _orderRepository: OrderRepository,
-    @inject({ key: BindingKeys.build<OrderItemRepository>({ key: 'repositories.OrderItemRepository' }) })
+    @inject({ key: BindingKey.build<OrderItemRepository>({ key: 'repositories.OrderItemRepository' }) })
     private _orderItemRepository: OrderItemRepository,
   ) {
     super({ scope: OrderService.name });
@@ -233,11 +233,11 @@ export class OrderService extends BaseService {
 
 ```typescript
 @controller({ path: '/orders' })
-export class OrderController extends BaseRestController {
+export class OrderController extends BaseRESTController {
   constructor(
-    @inject({ key: BindingKeys.build<OrderRepository>({ key: 'repositories.OrderRepository' }) })
+    @inject({ key: BindingKey.build<OrderRepository>({ key: 'repositories.OrderRepository' }) })
     private _orderRepository: OrderRepository,
-    @inject({ key: BindingKeys.build<OrderService>({ key: 'services.OrderService' }) })
+    @inject({ key: BindingKey.build<OrderService>({ key: 'services.OrderService' }) })
     private _orderService: OrderService,
   ) {
     super({ scope: OrderController.name });

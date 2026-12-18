@@ -1,5 +1,5 @@
-import { ApplicationError, UrlBuilder } from '@venizia/ignis-helpers/core';
-import { HttpDataSource } from '@/http/datasource';
+import { ApplicationError, URLBuilder } from '@venizia/ignis-helpers/core';
+import { HTTPDataSource } from '@/http/datasource';
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test';
 
 afterEach(() => {
@@ -21,8 +21,8 @@ const capture = (task: () => unknown): ApplicationError => {
   throw new Error('expected an error');
 };
 
-describe('HttpDataSource.buildUrl keeps the request path under the base path', () => {
-  const dataSource = new HttpDataSource({ baseUrl: 'https://api.example.com/v1/tenant' });
+describe('HTTPDataSource.buildUrl keeps the request path under the base path', () => {
+  const dataSource = new HTTPDataSource({ baseUrl: 'https://api.example.com/v1/tenant' });
 
   test.each([
     ['a dot-dot segment', ['..', 'admin']],
@@ -92,17 +92,17 @@ describe('HttpDataSource.buildUrl keeps the request path under the base path', (
 
   test('a base path with a trailing slash and a base without a path keep working', () => {
     expect(
-      new HttpDataSource({ baseUrl: 'https://api.example.com/v1/' }).buildUrl({
+      new HTTPDataSource({ baseUrl: 'https://api.example.com/v1/' }).buildUrl({
         paths: ['products'],
       }),
     ).toBe('https://api.example.com/v1/products');
     expect(
-      new HttpDataSource({ baseUrl: 'https://api.example.com' }).buildUrl({ paths: ['products'] }),
+      new HTTPDataSource({ baseUrl: 'https://api.example.com' }).buildUrl({ paths: ['products'] }),
     ).toBe('https://api.example.com/products');
   });
 
   test('a dot segment is refused under a base without a path too', () => {
-    const rootBase = new HttpDataSource({ baseUrl: 'https://api.example.com' });
+    const rootBase = new HTTPDataSource({ baseUrl: 'https://api.example.com' });
 
     expect(
       capture(() => {
@@ -119,8 +119,8 @@ describe('HttpDataSource.buildUrl keeps the request path under the base path', (
 
   test('the resolved URL is checked too: a builder that leaves the origin or the base path is refused', () => {
     const leaving = (url: string) => {
-      const source = new HttpDataSource({ baseUrl: 'https://api.example.com/v1/tenant' });
-      spyOn(UrlBuilder, 'toText').mockReturnValue(url);
+      const source = new HTTPDataSource({ baseUrl: 'https://api.example.com/v1/tenant' });
+      spyOn(URLBuilder, 'toText').mockReturnValue(url);
 
       return source;
     };
@@ -171,7 +171,7 @@ describe('HttpDataSource.buildUrl keeps the request path under the base path', (
     });
 
     try {
-      const root = new HttpDataSource({ baseUrl: '/' });
+      const root = new HTTPDataSource({ baseUrl: '/' });
 
       expect(
         capture(() => {
@@ -195,7 +195,7 @@ describe('HttpDataSource.buildUrl keeps the request path under the base path', (
     ['a bare question mark', 'https://api.example.com/v1?'],
   ])('a baseUrl with %s is refused by the constructor', (_name, baseUrl) => {
     const error = capture(() => {
-      return new HttpDataSource({ baseUrl });
+      return new HTTPDataSource({ baseUrl });
     });
 
     expect(error.statusCode).toBe(500);

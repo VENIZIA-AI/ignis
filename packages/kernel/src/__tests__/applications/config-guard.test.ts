@@ -1,9 +1,9 @@
-import { RestApplication } from '@/applications/rest';
+import { RESTApplication } from '@/applications/rest';
 import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 
-class GuardedApplication extends RestApplication {
+class GuardedApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'config-guard-app', version: '0.0.0', description: '' };
   }
@@ -19,7 +19,7 @@ const parseConfigs = (json: string): IApplicationConfigs => {
   return JSON.parse(json);
 };
 
-describe('RestApplication - configs.path.base guard', () => {
+describe('RESTApplication - configs.path.base guard', () => {
   test('a missing path.base fails at construction with the key named, not at start() inside the router', () => {
     const configs = parseConfigs('{"path":{"isStrict":false}}');
 

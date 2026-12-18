@@ -798,14 +798,14 @@ export interface IListObjectsOptions {
 
 Source: `packages/helpers/src/modules/storage/common/types.ts`
 
-## `INetworkTcpClientProps`
+## `INetworkTCPClientProps`
 
 *interface*
 
 Options of a TCP client. `createClientFn` opens the socket, so one client type serves plain and TLS.
 
 ```ts
-export interface INetworkTcpClientProps<SocketClientOptions extends PlainConnectionOptions | TlsConnectionOptions, SocketClientType extends PlainSocketClient | TlsSocketClient> {
+export interface INetworkTCPClientProps<SocketClientOptions extends PlainConnectionOptions | TlsConnectionOptions, SocketClientType extends PlainSocketClient | TlsSocketClient> {
     identifier: string;
     scope?: string;
     options: SocketClientOptions;
@@ -1195,14 +1195,14 @@ export interface IRedisHelperCallbacks {
 
 Source: `packages/helpers/src/modules/redis/common/types.ts`
 
-## `IRedisJson`
+## `IRedisJSON`
 
 *interface*
 
 RedisJSON commands (`JSON.SET`, `JSON.GET`, ...); the Redis server needs the JSON module.
 
 ```ts
-export interface IRedisJson {
+export interface IRedisJSON {
     jSet<T>(opts: {
         key: string;
         path: string;

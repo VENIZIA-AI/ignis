@@ -4,7 +4,7 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { HTTP } from '@/common/constants/http';
 import { NativeFetcher } from '@/modules/network/http-request/fetcher/native-fetcher';
-import { UrlFetchError } from '@/modules/network/url/safety/common/errors';
+import { URLFetchError } from '@/modules/network/url/safety/common/errors';
 
 const server = Bun.serve({
   port: 0,
@@ -36,11 +36,11 @@ afterAll(async () => {
   await server.stop(true);
 });
 
-const failure = async (task: Promise<unknown>): Promise<UrlFetchError<Response>> => {
+const failure = async (task: Promise<unknown>): Promise<URLFetchError<Response>> => {
   const error = await Rejection.of({ task });
 
-  if (!(error instanceof UrlFetchError)) {
-    throw new Error('expected a UrlFetchError');
+  if (!(error instanceof URLFetchError)) {
+    throw new Error('expected a URLFetchError');
   }
 
   return error;
@@ -60,7 +60,7 @@ describe('a refused status keeps its body', () => {
     const error = await failure(new NativeFetcher({ name: 'n' }).get({ url: `${base}/huge` }));
     const text = await error.response?.text();
 
-    expect(text?.length).toBe(UrlFetchError.MAX_BODY_BYTES);
+    expect(text?.length).toBe(URLFetchError.MAX_BODY_BYTES);
   });
 
   test('a status that has no body (304) still answers a response', async () => {

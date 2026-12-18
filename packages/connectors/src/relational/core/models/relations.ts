@@ -25,9 +25,9 @@ export const one = <Schema extends TTableSchemaWithId>(
 };
 
 /** Converts relations declared with `many()` and `one()` into the config array the query dialect reads. */
-export class RelationDeclarations {
+export class RelationDeclaration {
   /** Flattens the keyed form into the array shape the query dialect reads, taking each relation's name from its key. */
-  static toRelationConfigs(opts: { relations: TRelationDefinitions }): Array<TRelationConfig> {
+  static toConfigs(opts: { relations: TRelationDefinitions }): Array<TRelationConfig> {
     const { relations } = opts;
     const configs: Array<TRelationConfig> = [];
 

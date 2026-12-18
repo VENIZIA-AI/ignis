@@ -1,12 +1,12 @@
 // The application class. `src/index.ts` starts it; the smoke test boots the same class.
 import {
-  ApiReferenceComponent,
+  APIReferenceComponent,
   AuthenticateBindingKeys,
   AuthenticateComponent,
   Authentication,
   AuthenticationStrategyRegistry,
   BaseApplication,
-  BindingKeys,
+  BindingKey,
   BindingNamespaces,
   ChangePasswordRequestSchema,
   HealthCheckComponent,
@@ -57,7 +57,7 @@ export class Application extends BaseApplication {
     this.bind({ key: AuthenticateBindingKeys.REST_OPTIONS }).toValue({
       useAuthController: true,
       controllerOpts: {
-        serviceKey: BindingKeys.build<AuthenticationService>({
+        serviceKey: BindingKey.build<AuthenticationService>({
           namespace: BindingNamespaces.SERVICE,
           key: AuthenticationService.name,
         }),
@@ -86,7 +86,7 @@ export class Application extends BaseApplication {
       strategies: [{ name: Authentication.STRATEGY_JWT, strategy: JWSAuthenticationStrategy }],
     });
 
-    this.component(ApiReferenceComponent);
+    this.component(APIReferenceComponent);
     this.component(HealthCheckComponent);
   }
 

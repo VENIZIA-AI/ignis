@@ -5,7 +5,7 @@ import type {
   TInjectMap,
   TRouteContext,
 } from '@venizia/ignis-kernel';
-import { BaseRestController, DataRange, Injection } from '@venizia/ignis-kernel';
+import { BaseRESTController, DataRange, Injection } from '@venizia/ignis-kernel';
 import type { AbstractEntity } from '@venizia/ignis-kernel';
 import type { TAnyObjectSchema } from '@venizia/ignis-kernel';
 import { getError } from '@venizia/ignis-helpers/core';
@@ -63,7 +63,7 @@ export abstract class AbstractSearchController<
   TDataObject extends object = TEntityDataObject<TEntity>,
   TExtra extends object = {},
   Inject extends TInjectMap = {},
-> extends BaseRestController<RouteEnv, RouteSchema, BasePath, ConfigurableOptions> {
+> extends BaseRESTController<RouteEnv, RouteSchema, BasePath, ConfigurableOptions> {
   repository: ReadableSearchRepository<TDataObject>;
   searchScope?: TSearchScopeResolver<RouteEnv, TExtra, Inject>;
 

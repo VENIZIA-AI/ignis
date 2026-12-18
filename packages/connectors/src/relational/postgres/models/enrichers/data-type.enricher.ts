@@ -1,5 +1,5 @@
 import { boolean, customType, doublePrecision, jsonb, text } from 'drizzle-orm/pg-core';
-import type { TJsonValue } from '@venizia/ignis-helpers/common';
+import type { TJSONValue } from '@venizia/ignis-helpers/common';
 import type { TColumnDefinitions, TDataTypeEnricherOptions } from '../common/types';
 
 const byteaType = customType<{ data: Buffer }>({
@@ -33,8 +33,8 @@ export class PostgresDataTypeEnricher {
           : byteaType('b_value'),
       jValue:
         defaultValue?.jValue !== undefined
-          ? jsonb('j_value').default(defaultValue.jValue).$type<TJsonValue>()
-          : jsonb('j_value').$type<TJsonValue>(),
+          ? jsonb('j_value').default(defaultValue.jValue).$type<TJSONValue>()
+          : jsonb('j_value').$type<TJSONValue>(),
       boValue:
         defaultValue?.boValue !== undefined
           ? boolean('bo_value').default(defaultValue.boValue)

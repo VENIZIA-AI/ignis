@@ -7,7 +7,7 @@ import type { AnyColumn, Table } from 'drizzle-orm';
 import { getTableConfig as getPgTableConfig, PgTable } from 'drizzle-orm/pg-core';
 import { getTableConfig as getSqliteTableConfig, SQLiteTable } from 'drizzle-orm/sqlite-core';
 import type { TTableSchemaWithId, TRelationConfig } from '@/relational/core/models/common';
-import { OneRelations } from '@/relational/core/models/one-relation';
+import { OneRelation } from '@/relational/core/models/one-relation';
 
 export class ScopeThroughLink {
   /** Hops a `through` chain may have. The boot check refuses a longer one, and a resolution that reaches it throws. */
@@ -35,7 +35,7 @@ export class ScopeThroughLink {
   /**
    * One hop of a `through` chain: the parent `relation` names, with its model, the property of the child that holds
    * the foreign key, and the parent column it references. The key is read the way the relation itself is built
-   * (`OneRelations`), so a key written out or read off the table's foreign key resolves the same. Throws when the
+   * (`OneRelation`), so a key written out or read off the table's foreign key resolves the same. Throws when the
    * relation is missing, is not a `one`, or has no single-column key on this side.
    */
   static of(opts: {
@@ -58,7 +58,7 @@ export class ScopeThroughLink {
       });
     }
 
-    const resolved = new OneRelations({
+    const resolved = new OneRelation({
       source: schema,
       relations: Object.values(relations),
     }).configFor({ name: config.name, target: config.schema, metadata: config.metadata ?? {} });

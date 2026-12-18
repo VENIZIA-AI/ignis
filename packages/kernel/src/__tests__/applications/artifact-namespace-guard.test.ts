@@ -1,11 +1,11 @@
 import type { IApplicationInfo } from '@/applications/common';
-import { RestApplication } from '@/applications/rest';
+import { RESTApplication } from '@/applications/rest';
 import { service } from '@/decorators';
 import { BindingNamespaces } from '@/common/bindings';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 
-class ProbeApplication extends RestApplication {
+class ProbeApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'namespace-guard-app', version: '0.0.0', description: '' };
   }

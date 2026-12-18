@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { HTTP, type THttpMethod } from '@/common';
+import { HTTP, type THTTPMethod } from '@/common';
 import { NativeFetcher } from '@/modules/network';
 // Module path, never the barrel: axios is an optional peer.
 import { AxiosFetcher } from '@/modules/network/http-request/fetcher/axios-fetcher';
@@ -13,7 +13,7 @@ afterEach(() => {
   globalThis.fetch = originalFetch;
 });
 
-const captureNativeFetchMethod = async (method?: THttpMethod): Promise<string | undefined> => {
+const captureNativeFetchMethod = async (method?: THTTPMethod): Promise<string | undefined> => {
   let captured: string | undefined;
 
   Reflect.set(globalThis, 'fetch', (_input: unknown, init?: RequestInit) => {
@@ -28,7 +28,7 @@ const captureNativeFetchMethod = async (method?: THttpMethod): Promise<string | 
   return captured;
 };
 
-const captureAxiosMethod = async (method?: THttpMethod): Promise<string | undefined> => {
+const captureAxiosMethod = async (method?: THTTPMethod): Promise<string | undefined> => {
   const fetcher = new AxiosFetcher({ name: 'boundary-axios', defaultConfigs: {} });
 
   let captured: string | undefined;
@@ -50,14 +50,14 @@ describe('fetchers hand an UPPERCASE method to their transport', () => {
     test(`NativeFetcher normalizes '${method}' and '${upper}' to ${upper} before fetch()`, async () => {
       const result = await captureNativeFetchMethod(method);
       expect(result).toBe(upper);
-      const result2 = await captureNativeFetchMethod(upper as THttpMethod);
+      const result2 = await captureNativeFetchMethod(upper as THTTPMethod);
       expect(result2).toBe(upper);
     });
 
     test(`AxiosFetcher normalizes '${method}' and '${upper}' to ${upper} before request()`, async () => {
       const result = await captureAxiosMethod(method);
       expect(result).toBe(upper);
-      const result2 = await captureAxiosMethod(upper as THttpMethod);
+      const result2 = await captureAxiosMethod(upper as THTTPMethod);
       expect(result2).toBe(upper);
     });
   }

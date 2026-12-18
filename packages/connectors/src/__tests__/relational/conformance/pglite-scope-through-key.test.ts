@@ -12,7 +12,7 @@ import { pgTable, serial, text } from 'drizzle-orm/pg-core';
 import { RelationsFactory } from '@/relational/core/models/relation-factory';
 import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { many, ModelFactory, one, RelationDeclarations } from '@/relational/postgres/models';
+import { many, ModelFactory, one, RelationDeclaration } from '@/relational/postgres/models';
 import { PGliteDefaultRepository } from './pglite-repositories';
 import { EmptyPGlite } from '../fixtures/empty-pglite';
 
@@ -80,13 +80,13 @@ const relationsOf = (opts: {
   source: typeof parentTable | typeof childTable;
   entity: {
     relationDefinitions:
-      | Parameters<typeof RelationDeclarations.toRelationConfigs>[0]['relations']
+      | Parameters<typeof RelationDeclaration.toConfigs>[0]['relations']
       | undefined;
   };
 }) => {
   return RelationsFactory.create({
     source: opts.source,
-    relations: RelationDeclarations.toRelationConfigs({
+    relations: RelationDeclaration.toConfigs({
       relations: opts.entity.relationDefinitions ?? {},
     }),
   }).relations;

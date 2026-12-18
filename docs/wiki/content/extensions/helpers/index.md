@@ -50,12 +50,12 @@ this package that are already browser-safe.
 | Import from | Holds |
 |---|---|
 | `@venizia/ignis-helpers/common` | Constants and pure types: `HTTP`, `GRPC`, `TConstValue`, the duration and mime tables, the redaction helpers |
-| `@venizia/ignis-helpers/core` | Browser-safe runtime classes: `BaseHelper`, `Retry`, `UrlPolicy`, `ECDH` and more (listed below the table) |
+| `@venizia/ignis-helpers/core` | Browser-safe runtime classes: `BaseHelper`, `Retry`, `URLPolicy`, `ECDH` and more (listed below the table) |
 | `@venizia/ignis-helpers/numeric` | `Numeric`, `NumericRounding`, `NumericAllocation` and `NumericAllocationTie` alone - see [Numeric](./numeric/) |
 | `@venizia/ignis-helpers/temporal` | `TemporalHelper` and its adapters alone |
-| `@venizia/ignis-helpers/uuid` | `UuidV4Generator`, `UuidV5Generator`, `UuidV7Generator` and `UuidHelper` alone - see [UID](./uid/) |
+| `@venizia/ignis-helpers/uuid` | `UUIDV4Generator`, `UUIDV5Generator`, `UUIDV7Generator` and `UUIDHelper` alone - see [UID](./uid/) |
 
-`/core` holds `BaseHelper`, the error module, `Retry`, `TemporalHelper`, `TreeBuilder`, `TreeWalker`, `SlugHelper`, `UrlPolicy`, `BuildInfoRegistry`, `ProjectRootRegistry`, `ECDH` (with its base class `AbstractCryptoAlgorithm`), and the parse utilities.
+`/core` holds `BaseHelper`, the error module, `Retry`, `TemporalHelper`, `TreeBuilder`, `TreeWalker`, `SlugHelper`, `URLPolicy`, `BuildInfoRegistry`, `ProjectRootRegistry`, `ECDH` (with its base class `AbstractCryptoAlgorithm`), and the parse utilities.
 
 Import one of them when your code has to bundle for a browser.
 
@@ -65,7 +65,7 @@ bundles both entry points for a browser target and fails if that ever changes.
 
 `/core` is hand-curated one symbol at a time, never `export *` from a module barrel. `./modules/env`
 carries `AppEnvs`, which reads `process.env`, so only `EnvironmentNames` crosses over.
-`UrlPolicy` crosses, its `UrlGuard` sibling does not, because `UrlGuard` reaches `node:dns`.
+`URLPolicy` crosses, its `URLGuard` sibling does not, because `URLGuard` reaches `node:dns`.
 
 ```typescript
 import { HTTP } from '@venizia/ignis-helpers/common';

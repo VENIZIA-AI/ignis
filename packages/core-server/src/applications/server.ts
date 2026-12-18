@@ -3,7 +3,7 @@ import {
   CoreBindings,
   DataSourceCloseDefaults,
   type IBootSequenceStep,
-  RestApplication,
+  RESTApplication,
 } from '@venizia/ignis-kernel';
 import { Modular } from '@venizia/ignis-helpers';
 import {
@@ -25,7 +25,7 @@ import type {
 } from './common';
 import { ExecutionRunner } from '../execution';
 import { DEFAULT_SHUTDOWN_TIMEOUT_MS as DEFAULT_NATIVE_SHUTDOWN_TIMEOUT_MS } from '@/controllers/grpc/native/constants';
-import { GrpcBindingKeys } from '@/components/controller/grpc/common/types';
+import { GRPCBindingKeys } from '@/components/controller/grpc/common/types';
 import { ServerShutdown } from './common/shutdown';
 
 /** Lives here, not in the kernel: `Bun.serve` resolves only through `@types/bun`, and emitting `Bun` into the kernel's published `.d.ts` would force that dependency on every browser consumer of `@venizia/ignis-kernel`. This package legitimately has Bun types - it is the layer that calls `Bun.serve`. */
@@ -124,16 +124,16 @@ const resolveServerPort = (opts: { candidates: Array<number | string | undefined
   return DEFAULT_SERVER_PORT;
 };
 
-/** Adds the listening server (`Bun.serve`) on top of `RestApplication` - the only layer that touches a socket, so it is the layer that stays out of the browser-pure kernel. */
+/** Adds the listening server (`Bun.serve`) on top of `RESTApplication` - the only layer that touches a socket, so it is the layer that stays out of the browser-pure kernel. */
 export abstract class ServerApplication<
   AppEnv extends Env = Env,
   AppSchema extends Schema = {},
   BasePath extends string = '/',
 >
-  extends RestApplication<AppEnv, AppSchema, BasePath>
+  extends RESTApplication<AppEnv, AppSchema, BasePath>
   implements IServerApplication<AppEnv, AppSchema, BasePath>
 {
-  /** Which runtime is underneath, and the socket once one is bound. Both live here, not on `RestApplication`: a browser Worker has neither. `start()` refuses to run unless this is Bun. */
+  /** Which runtime is underneath, and the socket once one is bound. Both live here, not on `RESTApplication`: a browser Worker has neither. `start()` refuses to run unless this is Bun. */
   protected runtime = RuntimeModules.detect();
   protected serverInstance?: TBunServerInstance;
   /** Aborted as the application starts to stop; bound as `CoreBindings.APPLICATION_SHUTDOWN_SIGNAL`. */
@@ -190,7 +190,7 @@ export abstract class ServerApplication<
 
   /** The longest either port waits for its requests before it cuts them: the server's, or the native gRPC port's. */
   private readCutAfterMs(): number {
-    const options = this.get({ key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS, isOptional: true });
+    const options = this.get({ key: GRPCBindingKeys.GRPC_COMPONENT_OPTIONS, isOptional: true });
     const native = Toggle.pick(options?.native);
     const nativeMs = native ? (native.shutdownTimeout ?? DEFAULT_NATIVE_SHUTDOWN_TIMEOUT_MS) : 0;
 

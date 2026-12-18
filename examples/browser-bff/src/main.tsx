@@ -4,18 +4,18 @@ import { createRoot } from 'react-dom/client';
 
 import './styles.css';
 import { App } from './app/App';
-import { BrowserBffRaApplication } from './app/application';
+import { BrowserBFFRaApplication } from './app/application';
 import { getError, LoggerFactory } from '@venizia/ignis-helpers/core';
-import { BffFetchBridge } from '@venizia/ignis-worker';
+import { BFFFetchBridge } from '@venizia/ignis-worker';
 import { BFF_BASE_PATH, bff } from './bff';
 
 /**
  * Order matters and is not cosmetic: the bridge has to own `fetch` before the application boots, or
  * the first data-provider call leaves the page and 404s against the dev server.
  */
-BffFetchBridge.install({ transport: bff, basePath: BFF_BASE_PATH });
+BFFFetchBridge.install({ transport: bff, basePath: BFF_BASE_PATH });
 
-const application = new BrowserBffRaApplication();
+const application = new BrowserBFFRaApplication();
 
 const container = document.getElementById('root');
 

@@ -8,16 +8,16 @@ import type { TToggle } from '@venizia/ignis-helpers/core';
 import type { Http2ServerRequest, Http2ServerResponse } from 'node:http2';
 
 /** The TLS of the native gRPC port: `{ use: false }` is clear text (h2c), for a mesh or a TLS-terminating proxy. */
-export type TGrpcNativeTls = TToggle<{ key: string | Buffer; cert: string | Buffer }>;
+export type TGRPCNativeTLS = TToggle<{ key: string | Buffer; cert: string | Buffer }>;
 
 /** The native gRPC port: a `node:http2` listener beside the HTTP server, off unless `use` is true. */
-export interface IGrpcNativeOptions {
+export interface IGRPCNativeOptions {
   /** `0` takes a free port, read back from the listener's `getAddress()`. */
   port: number;
   /** Default `127.0.0.1`: a clear-text port is not public unless you say so. */
   host?: string;
   /** Default `{ use: false }`. */
-  tls?: TGrpcNativeTls;
+  tls?: TGRPCNativeTLS;
   /** How long `stop()` waits for calls in flight before it aborts them, in milliseconds. Default 10 000. */
   shutdownTimeout?: number;
   /** Limits of the native port alone; `limits.messageSize` of the component applies to it too. */
@@ -45,14 +45,14 @@ export interface IConnectNodeModule {
 }
 
 /** One native gRPC request, as `node:http2` gives it. */
-export interface IGrpcNativeCall {
+export interface IGRPCNativeCall {
   request: Http2ServerRequest;
   response: Http2ServerResponse;
 }
 
 /** What the native writer answers a call with. */
-export interface IGrpcNativeAnswer {
-  call: IGrpcNativeCall;
+export interface IGRPCNativeAnswer {
+  call: IGRPCNativeCall;
   handler: UniversalHandler;
   contextValues: ContextValues;
   /** The headers earlier middleware set, merged into the answer. */

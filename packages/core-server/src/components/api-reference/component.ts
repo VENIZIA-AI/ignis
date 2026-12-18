@@ -5,12 +5,12 @@ import { BaseComponent, Binding, CoreBindings } from '@venizia/ignis-kernel';
 import type { Context, Next } from 'hono';
 import { Authentication } from '../auth';
 import { ServiceAssertion } from '@venizia/ignis-kernel';
-import { ApiReferenceBindingKeys, DocumentUITypes, type IApiReferenceOptions } from './common';
+import { APIReferenceBindingKeys, DocumentUITypes, type IAPIReferenceOptions } from './common';
 import { UIProviderFactory } from './ui';
 
 const DEFAULT_OPENAPI_VERSION = '3.0.0';
 
-const DEFAULT_API_REFERENCE_OPTIONS: IApiReferenceOptions = {
+const DEFAULT_API_REFERENCE_OPTIONS: IAPIReferenceOptions = {
   restOptions: {
     base: { path: '/doc' },
     doc: { path: '/openapi.json' },
@@ -40,29 +40,29 @@ const joinRestPath = (segments: Array<string | undefined>): string => {
 };
 
 /**
- * Serves the OpenAPI document and an interactive UI for it. Paths and UI type come from `IApiReferenceOptions` bound at `ApiReferenceBindingKeys.API_REFERENCE_OPTIONS`; `info` is always taken from the application info.
+ * Serves the OpenAPI document and an interactive UI for it. Paths and UI type come from `IAPIReferenceOptions` bound at `APIReferenceBindingKeys.API_REFERENCE_OPTIONS`; `info` is always taken from the application info.
  *
  * @example
  * ```typescript
- * import { ApiReferenceComponent, BaseApplication } from '@venizia/ignis';
+ * import { APIReferenceComponent, BaseApplication } from '@venizia/ignis';
  *
  * abstract class App extends BaseApplication {
  *   preConfigure(): void {
- *     this.component(ApiReferenceComponent);
+ *     this.component(APIReferenceComponent);
  *   }
  * }
  * ```
  */
-export class ApiReferenceComponent extends BaseComponent {
+export class APIReferenceComponent extends BaseComponent {
   constructor(
     @inject({ key: CoreBindings.APPLICATION_INSTANCE }) private application: BaseApplication,
   ) {
     super({
-      scope: ApiReferenceComponent.name,
+      scope: APIReferenceComponent.name,
       initDefault: { enable: true, container: application },
       bindings: {
-        [ApiReferenceBindingKeys.API_REFERENCE_OPTIONS]: Binding.bind({
-          key: ApiReferenceBindingKeys.API_REFERENCE_OPTIONS,
+        [APIReferenceBindingKeys.API_REFERENCE_OPTIONS]: Binding.bind({
+          key: APIReferenceBindingKeys.API_REFERENCE_OPTIONS,
         }).toValue(DEFAULT_API_REFERENCE_OPTIONS),
       },
     });
@@ -70,7 +70,7 @@ export class ApiReferenceComponent extends BaseComponent {
 
   override async binding() {
     const boundOptions = this.application.get({
-      key: ApiReferenceBindingKeys.API_REFERENCE_OPTIONS,
+      key: APIReferenceBindingKeys.API_REFERENCE_OPTIONS,
       isOptional: true,
     });
 
@@ -82,7 +82,7 @@ export class ApiReferenceComponent extends BaseComponent {
     };
 
     // A fresh explorer object per application: mutating the bound one (or the module default) leaks this application's info/servers into every later application in the process.
-    const explorer: NonNullable<IApiReferenceOptions['explorer']> = {
+    const explorer: NonNullable<IAPIReferenceOptions['explorer']> = {
       ...DEFAULT_API_REFERENCE_OPTIONS.explorer,
       ...boundOptions?.explorer,
     };

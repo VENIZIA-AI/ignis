@@ -8,7 +8,7 @@ import {
   type IRestDataProviderOptions,
   type ValueOrPromise,
 } from '@minimaltech/ra-core-infra';
-import { BindingKeys, BindingScopes } from '@venizia/ignis-inversion';
+import { BindingKey, BindingScopes } from '@venizia/ignis-inversion';
 import type { I18nProvider } from 'ra-core';
 import { BFF_BASE_PATH } from '../bff';
 
@@ -20,15 +20,15 @@ const APPLICATION_INFO: IApplicationInfo = {
 
 /** `ra-core-infra` names its keys as plain strings; these are the same strings, typed with what is bound under them. */
 const APPLICATION_KEYS = {
-  info: BindingKeys.build<IApplicationInfo>({ key: CoreBindings.APPLICATION_INFO }),
-  restDataProviderOptions: BindingKeys.build<IRestDataProviderOptions>({
+  info: BindingKey.build<IApplicationInfo>({ key: CoreBindings.APPLICATION_INFO }),
+  restDataProviderOptions: BindingKey.build<IRestDataProviderOptions>({
     key: CoreBindings.REST_DATA_PROVIDER_OPTIONS,
   }),
-  restDataProvider: BindingKeys.build<IDataProvider>({
+  restDataProvider: BindingKey.build<IDataProvider>({
     key: CoreBindings.DEFAULT_REST_DATA_PROVIDER,
   }),
-  authProvider: BindingKeys.build<IAuthProvider>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }),
-  i18nProvider: BindingKeys.build<I18nProvider>({ key: CoreBindings.DEFAULT_I18N_PROVIDER }),
+  authProvider: BindingKey.build<IAuthProvider>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }),
+  i18nProvider: BindingKey.build<I18nProvider>({ key: CoreBindings.DEFAULT_I18N_PROVIDER }),
 };
 
 /**
@@ -83,12 +83,12 @@ const PASSTHROUGH_I18N_PROVIDER: I18nProvider = {
 /**
  * The same container-and-bindings shape a server-backed `ra-core-infra` app uses. Nothing here is
  * BFF-specific: the data provider is the stock `DefaultRestDataProvider` pointed at a normal URL,
- * and `BffFetchBridge.install` is what makes that URL resolve to the Worker instead of the network.
+ * and `BFFFetchBridge.install` is what makes that URL resolve to the Worker instead of the network.
  *
  * That is the point of the example - swapping the backend for an in-browser one costs zero changes
  * to the application wiring.
  */
-export class BrowserBffRaApplication extends BaseRaApplication {
+export class BrowserBFFRaApplication extends BaseRaApplication {
   getAppInfo(): ValueOrPromise<IApplicationInfo> {
     return APPLICATION_INFO;
   }

@@ -3,7 +3,7 @@ import { type IFieldMapping } from '@/common/types';
 import { AESAlgorithms, type AESAlgorithmType } from '@/modules/crypto/algorithms/aes.algorithm';
 import { PinoFrequencies, type TFrequency } from '@/modules/logger/pino/common';
 import { type TFetcherVariant } from '@/modules/network/http-request/common';
-import { type ITcpSocketClient } from '@/modules/network/tcp-socket';
+import { type ITCPSocketClient } from '@/modules/network/tcp-socket';
 import { type TBullQueueRole } from '@/modules/queue/common';
 import { TemporalNameWidths, TemporalWrittenDateStyles } from '@/modules/temporal/common/constants';
 import { PatternTokens, type TPatternToken } from '@/modules/temporal/pattern/common';
@@ -61,7 +61,7 @@ describe('string domains as const classes', () => {
     const variant: TFetcherVariant = 'axios';
     const role: TBullQueueRole = 'worker';
     const token: TPatternToken = 'MMMM';
-    const state: ITcpSocketClient<unknown>['state'] = 'authenticating';
+    const state: ITCPSocketClient<unknown>['state'] = 'authenticating';
 
     expect([mapping.type, algorithm, frequency, variant, role, token, state]).toEqual([
       'strings',

@@ -1,9 +1,9 @@
 import AutoArtifacts from '@venizia/ignis-boot/auto';
-import { RestApplication } from '@venizia/ignis-kernel';
+import { RESTApplication } from '@venizia/ignis-kernel';
 import { OrderEmitter } from './emitters/order.emitter';
 import { OrderService } from './services/order.service';
 
-class EmitterApplication extends RestApplication {
+class EmitterApplication extends RESTApplication {
   getAppInfo() {
     return { name: 'emitter-app', version: '0.0.0', description: '' };
   }

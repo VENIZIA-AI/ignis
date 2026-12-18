@@ -334,12 +334,12 @@ export declare class StaticAssetIngest {
      *
      * The url is fetched by a `NativeFetcher` with a `guard` - scheme allow-list, every resolved address
      * checked, redirects walked by hand with a per-hop re-check, a timeout and a size cap. The connection goes to the
-     * address that was checked, so a DNS answer that changes afterwards is never used; see `UrlGuard`.
+     * address that was checked, so a DNS answer that changes afterwards is never used; see `URLGuard`.
      *
      * The served content type is decided from the stored KEY, never from what the remote host
      * claimed - the same rule the asset routes apply, and for the same reason.
      */
-    static fromUrl(opts: IStaticAssetIngestFromUrlOptions): Promise<IStaticAssetIngestFromUrlResult>;
+    static fromUrl(opts: IStaticAssetIngestFromURLOptions): Promise<IStaticAssetIngestFromURLResult>;
 }
 ```
 

@@ -11,7 +11,7 @@ description: "Every export of @venizia/ignis/mail, from the built declarations (
 
 The declarations are on 2 pages; each export below links to its own.
 
-## `AmazonSesTransportHelper`
+## `AmazonSESTransportHelper`
 
 *class* - [Declaration](/references/api/venizia-ignis-mail--part-1#amazonsestransporthelper)
 
@@ -31,15 +31,15 @@ The declarations are on 2 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-mail--part-1#directmailexecutorhelper)
 
-## `IAmazonSesClient`
+## `IAmazonSESClient`
 
 *interface* - [Declaration](/references/api/venizia-ignis-mail--part-1#iamazonsesclient)
 
-## `IAmazonSesMailOptions`
+## `IAmazonSESMailOptions`
 
 *interface* - [Declaration](/references/api/venizia-ignis-mail--part-1#iamazonsesmailoptions)
 
-## `IAmazonSesSendEmailInput`
+## `IAmazonSESSendEmailInput`
 
 *interface* - [Declaration](/references/api/venizia-ignis-mail--part-1#iamazonsessendemailinput)
 
@@ -195,7 +195,7 @@ The declarations are on 2 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-mail--part-1#mailmessage)
 
-## `MailMime`
+## `MailMIME`
 
 *class* - [Declaration](/references/api/venizia-ignis-mail--part-1#mailmime)
 
@@ -247,15 +247,15 @@ The declarations are on 2 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-mail--part-1#randomtokengenerator)
 
-## `TAmazonSesClient`
+## `TAmazonSESClient`
 
 *type* - [Declaration](/references/api/venizia-ignis-mail--part-1#tamazonsesclient)
 
-## `TAmazonSesConfig`
+## `TAmazonSESConfig`
 
 *type* - [Declaration](/references/api/venizia-ignis-mail--part-1#tamazonsesconfig)
 
-## `TAmazonSesModule`
+## `TAmazonSESModule`
 
 *type* - [Declaration](/references/api/venizia-ignis-mail--part-1#tamazonsesmodule)
 

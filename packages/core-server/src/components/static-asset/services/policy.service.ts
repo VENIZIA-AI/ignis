@@ -2,7 +2,7 @@ import { Echo, type IPostPolicy, type IStorageHelper } from '@venizia/ignis-help
 import type { IDuration } from '@venizia/ignis-helpers/common';
 import { DurationMultipliers, Resolver } from '@venizia/ignis-helpers/common';
 import type { TValueOrAsyncResolver } from '@venizia/ignis-helpers/common';
-import { getError, UuidHelper } from '@venizia/ignis-helpers/core';
+import { getError, UUIDHelper } from '@venizia/ignis-helpers/core';
 import { BaseService } from '@venizia/ignis-kernel';
 import { StaticAssetDefaults, StaticAssetErrors, StaticAssetTokenStages } from '../common';
 import { StaticAssetCommitToken } from '../commit/commit-token';
@@ -119,7 +119,7 @@ export class StaticAssetUploadPolicyService extends BaseService {
 
       // Generated, never taken from the caller: a key the caller picks is a key the caller
       // can collide with, and the pending object is the one thing a policy authorizes.
-      const objectName = `${this.policyKeyPrefix}${UuidHelper.getInstance().v4()}/${file.fileName}`;
+      const objectName = `${this.policyKeyPrefix}${UUIDHelper.getInstance().v4()}/${file.fileName}`;
       const policy = await helper.presignPost({
         bucket: { name: bucketName },
         object: { key: objectName },

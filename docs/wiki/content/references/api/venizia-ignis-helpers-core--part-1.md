@@ -60,9 +60,9 @@ export declare abstract class AbstractNetworkFetchableHelper<V extends TFetcherV
         worker?: W;
         defaults?: IFetcherDefaults;
         hooks?: IFetcherHooks;
-        /** The server half of the url guard (`UrlGuard`); a call that passes `guard` needs it. */
+        /** The server half of the url guard (`URLGuard`); a call that passes `guard` needs it. */
         guardEngine?: IFetchGuard;
-        /** A relative call url is joined to it (`UrlBuilder.join`: no dot segment, stays under the base); an absolute call url is sent as it is. */
+        /** A relative call url is joined to it (`URLBuilder.join`: no dot segment, stays under the base); an absolute call url is sent as it is. */
         baseUrl?: string;
     });
     /** One exchange with the server: the request as the pipeline decided it, the answer in the pipeline's terms. */
@@ -84,7 +84,7 @@ export declare abstract class AbstractNetworkFetchableHelper<V extends TFetcherV
     protected readonly refusedCallFields: Readonly<Record<string, string>>;
     /** Refuses a call the client cannot honour; `AxiosFetcher` refuses a guard it cannot pin. */
     protected assertCallSupported(_opts: {
-        guard?: IUrlSafetyPolicy;
+        guard?: IURLSafetyPolicy;
         extra: Record<string | symbol, unknown>;
     }): void;
     /** What each attempt needs to know of the call. */
@@ -298,7 +298,7 @@ export declare class BaseNetworkRequest<T extends TFetcherVariant> extends BaseH
         paths: Array<string>;
     }): string;
     /**
-     * The url of a request: the base and the paths, checked by `UrlBuilder.join`. A path may not be a dot segment, hide one,
+     * The url of a request: the base and the paths, checked by `URLBuilder.join`. A path may not be a dot segment, hide one,
      * carry a backslash or a control character; a relative base is resolved against the page.
      */
     getRequestUrl(opts: {
@@ -487,7 +487,7 @@ Source: `packages/helpers/src/modules/uid/common/constants.ts`
 
 *const*
 
-Separates the prefix from the body when both are enabled. Not in any {@link UidAlphabets} set, so an id splits back apart cleanly.
+Separates the prefix from the body when both are enabled. Not in any {@link UIDAlphabets} set, so an id splits back apart cleanly.
 
 ```ts
 export declare const DEFAULT_UID_DELIMITER = "_";
@@ -499,7 +499,7 @@ Source: `packages/helpers/src/modules/uid/common/constants.ts`
 
 *const*
 
-Six characters of {@link UidAlphabets.CROCKFORD} is 2^30 combinations, which is an airline record
+Six characters of {@link UIDAlphabets.CROCKFORD} is 2^30 combinations, which is an airline record
 locator - and it works for the same three reasons, not because 2^30 is large:
 
 1. SCOPED. A record locator is unique per carrier, not worldwide. Use `prefix` per entity type so
@@ -841,14 +841,14 @@ export declare class HfQueueHelper<T> extends BaseHelper {
 
 Source: `packages/helpers/src/modules/queue/internal/hf/helper.ts`
 
-## `HttpBodies`
+## `HTTPBody`
 
 *class*
 
 Tests a body against runtime classes by name.
 
 ```ts
-export declare class HttpBodies {
+export declare class HTTPBody {
     /**
      * Whether `body` is an instance of one of the global classes `names`. A constructor is looked up on `globalThis` so a
      * runtime without one (no `FormData`) never matches it, and the `Object.prototype.toString` tag catches the same kind of
@@ -863,21 +863,21 @@ export declare class HttpBodies {
 
 Source: `packages/helpers/src/modules/network/http-request/fetcher/common/utilities.ts`
 
-## `HttpHeaders`
+## `HTTPHeader`
 
 *class*
 
 Header maps: merged per header, the call winning, a `null` or `undefined` value removing a header.
 
 ```ts
-export declare class HttpHeaders {
+export declare class HTTPHeader {
     /** The headers of `layers` in order, later layers over earlier ones, as one `Headers`. */
     static merge(opts: {
-        layers: ReadonlyArray<TNullable<THttpHeaders>>;
+        layers: ReadonlyArray<TNullable<THTTPHeaders>>;
     }): Headers;
     /** `merge` under a JSON content type: the layers may replace it (any case) or remove it with `null`. */
     static withJsonDefault(opts: {
-        layers: ReadonlyArray<TNullable<THttpHeaders>>;
+        layers: ReadonlyArray<TNullable<THTTPHeaders>>;
     }): Headers;
     /**
      * `headers` for a call with `body`: the JSON default content type is dropped when the runtime describes the body itself,
@@ -885,7 +885,7 @@ export declare class HttpHeaders {
      */
     static forBody(opts: {
         headers: Headers;
-        call: THttpHeaders | undefined;
+        call: THTTPHeaders | undefined;
         body: unknown;
     }): Headers;
     /** A copy of `headers` keeping only the names in `names`. */
@@ -903,14 +903,14 @@ export declare class HttpHeaders {
 
 Source: `packages/helpers/src/modules/network/http-request/fetcher/common/utilities.ts`
 
-## `HttpRedirects`
+## `HTTPRedirect`
 
 *class*
 
 The redirect rules of a fetcher that walks redirects by hand.
 
 ```ts
-export declare class HttpRedirects {
+export declare class HTTPRedirect {
     /** Request headers that name the body; they go when a redirect turns the request into a GET. */
     static readonly BODY_HEADERS: ReadonlyArray<string>;
     /**
@@ -931,7 +931,7 @@ export declare class HttpRedirects {
 
 Source: `packages/helpers/src/modules/network/http-request/fetcher/common/utilities.ts`
 
-## `HttpResponseReader`
+## `HTTPResponseReader`
 
 *class*
 
@@ -939,7 +939,7 @@ What an IGNIS server answers - `Content-Range`, the error envelope - read once, 
 client of that server: the http connector, and a client that reads it without the connector.
 
 ```ts
-export declare class HttpResponseReader {
+export declare class HTTPResponseReader {
     /** A content type that names JSON: `application/json`, `application/problem+json`, `application/ld+json`. */
     static readonly JSON_CONTENT_TYPE_PATTERN: RegExp;
     /** An empty string reads as absent, so a fallback still applies. */
@@ -985,16 +985,16 @@ export declare class HttpResponseReader {
      */
     static toApplicationError(opts: {
         response: Response;
-        /** Where it failed, for logs - e.g. `[HttpDataSource][read] 404 | /tickets`. Left out, `message` is the server's text. */
+        /** Where it failed, for logs - e.g. `[HTTPDataSource][read] 404 | /tickets`. Left out, `message` is the server's text. */
         context?: string;
         rootKey?: string;
     }): Promise<ApplicationError>;
     /**
-     * `toApplicationError` for a fetcher's refused answer: it reads the body the `UrlFetchError` kept (the first 64 KiB),
+     * `toApplicationError` for a fetcher's refused answer: it reads the body the `URLFetchError` kept (the first 64 KiB),
      * and an error that carries none is described by its status alone.
      */
     static fromFetchError(opts: {
-        error: UrlFetchError<Response>;
+        error: URLFetchError<Response>;
         context?: string;
         rootKey?: string;
     }): Promise<ApplicationError>;
@@ -1013,7 +1013,7 @@ export declare class HttpResponseReader {
     static readBody(opts: {
         response: Response;
         context: string;
-    }): Promise<TJsonValue>;
+    }): Promise<TJSONValue>;
     /**
      * A download as a file: its `blob`, the `filename` of its `Content-Disposition` (`filename*` first) and its `contentType`.
      * A non-2xx answer throws what `toApplicationError({ response })` throws, so an error page is never saved as a file.
@@ -1032,7 +1032,7 @@ export declare class HttpResponseReader {
     static readJson(opts: {
         response: Response;
         context: string;
-    }): Promise<TJsonValue>;
+    }): Promise<TJSONValue>;
     private static parseJson;
     /**
      * A body the server marked with `x-response-extra` carries `extra` beside its rows. `body` is what
@@ -1068,14 +1068,14 @@ export declare class HttpResponseReader {
 
 Source: `packages/helpers/src/modules/network/http-request/fetcher/common/response-reader.ts`
 
-## `HttpRetry`
+## `HTTPRetry`
 
 *class*
 
 What a retried call retries, and for how long a server asks it to wait.
 
 ```ts
-export declare class HttpRetry {
+export declare class HTTPRetry {
     /** The longest wait a call takes between two attempts unless `backoff.maxDelayMs` says otherwise; the retry helper's own default. */
     static readonly DEFAULT_MAX_DELAY_MS = 30000;
     /**
@@ -1096,14 +1096,14 @@ export declare class HttpRetry {
 
 Source: `packages/helpers/src/modules/network/http-request/fetcher/common/utilities.ts`
 
-## `HttpStatus`
+## `HTTPStatus`
 
 *class*
 
 Which statuses a fetcher takes as an answer.
 
 ```ts
-export declare class HttpStatus {
+export declare class HTTPStatus {
     /** Whether `status` is 2xx. */
     private static isSuccess;
     /** The one place `acceptStatus` becomes a decision: a list adds to 2xx, a function replaces it, unset is 2xx. */

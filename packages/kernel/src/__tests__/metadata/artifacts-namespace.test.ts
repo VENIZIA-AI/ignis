@@ -1,6 +1,6 @@
 import { ArtifactIndexHelper } from '@/applications/artifact-index';
 import { service } from '@/decorators';
-import { ArtifactTypes, BindingKeys, BindingScopes, MetadataRegistry } from '@/helpers/inversion';
+import { ArtifactTypes, BindingKey, BindingScopes, MetadataRegistry } from '@/helpers/inversion';
 import { describe, expect, test } from 'bun:test';
 
 describe('MetadataRegistry.artifacts', () => {
@@ -98,11 +98,11 @@ describe('MetadataRegistry.artifacts', () => {
     const { artifacts } = MetadataRegistry.getInstance();
     artifacts.addProvide({
       target: Holder,
-      metadata: { methodName: 'first', key: BindingKeys.build<unknown>({ key: 'ns.first' }) },
+      metadata: { methodName: 'first', key: BindingKey.build<unknown>({ key: 'ns.first' }) },
     });
     artifacts.addProvide({
       target: Holder,
-      metadata: { methodName: 'second', key: BindingKeys.build<unknown>({ key: 'ns.second' }) },
+      metadata: { methodName: 'second', key: BindingKey.build<unknown>({ key: 'ns.second' }) },
     });
 
     expect(

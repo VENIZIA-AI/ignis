@@ -8,20 +8,20 @@ import { Hono } from 'hono';
 import { cloneRawRequest } from 'hono/request';
 import { BodyLimits, type TRouteContext } from '@venizia/ignis-kernel';
 import { AppErrorMiddleware } from '@/middlewares/app-error/app-error.middleware';
-import type { AbstractGrpcController } from './abstract';
-import { GrpcErrors } from './errors';
-import { GrpcTimeoutGuard } from './timeout.guard';
-import { GrpcNativeCallStore } from './native/call.store';
+import type { AbstractGRPCController } from './abstract';
+import { GRPCError } from './errors';
+import { GRPCTimeoutGuard } from './timeout.guard';
+import { GRPCNativeCallStore } from './native/call.store';
 import type { IConnectNodeModule } from './native/common/types';
-import { GrpcNativeWriter } from './native/native.writer';
-import { GrpcSignalIterable } from './signal-iterable';
+import { GRPCNativeWriter } from './native/native.writer';
+import { GRPCSignalIterable } from './signal-iterable';
 import type {
   IConnectAdapterResult,
-  IConnectRpcModule,
-  IGrpcLimits,
-  IGrpcNativeAdapterOptions,
-  IRpcRegistration,
-  TRpcMiddleware,
+  IConnectRPCModule,
+  IGRPCLimits,
+  IGRPCNativeAdapterOptions,
+  IRPCRegistration,
+  TRPCMiddleware,
 } from './common/types';
 
 const CONNECT_RPC_MODULES = ['@connectrpc/connect'];
@@ -34,9 +34,9 @@ type TConnectHandler<RequestType = unknown, ResponseType = unknown> = (
 ) => TValueOrPromise<ResponseType> | AsyncIterable<ResponseType>;
 
 /** One call of one RPC. */
-interface IRpcCall<RouteEnv extends Env> {
+interface IRPCCall<RouteEnv extends Env> {
   name: string;
-  definition: IRpcRegistration<RouteEnv>;
+  definition: IRPCRegistration<RouteEnv>;
   rpc: HandlerContext;
 }
 
@@ -48,7 +48,7 @@ interface IAdapterOptions<
   ServiceType,
   ConfigurableOptions extends object,
 > {
-  controller: AbstractGrpcController<
+  controller: AbstractGRPCController<
     RouteEnv,
     RouteSchema,
     BasePath,
@@ -56,10 +56,10 @@ interface IAdapterOptions<
     ConfigurableOptions
   >;
   interceptors?: Interceptor[];
-  module?: IConnectRpcModule;
-  limits?: IGrpcLimits;
+  module?: IConnectRPCModule;
+  limits?: IGRPCLimits;
   /** Set when the native gRPC port is on: handlers of the gRPC protocol are built too. */
-  native?: IGrpcNativeAdapterOptions;
+  native?: IGRPCNativeAdapterOptions;
   /** Aborted when `stop()` runs out of time on the application port: every handler's `rpc.signal` follows it. */
   shutdownTimeoutSignal?: AbortSignal;
   /** The server's `idleTimeout` in seconds, given back to a connection when a call ends. */
@@ -72,7 +72,7 @@ interface IAdapterOptions<
  * with the Hono context in its context values. That route serves Connect and gRPC-Web; with the native port on, it
  * also writes a native gRPC call on the node stream, which can send the response trailers `Bun.serve` cannot.
  */
-export class GrpcRequestAdapter<
+export class GRPCRequestAdapter<
   RouteEnv extends Env = Env,
   RouteSchema extends Schema = {},
   BasePath extends string = '/',
@@ -92,9 +92,9 @@ export class GrpcRequestAdapter<
       ServiceType,
       ConfigurableOptions
     >,
-    private readonly peers: IConnectRpcModule,
+    private readonly peers: IConnectRPCModule,
   ) {
-    super({ scope: GrpcRequestAdapter.name });
+    super({ scope: GRPCRequestAdapter.name });
 
     this.honoContext = peers.connect.createContextKey<Context<RouteEnv> | undefined>(undefined);
   }
@@ -103,15 +103,15 @@ export class GrpcRequestAdapter<
    * The ConnectRPC peers, loaded as ES modules from the project root (or taken from `Modular.register`,
    * which is what a compiled binary has). A missing peer rejects with the error that names what to install.
    */
-  private static async loadModule(opts: { isNative: boolean }): Promise<IConnectRpcModule> {
+  private static async loadModule(opts: { isNative: boolean }): Promise<IConnectRPCModule> {
     const modules = opts.isNative
       ? [...CONNECT_RPC_MODULES, CONNECT_RPC_NODE_MODULE]
       : CONNECT_RPC_MODULES;
     Modular.assertInstalled({ modules, allowRegistered: true });
 
     const [connect, protocol] = await Promise.all([
-      Modular.load<IConnectRpcModule['connect']>({ module: CONNECT_RPC_MODULES[0] }),
-      Modular.load<IConnectRpcModule['protocol']>({ module: CONNECT_RPC_PROTOCOL_MODULE }),
+      Modular.load<IConnectRPCModule['connect']>({ module: CONNECT_RPC_MODULES[0] }),
+      Modular.load<IConnectRPCModule['protocol']>({ module: CONNECT_RPC_PROTOCOL_MODULE }),
     ]);
 
     if (!opts.isNative) {
@@ -127,7 +127,7 @@ export class GrpcRequestAdapter<
    * One RPC in the shape ConnectRPC calls: a call that streams its answer is a generator, the others answer a promise.
    * The middlewares run first, then the handler; a throw becomes the answer a gRPC client reads.
    */
-  private wrap(opts: { name: string; definition: IRpcRegistration<RouteEnv> }): TConnectHandler {
+  private wrap(opts: { name: string; definition: IRPCRegistration<RouteEnv> }): TConnectHandler {
     const { name, definition } = opts;
     const { method } = definition.configs;
 
@@ -157,7 +157,7 @@ export class GrpcRequestAdapter<
   }
 
   /** A call that streams its answer: the handler's messages, one by one. */
-  private async *stream(opts: IRpcCall<RouteEnv> & { request: unknown }) {
+  private async *stream(opts: IRPCCall<RouteEnv> & { request: unknown }) {
     const { name, definition, request, rpc } = opts;
 
     try {
@@ -170,12 +170,12 @@ export class GrpcRequestAdapter<
 
       if (!Parser.isAsyncIterable(messages)) {
         throw getError({
-          message: `[GrpcRequestAdapter] RPC "${name}" streams its answer: the handler must return an async iterable, such as an async generator`,
+          message: `[GRPCRequestAdapter] RPC "${name}" streams its answer: the handler must return an async iterable, such as an async generator`,
         });
       }
 
       // The answer stops with the call too: a handler that ignores `rpc.signal` would keep `stop()` waiting.
-      yield* GrpcSignalIterable.follow({
+      yield* GRPCSignalIterable.follow({
         source: messages,
         signal: rpc.signal,
         toError: () => {
@@ -203,7 +203,7 @@ export class GrpcRequestAdapter<
       return request;
     }
 
-    return GrpcSignalIterable.follow({
+    return GRPCSignalIterable.follow({
       source: request,
       signal: rpc.signal,
       toError: () => {
@@ -213,7 +213,7 @@ export class GrpcRequestAdapter<
   }
 
   private toAbortError(opts: { rpc: HandlerContext }) {
-    return GrpcErrors.aborted({ connect: this.peers.connect, reason: opts.rpc.signal.reason });
+    return GRPCError.aborted({ connect: this.peers.connect, reason: opts.rpc.signal.reason });
   }
 
   /** Returns a handler's answer that is no longer read, without waiting for it: its `finally` runs once it is free. */
@@ -232,7 +232,7 @@ export class GrpcRequestAdapter<
     if (!context) {
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-        message: `[GrpcRequestAdapter] Missing Hono context for RPC "${opts.rpc.method.name}"`,
+        message: `[GRPCRequestAdapter] Missing Hono context for RPC "${opts.rpc.method.name}"`,
       });
     }
 
@@ -240,7 +240,7 @@ export class GrpcRequestAdapter<
   }
 
   /** Runs the middlewares of a call and answers the context its handler reads. A call that passed one may stay quiet. */
-  private async open(opts: IRpcCall<RouteEnv>) {
+  private async open(opts: IRPCCall<RouteEnv>) {
     const { definition, rpc } = opts;
     const honoContext = this.readContext({ rpc });
     // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- Hono's context is what runs; `TRouteContext` is built on it but declares `json` and `req.valid` differently, so it is no subtype
@@ -250,26 +250,26 @@ export class GrpcRequestAdapter<
 
     // Only after the middlewares: a caller with no credentials keeps the idle timeout, and so does a public method.
     if (definition.middlewares.length > 0) {
-      GrpcTimeoutGuard.lift({ context: honoContext });
+      GRPCTimeoutGuard.lift({ context: honoContext });
     }
 
     return context;
   }
 
   /** The end of a call, before its response ends: a connection whose idle timeout was lifted gets it back. */
-  private close(opts: IRpcCall<RouteEnv>) {
+  private close(opts: IRPCCall<RouteEnv>) {
     if (opts.definition.middlewares.length === 0) {
       return;
     }
 
-    GrpcTimeoutGuard.restore({
+    GRPCTimeoutGuard.restore({
       context: this.readContext({ rpc: opts.rpc }),
-      seconds: this.options.idleTimeout ?? GrpcTimeoutGuard.DEFAULT_IDLE_TIMEOUT_SECONDS,
+      seconds: this.options.idleTimeout ?? GRPCTimeoutGuard.DEFAULT_IDLE_TIMEOUT_SECONDS,
     });
   }
 
   private async toAnswer(opts: { error: unknown; rpc: HandlerContext }) {
-    const answer = await GrpcErrors.toAnswer({
+    const answer = await GRPCError.toAnswer({
       error: opts.error,
       context: this.readContext({ rpc: opts.rpc }),
       connect: this.peers.connect,
@@ -280,12 +280,12 @@ export class GrpcRequestAdapter<
   }
 
   /**
-   * Runs the pre-built auth middlewares (`AbstractGrpcController.buildRpcMiddlewares`) in order. Each one must call
+   * Runs the pre-built auth middlewares (`AbstractGRPCController.buildRpcMiddlewares`) in order. Each one must call
    * `next()` to pass the call on; one that answers, or does neither, ends it.
    */
   private async passMiddlewares(opts: {
     context: TRouteContext<RouteEnv>;
-    middlewares: Array<TRpcMiddleware<RouteEnv>>;
+    middlewares: Array<TRPCMiddleware<RouteEnv>>;
   }) {
     const { context, middlewares } = opts;
 
@@ -296,11 +296,11 @@ export class GrpcRequestAdapter<
       });
 
       if (answer instanceof Response) {
-        throw GrpcErrors.endedByMiddleware({ status: answer.status });
+        throw GRPCError.endedByMiddleware({ status: answer.status });
       }
 
       if (!isPassed) {
-        throw GrpcErrors.notPassed();
+        throw GRPCError.notPassed();
       }
     }
   }
@@ -374,7 +374,7 @@ export class GrpcRequestAdapter<
   private toShutdownSignal(opts: { signal: AbortSignal }) {
     const shutdown = new AbortController();
     opts.signal.addEventListener('abort', () => {
-      shutdown.abort(GrpcErrors.shuttingDown({ connect: this.peers.connect }));
+      shutdown.abort(GRPCError.shuttingDown({ connect: this.peers.connect }));
     });
 
     return shutdown.signal;
@@ -402,12 +402,12 @@ export class GrpcRequestAdapter<
     nativeHandler?: UniversalHandler;
   }) {
     const { context, handler, nativeHandler } = opts;
-    const call = GrpcNativeCallStore.read({ env: context.env });
+    const call = GRPCNativeCallStore.read({ env: context.env });
     const { node } = this.peers;
     const contextValues = this.peers.connect.createContextValues().set(this.honoContext, context);
 
     if (call && nativeHandler && node) {
-      await GrpcNativeWriter.answer({
+      await GRPCNativeWriter.answer({
         call,
         handler: nativeHandler,
         contextValues,
@@ -452,7 +452,7 @@ export class GrpcRequestAdapter<
     let peers = opts.module;
 
     if (!peers) {
-      const loaded = await GrpcRequestAdapter.loadModule({ isNative });
+      const loaded = await GRPCRequestAdapter.loadModule({ isNative });
       peers = loaded;
     }
 
@@ -462,7 +462,7 @@ export class GrpcRequestAdapter<
       });
     }
 
-    const adapter = new GrpcRequestAdapter(opts, peers);
+    const adapter = new GRPCRequestAdapter(opts, peers);
 
     // `Bun.serve` sends no response trailers, so the gRPC protocol is off here.
     // ConnectRPC's own default accepts a message of 4 GiB.

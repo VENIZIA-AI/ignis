@@ -5,11 +5,11 @@ import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 
 import type { TRouteContext } from '@/controllers';
-import { BaseRestController } from '@/controllers';
+import { BaseRESTController } from '@/controllers';
 import { RouteConfigResolver } from '@venizia/ignis-kernel';
-import type { IAuthRouteConfig, TCrudRoutes } from '@venizia/ignis-kernel';
+import type { IAuthRouteConfig, TCRUDRoutes } from '@venizia/ignis-kernel';
 import { model } from '@/metadata';
-import { OpenApiResponses } from '@venizia/ignis-kernel';
+import { OpenAPIResponse } from '@venizia/ignis-kernel';
 import { SchemaTypes } from '@venizia/ignis-kernel';
 import { AuthenticateStrategy, AuthenticationModes } from '@venizia/ignis-kernel';
 import { AuthorizationActions } from '@venizia/ignis-kernel';
@@ -19,7 +19,7 @@ import { z } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { HTTP } from '@venizia/ignis-helpers/common';
 
-const okResponse = OpenApiResponses.jsonResponse({
+const okResponse = OpenAPIResponse.json({
   schema: z.object({ hit: z.string() }),
   description: 'ok',
 });
@@ -45,7 +45,7 @@ const ALL_ROUTES = {
   updateBy: true,
   deleteById: true,
   deleteBy: true,
-} satisfies TCrudRoutes;
+} satisfies TCRUDRoutes;
 
 const buildRouteDefinitions = (opts: {
   authenticate?: { strategies?: Array<string>; mode?: string };
@@ -67,7 +67,7 @@ const buildRouteDefinitions = (opts: {
 };
 
 /** Exposes getRouteConfigs (the middleware/security injector) without mounting anything. */
-class AuthProbeController extends BaseRestController {
+class AuthProbeController extends BaseRESTController {
   override binding(): TValueOrPromise<void> {
     // routes are inspected directly, never mounted.
   }
@@ -214,7 +214,7 @@ describe('Route auth config - controller level vs route level', () => {
   });
 
   test('a route with no authenticate at all mounts with zero auth middleware (public by default)', async () => {
-    class PublicRouteController extends BaseRestController {
+    class PublicRouteController extends BaseRESTController {
       override binding(): TValueOrPromise<void> {
         this.defineRoute({
           configs: { method: HTTP.Methods.GET, path: '/public', responses: okResponse },

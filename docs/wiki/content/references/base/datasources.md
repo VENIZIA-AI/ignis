@@ -43,7 +43,7 @@ A `@repository` binds a model to `PostgresDataSource`, and the schema is auto-di
 
 ## How it works
 
-- **Driver is a class, not a string.** `@datasource({ driver })` names a driver class - `NodePostgresDriver`, `PostgresJsDriver`, `PGliteDriver`, `LibSqlDriver` - never a driver-name string. Only a class reference carries `pg`/`postgres`/`@electric-sql/pglite`/`@libsql/client` into the bundle, keeping all four packages optional.
+- **Driver is a class, not a string.** `@datasource({ driver })` names a driver class - `NodePostgresDriver`, `PostgresJsDriver`, `PGliteDriver`, `LibSQLDriver` - never a driver-name string. Only a class reference carries `pg`/`postgres`/`@electric-sql/pglite`/`@libsql/client` into the bundle, keeping all four packages optional.
 - **`configure()` has exactly one job.** Build the raw client and assign it to `this.client` (a `pg.Pool` for node-postgres, or a postgres-js `Sql`). It never touches `this.connector` directly.
 - **The driver wires lazily.** The first time `getConnector()` or `beginTransaction()` is called, the base class reads the class named in `@datasource({ driver })`. It instantiates that class over `this.client` and builds `this.connector` from it.
 - **`stop()` closes it.** `application.stop()` calls `close()` on every datasource the boot configured, which ends the client through the driver. You write no shutdown code. A datasource you configure by hand in `postConfigure()` is yours to close.
@@ -89,9 +89,9 @@ export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfig
 | `NodePostgresDriver` | `@venizia/ignis-connectors/postgres/node-postgres` | `pg` | Long-standing default |
 | `PostgresJsDriver` | `@venizia/ignis-connectors/postgres/postgres-js` | `postgres` | Required for Supabase's transaction pooler; faster elsewhere |
 | `PGliteDriver` | `@venizia/ignis-connectors/postgres/pglite` | `@electric-sql/pglite` | Postgres compiled to WASM, in-process. Tests and local runs with no server |
-| `LibSqlDriver` | `@venizia/ignis-connectors/sqlite/libsql` | `@libsql/client` | SQLite: `:memory:`, a local file, remote Turso, or an embedded replica |
+| `LibSQLDriver` | `@venizia/ignis-connectors/sqlite/libsql` | `@libsql/client` | SQLite: `:memory:`, a local file, remote Turso, or an embedded replica |
 
-`PGliteDriver` and `LibSqlDriver` each hold one session, so `acquire()` hands out a one-slot pool. Write through `acquire()` when a transaction may be open.
+`PGliteDriver` and `LibSQLDriver` each hold one session, so `acquire()` hands out a one-slot pool. Write through `acquire()` when a transaction may be open.
 
 Swapping drivers only changes which class `@datasource` names and how `configure()` builds the client:
 

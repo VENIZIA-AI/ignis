@@ -34,17 +34,17 @@ const tagTable = pgTable(TAG_TABLE, {
 });
 
 @model({ type: 'entity' })
-class WhereSqlOrder extends BasePostgresEntity<typeof orderTable> {
+class WhereSQLOrder extends BasePostgresEntity<typeof orderTable> {
   static override schema = orderTable;
 }
 
 @datasource({ driver: PGliteDriver })
-class WhereSqlDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite> {
+class WhereSQLDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite> {
   constructor(opts: { client: PGlite }) {
     super({
-      name: WhereSqlDataSource.name,
+      name: WhereSQLDataSource.name,
       config: {},
-      schema: { WhereSqlOrder: orderTable, WhereSqlTag: tagTable },
+      schema: { WhereSQLOrder: orderTable, WhereSqlTag: tagTable },
     });
 
     this.client = opts.client;
@@ -66,11 +66,11 @@ type TOrderRepository = DefaultCRUDRepository<
   TTableObject<typeof orderTable>,
   TTableInsert<typeof orderTable>,
   IDatabaseExtraOptions,
-  WhereSqlDataSource
+  WhereSQLDataSource
 >;
 
 let client: PGlite;
-let dataSource: WhereSqlDataSource;
+let dataSource: WhereSQLDataSource;
 let orderRepository: TOrderRepository;
 
 const taggedWith = (label: string) => {
@@ -97,14 +97,14 @@ beforeAll(async () => {
     INSERT INTO ${TAG_TABLE} (order_id, label) VALUES (1, 'red'), (2, 'red'), (3, 'blue');
   `);
 
-  dataSource = new WhereSqlDataSource({ client });
+  dataSource = new WhereSQLDataSource({ client });
   orderRepository = new DefaultCRUDRepository<
     typeof orderTable,
     TTableObject<typeof orderTable>,
     TTableInsert<typeof orderTable>,
     IDatabaseExtraOptions,
-    WhereSqlDataSource
-  >(dataSource, { entityClass: WhereSqlOrder });
+    WhereSQLDataSource
+  >(dataSource, { entityClass: WhereSQLOrder });
 });
 
 afterAll(async () => {
@@ -162,7 +162,7 @@ describe('Postgres - inSql and ninSql', () => {
   test('the subquery binds its values as parameters', () => {
     const builder = new PostgresFilterBuilder();
     const where = builder.toWhere({
-      tableName: 'WhereSqlOrder',
+      tableName: 'WhereSQLOrder',
       schema: orderTable,
       where: { id: { inSql: taggedWith("x' OR '1'='1") } },
     });
@@ -175,11 +175,11 @@ describe('Postgres - inSql and ninSql', () => {
     const builder = new PostgresFilterBuilder();
     const where: TWhere = { id: { inSql: 'SELECT 1' } };
     expect(() => {
-      return builder.toWhere({ tableName: 'WhereSqlOrder', schema: orderTable, where });
+      return builder.toWhere({ tableName: 'WhereSQLOrder', schema: orderTable, where });
     }).toThrow(/inSql/);
 
     try {
-      builder.toWhere({ tableName: 'WhereSqlOrder', schema: orderTable, where });
+      builder.toWhere({ tableName: 'WhereSQLOrder', schema: orderTable, where });
     } catch (error) {
       expect(error).toMatchObject({ statusCode: 400 });
     }

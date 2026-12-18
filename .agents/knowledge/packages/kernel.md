@@ -39,11 +39,11 @@ the ES build without a per-consumer pre-bundling workaround. `packages/core-serv
 the kernel barrel wholesale, so `@venizia/ignis` keeps its published name and its full public
 surface: no consumer import changed when this package was carved out of core.
 
-The package also has four browser-safe subpaths, one per role: `./component` (`BaseComponent`), `./provider` (`BaseProvider`), `./service` (`BaseService`, the `IService` type) and `./application` (`ArtifactApplication`, `IArtifactApplicationConfigs`). The root exports the same classes. None of them has `hono`, `@hono` or `drizzle-orm` in its bundle or its type declarations. A browser app imports from them and extends `ArtifactApplication` (no router, no Hono) instead of `RestApplication`. `./metadata` is runtime-clean, but its TYPE declarations are leaky: type checking needs `hono`, `@hono/zod-openapi`, `drizzle-orm`, `jose` and `casbin` installed.
+The package also has four browser-safe subpaths, one per role: `./component` (`BaseComponent`), `./provider` (`BaseProvider`), `./service` (`BaseService`, the `IService` type) and `./application` (`ArtifactApplication`, `IArtifactApplicationConfigs`). The root exports the same classes. None of them has `hono`, `@hono` or `drizzle-orm` in its bundle or its type declarations. A browser app imports from them and extends `ArtifactApplication` (no router, no Hono) instead of `RESTApplication`. `./metadata` is runtime-clean, but its TYPE declarations are leaky: type checking needs `hono`, `@hono/zod-openapi`, `drizzle-orm`, `jose` and `casbin` installed.
 
 The package has more than one entry. The root barrel is 161 KB gzipped in a browser bundle and correctly so - it
 carries the REST surface, and `base/controllers` needs zod. `./metadata` is 13.9 KB for the whole surface, 11.0 KB when a consumer names two symbols: the stereotypes,
-the binding namespaces, `ArtifactTypes`/`BindingKeys`/`MetadataRegistry`, for a consumer that
+the binding namespaces, `ArtifactTypes`/`BindingKey`/`MetadataRegistry`, for a consumer that
 registers and resolves classes and never serves HTTP. `CoreBindings` is deliberately absent - the
 namespaces are the GRAMMAR of a key, `CoreBindings` is one application's DICTIONARY, and a sibling
 framework ships a class of the same name whose `APPLICATION_INSTANCE` is a different string.
@@ -61,7 +61,7 @@ directory grows into.
 
 Weight is not purity: zod is browser-PURE, so the purity gate had nothing to say while one
 `z.object()` at module load cost every consumer of `Container` 423 KB.
-`src/__tests__/bundle/browser-weight.test.ts` bundles both entries and fails over 120 KB; it also fails when zod or zod-to-openapi reach `applications/rest.ts`. `RestApplication` takes its routers from the internal `RouterFactories` (`applications/router-factory.ts`): plain `Hono` by default, `OpenAPIHono` once `controllers/rest/abstract.ts` has loaded and registered it; `ServerApplication` overrides the protected `createRouter()` to always build one.
+`src/__tests__/bundle/browser-weight.test.ts` bundles both entries and fails over 120 KB; it also fails when zod or zod-to-openapi reach `applications/rest.ts`. `RESTApplication` takes its routers from the internal `RouterFactories` (`applications/router-factory.ts`): plain `Hono` by default, `OpenAPIHono` once `controllers/rest/abstract.ts` has loaded and registered it; `ServerApplication` overrides the protected `createRouter()` to always build one.
 
 ## What it owns
 
@@ -69,11 +69,11 @@ Everything under `src/` was the engine-neutral half of `packages/core-server/src
 
 | Subsystem | What lives there |
 |---|---|
-| `applications/` | `AbstractApplication` (container, config, lifecycle hooks), `RestApplication` (adds the router, `registerArtifacts` - the index resolution behind it lives in `ArtifactIndexHelper`, `applications/artifact-index.ts`, internal - and the opt-in `configs.bootChecks.binding`: `doVerify` resolves every service and repository at the `verifyBindings` step and fails the boot with every broken key, `allowManual: false` rejects a hand registration inside `preConfigure`/`postConfigure` while `configs.artifacts` is set, `allowOverride: false` makes every artifact registration refuse an already-bound key) |
+| `applications/` | `AbstractApplication` (container, config, lifecycle hooks), `RESTApplication` (adds the router, `registerArtifacts` - the index resolution behind it lives in `ArtifactIndexHelper`, `applications/artifact-index.ts`, internal - and the opt-in `configs.bootChecks.binding`: `doVerify` resolves every service and repository at the `verifyBindings` step and fails the boot with every broken key, `allowManual: false` rejects a hand registration inside `preConfigure`/`postConfigure` while `configs.artifacts` is set, `allowOverride: false` makes every artifact registration refuse an already-bound key) |
 | `auth/` | The authentication and authorization seams - registries, middlewares, providers, policy builders |
 | `components/` | `BaseComponent` and its `binding()` contract |
 | `configurations/` | `BaseConfiguration` and the `@configuration({ after? })` artifact kind, drained at the `registerConfigurations` boot step - between `registerDefaultMiddlewares` and `registerDataSources`, so it is where a datasource or a component's inputs get settled. `ArtifactIndexHelper.sortConfigurationsTopologically` orders them by their declared `after` - the graph keyed by the class itself, so two same-named (minified) configurations are both kept - ties broken by class name, so an order that must survive minification belongs in `after`; an `after` naming a class that is not itself a registered configuration, and a dependency cycle, each throw naming what they found. `@provide` binds off a configuration the same as off a component, and lazily, so a provided key can be read long before the configuration's own turn |
-| `controllers/` | `AbstractRestController`, `BaseRestController` (route helpers and the response helpers `respond({ context, format, payload, range? })` and `setListHeaders({ context, count } & ({ range } | { offset, total }))`, plus the exported `DataRange.toContentRange` - the one home of the `Content-Range` / `X-Response-Count` / `X-Response-Format` contract; `respond({ extra })` offers figures beside a list's rows (`ResponseExtras` in `rest/extras.ts` parses and resolves): plain `() => v` when named, `{ isDefault, compute }` always unless `-name`/`-*`, `{ keys, compute({ keys }) }` a group named `name(k,k)` - keys required, never "all", never a default (the union forbids `isDefault` on it, and resolve skips groups), matched against the declared list, never evaluated; `-name(keys)` is a 400. The client half - `HttpExtraRequest.toHeader`, `TExtraRequest`/`TExtraResult` - lives in `/repository`; `HttpResponseReader.readExtra` lives in `@venizia/ignis-helpers`. `readExtra` strips only `extra`: `body` is `{ count, data }` when the count was asked for in the body, the rows otherwise. Answers `{ data, extra }` (+`count`) and `x-response-extra` when anything ran, the unchanged body when nothing did, 400 on anything unknown or malformed; with `extra` it returns a promise, and every extra runs through an async wrapper so a synchronous throw beside a running one leaves no unhandled rejection; `format` is the `ResponseFormats` const class), `CrudControllerFactory`, and `ReadableCrudController.getBaseWhere({ context })` - the per-controller scope every read verb ANDs into the request filter as `{ and: [baseWhere, requestWhere] }`, public rather than protected because a generated controller's declaration cannot carry a protected member (TS4094) |
+| `controllers/` | `AbstractRESTController`, `BaseRESTController` (route helpers and the response helpers `respond({ context, format, payload, range? })` and `setListHeaders({ context, count } & ({ range } | { offset, total }))`, plus the exported `DataRange.toContentRange` - the one home of the `Content-Range` / `X-Response-Count` / `X-Response-Format` contract; `respond({ extra })` offers figures beside a list's rows (`ResponseExtra` in `rest/extras.ts` parses and resolves): plain `() => v` when named, `{ isDefault, compute }` always unless `-name`/`-*`, `{ keys, compute({ keys }) }` a group named `name(k,k)` - keys required, never "all", never a default (the union forbids `isDefault` on it, and resolve skips groups), matched against the declared list, never evaluated; `-name(keys)` is a 400. The client half - `HTTPExtraRequest.toHeader`, `TExtraRequest`/`TExtraResult` - lives in `/repository`; `HTTPResponseReader.readExtra` lives in `@venizia/ignis-helpers`. `readExtra` strips only `extra`: `body` is `{ count, data }` when the count was asked for in the body, the rows otherwise. Answers `{ data, extra }` (+`count`) and `x-response-extra` when anything ran, the unchanged body when nothing did, 400 on anything unknown or malformed; with `extra` it returns a promise, and every extra runs through an async wrapper so a synchronous throw beside a running one leaves no unhandled rejection; `format` is the `ResponseFormats` const class), `CRUDControllerFactory`, and `ReadableCRUDController.getBaseWhere({ context })` - the per-controller scope every read verb ANDs into the request filter as `{ and: [baseWhere, requestWhere] }`, public rather than protected because a generated controller's declaration cannot carry a protected member (TS4094) |
 | `datasources/` | `AbstractDataSource` - the engine-neutral root with no SQL members |
 | `events/` | `EventBus` - in-process, fire-and-forget domain event bus with per-registration retry |
 | `metadata/` | The decorator layer: `@controller`, `@model`, `@datasource`, `@repository`, `@configuration`, `@inject`, the REST verbs, the RPC verbs |
@@ -123,12 +123,12 @@ still sees them. The kernel used to write `localhost:3000` into every Worker app
 
 The same split runs through the contracts: kernel `IApplication` declares only what EVERY host
 implements, and `getServerHost`/`getServerPort`/`getServerAddress`/`start`/`stop` sit on
-`@venizia/ignis`'s `IServerApplication`. `RestApplication.server` is `{ hono }` alone - which runtime
+`@venizia/ignis`'s `IServerApplication`. `RESTApplication.server` is `{ hono }` alone - which runtime
 is underneath and which socket is bound belong to `ServerApplication`.
 
 ## One default middleware stack
 
-`RestApplication.registerDefaultMiddlewares()` installs the registrations every host shares:
+`RESTApplication.registerDefaultMiddlewares()` installs the registrations every host shares:
 `requestId()` fed by `RequestIdGenerator`, the body limit (`configs.middlewares.bodyLimit`, 5 MiB when unset), the framework
 error handler, and `notFoundHandler`. `WorkerApplication` inherits it untouched; `BaseApplication`
 mounts the request frame BEFORE `super()` (`Bun.serve` carries the starter's async context into each request, so nothing may run ahead of it) and on the root router, for a request sent straight to it (a request already in its own frame keeps it), then adds `RequestTrackerComponent` and the favicon.
@@ -153,7 +153,7 @@ non-negative number throws at boot. Over the limit answers `RequestErrors.BODY_T
 
 A route whose `request.body.content` declares `multipart/form-data` or
 `application/x-www-form-urlencoded` gets `FormBodyMiddleware.read` (`base/middlewares/form-body/`, not on any
-barrel) appended LAST to its middleware chain, in `AbstractRestController.buildRouteMiddlewares` -
+barrel) appended LAST to its middleware chain, in `AbstractRESTController.buildRouteMiddlewares` -
 after authenticate, authorize, and every application middleware. It parses the form through helpers'
 `RequestReader.readForm` and caches the result, so the route's own validator reads the same `FormData` instead
 of the stream, and never gets a chance to throw its own generic parse failure. Read here, a malformed
@@ -194,8 +194,8 @@ model registry, the repository bindings, and datasource auto-discovery live.
 | `datasources` | `DatasourceRegistry` (`registries/datasource.registry.ts`) | `attach`, `modelClasses`, `has`, `models`, `schema`, `setMetadata`, `metadata`, `reset` | Holds the model classes each datasource owns and what `@datasource` declared. `schema` is the old `buildSchema`. `reset` is for tests. |
 | `repositories` | `RepositoryRegistry` (`registries/repository.registry.ts`) | `bind`, `binding({ target } \| { name })`, `setMetadata`, `metadata`, `reset` | Holds each repository's binding, by class and by name, and what `@repository` declared. `bind` also attaches the model to its datasource. |
 | `controllers` | `ControllerRegistry` (`registries/controller.registry.ts`) | `setMetadata`, `metadata({ target })` | Holds what `@controller` declared. `setMetadata` merges over what the class already reads, parent included; `metadata` reads along the prototype chain. |
-| `controllers.rest` | `RestControllerRegistry` | `metadata`, `routes`, `route`, `has`, `addRoute` | `metadata` covers REST or transport-less controllers, `undefined` for gRPC. |
-| `controllers.grpc` | `GrpcControllerRegistry` | `metadata`, `rpcs`, `rpc`, `has`, `addRpc` | `metadata` covers gRPC only. |
+| `controllers.rest` | `RESTControllerRegistry` | `metadata`, `routes`, `route`, `has`, `addRoute` | `metadata` covers REST or transport-less controllers, `undefined` for gRPC. |
+| `controllers.grpc` | `GRPCControllerRegistry` | `metadata`, `rpcs`, `rpc`, `has`, `addRpc` | `metadata` covers gRPC only. |
 
 - Every registry is reached as `MetadataRegistry.getInstance().<namespace>`; there is one home per kind, no flat helpers.
 - `addRoute` and `addRpc` copy the inherited Map before they write, so a subclass never changes its base.
@@ -207,7 +207,7 @@ model registry, the repository bindings, and datasource auto-discovery live.
 
 | Item | Rule or fact |
 |---|---|
-| Key derivation | `ArtifactBindingKeys` (exported from `/metadata`) is the one derivation of an artifact key: a pinned `binding`, or `<namespace>.<ClassName>` (`isDerived`). |
+| Key derivation | `ArtifactBindingKey` (exported from `/metadata`) is the one derivation of an artifact key: a pinned `binding`, or `<namespace>.<ClassName>` (`isDerived`). |
 | Collision check | `registerArtifacts` runs `findDerivedCollisions` over every kind of ONE call: two DIFFERENT classes that derive one key throw - a minified build gives classes in different chunks one short name and the second binding would silently replace the first. |
 | Where it does not run | Not at decoration and never in `Container.bind` (a deliberate rebind). |
 | Not cross-checked | A hand registration after the call, or a second call, is not cross-checked. |
@@ -284,7 +284,7 @@ metadata type is a union discriminated on it (`TRepositoryMetadata`):
 - `MODEL` is the default when `type` is omitted. `model` is required at decoration, and both the model
   binding and the datasource injection are registered.
 - `REMOTE` refuses `model`. Only the datasource injection is registered, so no model binding
-  exists and the datasource discovers no schema through it. `HttpRepository` subclasses use it.
+  exists and the datasource discovers no schema through it. `HTTPRepository` subclasses use it.
 - `RAW` takes the same path as `REMOTE`, for a repository that runs the datasource's own queries
   (SQL on a SQL-only engine). A model-less repository only needs `IBaseRepository` (`{ dataSource }`),
   which `application.repository()` and `artifacts.repositories` accept and the capability contracts (`IReadableRepository` and the other single-capability interfaces) extend; `IRepository` extends it too.
@@ -293,16 +293,16 @@ metadata type is a union discriminated on it (`TRepositoryMetadata`):
 - Keep the values only in `RepositoryTypes`. Tests and messages reference the constant, never
   the literal.
 
-`CrudControllerFactory.registerRepositoryInjection({ target, factoryName, repositoryName })`
+`CRUDControllerFactory.registerRepositoryInjection({ target, factoryName, repositoryName })`
 (`base/controllers/factory/controller.ts`, kernel root and `@venizia/ignis`) is the one home
 of the factory injection: `repositories.<repositoryName>` at constructor parameter 0, `isOptional:
 false`, recorded through `MetadataRegistry.setInjectMetadata` because Bun drops parameter decorators
 in some configurations. An empty name throws `[<factoryName>] Invalid repository name`.
-`CrudControllerFactory.build` and connectors' `SearchControllerFactory.build` both call it. An own `@inject` at
+`CRUDControllerFactory.build` and connectors' `SearchControllerFactory.build` both call it. An own `@inject` at
 parameter 0 in a subclass wins.
 
 The CRUD factory's DEFAULT write bodies leave out the keys of the model's `settings.properties.stamped`
-(`CrudControllerFactory` reads it from the model metadata, like repositories read `properties.hidden`), and the two
+(`CRUDControllerFactory` reads it from the model metadata, like repositories read `properties.hidden`), and the two
 update bodies also leave out `id` - `RouteConfigResolver.toWriteBodySchema` in
 `base/controllers/factory/definition.ts`. Without `stamped` the list is `AuditFields.values()` (`createdBy`,
 `modifiedBy`, `createdAt`, `modifiedAt`, `deletedAt`), whatever the engine; a search collection that keeps a
@@ -317,24 +317,24 @@ writable `createdAt` declares `stamped: []`. A key the schema does not hold is i
   default is built only without a custom body.
 - `deletedAt` stays writable on purpose: it is soft-delete state, not a stamp.
 
-`PersistableCrudController.assertNonEmptyUpdate({ scope, data })` refuses an update whose validated
+`PersistableCRUDController.assertNonEmptyUpdate({ scope, data })` refuses an update whose validated
 body is empty - `{}`, a `where` alone, or only keys the body schema strips - with
 `RequestErrors.NOTHING_TO_UPDATE` (400, `core.request.nothing_to_update`), before the repository runs.
 `updateById` and `updateBy` call it; it applies to custom bodies too.
 
-`OpenApiSchemas.idParams<T>(opts: { idType: T })` and `AuthModelColumns.buildUser<T>` (core-server)
+`OpenAPISchema.idParams<T>(opts: { idType: T })` and `AuthModelColumn.buildUser<T>` (core-server)
 require `idType` and index a constant map by it, so the type follows the option with no cast. An
 optional option with a default cannot be typed that way: `T | 'number'` does not index to the `T`
 entry. Pinned by `kernel/src/__tests__/models/id-params-types.test.ts` and
 `core-server/src/__tests__/models/auth-user-columns.test.ts`.
 
-The public helper functions of the kernel are static methods of classes: `OpenApiResponses`
-(`jsonContent`, `jsonResponse`, `errorResponses`, `htmlContent`, `htmlResponse`), `OpenApiSchemas`
+The public helper functions of the kernel are static methods of classes: `OpenAPIResponse`
+(`jsonContent`, `jsonResponse`, `errorResponses`, `htmlContent`, `htmlResponse`), `OpenAPISchema`
 (`requiredString`, `idParams`), `TypedContext.as`, `DataRange`
 (`build`, `toContentRange`), `EntityId` (`from`),
 `RequestDomainResolver` (`readDeclarative`, `resolveRequestDomain`),
 `InjectableConfig.pickRegistrationOptions`, `EmojiFaviconMiddleware.create`,
-`CrudControllerFactory.registerRepositoryInjection`, and
+`CRUDControllerFactory.registerRepositoryInjection`, and
 `RouteConfigResolver` holds the route-config resolvers. The old function names are not exported:
 `devz codemod namespace-functions --write` moves a caller to the class form, from the table in
 `packages/dev-configs/src/cli/codemod/namespace-functions/mappings/kernel.ts`, and
@@ -342,8 +342,8 @@ The public helper functions of the kernel are static methods of classes: `OpenAp
 (`authenticate`, `authorize`, `notFoundHandler`) and the mixin
 factories stay functions. The datasource type guard is `DataSourceRoot.isDataSourceClass`.
 
-`OpenApiResponses.errorResponses()` (`base/models/common/schemas.ts`) is the one home of the
-`4XX`/`5XX` pair; `OpenApiResponses.jsonResponse`, `OpenApiResponses.htmlResponse` and core-server's
+`OpenAPIResponse.errors()` (`base/models/common/schemas.ts`) is the one home of the
+`4XX`/`5XX` pair; `OpenAPIResponse.json`, `OpenAPIResponse.html` and core-server's
 static-asset definitions spread it. `ErrorSchema`
 carries the refId `ErrorResponse`: two copies of it (two installed copies) merge into one component, an
 `.extend()` documents as `allOf`, and a consumer schema with the same refId silently resolves to the
@@ -382,7 +382,7 @@ scope only, not per-row or polymorphic ownership), and the search-repository gap
 
 ## Recursive tree SQL moved to connectors
 
-`RecursiveTreeSql`, `RecursiveTreeDirections`, `IRecursiveTreeOptions` and `TRecursiveTreeDirection`
+`RecursiveTreeSQL`, `RecursiveTreeDirections`, `IRecursiveTreeOptions` and `TRecursiveTreeDirection`
 are no longer in this package. They value-import `drizzle-orm` (`is`, `sql`, `PgTable`,
 `SQLiteTable`), which the kernel reaches through `import type` only, so they live in
 `@venizia/ignis-connectors` beside the relational tier - see [connectors](/packages/connectors.md).

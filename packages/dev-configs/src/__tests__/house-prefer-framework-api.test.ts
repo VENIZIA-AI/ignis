@@ -5,14 +5,14 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
 import {
-  BrowserApiPatterns,
+  BrowserAPIPatterns,
   houseConfigs,
   houseEslintPlugin,
-  PreferFrameworkApiRule,
+  PreferFrameworkAPIRule,
   reactHouseConfigs,
 } from '../linters/house';
 
-const NAME = PreferFrameworkApiRule.NAME;
+const NAME = PreferFrameworkAPIRule.NAME;
 const roots: Array<string> = [];
 
 afterAll(() => {
@@ -184,13 +184,13 @@ describe('@venizia/prefer-framework-api', () => {
   });
 
   test('every row has a unique id, a hook and a written form', () => {
-    const ids = BrowserApiPatterns.TABLE.map((pattern) => {
+    const ids = BrowserAPIPatterns.TABLE.map((pattern) => {
       return pattern.id;
     });
 
     expect(new Set(ids).size).toBe(ids.length);
 
-    for (const pattern of BrowserApiPatterns.TABLE) {
+    for (const pattern of BrowserAPIPatterns.TABLE) {
       expect(pattern.hooks).toContain('use');
       expect(pattern.written.length).toBeGreaterThan(0);
     }
@@ -221,7 +221,7 @@ describe('@venizia/prefer-framework-api', () => {
       ).length;
     };
 
-    expect(lintUnder({ manifest: { name: BrowserApiPatterns.PACKAGE } })).toBe(0);
+    expect(lintUnder({ manifest: { name: BrowserAPIPatterns.PACKAGE } })).toBe(0);
     expect(lintUnder({ manifest: { name: 'an-app' } })).toBe(1);
     expect(lintUnder({ manifest: { private: true } })).toBe(1);
     expect(lintUnder({})).toBe(1);

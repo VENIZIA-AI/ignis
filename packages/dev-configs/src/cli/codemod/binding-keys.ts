@@ -1,18 +1,18 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-import { CodemodFiles } from './files';
-import { CliOutput } from '../../common/cli-output';
+import { CodemodFile } from './files';
+import { CLIOutput } from '../../common/cli-output';
 
 const USAGE = `Usage: devz codemod binding-keys [paths...] [--write [--all] | --check] [--import-from <module>]
 
-Rewrites the raw binding keys of the @venizia/ignis-inversion release where a key is made by BindingKeys.build<T>:
+Rewrites the raw binding keys of the @venizia/ignis-inversion release where a key is made by BindingKey.build<T>:
 
-  container.get<Mailer>({ key: 'services.Mailer' })   becomes  container.get({ key: BindingKeys.build<Mailer>({ key: 'services.Mailer' }) })
-  container.bind({ key: 'services.Mailer' })          becomes  container.bind({ key: BindingKeys.build<unknown>({ key: 'services.Mailer' }) })
-  @inject({ key: 'services.Mailer' })                 becomes  @inject({ key: BindingKeys.build<unknown>({ key: 'services.Mailer' }) })
-  container.get({ key: { namespace, key } })          becomes  container.get({ key: BindingKeys.build<unknown>({ namespace, key }) })
-  container.get({ key: \`\${namespace}.Name\` })         becomes  container.get({ key: BindingKeys.build<unknown>({ namespace, key: 'Name' }) })
-  BindingKeys.build({ key })                          becomes  BindingKeys.build<unknown>({ key })
+  container.get<Mailer>({ key: 'services.Mailer' })   becomes  container.get({ key: BindingKey.build<Mailer>({ key: 'services.Mailer' }) })
+  container.bind({ key: 'services.Mailer' })          becomes  container.bind({ key: BindingKey.build<unknown>({ key: 'services.Mailer' }) })
+  @inject({ key: 'services.Mailer' })                 becomes  @inject({ key: BindingKey.build<unknown>({ key: 'services.Mailer' }) })
+  container.get({ key: { namespace, key } })          becomes  container.get({ key: BindingKey.build<unknown>({ namespace, key }) })
+  container.get({ key: \`\${namespace}.Name\` })         becomes  container.get({ key: BindingKey.build<unknown>({ namespace, key: 'Name' }) })
+  BindingKey.build({ key })                          becomes  BindingKey.build<unknown>({ key })
 
 The key string is never changed.
 
@@ -34,16 +34,16 @@ one type its use sites claim (get<Mailer>, the type of a decorated parameter), e
 sites are not edited. A name declared another way (a let, an annotation, a parameter, a call, a package you do not own)
 is listed as "manual". build throws on an empty key, so a computed constant that comes out '' now throws when its class loads.
 
-BindingKeys is imported from the module the file already takes inject from, else from the first @venizia/ignis import,
+BindingKey is imported from the module the file already takes inject from, else from the first @venizia/ignis import,
 or from --import-from <module>; a file with none of them is listed as manual and not rewritten. An existing import of
-BindingKeys is reused. A second run changes nothing.
+BindingKey is reused. A second run changes nothing.
 
 It reads TypeScript files (.ts, .tsx, .mts, .cts). A .js, .cjs or .mjs file is not read: edit it by hand.
 
   --write        write the changed files (without it, nothing is written); it needs a path, or --all
   --all          with --write and no path: rewrite every source file under the working directory
   --check        dry run that exits 1 while a file would change or a manual site remains (for CI)
-  --import-from  the module BindingKeys is imported from when the file gives no better one
+  --import-from  the module BindingKey is imported from when the file gives no better one
   --help         print this text and exit
 
 With no flag it lists what would change and writes nothing. Inside a git repository it reads the files git knows, and
@@ -65,7 +65,7 @@ const KEY_DECORATORS = new Set(['inject', 'provide']);
 /** Where a file already imports the container API from. */
 const IGNIS_MODULE = /^@venizia\/ignis(?:-kernel|-inversion)?$/;
 
-const BUILDER = 'BindingKeys';
+const BUILDER = 'BindingKey';
 
 /** A declaration file of TypeScript's own `lib` (where `Function.name` is declared). */
 const LIB_FILE = /[\\/]typescript[\\/]lib[\\/]lib\.[^\\/]*\.d\.ts$/;
@@ -86,7 +86,7 @@ const FRAMEWORK_PACKAGES = new Set([
   '@venizia/ignis-kernel',
 ]);
 
-/** A module of the framework: a file's own barrel is not a place to take `BindingKeys` from. */
+/** A module of the framework: a file's own barrel is not a place to take `BindingKey` from. */
 const VENIZIA_MODULE = /^@venizia\//;
 
 class BindingKeysFlags {
@@ -130,9 +130,9 @@ export interface IKeyClaims {
   }>;
 }
 
-/** Rewrites raw binding keys to `BindingKeys.build<T>({ key })`. */
+/** Rewrites raw binding keys to `BindingKey.build<T>({ key })`. */
 export class BindingKeysCodemod {
-  /** The module `BindingKeys` comes from in this file: an existing import, the module of `inject`, a @venizia/ignis import, or `fallback`. */
+  /** The module `BindingKey` comes from in this file: an existing import, the module of `inject`, a @venizia/ignis import, or `fallback`. */
   private static readIdentifierSource(opts: {
     typescript: typeof import('typescript');
     file: import('typescript').SourceFile;
@@ -178,7 +178,7 @@ export class BindingKeysCodemod {
     return { module: injectModule ?? ignisModule ?? fallback, declared, named };
   }
 
-  /** The local name `BindingKeys` is imported under (an alias included), or `BindingKeys` when the file does not import it. */
+  /** The local name `BindingKey` is imported under (an alias included), or `BindingKey` when the file does not import it. */
   private static readBuilderName(opts: {
     typescript: typeof import('typescript');
     file: import('typescript').SourceFile;
@@ -267,7 +267,7 @@ export class BindingKeysCodemod {
     typescript: typeof import('typescript');
     fileName: string;
     source: string;
-    /** The module `BindingKeys` is imported from when the file gives no better one. */
+    /** The module `BindingKey` is imported from when the file gives no better one. */
     importFrom?: string;
     /** The program's source file for `fileName` and its checker: a call is rewritten only when the checker resolves it to the container. */
     program?: {
@@ -629,7 +629,7 @@ export class BindingKeysCodemod {
         }
 
         handled.add(value);
-        // `BindingKeys.build(` then the argument: the type argument goes between the name and the parenthesis.
+        // `BindingKey.build(` then the argument: the type argument goes between the name and the parenthesis.
         edits.push({
           start: value.expression.getEnd(),
           end: value.expression.getEnd(),
@@ -639,7 +639,7 @@ export class BindingKeysCodemod {
         manual.push({
           line: lineOf(value),
           reason:
-            'a Symbol key: symbols are no longer binding keys, use BindingKeys.build<T>({ key: "..." })',
+            'a Symbol key: symbols are no longer binding keys, use BindingKey.build<T>({ key: "..." })',
         });
 
         return false;
@@ -658,7 +658,7 @@ export class BindingKeysCodemod {
             manual.push({
               line: lineOf(value),
               reason:
-                'a string held in a name: build it with BindingKeys.build<T>({ key }) where it is defined (a key of a package you do not own is built by that package)',
+                'a string held in a name: build it with BindingKey.build<T>({ key }) where it is defined (a key of a package you do not own is built by that package)',
             });
           }
         }
@@ -670,7 +670,7 @@ export class BindingKeysCodemod {
           manual.push({
             line: lineOf(value),
             reason:
-              'a key made at run time (a template with substitutions, a call): build it with BindingKeys.build<T>({ key }) where it is made',
+              'a key made at run time (a template with substitutions, a call): build it with BindingKey.build<T>({ key }) where it is made',
           });
         }
 
@@ -853,7 +853,7 @@ export class BindingKeysCodemod {
         manual.push({
           line: lineOf(node),
           reason:
-            'a key whose type names a type parameter of the enclosing code: a generic key factory builds BindingKeys.build<unknown> and returns it typed as TBindingKey<T>',
+            'a key whose type names a type parameter of the enclosing code: a generic key factory builds BindingKey.build<unknown> and returns it typed as TBindingKey<T>',
         });
       } else {
         const isKeyBuilt = (() => {
@@ -1016,7 +1016,7 @@ export class BindingKeysCodemod {
           ...manual,
           {
             line: 1,
-            reason: `${rewritten} key(s) could be rewritten but the file imports nothing from @venizia/ignis to take BindingKeys from: pass --import-from <module>`,
+            reason: `${rewritten} key(s) could be rewritten but the file imports nothing from @venizia/ignis to take BindingKey from: pass --import-from <module>`,
           },
         ],
       };
@@ -1052,7 +1052,7 @@ export class BindingKeysCodemod {
   }
 }
 
-/** `devz codemod binding-keys [paths...] [--write | --check]`: rewrites raw binding keys to `BindingKeys.build<T>`. */
+/** `devz codemod binding-keys [paths...] [--write | --check]`: rewrites raw binding keys to `BindingKey.build<T>`. */
 export class BindingKeysCommand {
   static readonly USAGE = USAGE;
 
@@ -1131,7 +1131,7 @@ export class BindingKeysCommand {
     const { root, args } = opts;
 
     if (args.includes(BindingKeysFlags.HELP) || args.includes(BindingKeysFlags.HELP_SHORT)) {
-      CliOutput.log(USAGE);
+      CLIOutput.log(USAGE);
 
       return 0;
     }
@@ -1160,13 +1160,13 @@ export class BindingKeysCommand {
     });
 
     if (hasImportFlag && (importFrom === undefined || importFrom.startsWith('-'))) {
-      CliOutput.error(`devz codemod: ${BindingKeysFlags.IMPORT_FROM} needs a module\n${USAGE}`);
+      CLIOutput.error(`devz codemod: ${BindingKeysFlags.IMPORT_FROM} needs a module\n${USAGE}`);
 
       return USAGE_ERROR_CODE;
     }
 
     if (unknown.length > 0) {
-      CliOutput.error(
+      CLIOutput.error(
         `devz codemod: unknown option ${unknown
           .map((flag) => {
             return `"${flag}"`;
@@ -1181,14 +1181,14 @@ export class BindingKeysCommand {
     const isCheck = flags.includes(BindingKeysFlags.CHECK);
 
     if (isWrite && isCheck) {
-      CliOutput.error(
+      CLIOutput.error(
         `devz codemod: ${BindingKeysFlags.WRITE} and ${BindingKeysFlags.CHECK} contradict each other\n${USAGE}`,
       );
 
       return USAGE_ERROR_CODE;
     }
 
-    const refusal = CodemodFiles.refusal({
+    const refusal = CodemodFile.refusal({
       command: 'binding-keys',
       isWrite,
       isAll: flags.includes(BindingKeysFlags.ALL),
@@ -1196,7 +1196,7 @@ export class BindingKeysCommand {
     });
 
     if (refusal) {
-      CliOutput.error(`${refusal}\n${USAGE}`);
+      CLIOutput.error(`${refusal}\n${USAGE}`);
 
       return USAGE_ERROR_CODE;
     }
@@ -1207,7 +1207,7 @@ export class BindingKeysCommand {
       const loaded = await import('typescript');
       typescript = loaded.default;
     } catch {
-      CliOutput.error('devz codemod: the "typescript" package is required to read your sources');
+      CLIOutput.error('devz codemod: the "typescript" package is required to read your sources');
 
       return 1;
     }
@@ -1222,7 +1222,7 @@ export class BindingKeysCommand {
     let refusedCount = 0;
 
     const collected = targets.map((target) => {
-      return CodemodFiles.collect({ target });
+      return CodemodFile.collect({ target });
     });
     const program = BindingKeysCommand.createProgram({
       typescript,
@@ -1276,10 +1276,10 @@ export class BindingKeysCommand {
 
     for (const [index, target] of indexedTargets) {
       const files = collected[index];
-      const dirty = isWrite ? CodemodFiles.dirty({ target }) : undefined;
+      const dirty = isWrite ? CodemodFile.dirty({ target }) : undefined;
 
       if (files.length === 0 && paths.length > 0) {
-        CliOutput.warn(
+        CLIOutput.warn(
           `devz codemod: no source files under "${relative(root, target) || target}" (git ignores the path, or it holds none): nothing was read`,
         );
       }
@@ -1306,13 +1306,13 @@ export class BindingKeysCommand {
 
         for (const item of result.manual) {
           manualCount += 1;
-          CliOutput.warn(`manual  ${shown}:${item.line}  ${item.reason}`);
+          CLIOutput.warn(`manual  ${shown}:${item.line}  ${item.reason}`);
         }
 
         for (const line of result.unnamed) {
           unnamedCount += 1;
-          CliOutput.warn(
-            `type  ${shown}:${line}  BindingKeys.build<unknown>: name the type of the value bound under this key`,
+          CLIOutput.warn(
+            `type  ${shown}:${line}  BindingKey.build<unknown>: name the type of the value bound under this key`,
           );
         }
 
@@ -1322,7 +1322,7 @@ export class BindingKeysCommand {
 
         if (dirty?.has(file)) {
           refusedCount += 1;
-          CliOutput.warn(
+          CLIOutput.warn(
             `refused  ${shown}  has local changes (commit, stash or "git add" them, then run again)`,
           );
           continue;
@@ -1330,7 +1330,7 @@ export class BindingKeysCommand {
 
         changedCount += 1;
         rewrittenCount += result.rewritten;
-        CliOutput.log(
+        CLIOutput.log(
           `${isWrite ? 'changed' : 'would change'}  ${shown}  (${result.rewritten} key(s))`,
         );
 
@@ -1340,13 +1340,13 @@ export class BindingKeysCommand {
       }
     }
 
-    CliOutput.log(
+    CLIOutput.log(
       `devz codemod binding-keys: ${changedCount} file(s) ${isWrite ? 'changed' : 'would change'}, ${rewrittenCount} key(s) ${isWrite ? 'rewritten' : 'would be rewritten'}, ${unnamedCount} to type, ${manualCount} manual` +
         (refusedCount > 0 ? `, ${refusedCount} refused` : ''),
     );
 
     if (!isWrite && changedCount > 0) {
-      CliOutput.log(
+      CLIOutput.log(
         `Nothing was written. Run again with ${BindingKeysFlags.WRITE} to apply, then name each "type" site and run your typecheck.`,
       );
     }

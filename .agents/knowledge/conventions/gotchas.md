@@ -499,7 +499,7 @@ key never mounts the route, and nothing depends on `NODE_ENV`.
   1.4.1 with a two-class fixture: plain build and `--compile` without minify keep `X`,
   `--minify-syntax` and `--compile --minify-syntax` still produce `X_1`. `--keep-names` does not
   help. Keys and scopes built from `Class.name` stay consistent with each other; a literal
-  `'services.X'` does not. Build keys with `BindingKeys.build<X>({ namespace, key: X.name })`, never
+  `'services.X'` does not. Build keys with `BindingKey.build<X>({ namespace, key: X.name })`, never
   from a string. `--minify` (identifiers) turns names into `Aw`/`Iw` - use
   `--minify-whitespace --minify-syntax`.
 - If the bundle holds two copies of helpers (two installed versions), `LoggerFactory` keeps the provider
@@ -583,7 +583,7 @@ Hono's non-strict mode strips the trailing slash from the REQUEST path only. A r
 ## drizzle refuses an empty UPDATE with `No values to set`
 
 Even when `$onUpdate` columns exist, a direct repository call with `{}` gets a plain 500 straight from
-drizzle. The generated CRUD routes catch it earlier: `PersistableCrudController.assertNonEmptyUpdate`
+drizzle. The generated CRUD routes catch it earlier: `PersistableCRUDController.assertNonEmptyUpdate`
 answers 400 `core.request.nothing_to_update` before the repository runs, for `{}`, a `where` alone on
 `PATCH /`, or a body holding only keys the CRUD factory strips. A hand-written route that calls the
 repository directly still gets the 500.

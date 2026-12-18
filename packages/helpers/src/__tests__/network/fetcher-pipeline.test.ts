@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { z } from 'zod';
 import { FetchSchemaError } from '@/modules/network/http-request/fetcher/common/errors';
-import { UrlFetchError } from '@/modules/network/url/safety/common/errors';
+import { URLFetchError } from '@/modules/network/url/safety/common/errors';
 import { NativeFetcher } from '@/modules/network/http-request/fetcher/native-fetcher';
 
 interface IHit {
@@ -119,12 +119,12 @@ describe('the status check', () => {
     expect(json).toEqual({ id: 7, name: 'Ada' });
   });
 
-  test('any other status throws a UrlFetchError with the status, the url, the headers and the response', async () => {
+  test('any other status throws a URLFetchError with the status, the url, the headers and the response', async () => {
     const fetcher = buildFetcher();
     const error = await Rejection.of({ task: fetcher.get({ url: `${base}/404` }) });
 
-    expect(UrlFetchError.is(error)).toBe(true);
-    const typed = error as UrlFetchError;
+    expect(URLFetchError.is(error)).toBe(true);
+    const typed = error as URLFetchError;
     expect(typed.status).toBe(404);
     expect(typed.url).toBe(`${base}/404`);
     expect(typed.headers.get('content-type')).toContain('json');
@@ -264,7 +264,7 @@ describe('defaults', () => {
     const stopped = await Rejection.of({
       task: fetcher.get({ url: `${base}/flaky`, retry: { maxAttempts: 1 } }),
     });
-    expect(UrlFetchError.is(stopped)).toBe(true);
+    expect(URLFetchError.is(stopped)).toBe(true);
   });
 
   test('a default maxBytes applies to the body', async () => {
@@ -379,7 +379,7 @@ describe('hooks', () => {
       }),
     });
 
-    expect(UrlFetchError.is(failure)).toBe(true);
+    expect(URLFetchError.is(failure)).toBe(true);
     expect(errors).toHaveLength(1);
     expect(errors[0]).toEqual([failure, 2]);
   });
@@ -546,8 +546,8 @@ describe('retry', () => {
       }),
     });
 
-    expect(UrlFetchError.is(error)).toBe(true);
-    expect((error as UrlFetchError).status).toBe(429);
+    expect(URLFetchError.is(error)).toBe(true);
+    expect((error as URLFetchError).status).toBe(429);
   });
 
   test("the caller's shouldRetry replaces the default decision", async () => {
@@ -560,7 +560,7 @@ describe('retry', () => {
           maxAttempts: 3,
           backoff: FAST,
           shouldRetry: ({ error }) => {
-            return UrlFetchError.is(error);
+            return URLFetchError.is(error);
           },
         },
       }),
@@ -576,7 +576,7 @@ describe('retry', () => {
     const first = await Rejection.of({
       task: fetcher.post({ url: `${base}/post-flaky`, body: { a: 1 } }),
     });
-    expect(UrlFetchError.is(first)).toBe(true);
+    expect(URLFetchError.is(first)).toBe(true);
 
     counters.delete('/post-flaky');
     const retried = await fetcher.post({
@@ -708,14 +708,14 @@ describe('the deadline and the signal', () => {
 });
 
 describe('redirects', () => {
-  test('maxRedirects: 0 hands back the 3xx as a UrlFetchError with its location', async () => {
+  test('maxRedirects: 0 hands back the 3xx as a URLFetchError with its location', async () => {
     const error = await Rejection.of({
       task: buildFetcher().get({ url: `${base}/redirect`, maxRedirects: 0 }),
     });
 
-    expect(UrlFetchError.is(error)).toBe(true);
-    expect((error as UrlFetchError).status).toBe(302);
-    expect((error as UrlFetchError).location).toBe('/user');
+    expect(URLFetchError.is(error)).toBe(true);
+    expect((error as URLFetchError).status).toBe(302);
+    expect((error as URLFetchError).location).toBe('/user');
   });
 
   test('maxRedirects: 0 with acceptStatus accepting the 3xx returns it', async () => {
@@ -745,7 +745,7 @@ describe('a call with a guard and no engine', () => {
       task: buildFetcher().get({ url: `${base}/user`, guard: {} }),
     });
 
-    expect((error as Error).message).toContain('guardEngine: UrlGuard');
+    expect((error as Error).message).toContain('guardEngine: URLGuard');
     expect(hits.length).toBe(before);
   });
 });

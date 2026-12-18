@@ -1,7 +1,7 @@
 import { type PGlite } from '@electric-sql/pglite';
 import { Rejection } from '@venizia/dev-configs/testing';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
-import { datasource, model, RestApplication, BindingKeys } from '@venizia/ignis-kernel';
+import { datasource, model, RESTApplication, BindingKey } from '@venizia/ignis-kernel';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterEach, beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
@@ -145,7 +145,7 @@ class ShortTimeoutOpeningDataSource extends OpeningBaseDataSource {
 class StartOpeningDataSource extends OpeningBaseDataSource {}
 
 /** The real application boot: it is the only thing that hands a datasource that opens at start its handles. */
-class OpeningApplication extends RestApplication {
+class OpeningApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'opening-handle-app', version: '0.0.0', description: '' };
   }
@@ -258,7 +258,7 @@ describe('the same configure() body at start and on first use', () => {
   test('at start: the real boot passes the same handles, and the body works unchanged', async () => {
     const application = await bootApplication(StartOpeningDataSource);
     const dataSource = application.get({
-      key: BindingKeys.build<StartOpeningDataSource>({ key: 'datasources.StartOpeningDataSource' }),
+      key: BindingKey.build<StartOpeningDataSource>({ key: 'datasources.StartOpeningDataSource' }),
     });
     const repository = repositoryOf(dataSource);
 

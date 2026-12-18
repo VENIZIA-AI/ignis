@@ -252,7 +252,7 @@ export declare class BaseAppErrorMiddleware extends BaseHelper implements IProvi
         environment?: () => string | undefined;
         formatError?: TErrorLogFormatter;
         /** @internal The URL a log line names; the request's own without it. */
-        logUrl?: TErrorLogUrlReader;
+        logUrl?: TErrorLogURLReader;
     });
     /** Renders a thrown error for the log, through the `formatError` option when one was given. */
     protected formatError(opts: {
@@ -313,7 +313,7 @@ export declare class BaseAppErrorMiddleware extends BaseHelper implements IProvi
     value(): ErrorHandler;
 }
 
-type TErrorLogUrlReader = (opts: {
+type TErrorLogURLReader = (opts: {
     context: Context;
 }) => string;
 ```
@@ -341,14 +341,14 @@ export declare abstract class BaseConfiguration<ConfigurableOptions extends obje
 
 Source: `packages/kernel/src/configurations/base.ts`
 
-## `BaseRestController`
+## `BaseRESTController`
 
 *class*
 
 Recommended base class for REST controllers with concrete bindRoute and defineRoute implementations.
 
 ```ts
-export declare abstract class BaseRestController<RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, Definitions extends Record<string, IAuthRouteConfig> = Record<string, IAuthRouteConfig>> extends AbstractRestController<RouteEnv, RouteSchema, BasePath, ConfigurableOptions, Definitions> {
+export declare abstract class BaseRESTController<RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, Definitions extends Record<string, IAuthRouteConfig> = Record<string, IAuthRouteConfig>> extends AbstractRESTController<RouteEnv, RouteSchema, BasePath, ConfigurableOptions, Definitions> {
     /** Runs a handler task under performance measurement (fixed logger/level/description). */
     measure<R>(opts: {
         scope: string;
@@ -487,7 +487,7 @@ Source: `packages/kernel/src/controllers/rest/base.ts`
 Bidirectional streaming RPC decorator. Equivalent to @rpc but automatically sets method to 'bidi_streaming'.
 
 ```ts
-export declare const bidiStream: <RpcRouteConfigType extends Omit<IRpcMetadata, "method">>(opts: {
+export declare const bidiStream: <RpcRouteConfigType extends Omit<IRPCMetadata, "method">>(opts: {
     configs: RpcRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
@@ -695,7 +695,7 @@ Source: `packages/kernel/src/auth/models/requests/change-password.schema.ts`
 Client streaming RPC decorator. Equivalent to @rpc but automatically sets method to 'client_streaming'.
 
 ```ts
-export declare const clientStream: <RpcRouteConfigType extends Omit<IRpcMetadata, "method">>(opts: {
+export declare const clientStream: <RpcRouteConfigType extends Omit<IRPCMetadata, "method">>(opts: {
     configs: RpcRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
@@ -755,7 +755,7 @@ Source: `packages/kernel/src/helpers/inversion/container.ts`
 Core binding keys for fundamental application components and configuration.
 
 ```ts
-export declare class CoreBindings extends BindingKeys {
+export declare class CoreBindings extends BindingKey {
     static readonly APPLICATION_INSTANCE: import("@venizia/ignis-inversion").TBindingKey<unknown>;
     static readonly APPLICATION_SERVER: import("@venizia/ignis-inversion").TBindingKey<unknown>;
     static readonly APPLICATION_CONFIG: import("@venizia/ignis-inversion").TBindingKey<unknown>;

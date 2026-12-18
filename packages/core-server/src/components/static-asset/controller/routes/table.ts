@@ -1,4 +1,4 @@
-import type { BaseRestController } from '@/controllers';
+import type { BaseRESTController } from '@/controllers';
 import { StaticAssetRouteOptions } from './options';
 import {
   type IStaticAssetRoute,
@@ -41,7 +41,7 @@ export class StaticAssetRouteTable {
   ];
 
   /** Binds each route whose feature is on and that the application did not turn off. */
-  static register(opts: { controller: BaseRestController; env: IStaticAssetRouteEnv }): void {
+  static register(opts: { controller: BaseRESTController; env: IStaticAssetRouteEnv }): void {
     const { controller, env } = opts;
 
     for (const route of StaticAssetRouteTable.ROUTES) {

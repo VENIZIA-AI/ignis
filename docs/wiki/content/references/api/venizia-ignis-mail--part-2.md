@@ -86,7 +86,7 @@ Source: `packages/core-server/src/components/mail/common/types/options.ts`
 Options passed to the mail component, discriminated by `provider`.
 
 ```ts
-export type TMailOptions = INodemailerMailOptions | IAmazonSesMailOptions | IMailgunMailOptions | ICustomMailOptions | IGenericMailOptions;
+export type TMailOptions = INodemailerMailOptions | IAmazonSESMailOptions | IMailgunMailOptions | ICustomMailOptions | IGenericMailOptions;
 ```
 
 Source: `packages/core-server/src/components/mail/common/types/options.ts`

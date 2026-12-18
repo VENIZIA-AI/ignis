@@ -1,20 +1,20 @@
 import { connect, type Socket, type TcpSocketConnectOpts } from 'node:net';
-import { BaseNetworkTcpClient, type INetworkTcpClientProps } from './base-tcp-client';
+import { BaseNetworkTCPClient, type INetworkTCPClientProps } from './base-tcp-client';
 
-/** `BaseNetworkTcpClient` over a plain `node:net` socket. */
-export class NetworkTcpClient extends BaseNetworkTcpClient<TcpSocketConnectOpts, Socket> {
-  constructor(opts: Omit<INetworkTcpClientProps<TcpSocketConnectOpts, Socket>, 'createClientFn'>) {
+/** `BaseNetworkTCPClient` over a plain `node:net` socket. */
+export class NetworkTCPClient extends BaseNetworkTCPClient<TcpSocketConnectOpts, Socket> {
+  constructor(opts: Omit<INetworkTCPClientProps<TcpSocketConnectOpts, Socket>, 'createClientFn'>) {
     super({
       ...opts,
-      scope: NetworkTcpClient.name,
+      scope: NetworkTCPClient.name,
       createClientFn: connect,
     });
     this.options = opts.options;
   }
 
   static newInstance(
-    opts: Omit<INetworkTcpClientProps<TcpSocketConnectOpts, Socket>, 'createClientFn'>,
+    opts: Omit<INetworkTCPClientProps<TcpSocketConnectOpts, Socket>, 'createClientFn'>,
   ) {
-    return new NetworkTcpClient(opts);
+    return new NetworkTCPClient(opts);
   }
 }

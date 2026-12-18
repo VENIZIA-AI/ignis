@@ -7,10 +7,10 @@ import {
   AuthorizationDecisions,
   AuthorizationPolicyVariants,
   BindingNamespaces,
-  BindingKeys,
+  BindingKey,
 } from '@venizia/ignis';
 import { AppEnvs, getError, LoggerFactory } from '@venizia/ignis-helpers';
-import { UuidV7Generator } from '@venizia/ignis-helpers/uuid';
+import { UUIDV7Generator } from '@venizia/ignis-helpers/uuid';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
@@ -91,7 +91,7 @@ describe('vert', async () => {
   const servicesUp = isPostgresUp && isRedisUp;
 
   describe.skipIf(!servicesUp)('against docker compose', () => {
-    const suffix = UuidV7Generator.generate().slice(-12);
+    const suffix = UUIDV7Generator.generate().slice(-12);
     const password = 'smoke-password';
     const reader = `reader_${suffix}`;
     const outsider = `outsider_${suffix}`;
@@ -102,7 +102,7 @@ describe('vert', async () => {
 
     const repository = <T>(opts: { name: string }) => {
       return application.get<T>({
-        key: BindingKeys.build<unknown>({
+        key: BindingKey.build<unknown>({
           namespace: BindingNamespaces.REPOSITORY,
           key: opts.name,
         }),

@@ -12,10 +12,10 @@ import { NoAsyncHookCallbackRule } from './no-async-hook-callback.rule';
 import { NoCallInLoopHeadRule } from './no-call-in-loop-head.rule';
 import { NoLeakedRenderRule } from './no-leaked-render.rule';
 import { NoNewErrorRule } from './no-new-error.rule';
-import { NoTypedRequestJsonRule } from './no-typed-request-json.rule';
+import { NoTypedRequestJSONRule } from './no-typed-request-json.rule';
 import { NoShadowFrameworkTypeRule } from './no-shadow-framework-type.rule';
-import { PreferFrameworkApiRule } from './prefer-framework-api.rule';
-import { PreferHttpMethodRule } from './prefer-http-method.rule';
+import { PreferFrameworkAPIRule } from './prefer-framework-api.rule';
+import { PreferHTTPMethodRule } from './prefer-http-method.rule';
 import { PreferExecutionSleepRule } from './prefer-execution-sleep.rule';
 import { PreferTNullableRule } from './prefer-tnullable.rule';
 import { StaticExecutionReasonRule } from './static-execution-reason.rule';
@@ -52,13 +52,13 @@ const houseRuleConfigs: Linter.Config[] = [
       'max-depth': ['error', 3],
       'arrow-body-style': ['error', 'always'],
       [NoNewErrorRule.NAME]: NoNewErrorRule.build(),
-      [NoTypedRequestJsonRule.NAME]: NoTypedRequestJsonRule.build(),
+      [NoTypedRequestJSONRule.NAME]: NoTypedRequestJSONRule.build(),
       [NoShadowFrameworkTypeRule.NAME]: NoShadowFrameworkTypeRule.build(),
       [PreferTNullableRule.NAME]: PreferTNullableRule.build(),
       [PreferExecutionSleepRule.NAME]: PreferExecutionSleepRule.build(),
       [StaticExecutionReasonRule.NAME]: StaticExecutionReasonRule.build(),
-      [PreferHttpMethodRule.NAME]: PreferHttpMethodRule.build(),
-      [PreferFrameworkApiRule.NAME]: PreferFrameworkApiRule.build({ hooks: false }),
+      [PreferHTTPMethodRule.NAME]: PreferHTTPMethodRule.build(),
+      [PreferFrameworkAPIRule.NAME]: PreferFrameworkAPIRule.build({ hooks: false }),
       [ConstClassValuesRule.NAME]: ConstClassValuesRule.build({ severity: 'warn' }),
       [ZodSchemaConventionRule.NAME]: ZodSchemaConventionRule.build(),
       [TypedRouteContextRule.NAME]: TypedRouteContextRule.build(),
@@ -72,8 +72,8 @@ const houseRuleConfigs: Linter.Config[] = [
       [NoShadowFrameworkTypeRule.NAME]: 'off',
       [PreferExecutionSleepRule.NAME]: 'off',
       [StaticExecutionReasonRule.NAME]: 'off',
-      [PreferHttpMethodRule.NAME]: 'off',
-      [PreferFrameworkApiRule.NAME]: 'off',
+      [PreferHTTPMethodRule.NAME]: 'off',
+      [PreferFrameworkAPIRule.NAME]: 'off',
       [ConstClassValuesRule.NAME]: 'off',
       [NO_CAST_RULE]: 'off',
     },
@@ -128,9 +128,9 @@ const reactHookRuleConfigs: Linter.Config[] = [
   {
     files: SOURCE_FILES,
     plugins: { [HOUSE_PLUGIN_NAMESPACE]: houseEslintPlugin },
-    rules: { [PreferFrameworkApiRule.NAME]: PreferFrameworkApiRule.build({ hooks: true }) },
+    rules: { [PreferFrameworkAPIRule.NAME]: PreferFrameworkAPIRule.build({ hooks: true }) },
   },
-  { files: TEST_FILES, rules: { [PreferFrameworkApiRule.NAME]: 'off' } },
+  { files: TEST_FILES, rules: { [PreferFrameworkAPIRule.NAME]: 'off' } },
 ];
 
 /** `houseConfigs` for a React project: `reactNamingConventionConfigs`, the house rules, the async style rules, `no-leaked-render` and the hook rules. */

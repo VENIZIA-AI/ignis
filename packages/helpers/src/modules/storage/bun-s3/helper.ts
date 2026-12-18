@@ -1,4 +1,4 @@
-import { HTTP, type THttpMethod } from '@/common/constants/http';
+import { HTTP, type THTTPMethod } from '@/common/constants/http';
 import { getError } from '@/modules/error';
 import { ErrorPrettier } from '@/modules/logger';
 import { Echo } from '@/modules/parser/echo';
@@ -507,7 +507,7 @@ export class BunS3Helper extends BaseStorageHelper {
 
   /** Signs and sends one request: the one place credentials, signing and the verb's case meet. */
   private async send(opts: {
-    method: THttpMethod;
+    method: THTTPMethod;
     endpoint: string;
     path: string;
     query?: Record<string, string | undefined>;
@@ -529,13 +529,13 @@ export class BunS3Helper extends BaseStorageHelper {
   }
 
   /** A bucket operation is a call this process makes, so it goes to the default host. */
-  private bucketFetch(opts: { method: THttpMethod; path: string }): Promise<Response> {
+  private bucketFetch(opts: { method: THTTPMethod; path: string }): Promise<Response> {
     return this.send({ ...opts, endpoint: this.credentials.endpoint.default });
   }
 
   /** One object-level request, addressed in the configured style on the host this process talks to. */
   private signedFetch(opts: {
-    method: THttpMethod;
+    method: THTTPMethod;
     bucket: IBucketRef;
     object: IObjectRef;
     query?: Record<string, string | undefined>;

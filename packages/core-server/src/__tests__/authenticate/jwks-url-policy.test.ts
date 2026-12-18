@@ -4,7 +4,7 @@ import { BaseApplication } from '@/applications';
 import { AuthenticateComponent } from '@/components/auth/authenticate/component';
 import { JWKSVerifierTokenService } from '@/components/auth/authenticate/services/bearer/jwks/verifier.service';
 import { JoseLoader } from '@/components/auth/authenticate/services/jose-loader';
-import { JWKSUrlPolicy } from '@/components/auth/authenticate/services/jwks-url-policy';
+import { JWKSURLPolicy } from '@/components/auth/authenticate/services/jwks-url-policy';
 import { ServiceAssertionVerifierService } from '@/components/auth/authenticate/services/service/verifier.service';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
@@ -21,7 +21,7 @@ import { describe, expect, test } from 'bun:test';
 /**
  * A JWKS is fetched over `https:`, or over `http:` from a loopback host or an origin named in `jwks.trusted`.
  * The JWKS verifier and the service-assertion callers share the one policy. The shape of an origin entry is the url
- * guard's own (`UrlPolicy.resolveTrustedOrigins`); its refusals are tested in the helpers package, a few are repeated here
+ * guard's own (`URLPolicy.resolveTrustedOrigins`); its refusals are tested in the helpers package, a few are repeated here
  * because the boot has to surface them.
  */
 
@@ -38,10 +38,10 @@ const refusal = (task: () => unknown): string => {
 };
 
 const assertUrl = (url: string, trusted?: unknown) => {
-  return JWKSUrlPolicy.assertUrl({ scope: SCOPE, label: 'jwksUrl', url, trusted });
+  return JWKSURLPolicy.assertUrl({ scope: SCOPE, label: 'jwksUrl', url, trusted });
 };
 
-describe('JWKSUrlPolicy.assertUrl', () => {
+describe('JWKSURLPolicy.assertUrl', () => {
   test.each([
     'https://identity.example.com/certs',
     'https://identity-service:8443/certs',
@@ -220,11 +220,11 @@ describe('JWKSUrlPolicy.assertUrl', () => {
   });
 });
 
-describe('JWKSUrlPolicy.resolveTrustedOrigins', () => {
+describe('JWKSURLPolicy.resolveTrustedOrigins', () => {
   test('an unset list is an empty one, and the origins are kept as written', () => {
-    expect(JWKSUrlPolicy.resolveTrustedOrigins({ scope: SCOPE }).size).toBe(0);
+    expect(JWKSURLPolicy.resolveTrustedOrigins({ scope: SCOPE }).size).toBe(0);
     expect([
-      ...JWKSUrlPolicy.resolveTrustedOrigins({
+      ...JWKSURLPolicy.resolveTrustedOrigins({
         scope: SCOPE,
         trusted: ['http://identity-service', 'http://10.0.0.5:8080', 'http://[fd00::1]:8443'],
       }),
@@ -250,7 +250,7 @@ describe('JWKSUrlPolicy.resolveTrustedOrigins', () => {
     ['null', null],
   ])('an entry with %s is refused, naming the entry', (_name, entry) => {
     const message = refusal(() => {
-      return JWKSUrlPolicy.resolveTrustedOrigins({ scope: SCOPE, trusted: [entry] });
+      return JWKSURLPolicy.resolveTrustedOrigins({ scope: SCOPE, trusted: [entry] });
     });
 
     expect(message).toContain('jwks.trusted holds');
@@ -260,7 +260,7 @@ describe('JWKSUrlPolicy.resolveTrustedOrigins', () => {
   test('a list that is not a list is refused', () => {
     expect(
       refusal(() => {
-        return JWKSUrlPolicy.resolveTrustedOrigins({ scope: SCOPE, trusted: 'identity' });
+        return JWKSURLPolicy.resolveTrustedOrigins({ scope: SCOPE, trusted: 'identity' });
       }),
     ).toContain('must be a list');
   });

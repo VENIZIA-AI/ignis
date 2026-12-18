@@ -556,7 +556,7 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
     return this.client.llen(key);
   }
 
-  // --- RedisJSON (IRedisJson) ---
+  // --- RedisJSON (IRedisJSON) ---
 
   jSet<T>(opts: { key: string; path: string; value: T }): Promise<string | null> {
     const { key, path, value } = opts;

@@ -1,7 +1,7 @@
 import { ExecutionFrames } from '@venizia/ignis-helpers/core';
 
 /** What a followed stream reads and when it stops. */
-export interface IGrpcSignalIterable<Message> {
+export interface IGRPCSignalIterable<Message> {
   source: AsyncIterable<Message>;
   signal: AbortSignal;
   /** What a read rejects with once the signal has aborted. */
@@ -16,7 +16,7 @@ export interface IGrpcSignalIterable<Message> {
  *
  * @internal
  */
-export class GrpcSignalIterable<Message> implements AsyncIterableIterator<Message> {
+export class GRPCSignalIterable<Message> implements AsyncIterableIterator<Message> {
   private readonly iterator: AsyncIterator<Message>;
   /** The reject of each read in flight. */
   private readonly reads = new Set<(reason: unknown) => void>();
@@ -24,7 +24,7 @@ export class GrpcSignalIterable<Message> implements AsyncIterableIterator<Messag
   private readonly ended = new AbortController();
   readonly throw?: (error?: unknown) => Promise<IteratorResult<Message>>;
 
-  private constructor(private readonly options: IGrpcSignalIterable<Message>) {
+  private constructor(private readonly options: IGRPCSignalIterable<Message>) {
     const iterator = options.source[Symbol.asyncIterator]();
     this.iterator = iterator;
 
@@ -44,10 +44,10 @@ export class GrpcSignalIterable<Message> implements AsyncIterableIterator<Messag
     );
   }
 
-  static follow<Message>(opts: IGrpcSignalIterable<Message>): AsyncIterable<Message> {
+  static follow<Message>(opts: IGRPCSignalIterable<Message>): AsyncIterable<Message> {
     return {
       [Symbol.asyncIterator]: () => {
-        return new GrpcSignalIterable(opts);
+        return new GRPCSignalIterable(opts);
       },
     };
   }

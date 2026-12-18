@@ -54,7 +54,7 @@ export class MeilisearchInternal {
       return true;
     }
 
-    return SearchConnectorInternal.readHttpStatus(opts) === HTTP.ResultCodes.RS_4.NotFound;
+    return SearchConnectorInternal.readHTTPStatus(opts) === HTTP.ResultCodes.RS_4.NotFound;
   }
 
   static isAlreadyExistsError(opts: { error: unknown }): boolean {

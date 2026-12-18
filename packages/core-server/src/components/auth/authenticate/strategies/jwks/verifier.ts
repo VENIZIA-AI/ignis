@@ -2,7 +2,7 @@ import { type TContext } from '@venizia/ignis-kernel';
 import { inject } from '@venizia/ignis-kernel';
 import { BindingNamespaces } from '@venizia/ignis-kernel';
 import { BaseHelper } from '@venizia/ignis-helpers/core';
-import { BindingKeys } from '@venizia/ignis-inversion';
+import { BindingKey } from '@venizia/ignis-inversion';
 import { type Env } from 'hono';
 import {
   Authentication,
@@ -22,7 +22,7 @@ export class JWKSVerifierAuthenticationStrategy<E extends Env = Env>
 
   constructor(
     @inject({
-      key: BindingKeys.build<JWKSVerifierTokenService>({
+      key: BindingKey.build<JWKSVerifierTokenService>({
         namespace: BindingNamespaces.SERVICE,
         key: JWKSVerifierTokenService.name,
       }),

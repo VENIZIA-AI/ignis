@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import type { TJsonColumnKey, TWhere } from '@venizia/ignis-filter';
-import type { TJsonValue } from '@venizia/ignis-helpers/common';
+import type { TJSONColumnKey, TWhere } from '@venizia/ignis-filter';
+import type { TJSONValue } from '@venizia/ignis-helpers/common';
 import { pgTable } from 'drizzle-orm/pg-core';
 import { sqliteTable } from 'drizzle-orm/sqlite-core';
 import { PostgresDataTypeEnricher } from '@/relational/postgres/models';
@@ -27,17 +27,17 @@ type TSqliteRow = typeof sqliteTableDef.$inferSelect;
 type TSqliteInsert = typeof sqliteTableDef.$inferInsert;
 
 describe('the jValue column holds any JSON value, on both dialects', () => {
-  test('the column is a TJsonValue or null on read, and takes every TJsonValue on insert', () => {
-    assertType<TEqual<TPostgresRow['jValue'], TJsonValue | null>>();
-    assertType<TEqual<TSqliteRow['jValue'], TJsonValue | null>>();
-    assertType<[TJsonValue] extends [TPostgresInsert['jValue']] ? true : false>();
-    assertType<[TJsonValue] extends [TSqliteInsert['jValue']] ? true : false>();
+  test('the column is a TJSONValue or null on read, and takes every TJSONValue on insert', () => {
+    assertType<TEqual<TPostgresRow['jValue'], TJSONValue | null>>();
+    assertType<TEqual<TSqliteRow['jValue'], TJSONValue | null>>();
+    assertType<[TJSONValue] extends [TPostgresInsert['jValue']] ? true : false>();
+    assertType<[TJSONValue] extends [TSqliteInsert['jValue']] ? true : false>();
 
     expect(true).toBe(true);
   });
 
   test('an array, a record, a nested value and a scalar are assignable', () => {
-    const accounts: TJsonValue = [{ name: 'root' }, { name: 'guest' }];
+    const accounts: TJSONValue = [{ name: 'root' }, { name: 'guest' }];
     const rows: (TPostgresInsert | TSqliteInsert)[] = [
       { jValue: accounts },
       { jValue: { darkMode: true, tags: ['a', 'b'], nested: { depth: [1, [2, 3]] } } },
@@ -67,7 +67,7 @@ describe('the jValue column holds any JSON value, on both dialects', () => {
   });
 
   test('jValue stays a JSON-path column: its keys and a where on a path compile, a text column still refuses them', () => {
-    assertType<TEqual<Extract<TJsonColumnKey<TPostgresRow>, 'jValue'>, 'jValue'>>();
+    assertType<TEqual<Extract<TJSONColumnKey<TPostgresRow>, 'jValue'>, 'jValue'>>();
 
     const where: TWhere<TPostgresRow> = { 'jValue.a.b': 'x', 'jValue.tags[0]': { eq: 'a' } };
     // @ts-expect-error a text column takes no JSON path

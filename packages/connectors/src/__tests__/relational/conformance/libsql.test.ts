@@ -1,7 +1,7 @@
 import type { ISqliteTransaction } from '@/relational/sqlite/datasources/common';
 import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
+import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
 import { BaseSqliteEntity } from '@/relational/sqlite/models';
 import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
 import type { Client } from '@libsql/client';
@@ -48,7 +48,7 @@ class ScopedConformanceEntity extends BaseSqliteEntity {
   static override schema = conformanceTable;
 }
 
-@datasource({ driver: LibSqlDriver })
+@datasource({ driver: LibSQLDriver })
 class ConformanceSqliteDataSource extends BaseSqliteDataSource<
   { url: string },
   TAnyDataSourceSchema,

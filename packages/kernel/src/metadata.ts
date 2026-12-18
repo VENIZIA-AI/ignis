@@ -23,7 +23,7 @@ export { ControllerTransports } from '@/controllers/common/constants';
 export type { TControllerTransport } from '@/controllers/common/constants';
 export type { IIPCControllerMetadata, TControllerMetadata } from '@/helpers/inversion';
 export { inject } from '@/decorators/injectors';
-export { ArtifactBindingKeys } from '@/decorators/artifact-keys';
+export { ArtifactBindingKey } from '@/decorators/artifact-keys';
 
 // A group of a package's classes, borrowed by an application - a browser kit defines its groups from here, not from the root barrel.
 export { ArtifactGroup } from '@/applications/artifact-group';
@@ -40,16 +40,16 @@ export type { TBindingNamespace } from '@/common/bindings';
  * another, with nothing failing until run time. It stays on the root barrel.
  */
 
-export { ArtifactTypes, BindingKeys, MetadataRegistry } from '@/helpers/inversion';
+export { ArtifactTypes, BindingKey, MetadataRegistry } from '@/helpers/inversion';
 export type {
   ArtifactRegistry,
   ControllerRegistry,
   DatasourceRegistry,
-  GrpcControllerRegistry,
+  GRPCControllerRegistry,
   IArtifactMetadata,
   IArtifactRegistrationOptions,
   ModelRegistry,
   RepositoryRegistry,
-  RestControllerRegistry,
+  RESTControllerRegistry,
   TBindingScope,
 } from '@/helpers/inversion';

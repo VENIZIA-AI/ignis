@@ -1,10 +1,10 @@
-// Must precede the controllers/factory import below: avoids a circular-import TDZ error (BaseRestController not yet defined when health-check's controller extends it).
+// Must precede the controllers/factory import below: avoids a circular-import TDZ error (BaseRESTController not yet defined when health-check's controller extends it).
 import '@venizia/ignis-kernel';
 
 import { describe, expect, test } from 'bun:test';
 
 import {
-  BindingKeys,
+  BindingKey,
   BindingNamespaces,
   Container,
   controller,
@@ -34,7 +34,7 @@ class TaggedSearchRepository {
 }
 
 const repositoryKey = (opts: { name: string }) => {
-  return BindingKeys.build<unknown>({ namespace: BindingNamespaces.REPOSITORY, key: opts.name });
+  return BindingKey.build<unknown>({ namespace: BindingNamespaces.REPOSITORY, key: opts.name });
 };
 
 const namedRepository = new TaggedSearchRepository('named');

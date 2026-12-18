@@ -7,7 +7,7 @@ import type { Env, Hono, MiddlewareHandler, Schema } from 'hono';
 import { showRoutes as showApplicationRoutes } from 'hono/dev';
 import { methodNotAllowed } from 'hono/method-not-allowed';
 import { requestId } from 'hono/request-id';
-import { RestComponent } from '../controllers/rest/component';
+import { RESTComponent } from '../controllers/rest/component';
 import { ControllerTransports } from '../controllers/common/constants';
 import { BaseAppErrorMiddleware } from '../middlewares/app-error/app-error.middleware';
 import { notFoundHandler, notFoundLogger } from '../middlewares/not-found/not-found.middleware';
@@ -20,7 +20,7 @@ import { BootSteps } from './boot-sequence';
 import type { IApplicationConfigs, IBodyLimitOptions } from './common';
 
 /** Adds the Hono router surface on top of `AbstractApplication` - no listening server, so this is the layer a browser Worker or gRPC-only host can extend without pulling in `Bun.serve`. */
-export abstract class RestApplication<
+export abstract class RESTApplication<
   AppEnv extends Env = Env,
   AppSchema extends Schema = {},
   BasePath extends string = '/',
@@ -452,7 +452,7 @@ export abstract class RestApplication<
           return;
         }
 
-        const restComponent = new RestComponent(this);
+        const restComponent = new RESTComponent(this);
         await restComponent.configure();
       },
     });

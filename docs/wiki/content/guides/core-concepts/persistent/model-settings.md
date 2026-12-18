@@ -595,7 +595,7 @@ export class Variant extends VariantBase {}
 ```typescript
 // src/models/variant.model.ts
 import { model, ScopeThrough } from '@venizia/ignis';
-import { BaseEntity, one, RelationDeclarations } from '@venizia/ignis-connectors/postgres';
+import { BaseEntity, one, RelationDeclaration } from '@venizia/ignis-connectors/postgres';
 import { productTable } from './product.table';
 import { variantTable } from './variant.table';
 
@@ -604,7 +604,7 @@ const relations = { product: one(productTable) };
 class VariantBase extends BaseEntity<typeof variantTable> {
   static override schema = variantTable;
   static readonly relationDefinitions = relations;
-  static override relations = () => RelationDeclarations.toRelationConfigs({ relations });
+  static override relations = () => RelationDeclaration.toConfigs({ relations });
 }
 
 @model({
@@ -713,17 +713,17 @@ The service reads the product through the scoped `ProductRepository`, so a produ
 
 ```typescript
 // src/services/variant.service.ts
-import { BaseService, inject, service, BindingKeys } from '@venizia/ignis';
+import { BaseService, inject, service, BindingKey } from '@venizia/ignis';
 import { getError, HTTP } from '@venizia/ignis-helpers';
 import { ProductRepository, VariantRepository } from '../repositories';
 
 @service()
 export class VariantService extends BaseService {
   constructor(
-    @inject({ key: BindingKeys.build<ProductRepository>({ key: 'repositories.ProductRepository' }) })
+    @inject({ key: BindingKey.build<ProductRepository>({ key: 'repositories.ProductRepository' }) })
     private productRepository: ProductRepository,
 
-    @inject({ key: BindingKeys.build<VariantRepository>({ key: 'repositories.VariantRepository' }) })
+    @inject({ key: BindingKey.build<VariantRepository>({ key: 'repositories.VariantRepository' }) })
     private variantRepository: VariantRepository,
   ) {
     super({ scope: VariantService.name });
@@ -835,17 +835,17 @@ The decorator sets `Product.AUTHORIZATION_SUBJECT` to `'Product'`, so a route ca
 
 ```typescript
 // src/controllers/product.controller.ts
-import { AuthorizationActions, CrudControllerFactory, CrudRoutes } from '@venizia/ignis';
+import { AuthorizationActions, CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis';
 import { Product } from '@/models/product.model';
 import { ProductRepository } from '@/repositories/product.repository';
 
 const resource = Product.AUTHORIZATION_SUBJECT;
 
-export const ProductController = CrudControllerFactory.build({
+export const ProductController = CRUDControllerFactory.build({
   repository: ProductRepository,
   authorize: { action: AuthorizationActions.READ, resource },
   routes: {
-    ...CrudRoutes.READ,
+    ...CRUDRoutes.READ,
     create: { authorize: { action: AuthorizationActions.CREATE, resource } },
     updateById: { authorize: { action: AuthorizationActions.UPDATE, resource } },
     updateBy: { authorize: { action: AuthorizationActions.UPDATE, resource } },
@@ -857,7 +857,7 @@ export const ProductController = CrudControllerFactory.build({
 
 The principal only names the model. It decides nothing by itself: the checks come from the `authorize` of the controller and its routes, which say who may call which route. `access` is the second, separate layer: it says which rows that caller reaches. Authorization asks "may this role update products at all"; `access` asks "which products".
 
-The controller-level `authorize` is a default for the routes that declare none, and a listed write route may not inherit a `read` spec: `CrudControllerFactory.build` refuses to boot in that case. See [A CRUD write route no longer inherits a read-only authorize](/changelogs/2026-10-25-crud-write-routes-read-authorize) and [Authorization usage](/extensions/components/authorization/usage#crud-factory-integration).
+The controller-level `authorize` is a default for the routes that declare none, and a listed write route may not inherit a `read` spec: `CRUDControllerFactory.build` refuses to boot in that case. See [A CRUD write route no longer inherits a read-only authorize](/changelogs/2026-10-25-crud-write-routes-read-authorize) and [Authorization usage](/extensions/components/authorization/usage#crud-factory-integration).
 
 ## 7. All together
 

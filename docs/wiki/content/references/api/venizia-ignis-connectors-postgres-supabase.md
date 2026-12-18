@@ -130,14 +130,14 @@ export declare class SupabasePooler {
 
 Source: `packages/connectors/src/relational/postgres/supabase/pooler.ts`
 
-## `SupabaseRls`
+## `SupabaseRLS`
 
 *class*
 
 Row-level-security helpers for Supabase transactions.
 
 ```ts
-export declare class SupabaseRls {
+export declare class SupabaseRLS {
     /** Sets the Supabase auth context for THIS transaction so `auth.uid()` resolves in RLS policies. `SET LOCAL` only - plain `SET` would leak the identity to the connection's next borrower under a pooler. `role` defaults to the JWT's own `role` claim, the only default that cannot contradict `request.jwt.claims`. */
     static withAuthContext(opts: {
         transaction: IDatabaseTransaction;

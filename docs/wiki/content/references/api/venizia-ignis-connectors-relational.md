@@ -27,9 +27,9 @@ The declarations are on 3 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-1#baserelationalentity)
 
-## `CommitOutcomes`
+## `CommitOutcome`
 
-*class* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-1#commitoutcomes)
+*class* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-1#commitoutcome)
 
 ## `DefaultRelationalRepository`
 
@@ -143,7 +143,7 @@ The declarations are on 3 pages; each export below links to its own.
 
 *const* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-2#json-path-pattern)
 
-## `JsonPath`
+## `JSONPath`
 
 *class* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-2#jsonpath)
 
@@ -171,7 +171,7 @@ The declarations are on 3 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-2#recursivetreedirections)
 
-## `RecursiveTreeSql`
+## `RecursiveTreeSQL`
 
 *class* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-2#recursivetreesql)
 
@@ -195,9 +195,9 @@ The declarations are on 3 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-3#relationalupdatebuilder)
 
-## `RelationDeclarations`
+## `RelationDeclaration`
 
-*class* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-3#relationdeclarations)
+*class* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-3#relationdeclaration)
 
 ## `RelationsFactory`
 
@@ -335,6 +335,6 @@ The declarations are on 3 pages; each export below links to its own.
 
 *type* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-3#tupsertupdatekey)
 
-## `UniqueKeys`
+## `UniqueKey`
 
-*class* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-3#uniquekeys)
+*class* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-3#uniquekey)

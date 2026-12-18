@@ -1,13 +1,13 @@
 import type { IApplicationInfo } from '@/applications/common';
-import { RestApplication } from '@/applications/rest';
+import { RESTApplication } from '@/applications/rest';
 import { BaseComponent } from '@/components';
 import { BaseConfiguration } from '@/configurations';
 import { configuration, provide } from '@/decorators';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
-import { BindingKeys } from '@/helpers/inversion';
+import { BindingKey } from '@/helpers/inversion';
 
-class TestApplication extends RestApplication {
+class TestApplication extends RESTApplication {
   readonly executionLog: string[] = [];
 
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
@@ -111,7 +111,7 @@ describe('configuration @provide and options pass-through to components', () => 
 
     @configuration()
     class FeatureConfig extends BaseConfiguration {
-      @provide({ key: BindingKeys.build<unknown>({ key: 'configurations.apiKey' }) })
+      @provide({ key: BindingKey.build<unknown>({ key: 'configurations.apiKey' }) })
       apiKey(): string {
         return 'secret-api-key-123';
       }
@@ -122,7 +122,7 @@ describe('configuration @provide and options pass-through to components', () => 
     });
 
     await app.initialize();
-    expect(app.get({ key: BindingKeys.build<string>({ key: 'configurations.apiKey' }) })).toBe(
+    expect(app.get({ key: BindingKey.build<string>({ key: 'configurations.apiKey' }) })).toBe(
       'secret-api-key-123',
     );
   });

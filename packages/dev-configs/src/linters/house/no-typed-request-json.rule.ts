@@ -7,7 +7,7 @@ import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
  * the client never promised. Declare the body schema on the route and read `context.req.valid('json')`, or
  * validate what `req.json()` answers with zod. `req.json()` without a type argument is not reported.
  */
-export class NoTypedRequestJsonRule {
+export class NoTypedRequestJSONRule {
   static readonly NAME = `${HOUSE_PLUGIN_NAMESPACE}/no-typed-request-json`;
 
   static readonly RULE: Rule.RuleModule = {

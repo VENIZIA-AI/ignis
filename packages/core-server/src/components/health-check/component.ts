@@ -93,7 +93,7 @@ export class HealthCheckComponent extends BaseComponent<IHealthCheckOptions> {
     binding.toValue(appInfo);
 
     // The gate and the app identity are per container, but `@controller` writes the PATH onto this
-    // one shared class in the process-wide MetadataRegistry, and `RestComponent` reads it back at
+    // one shared class in the process-wide MetadataRegistry, and `RESTComponent` reads it back at
     // step 8. Two applications booted one after another are safe; two booted CONCURRENTLY with
     // different `restOptions.path` would race here, and nothing in this component prevents that.
     Reflect.decorate([controller({ path })], HealthCheckController);

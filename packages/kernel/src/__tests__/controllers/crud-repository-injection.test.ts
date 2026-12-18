@@ -1,5 +1,5 @@
-import { CrudRoutes } from '@/controllers/common';
-import { CrudControllerFactory } from '@/controllers/factory/controller';
+import { CRUDRoutes } from '@/controllers/common';
+import { CRUDControllerFactory } from '@/controllers/factory/controller';
 import {
   controller as controllerDecorator,
   inject,
@@ -7,7 +7,7 @@ import {
 } from '@/decorators';
 import { AbstractEntity } from '@/models';
 import { BindingNamespaces } from '@/common/bindings';
-import { BindingKeys, Container, MetadataRegistry } from '@/helpers/inversion';
+import { BindingKey, Container, MetadataRegistry } from '@/helpers/inversion';
 import { z } from '@hono/zod-openapi';
 import { describe, expect, test } from 'bun:test';
 import { untyped } from '../support/untyped';
@@ -30,7 +30,7 @@ class InjectionProbeItem extends AbstractEntity<typeof itemSchema> {
 class InjectionProbeItemRepository extends StubRepository {}
 
 const repositoryKey = (opts: { name: string }) => {
-  return BindingKeys.build<unknown>({ namespace: BindingNamespaces.REPOSITORY, key: opts.name });
+  return BindingKey.build<unknown>({ namespace: BindingNamespaces.REPOSITORY, key: opts.name });
 };
 
 const buildContainer = () => {
@@ -45,9 +45,9 @@ const buildContainer = () => {
   return container;
 };
 
-const ItemCrudController = CrudControllerFactory.build({
+const ItemCrudController = CRUDControllerFactory.build({
   repository: InjectionProbeItemRepository,
-  routes: CrudRoutes.READ,
+  routes: CRUDRoutes.READ,
 });
 
 @controllerDecorator({ path: '/items' })
@@ -75,7 +75,7 @@ const countThrough = async (opts: { controller: ItemController }) => {
   return { status: response.status, body: result };
 };
 
-describe('CrudControllerFactory.build injects the repository class it is given', () => {
+describe('CRUDControllerFactory.build injects the repository class it is given', () => {
   test('a subclass with no constructor resolves its repository and serves GET /count', async () => {
     const container = buildContainer();
     const resolved = container.resolve(ItemController);
@@ -116,16 +116,16 @@ describe('CrudControllerFactory.build injects the repository class it is given',
     Object.defineProperty(Anonymous, 'name', { value: '' });
 
     expect(() => {
-      return CrudControllerFactory.build({ repository: Anonymous });
-    }).toThrow('[CrudControllerFactory.build] Invalid repository name');
+      return CRUDControllerFactory.build({ repository: Anonymous });
+    }).toThrow('[CRUDControllerFactory.build] Invalid repository name');
   });
 });
 
-describe('CrudControllerFactory.registerRepositoryInjection - the one injection every generated controller uses', () => {
+describe('CRUDControllerFactory.registerRepositoryInjection - the one injection every generated controller uses', () => {
   test('records repositories.<name> at parameter 0, required', () => {
     class GeneratedProbeController {}
 
-    CrudControllerFactory.registerRepositoryInjection({
+    CRUDControllerFactory.registerRepositoryInjection({
       target: GeneratedProbeController,
       factoryName: 'defineProbeController',
       repositoryName: 'ProbeRepository',
@@ -141,7 +141,7 @@ describe('CrudControllerFactory.registerRepositoryInjection - the one injection 
       return undefined;
     };
 
-    CrudControllerFactory.registerRepositoryInjection({
+    CRUDControllerFactory.registerRepositoryInjection({
       // @ts-expect-error - a factory registers the injection on the class it generated, never on a plain function
       target: plainFunction,
       factoryName: 'defineProbeController',
@@ -157,7 +157,7 @@ describe('CrudControllerFactory.registerRepositoryInjection - the one injection 
     class NamelessProbeController {}
 
     expect(() => {
-      return CrudControllerFactory.registerRepositoryInjection({
+      return CRUDControllerFactory.registerRepositoryInjection({
         target: NamelessProbeController,
         factoryName: 'defineProbeController',
         repositoryName: '',

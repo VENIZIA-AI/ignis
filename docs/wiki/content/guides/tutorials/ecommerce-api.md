@@ -392,7 +392,7 @@ export class CategoryRepository extends DefaultCRUDRepository<typeof categoryTab
 // src/repositories/cart.repository.ts
 import { Cart, CartItem, type cartTable, type cartItemTable } from '@/models/cart.model';
 import { PostgresDataSource } from '@/datasources/postgres.datasource';
-import { inject, repository, BindingKeys } from '@venizia/ignis';
+import { inject, repository, BindingKey } from '@venizia/ignis';
 import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
 
 @repository({ model: CartItem, dataSource: PostgresDataSource })
@@ -402,11 +402,11 @@ export class CartItemRepository extends DefaultCRUDRepository<typeof cartItemTab
 export class CartRepository extends DefaultCRUDRepository<typeof cartTable> {
   constructor(
     // First parameter MUST be DataSource injection
-    @inject({ key: BindingKeys.build<PostgresDataSource>({ key: 'datasources.PostgresDataSource' }) })
+    @inject({ key: BindingKey.build<PostgresDataSource>({ key: 'datasources.PostgresDataSource' }) })
     dataSource: PostgresDataSource,
 
     // From 2nd parameter, inject additional dependencies
-    @inject({ key: BindingKeys.build<CartItemRepository>({ key: 'repositories.CartItemRepository' }) })
+    @inject({ key: BindingKey.build<CartItemRepository>({ key: 'repositories.CartItemRepository' }) })
     private _cartItemRepository: CartItemRepository,
   ) {
     super(dataSource);
@@ -447,7 +447,7 @@ export class CartRepository extends DefaultCRUDRepository<typeof cartTable> {
 // src/repositories/order.repository.ts
 import { Order, OrderItem, type orderTable, type orderItemTable } from '@/models/order.model';
 import { PostgresDataSource } from '@/datasources/postgres.datasource';
-import { inject, repository, BindingKeys } from '@venizia/ignis';
+import { inject, repository, BindingKey } from '@venizia/ignis';
 import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
 
 @repository({ model: OrderItem, dataSource: PostgresDataSource })
@@ -457,11 +457,11 @@ export class OrderItemRepository extends DefaultCRUDRepository<typeof orderItemT
 export class OrderRepository extends DefaultCRUDRepository<typeof orderTable> {
   constructor(
     // First parameter MUST be DataSource injection
-    @inject({ key: BindingKeys.build<PostgresDataSource>({ key: 'datasources.PostgresDataSource' }) })
+    @inject({ key: BindingKey.build<PostgresDataSource>({ key: 'datasources.PostgresDataSource' }) })
     dataSource: PostgresDataSource,
 
     // From 2nd parameter, inject additional dependencies
-    @inject({ key: BindingKeys.build<OrderItemRepository>({ key: 'repositories.OrderItemRepository' }) })
+    @inject({ key: BindingKey.build<OrderItemRepository>({ key: 'repositories.OrderItemRepository' }) })
     private _orderItemRepository: OrderItemRepository,
   ) {
     super(dataSource);
@@ -488,7 +488,7 @@ export class OrderRepository extends DefaultCRUDRepository<typeof orderTable> {
 
 ```typescript
 // src/services/product.service.ts
-import { BaseService, inject, service, BindingKeys } from '@venizia/ignis';
+import { BaseService, inject, service, BindingKey } from '@venizia/ignis';
 import { ProductRepository } from '../repositories/product.repository';
 import { getError, HTTP } from '@venizia/ignis-helpers';
 import type { TWhere } from '@venizia/ignis-filter';
@@ -496,7 +496,7 @@ import type { TWhere } from '@venizia/ignis-filter';
 @service()
 export class ProductService extends BaseService {
   constructor(
-    @inject({ key: BindingKeys.build<ProductRepository>({ key: 'repositories.ProductRepository' }) })
+    @inject({ key: BindingKey.build<ProductRepository>({ key: 'repositories.ProductRepository' }) })
     private _productRepository: ProductRepository,
   ) {
     super({ scope: ProductService.name });
@@ -559,7 +559,7 @@ export class ProductService extends BaseService {
 
 ```typescript
 // src/services/cart.service.ts
-import { BaseService, inject, service, BindingKeys } from '@venizia/ignis';
+import { BaseService, inject, service, BindingKey } from '@venizia/ignis';
 import { CartRepository } from '../repositories/cart.repository';
 import { ProductService } from './product.service';
 import { getError, HTTP } from '@venizia/ignis-helpers';
@@ -572,9 +572,9 @@ interface ICartItem {
 @service()
 export class CartService extends BaseService {
   constructor(
-    @inject({ key: BindingKeys.build<CartRepository>({ key: 'repositories.CartRepository' }) })
+    @inject({ key: BindingKey.build<CartRepository>({ key: 'repositories.CartRepository' }) })
     private _cartRepository: CartRepository,
-    @inject({ key: BindingKeys.build<ProductService>({ key: 'services.ProductService' }) })
+    @inject({ key: BindingKey.build<ProductService>({ key: 'services.ProductService' }) })
     private _productService: ProductService,
   ) {
     super({ scope: CartService.name });
@@ -696,7 +696,7 @@ export class CartService extends BaseService {
 
 ```typescript
 // src/services/order.service.ts
-import { BaseService, inject, service, BindingKeys } from '@venizia/ignis';
+import { BaseService, inject, service, BindingKey } from '@venizia/ignis';
 import { OrderRepository } from '../repositories/order.repository';
 import { CartService } from './cart.service';
 import { ProductService } from './product.service';
@@ -723,13 +723,13 @@ export interface ICreateOrderInput {
 @service()
 export class OrderService extends BaseService {
   constructor(
-    @inject({ key: BindingKeys.build<OrderRepository>({ key: 'repositories.OrderRepository' }) })
+    @inject({ key: BindingKey.build<OrderRepository>({ key: 'repositories.OrderRepository' }) })
     private _orderRepository: OrderRepository,
-    @inject({ key: BindingKeys.build<CartService>({ key: 'services.CartService' }) })
+    @inject({ key: BindingKey.build<CartService>({ key: 'services.CartService' }) })
     private _cartService: CartService,
-    @inject({ key: BindingKeys.build<ProductService>({ key: 'services.ProductService' }) })
+    @inject({ key: BindingKey.build<ProductService>({ key: 'services.ProductService' }) })
     private _productService: ProductService,
-    @inject({ key: BindingKeys.build<PaymentService>({ key: 'services.PaymentService' }) })
+    @inject({ key: BindingKey.build<PaymentService>({ key: 'services.PaymentService' }) })
     private _paymentService: PaymentService,
   ) {
     super({ scope: OrderService.name });
@@ -927,12 +927,12 @@ export class PaymentService extends BaseService {
 // src/controllers/product/product.controller.ts
 import { z } from '@hono/zod-openapi';
 import {
-  BaseRestController,
+  BaseRESTController,
   controller,
   get,
   inject,
-  OpenApiResponses,
-  TRouteContext, BindingKeys,
+  OpenAPIResponse,
+  TRouteContext, BindingKey,
 } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 import { ProductService } from '../services/product.service';
@@ -950,7 +950,7 @@ const ProductRoutes = {
       }),
     },
     responses: {
-      [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponses.jsonContent({
+      [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.jsonContent({
         description: 'List of products',
         schema: z.object({
           products: z.array(z.unknown()),
@@ -966,7 +966,7 @@ const ProductRoutes = {
       params: z.object({ id: z.string().uuid() }),
     },
     responses: {
-      [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponses.jsonContent({
+      [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.jsonContent({
         description: 'Product details',
         schema: z.unknown(),
       }),
@@ -977,9 +977,9 @@ const ProductRoutes = {
 type ProductRoutes = typeof ProductRoutes;
 
 @controller({ path: '/products' })
-export class ProductController extends BaseRestController {
+export class ProductController extends BaseRESTController {
   constructor(
-    @inject({ key: BindingKeys.build<ProductService>({ key: 'services.ProductService' }) })
+    @inject({ key: BindingKey.build<ProductService>({ key: 'services.ProductService' }) })
     private _productService: ProductService,
   ) {
     super({ scope: ProductController.name, path: '/products' });
@@ -1015,15 +1015,15 @@ export class ProductController extends BaseRestController {
 // src/controllers/cart/cart.controller.ts
 import { z } from '@hono/zod-openapi';
 import {
-  BaseRestController,
+  BaseRESTController,
   controller,
   get,
   post,
   put,
   del,
   inject,
-  OpenApiResponses,
-  TRouteContext, BindingKeys,
+  OpenAPIResponse,
+  TRouteContext, BindingKey,
 } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 import { CartService } from '../services/cart.service';
@@ -1033,7 +1033,7 @@ const CartRoutes = {
     method: HTTP.Methods.GET,
     path: '/',
     responses: {
-      [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponses.jsonContent({
+      [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.jsonContent({
         description: 'Current cart',
         schema: z.unknown(),
       }),
@@ -1043,7 +1043,7 @@ const CartRoutes = {
     method: HTTP.Methods.POST,
     path: '/items',
     request: {
-      body: OpenApiResponses.jsonContent({
+      body: OpenAPIResponse.jsonContent({
         schema: z.object({
           productId: z.string().uuid(),
           quantity: z.number().int().positive().default(1),
@@ -1051,7 +1051,7 @@ const CartRoutes = {
       }),
     },
     responses: {
-      [HTTP.ResultCodes.RS_2.Created]: OpenApiResponses.jsonContent({
+      [HTTP.ResultCodes.RS_2.Created]: OpenAPIResponse.jsonContent({
         description: 'Item added to cart',
         schema: z.unknown(),
       }),
@@ -1062,14 +1062,14 @@ const CartRoutes = {
     path: '/items/{productId}',
     request: {
       params: z.object({ productId: z.string().uuid() }),
-      body: OpenApiResponses.jsonContent({
+      body: OpenAPIResponse.jsonContent({
         schema: z.object({
           quantity: z.number().int().min(0),
         }),
       }),
     },
     responses: {
-      [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponses.jsonContent({
+      [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.jsonContent({
         description: 'Item quantity updated',
         schema: z.unknown(),
       }),
@@ -1092,9 +1092,9 @@ const CartRoutes = {
 type CartRoutes = typeof CartRoutes;
 
 @controller({ path: '/cart' })
-export class CartController extends BaseRestController {
+export class CartController extends BaseRESTController {
   constructor(
-    @inject({ key: BindingKeys.build<CartService>({ key: 'services.CartService' }) })
+    @inject({ key: BindingKey.build<CartService>({ key: 'services.CartService' }) })
     private _cartService: CartService,
   ) {
     super({ scope: CartController.name, path: '/cart' });
@@ -1154,13 +1154,13 @@ export class CartController extends BaseRestController {
 // src/controllers/order/order.controller.ts
 import { z } from '@hono/zod-openapi';
 import {
-  BaseRestController,
+  BaseRESTController,
   controller,
   get,
   post,
   inject,
-  OpenApiResponses,
-  TRouteContext, BindingKeys,
+  OpenAPIResponse,
+  TRouteContext, BindingKey,
 } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 import { type ICreateOrderInput, OrderService } from '../services/order.service';
@@ -1170,7 +1170,7 @@ const OrderRoutes = {
     method: HTTP.Methods.POST,
     path: '/',
     request: {
-      body: OpenApiResponses.jsonContent({
+      body: OpenAPIResponse.jsonContent({
         schema: z.object({
           cartId: z.string().uuid(),
           email: z.string().email(),
@@ -1187,7 +1187,7 @@ const OrderRoutes = {
       }),
     },
     responses: {
-      [HTTP.ResultCodes.RS_2.Created]: OpenApiResponses.jsonContent({
+      [HTTP.ResultCodes.RS_2.Created]: OpenAPIResponse.jsonContent({
         description: 'Order created',
         schema: z.object({
           order: z.unknown(),
@@ -1201,14 +1201,14 @@ const OrderRoutes = {
     path: '/{id}/confirm',
     request: {
       params: z.object({ id: z.string().uuid() }),
-      body: OpenApiResponses.jsonContent({
+      body: OpenAPIResponse.jsonContent({
         schema: z.object({
           paymentIntentId: z.string(),
         }),
       }),
     },
     responses: {
-      [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponses.jsonContent({
+      [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.jsonContent({
         description: 'Order confirmed',
         schema: z.unknown(),
       }),
@@ -1221,7 +1221,7 @@ const OrderRoutes = {
       params: z.object({ id: z.string().uuid() }),
     },
     responses: {
-      [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponses.jsonContent({
+      [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.jsonContent({
         description: 'Order details',
         schema: z.unknown(),
       }),
@@ -1232,9 +1232,9 @@ const OrderRoutes = {
 type OrderRoutes = typeof OrderRoutes;
 
 @controller({ path: '/orders' })
-export class OrderController extends BaseRestController {
+export class OrderController extends BaseRESTController {
   constructor(
-    @inject({ key: BindingKeys.build<OrderService>({ key: 'services.OrderService' }) })
+    @inject({ key: BindingKey.build<OrderService>({ key: 'services.OrderService' }) })
     private _orderService: OrderService,
   ) {
     super({ scope: OrderController.name, path: '/orders' });
@@ -1273,7 +1273,7 @@ Nothing here registers a class. `@datasource`, `@repository`, `@service` and `@c
 
 ```typescript
 // src/application.ts
-import { ApiReferenceComponent, BaseApplication, HealthCheckComponent } from '@venizia/ignis';
+import { APIReferenceComponent, BaseApplication, HealthCheckComponent } from '@venizia/ignis';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
 
@@ -1287,7 +1287,7 @@ export const appConfigs: IApplicationConfigs = {
 
 export class EcommerceApp extends BaseApplication {
   getAppInfo(): IApplicationInfo {
-    // description is required - ApiReferenceComponent reads it for the OpenAPI document.
+    // description is required - APIReferenceComponent reads it for the OpenAPI document.
     return {
       name: 'ecommerce-api',
       version: '1.0.0',
@@ -1300,7 +1300,7 @@ export class EcommerceApp extends BaseApplication {
   preConfigure() {
     // Components
     this.component(HealthCheckComponent);
-    this.component(ApiReferenceComponent);
+    this.component(APIReferenceComponent);
   }
 
   postConfigure() {}

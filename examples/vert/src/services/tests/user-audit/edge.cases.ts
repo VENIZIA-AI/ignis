@@ -1,4 +1,4 @@
-import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { eq } from 'drizzle-orm';
 import { Configuration } from '../../../models/entities';
 import { UserAuditCases } from './support';
@@ -15,7 +15,7 @@ export class EdgeCases extends UserAuditCases {
     this.context.logCase('[CASE 8] Update null audit fields to non-null values');
 
     try {
-      const uniqueId = UuidHelper.getInstance().v4();
+      const uniqueId = UUIDHelper.getInstance().v4();
       const testCode = `AUDIT_NULL_TO_NONNULL_${uniqueId}`;
       // Create real User for FK constraint
       const lateUser = await this.createTestUser(`CASE8_LATE_${uniqueId}`);
@@ -92,7 +92,7 @@ export class EdgeCases extends UserAuditCases {
     this.context.logCase('[CASE 11] Audit tracking works correctly within transactions');
 
     try {
-      const uniqueId = UuidHelper.getInstance().v4();
+      const uniqueId = UUIDHelper.getInstance().v4();
       const testCode = `AUDIT_TX_${uniqueId}`;
       // Create real Users for FK constraint (outside transaction)
       const txUser = await this.createTestUser(`CASE11_TX_${uniqueId}`);
@@ -180,7 +180,7 @@ export class EdgeCases extends UserAuditCases {
     this.context.logCase('[CASE 12] Rollback - audit field changes should not persist');
 
     try {
-      const uniqueId = UuidHelper.getInstance().v4();
+      const uniqueId = UUIDHelper.getInstance().v4();
       const testCode = `AUDIT_ROLLBACK_${uniqueId}`;
       // Create real Users for FK constraint
       const originalUser = await this.createTestUser(`CASE12_ORIGINAL_${uniqueId}`);
@@ -273,7 +273,7 @@ export class EdgeCases extends UserAuditCases {
     );
 
     try {
-      const uniqueId = UuidHelper.getInstance().v4();
+      const uniqueId = UUIDHelper.getInstance().v4();
       const group = `AUDIT_DATATYPE_${uniqueId}`;
 
       // Create multiple test users to verify audit fields work with valid User IDs
@@ -354,7 +354,7 @@ export class EdgeCases extends UserAuditCases {
     this.context.logCase('[CASE 18] Delete operations return records with audit fields');
 
     try {
-      const uniqueId = UuidHelper.getInstance().v4();
+      const uniqueId = UUIDHelper.getInstance().v4();
       const testCode = `AUDIT_DELETE_${uniqueId}`;
       // Create real User for FK constraint
       const testUser = await this.createTestUser(`CASE18_DELETE_${uniqueId}`);
@@ -416,7 +416,7 @@ export class EdgeCases extends UserAuditCases {
     this.context.logCase('[CASE 19] Security - Test audit field injection attempts');
 
     try {
-      const uniqueId = UuidHelper.getInstance().v4();
+      const uniqueId = UUIDHelper.getInstance().v4();
       const group = `AUDIT_SECURITY_${uniqueId}`;
 
       // Test potentially malicious audit field values
@@ -512,7 +512,7 @@ export class EdgeCases extends UserAuditCases {
     this.context.logCase('[CASE 20] Test null audit fields and FK constraint validation');
 
     try {
-      const uniqueId = UuidHelper.getInstance().v4();
+      const uniqueId = UUIDHelper.getInstance().v4();
       const group = `AUDIT_EMPTY_NULL_${uniqueId}`;
 
       // Test 1: Empty string should be rejected by FK constraint

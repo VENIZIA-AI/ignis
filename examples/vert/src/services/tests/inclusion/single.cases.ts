@@ -1,4 +1,4 @@
-import { Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -18,18 +18,18 @@ export class SingleCases extends BaseTestCases {
       // Create products
       const products = await productRepo.createAll({
         data: [
-          { name: 'Product A', code: `PROD_A_${UuidHelper.getInstance().v4()}`, price: 100 },
-          { name: 'Product B', code: `PROD_B_${UuidHelper.getInstance().v4()}`, price: 200 },
-          { name: 'Product C', code: `PROD_C_${UuidHelper.getInstance().v4()}`, price: 300 },
+          { name: 'Product A', code: `PROD_A_${UUIDHelper.getInstance().v4()}`, price: 100 },
+          { name: 'Product B', code: `PROD_B_${UUIDHelper.getInstance().v4()}`, price: 200 },
+          { name: 'Product C', code: `PROD_C_${UUIDHelper.getInstance().v4()}`, price: 300 },
         ],
       });
 
       // Create sale channels
       const channels = await saleChannelRepo.createAll({
         data: [
-          { name: 'Online Store', code: `ONLINE_${UuidHelper.getInstance().v4()}` },
-          { name: 'Retail Store', code: `RETAIL_${UuidHelper.getInstance().v4()}` },
-          { name: 'Wholesale', code: `WHOLESALE_${UuidHelper.getInstance().v4()}` },
+          { name: 'Online Store', code: `ONLINE_${UUIDHelper.getInstance().v4()}` },
+          { name: 'Retail Store', code: `RETAIL_${UUIDHelper.getInstance().v4()}` },
+          { name: 'Wholesale', code: `WHOLESALE_${UUIDHelper.getInstance().v4()}` },
         ],
       });
 

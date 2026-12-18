@@ -9,7 +9,7 @@ import type {
   IAuthRouteConfig,
   IBindRouteOptions,
   IDefineRouteOptions,
-  TCrudRoutes,
+  TCRUDRoutes,
 } from './route';
 
 /** Base controller interface defining route registration and configuration contract. */
@@ -63,7 +63,7 @@ export type TEntityPersistObject<TEntity> = TEntity extends { $inferPersist?: in
   : object;
 
 /** The repository classes a CRUD controller can be built over. */
-export type TCrudRepositoryClass = TClass<IRepository>;
+export type TCRUDRepositoryClass = TClass<IRepository>;
 
 /** Read object of a repository, from its `$inferData` phantom marker (the `TDataObject` its `AbstractRepository` base declares); falls back to `object`. */
 export type TRepositoryDataObject<Repository> = Repository extends { $inferData?: infer TData }
@@ -81,9 +81,9 @@ export type TRepositoryPersistObject<Repository> = Repository extends {
     : object
   : object;
 
-/** Configuration options for creating a CRUD controller via CrudControllerFactory.build. */
-export interface ICrudControllerOptions<
-  Repository extends TCrudRepositoryClass = TCrudRepositoryClass,
+/** Configuration options for creating a CRUD controller via CRUDControllerFactory.build. */
+export interface ICRUDControllerOptions<
+  Repository extends TCRUDRepositoryClass = TCRUDRepositoryClass,
 > {
   /** The repository class; its name is the binding key and its `@repository` model drives the schemas. */
   repository: Repository;
@@ -100,5 +100,5 @@ export interface ICrudControllerOptions<
   authorize?: IAuthorizationSpec | IAuthorizationSpec[];
 
   /** The routes the controller has: a route exists only when listed. */
-  routes?: TCrudRoutes<InstanceType<Repository>>;
+  routes?: TCRUDRoutes<InstanceType<Repository>>;
 }

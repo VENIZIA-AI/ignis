@@ -1,6 +1,6 @@
 import { Rejection } from '@venizia/dev-configs/testing';
-import type { IHttpRequestContext } from '@/http/common/types';
-import { HttpDataSource } from '@/http/datasource';
+import type { IHTTPRequestContext } from '@/http/common/types';
+import { HTTPDataSource } from '@/http/datasource';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 const originalFetch = globalThis.fetch;
@@ -37,9 +37,9 @@ describe('#1256: the refresh hook hears of the second 401', () => {
     const sent = stub([401]);
     const heard: Array<number | undefined> = [];
 
-    const dataSource = new HttpDataSource({
+    const dataSource = new HTTPDataSource({
       baseUrl: 'https://api.example.com',
-      onUnauthorized: (_context: IHttpRequestContext, { attempt }) => {
+      onUnauthorized: (_context: IHTTPRequestContext, { attempt }) => {
         heard.push(attempt);
 
         // `true` on the second call must not buy a third send.
@@ -60,7 +60,7 @@ describe('#1256: the refresh hook hears of the second 401', () => {
     const sent = stub([401]);
     const heard: Array<number | undefined> = [];
 
-    const dataSource = new HttpDataSource({
+    const dataSource = new HTTPDataSource({
       baseUrl: 'https://api.example.com',
       onUnauthorized: (_context, { attempt }) => {
         heard.push(attempt);
@@ -82,7 +82,7 @@ describe('#1256: the refresh hook hears of the second 401', () => {
     const sent = stub([401, 200]);
     let heard = 0;
 
-    const dataSource = new HttpDataSource({
+    const dataSource = new HTTPDataSource({
       baseUrl: 'https://api.example.com',
       onUnauthorized: () => {
         heard += 1;
@@ -102,7 +102,7 @@ describe('the 401 that stands is read like any other error', () => {
   test('its server envelope reaches the error: code and text, from the kept body', async () => {
     stub([401]);
 
-    const dataSource = new HttpDataSource({
+    const dataSource = new HTTPDataSource({
       baseUrl: 'https://api.example.com',
       errorRootKey: 'error',
       onUnauthorized: () => {
@@ -122,7 +122,7 @@ describe('the 401 that stands is read like any other error', () => {
     const sent = stub([401]);
 
     await Rejection.expect({
-      task: new HttpDataSource({ baseUrl: 'https://api.example.com' }).read({ paths: ['t'] }),
+      task: new HTTPDataSource({ baseUrl: 'https://api.example.com' }).read({ paths: ['t'] }),
       message: /401/,
     });
 
@@ -137,7 +137,7 @@ describe('the retry sends the same body', () => {
 
     form.set('file', new Blob(['x']), 'a.txt');
 
-    const dataSource = new HttpDataSource({
+    const dataSource = new HTTPDataSource({
       baseUrl: 'https://api.example.com',
       onUnauthorized: () => {
         return true;
@@ -158,7 +158,7 @@ describe('abort during the refresh', () => {
     const controller = new AbortController();
     const reason = new Error('user left');
 
-    const dataSource = new HttpDataSource({
+    const dataSource = new HTTPDataSource({
       baseUrl: 'https://api.example.com',
       onUnauthorized: () => {
         controller.abort(reason);
@@ -182,7 +182,7 @@ describe("an abort during the refresh rejects with the caller's reason, whatever
     const controller = new AbortController();
     const reason = new Error('user left');
 
-    const dataSource = new HttpDataSource({
+    const dataSource = new HTTPDataSource({
       baseUrl: 'https://api.example.com',
       onUnauthorized: () => {
         controller.abort(reason);
@@ -205,7 +205,7 @@ describe("an abort during the refresh rejects with the caller's reason, whatever
     const reason = new Error('user left');
     let heard = 0;
 
-    const dataSource = new HttpDataSource({
+    const dataSource = new HTTPDataSource({
       baseUrl: 'https://api.example.com',
       onUnauthorized: () => {
         heard += 1;

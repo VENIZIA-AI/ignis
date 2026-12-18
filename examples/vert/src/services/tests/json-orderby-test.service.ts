@@ -1,15 +1,15 @@
 import { service } from '@venizia/ignis';
-import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestService } from './base-test.service';
 
 // ----------------------------------------------------------------
 // JSON OrderBy Test Service - JSON/JSONB ordering tests
 // ----------------------------------------------------------------
 @service()
-export class JsonOrderByTestService extends BaseTestService {
+export class JSONOrderByTestService extends BaseTestService {
   // ----------------------------------------------------------------
   async run(): Promise<void> {
-    this.logSection('[JsonOrderByTestService] Starting JSON order by test cases');
+    this.logSection('[JSONOrderByTestService] Starting JSON order by test cases');
 
     await this.case1CreateWithNestedJson();
     await this.case2OrderBySimpleJsonField();
@@ -19,7 +19,7 @@ export class JsonOrderByTestService extends BaseTestService {
     await this.case6OrderByNonExistentNestedField();
     await this.case7Cleanup();
 
-    this.logSection('[JsonOrderByTestService] All JSON order by test cases completed');
+    this.logSection('[JSONOrderByTestService] All JSON order by test cases completed');
   }
 
   // ----------------------------------------------------------------
@@ -35,7 +35,7 @@ export class JsonOrderByTestService extends BaseTestService {
       await repo.createAll({
         data: [
           {
-            code: `JSON_TEST_A_${UuidHelper.getInstance().v4()}`,
+            code: `JSON_TEST_A_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {
@@ -46,7 +46,7 @@ export class JsonOrderByTestService extends BaseTestService {
             },
           },
           {
-            code: `JSON_TEST_B_${UuidHelper.getInstance().v4()}`,
+            code: `JSON_TEST_B_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {
@@ -57,7 +57,7 @@ export class JsonOrderByTestService extends BaseTestService {
             },
           },
           {
-            code: `JSON_TEST_C_${UuidHelper.getInstance().v4()}`,
+            code: `JSON_TEST_C_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {
@@ -68,7 +68,7 @@ export class JsonOrderByTestService extends BaseTestService {
             },
           },
           {
-            code: `JSON_TEST_D_${UuidHelper.getInstance().v4()}`,
+            code: `JSON_TEST_D_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {
@@ -79,7 +79,7 @@ export class JsonOrderByTestService extends BaseTestService {
             },
           },
           {
-            code: `JSON_TEST_E_${UuidHelper.getInstance().v4()}`,
+            code: `JSON_TEST_E_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {

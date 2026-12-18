@@ -1,4 +1,4 @@
-import { RestApplication } from '@/applications/rest';
+import { RESTApplication } from '@/applications/rest';
 import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
 import { AbstractDataSource } from '@/datasources';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
@@ -16,7 +16,7 @@ class DataSourceJournal {
   }
 }
 
-class StoppableApplication extends RestApplication {
+class StoppableApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'close-datasources-app', version: '0.0.0', description: '' };
   }
@@ -92,7 +92,7 @@ const buildApplication = (opts?: { dataSourceCloseTimeoutMs?: number }): Stoppab
   });
 };
 
-describe('RestApplication.closeDataSources', () => {
+describe('RESTApplication.closeDataSources', () => {
   beforeEach(() => {
     DataSourceJournal.reset();
   });

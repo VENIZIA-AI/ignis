@@ -34,19 +34,19 @@ The class must be a named export. See [Registering artifacts](/guides/core-conce
 
 **Problem:** `Binding not found` when using `@inject`.
 
-**Solution:** Use `BindingKeys.build()` helper:
+**Solution:** Use `BindingKey.build()` helper:
 
 ```typescript
 // ✅ GOOD
 @inject({
-  key: BindingKeys.build<unknown>({
+  key: BindingKey.build<unknown>({
     namespace: BindingNamespaces.REPOSITORY,
     key: ConfigurationRepository.name,
   }),
 })
 
 // ❌ BAD - typo in string (note: "Repository" is misspelled)
-@inject({ key: BindingKeys.build<unknown>({ key: 'repositories.ConfigurationRepositry' }) })
+@inject({ key: BindingKey.build<unknown>({ key: 'repositories.ConfigurationRepositry' }) })
 ```
 
 ## 3. Business Logic in Controllers

@@ -2,7 +2,7 @@ import type { ITransaction } from '@venizia/ignis-kernel';
 import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
+import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
 import type { PGlite } from '@electric-sql/pglite';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
@@ -152,7 +152,7 @@ class ExposureSqliteDataSource extends BaseSqliteDataSource<
   }
 
   override configure(): void {
-    this.useDriver({ driver: new LibSqlDriver<typeof sqliteSchema>({ client: this.libsql }) });
+    this.useDriver({ driver: new LibSQLDriver<typeof sqliteSchema>({ client: this.libsql }) });
   }
 }
 

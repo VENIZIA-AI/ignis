@@ -26,12 +26,12 @@ describe('one explicit type argument still compiles', () => {
   test('the four public repository aliases accept a single schema argument', () => {
     class ReadOnly extends ReadableRepository<TUserSchema> {}
     class Writable extends PersistableRepository<TUserSchema> {}
-    class Crud extends DefaultCRUDRepository<TUserSchema> {}
+    class CRUD extends DefaultCRUDRepository<TUserSchema> {}
     class Soft extends SoftDeletableRepository<TSoftUserSchema> {}
 
     expect(ReadOnly.name).toBe('ReadOnly');
     expect(Writable.name).toBe('Writable');
-    expect(Crud.name).toBe('Crud');
+    expect(CRUD.name).toBe('CRUD');
     expect(Soft.name).toBe('Soft');
 
     // The fixtures are real Drizzle tables, not type-only stand-ins.

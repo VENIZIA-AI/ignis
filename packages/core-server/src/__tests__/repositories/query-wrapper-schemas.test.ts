@@ -3,7 +3,7 @@ import { z } from '@hono/zod-openapi';
 
 import {
   RouteConfigResolver,
-  type TCrudRoutes,
+  type TCRUDRoutes,
   FilterQuerySchema,
   FilterSchema,
   WhereQuerySchema,
@@ -30,7 +30,7 @@ const ALL_ROUTES = {
   updateBy: true,
   deleteById: true,
   deleteBy: true,
-} satisfies TCrudRoutes;
+} satisfies TCRUDRoutes;
 
 /** The public entry point, so these assertions cover the wiring an application actually reaches. */
 const buildRoutes = (opts: { isStrict: boolean }) => {

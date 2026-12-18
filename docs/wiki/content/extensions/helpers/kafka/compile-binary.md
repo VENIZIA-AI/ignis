@@ -1,18 +1,18 @@
 ---
 title: Kafka - Compiling to a Single Binary
-description: The PlatformaticKafkaPlugins.build() Bun bundler plugins required when compiling an app that imports a Kafka helper
+description: The PlatformaticKafkaPlugin.build() Bun bundler plugins required when compiling an app that imports a Kafka helper
 difficulty: advanced
 ---
 
 # Compiling to a Single Binary
 
-`PlatformaticKafkaPlugins.build()` returns every Bun bundler plugin `@platformatic/kafka` needs to survive `bun build --compile`. Register them whenever you compile an application that imports a Kafka helper. Skip them, and the binary crashes on its first run.
+`PlatformaticKafkaPlugin.build()` returns every Bun bundler plugin `@platformatic/kafka` needs to survive `bun build --compile`. Register them whenever you compile an application that imports a Kafka helper. Skip them, and the binary crashes on its first run.
 
-The old function names `platformaticKafkaPlugins()`, `platformaticWasmPlugin()` and `platformaticRequirePlugin()` are removed; `bun run devz codemod namespace-functions` moves your calls to `PlatformaticKafkaPlugins.build()`, `.buildWasmPlugin()` and `.buildRequirePlugin()`.
+The old function names `platformaticKafkaPlugins()`, `platformaticWasmPlugin()` and `platformaticRequirePlugin()` are removed; `bun run devz codemod namespace-functions` moves your calls to `PlatformaticKafkaPlugin.build()`, `.buildWasmPlugin()` and `.buildRequirePlugin()`.
 
 ```typescript
 // .configs/builders/compile.ts
-import { PlatformaticKafkaPlugins } from '@venizia/ignis-helpers/kafka';
+import { PlatformaticKafkaPlugin } from '@venizia/ignis-helpers/kafka';
 
 const built = await Bun.build({
   entrypoints: ['./dist/index.js'],
@@ -23,7 +23,7 @@ const built = await Bun.build({
     target: process.env.BUN_TARGET ?? 'bun-linux-x64',
     outfile: './dist/bin',
   },
-  plugins: PlatformaticKafkaPlugins.build(),
+  plugins: PlatformaticKafkaPlugin.build(),
 });
 
 if (!built.success) {
@@ -46,9 +46,9 @@ if (!built.success) {
 
 | Crash | Plugin that prevents it |
 |---|---|
-| `ENOENT: no such file or directory, open '/$bunfs/dist/native.wasm'` | `PlatformaticKafkaPlugins.buildWasmPlugin()` |
-| `Cannot find module 'ajv-draft-04' from '/$bunfs/root/index.js'` (2.8, 2.9) | `PlatformaticKafkaPlugins.buildRequirePlugin()` |
-| `Cannot find module 'mnemonist/lru-cache.js'` (2.17 to 2.20) | `PlatformaticKafkaPlugins.buildRequirePlugin()` |
+| `ENOENT: no such file or directory, open '/$bunfs/dist/native.wasm'` | `PlatformaticKafkaPlugin.buildWasm()` |
+| `Cannot find module 'ajv-draft-04' from '/$bunfs/root/index.js'` (2.8, 2.9) | `PlatformaticKafkaPlugin.buildRequire()` |
+| `Cannot find module 'mnemonist/lru-cache.js'` (2.17 to 2.20) | `PlatformaticKafkaPlugin.buildRequire()` |
 
 Both fire while the module graph is still loading, before the IGNIS application boots. No log line, no lifecycle hook, and no error handler of yours ever runs.
 
@@ -65,7 +65,7 @@ const wasm = readFileSync(new URL('../dist/native.wasm', import.meta.url));
 
 `bun build --compile` embeds JavaScript modules only. Assets such as `native.wasm` never reach the executable, so `import.meta.url` resolves against the virtual `/$bunfs` filesystem and the read throws.
 
-`PlatformaticKafkaPlugins.buildWasmPlugin()` redirects the import to `@platformatic/wasm-utils/bundled`, the same API with the payload inlined as base64.
+`PlatformaticKafkaPlugin.buildWasm()` redirects the import to `@platformatic/wasm-utils/bundled`, the same API with the payload inlined as base64.
 
 ## Why the package lookup fails
 
@@ -84,7 +84,7 @@ Three facts make that fatal in a binary:
 - **The module always loads.** `dist/index.js` re-exports the schema registry, so importing anything from the package runs those two lines. A schema registry you never use still crashes the binary.
 - **A compiled binary has no `node_modules`.** `import.meta.url` resolves against `/$bunfs` and the lookup fails.
 
-`PlatformaticKafkaPlugins.buildRequirePlugin()` rewrites each module-scope `require()` into a static import at bundle time, so the bundler pulls the module into the binary.
+`PlatformaticKafkaPlugin.buildRequire()` rewrites each module-scope `require()` into a static import at bundle time, so the bundler pulls the module into the binary.
 
 The static import names the file the `require()` would load, so a sub-path a package exports to `require` only still resolves.
 
@@ -95,7 +95,7 @@ The static import names the file the `require()` would load, so a sub-path a pac
 | 2.17-2.20 | `mnemonist/lru-cache.js` | dies at boot |
 | 2.21 and later | `mnemonist/lru-cache.js`, wrapped: the package falls back when it is missing | boots |
 
-Keep `PlatformaticKafkaPlugins.build()` on every version: the wasm read above needs `buildWasmPlugin()` too.
+Keep `PlatformaticKafkaPlugin.build()` on every version: the wasm read above needs `buildWasmPlugin()` too.
 
 > [!WARNING]
 > Installing `ajv-draft-04` as a direct dependency does not fix this. The defect is the resolution mechanism, not a missing package, so the second line fails identically.
@@ -114,7 +114,7 @@ The binary grows by roughly 76 KB for the base64 wasm module, plus the size of t
 
 ## Notes
 
-- **Register the pair, not the individual plugins.** `PlatformaticKafkaPlugins.build()` picks up any future addition without another edit to your compile script. `buildWasmPlugin()` and `buildRequirePlugin()` stay available for a build that needs one alone.
+- **Register the pair, not the individual plugins.** `PlatformaticKafkaPlugin.build()` picks up any future addition without another edit to your compile script. `buildWasmPlugin()` and `buildRequirePlugin()` stay available for a build that needs one alone.
 - **Upgrading `@platformatic/kafka` does not remove the need for the plugins.** Every release to date imports the default `@platformatic/wasm-utils` entrypoint, and 2.8.0 introduced the `createRequire` calls in a minor release.
 - **An unresolvable specifier now fails the build**, with Bun's own resolution error and `built.success === false`. That is the point of hoisting to a static import: you learn at build time instead of on the first run in production.
 - **Both plugins resolve relative to the importing module's own directory.** That works with hoisted and isolated `node_modules` layouts alike, and pins no package version.
@@ -131,5 +131,5 @@ The binary grows by roughly 76 KB for the base64 wasm module, plus the size of t
 
 **Files:**
 
-- [`packages/helpers/src/modules/queue/kafka/bundler/plugins.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/queue/kafka/bundler/plugins.ts) - `PlatformaticKafkaPlugins` (all three builders)
-- [`packages/helpers/src/modules/queue/kafka/bundler/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/queue/kafka/bundler/common/constants.ts) - `KafkaBundlerPluginNames`, `PlatformaticWasmSpecifiers`, `PlatformaticRequireSpecifiers`
+- [`packages/helpers/src/modules/queue/kafka/bundler/plugins.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/queue/kafka/bundler/plugins.ts) - `PlatformaticKafkaPlugin` (all three builders)
+- [`packages/helpers/src/modules/queue/kafka/bundler/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/queue/kafka/bundler/common/constants.ts) - `KafkaBundlerPluginNames`, `PlatformaticWASMSpecifiers`, `PlatformaticRequireSpecifiers`

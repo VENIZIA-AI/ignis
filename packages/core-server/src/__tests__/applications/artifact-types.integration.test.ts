@@ -2,7 +2,7 @@
 // reaches the index, and is bound once with the definition's scope - from source, from a generated index and from a build.
 import { IgnisArtifactsPlugin } from '@venizia/ignis-boot/bun';
 import { ArtifactIndexGenerator } from '@venizia/ignis-boot/generator';
-import { ArtifactTypes, BindingScopes, RestApplication } from '@venizia/ignis-kernel';
+import { ArtifactTypes, BindingScopes, RESTApplication } from '@venizia/ignis-kernel';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -70,7 +70,7 @@ describe('an application type, end to end', () => {
     expect(content).toContain('  custom: {\n    emitter: [OrderEmitter],\n  },');
 
     const { GeneratedArtifacts } = await import(out);
-    class GeneratedApplication extends RestApplication {
+    class GeneratedApplication extends RESTApplication {
       getAppInfo() {
         return { name: 'generated-app', version: '0.0.0', description: '' };
       }

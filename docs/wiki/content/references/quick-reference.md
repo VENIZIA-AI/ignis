@@ -49,15 +49,15 @@ instead of breaking later inside the router.
 - `start()` - Initialize, set up middlewares, then bind the socket
 - `stop()` - Run the post-stop hooks, stop the server, then close every datasource (even when stopping the server fails)
 
-### BaseRestController
+### BaseRESTController
 
 ```typescript
 import { z } from '@hono/zod-openapi';
-import { BaseRestController, controller, get, TRouteContext } from '@venizia/ignis';
+import { BaseRESTController, controller, get, TRouteContext } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 
 @controller({ path: '/users' })
-class UserController extends BaseRestController {
+class UserController extends BaseRESTController {
   constructor() {
     super({ scope: UserController.name });
   }
@@ -87,15 +87,15 @@ class UserController extends BaseRestController {
 - `this.path` - Controller base path
 - `this.logger` - Scoped logger
 
-### BaseGrpcController
+### BaseGRPCController
 
 ```typescript
 import { create } from '@bufbuild/protobuf';
-import { BaseGrpcController, controller, unary, ControllerTransports } from '@venizia/ignis';
+import { BaseGRPCController, controller, unary, ControllerTransports } from '@venizia/ignis';
 import { GreeterService, SayHelloResponseSchema, type SayHelloRequest } from '../generated/greeter/v1/greeter_pb';
 
 @controller({ path: '/grpc', transport: ControllerTransports.GRPC, service: GreeterService })
-class GreeterController extends BaseGrpcController {
+class GreeterController extends BaseGRPCController {
   constructor() {
     super({ scope: GreeterController.name, path: '/grpc' });
   }
@@ -112,12 +112,12 @@ class GreeterController extends BaseGrpcController {
 ### BaseService
 
 ```typescript
-import { BaseService, inject, BindingKeys } from '@venizia/ignis';
+import { BaseService, inject, BindingKey } from '@venizia/ignis';
 import { UserRepository } from '../repositories';
 
 class UserService extends BaseService {
   constructor(
-    @inject({ key: BindingKeys.build<UserRepository>({ key: 'repositories.UserRepository' }) }) private userRepository: UserRepository,
+    @inject({ key: BindingKey.build<UserRepository>({ key: 'repositories.UserRepository' }) }) private userRepository: UserRepository,
   ) {
     super({ scope: UserService.name });
   }
@@ -213,13 +213,13 @@ All kinds run. Bidi needs the [native gRPC port](/guides/core-concepts/grpc/call
 
 ```typescript
 import { z } from '@hono/zod-openapi';
-import { BaseRestController, controller, get, inject, OpenApiResponses, post, TRouteContext, BindingKeys } from '@venizia/ignis';
+import { BaseRESTController, controller, get, inject, OpenAPIResponse, post, TRouteContext, BindingKey } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 
 @controller({ path: '/users' })
-class UserController extends BaseRestController {
+class UserController extends BaseRESTController {
   constructor(
-    @inject({ key: BindingKeys.build<UserService>({ key: 'services.UserService' }) }) private userService: UserService,
+    @inject({ key: BindingKey.build<UserService>({ key: 'services.UserService' }) }) private userService: UserService,
   ) {
     super({ scope: UserController.name });
   }
@@ -230,7 +230,7 @@ class UserController extends BaseRestController {
     configs: {
       path: '/',
       request: {
-        body: OpenApiResponses.jsonContent({
+        body: OpenAPIResponse.jsonContent({
           description: 'User data',
           schema: z.object({ name: z.string() }),
         }),
@@ -380,11 +380,11 @@ const users = await userRepository.find({
 ### Inject Decorator
 
 ```typescript
-import { inject, BindingKeys } from '@venizia/ignis';
+import { inject, BindingKey } from '@venizia/ignis';
 
-class UserController extends BaseRestController {
+class UserController extends BaseRESTController {
   constructor(
-    @inject({ key: BindingKeys.build<UserService>({ key: 'services.UserService' }) })
+    @inject({ key: BindingKey.build<UserService>({ key: 'services.UserService' }) })
     private userService: UserService,
   ) {
     super({ scope: UserController.name, path: '/users' });
@@ -401,11 +401,11 @@ import {
   BaseApplication,
 
   // REST Controllers
-  BaseRestController,
+  BaseRESTController,
   controller,
 
   // gRPC Controllers
-  BaseGrpcController,
+  BaseGRPCController,
   ControllerTransports,
 
   // REST Route Decorators
@@ -429,7 +429,7 @@ import {
   inject,
 
   // Utilities
-  OpenApiResponses,
+  OpenAPIResponse,
   Statuses,
 } from '@venizia/ignis';
 ```
@@ -477,7 +477,7 @@ const signature = Hash.withAlgorithm(HashAlgorithms.SHA256).hmac({
 ### Dependency Injection
 
 ```typescript
-import { Container, BindingKeys } from '@venizia/ignis-inversion';
+import { Container, BindingKey } from '@venizia/ignis-inversion';
 import { BindingNamespaces } from '@venizia/ignis';
 ```
 
@@ -488,7 +488,7 @@ import { BindingNamespaces } from '@venizia/ignis';
 
 ```typescript
 import { z } from '@hono/zod-openapi';
-import { OpenApiResponses, TRouteContext } from '@venizia/ignis';
+import { OpenAPIResponse, TRouteContext } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 
 @get({
@@ -497,7 +497,7 @@ import { HTTP } from '@venizia/ignis-helpers';
     request: {
       params: z.object({ id: z.string() }),
     },
-    responses: OpenApiResponses.jsonResponse({
+    responses: OpenAPIResponse.json({
       description: 'User data',
       schema: z.object({
         id: z.string(),
@@ -519,12 +519,12 @@ getUser(context: TRouteContext) {
 ### HTML Response
 
 ```typescript
-import { OpenApiResponses, TRouteContext } from '@venizia/ignis';
+import { OpenAPIResponse, TRouteContext } from '@venizia/ignis';
 
 @get({
   configs: {
     path: '/dashboard',
-    responses: OpenApiResponses.htmlResponse({
+    responses: OpenAPIResponse.html({
       description: 'Dashboard page',
     }),
   },
@@ -637,15 +637,15 @@ class MyApplication extends BaseApplication {
 ```typescript
 import { z } from '@hono/zod-openapi';
 import {
-  BaseRestController,
+  BaseRESTController,
   BaseService,
   controller,
   DefaultCRUDRepository,
   inject,
-  OpenApiResponses,
+  OpenAPIResponse,
   post,
   repository,
-  TRouteContext, BindingKeys,
+  TRouteContext, BindingKey,
 } from '@venizia/ignis';
 import { HTTP, CredentialHash } from '@venizia/ignis-helpers';
 import { PostgresDataSource } from '../datasources';
@@ -655,9 +655,9 @@ type CreateUserDto = { name: string; email: string; password: string };
 
 // Controller
 @controller({ path: '/users' })
-class UserController extends BaseRestController {
+class UserController extends BaseRESTController {
   constructor(
-    @inject({ key: BindingKeys.build<UserService>({ key: 'services.UserService' }) })
+    @inject({ key: BindingKey.build<UserService>({ key: 'services.UserService' }) })
     private userService: UserService,
   ) {
     super({ scope: UserController.name });
@@ -669,7 +669,7 @@ class UserController extends BaseRestController {
     configs: {
       path: '/',
       request: {
-        body: OpenApiResponses.jsonContent({
+        body: OpenAPIResponse.jsonContent({
           description: 'User data',
           schema: z.object({
             name: z.string(),
@@ -695,7 +695,7 @@ class UserController extends BaseRestController {
 // Service
 class UserService extends BaseService {
   constructor(
-    @inject({ key: BindingKeys.build<UserRepository>({ key: 'repositories.UserRepository' }) })
+    @inject({ key: BindingKey.build<UserRepository>({ key: 'repositories.UserRepository' }) })
     private userRepository: UserRepository,
   ) {
     super({ scope: UserService.name });

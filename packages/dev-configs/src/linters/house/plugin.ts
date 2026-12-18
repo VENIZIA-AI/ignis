@@ -14,10 +14,10 @@ import { NoParentImportRule } from './no-parent-import.rule';
 import { NoReturnAwaitRule } from './no-return-await.rule';
 import { NoShadowFrameworkTypeRule } from './no-shadow-framework-type.rule';
 import { NoSilentCatchRule } from './no-silent-catch.rule';
-import { NoTypedRequestJsonRule } from './no-typed-request-json.rule';
+import { NoTypedRequestJSONRule } from './no-typed-request-json.rule';
 import { NoUnbracedCaseRule } from './no-unbraced-case.rule';
-import { PreferFrameworkApiRule } from './prefer-framework-api.rule';
-import { PreferHttpMethodRule } from './prefer-http-method.rule';
+import { PreferFrameworkAPIRule } from './prefer-framework-api.rule';
+import { PreferHTTPMethodRule } from './prefer-http-method.rule';
 import { PreferPromiseAllRule } from './prefer-promise-all.rule';
 import { PreferExecutionSleepRule } from './prefer-execution-sleep.rule';
 import { PreferTNullableRule } from './prefer-tnullable.rule';
@@ -44,10 +44,10 @@ export const houseEslintPlugin: ESLint.Plugin = {
     'no-return-await': NoReturnAwaitRule.RULE,
     'no-shadow-framework-type': NoShadowFrameworkTypeRule.RULE,
     'no-silent-catch': NoSilentCatchRule.RULE,
-    'no-typed-request-json': NoTypedRequestJsonRule.RULE,
+    'no-typed-request-json': NoTypedRequestJSONRule.RULE,
     'no-unbraced-case': NoUnbracedCaseRule.RULE,
-    'prefer-framework-api': PreferFrameworkApiRule.RULE,
-    'prefer-http-method': PreferHttpMethodRule.RULE,
+    'prefer-framework-api': PreferFrameworkAPIRule.RULE,
+    'prefer-http-method': PreferHTTPMethodRule.RULE,
     'prefer-promise-all': PreferPromiseAllRule.RULE,
     'prefer-execution-sleep': PreferExecutionSleepRule.RULE,
     'prefer-tnullable': PreferTNullableRule.RULE,

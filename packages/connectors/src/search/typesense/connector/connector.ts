@@ -23,7 +23,7 @@ import {
 import {
   MAX_HITS_PER_PAGE,
   MAX_MULTI_SEARCH_ENTRIES,
-  TypesenseSearchWindows,
+  TypesenseSearchWindow,
   type ISearchWindow,
 } from '../internal/pagination-windows';
 import type {
@@ -1219,9 +1219,9 @@ export class TypesenseConnector extends BaseSearchConnector {
       params,
     });
     const paramsRecord = body;
-    const requested = TypesenseSearchWindows.readRequestedPage({ params: paramsRecord });
+    const requested = TypesenseSearchWindow.readRequestedPage({ params: paramsRecord });
     const windows = requested
-      ? TypesenseSearchWindows.toSearchWindows(requested)
+      ? TypesenseSearchWindow.toWindows(requested)
       : [{ offset: 0, limit: 0 }];
 
     if (windows.length > 1 && requested) {
@@ -1273,7 +1273,7 @@ export class TypesenseConnector extends BaseSearchConnector {
           logger.warn('Search on missing collection, returning empty | name: %s', collection);
 
           return TypesenseMapper.mapSearchResult<T>({
-            raw: TypesenseSearchWindows.buildEmptySearchResponse(),
+            raw: TypesenseSearchWindow.buildEmptySearchResponse(),
           });
         }
 
@@ -1297,11 +1297,11 @@ export class TypesenseConnector extends BaseSearchConnector {
 
     if (mapped.length === 0) {
       return TypesenseMapper.mapSearchResult<T>({
-        raw: TypesenseSearchWindows.buildEmptySearchResponse(),
+        raw: TypesenseSearchWindow.buildEmptySearchResponse(),
       });
     }
 
-    return TypesenseSearchWindows.mergeWindowedResults<T>({ results: mapped });
+    return TypesenseSearchWindow.mergeWindowedResults<T>({ results: mapped });
   }
 
   /**

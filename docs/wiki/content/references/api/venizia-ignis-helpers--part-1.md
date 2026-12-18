@@ -687,14 +687,14 @@ export declare abstract class BaseLogger extends AbstractLogger {
 
 Source: `packages/helpers/src/modules/logger/base.ts`
 
-## `BaseNetworkTcpClient`
+## `BaseNetworkTCPClient`
 
 *class*
 
 TCP or TLS client that opens its socket through `createClientFn`, reports connect, data, close and error to the `on*` callbacks, and reconnects when enabled.
 
 ```ts
-export declare class BaseNetworkTcpClient<SocketClientOptions extends PlainConnectionOptions | TlsConnectionOptions, SocketClientType extends PlainSocketClient | TlsSocketClient> extends BaseHelper {
+export declare class BaseNetworkTCPClient<SocketClientOptions extends PlainConnectionOptions | TlsConnectionOptions, SocketClientType extends PlainSocketClient | TlsSocketClient> extends BaseHelper {
     protected client?: SocketClientType | null;
     protected options: SocketClientOptions;
     protected reconnect?: boolean;
@@ -716,7 +716,7 @@ export declare class BaseNetworkTcpClient<SocketClientOptions extends PlainConne
         client: SocketClientType;
     }) => void;
     protected onError?: (error: unknown) => void;
-    constructor(opts: INetworkTcpClientProps<SocketClientOptions, SocketClientType>);
+    constructor(opts: INetworkTCPClientProps<SocketClientOptions, SocketClientType>);
     getClient(): SocketClientType | null | undefined;
     /** Redacts before logging - a TLS client's options ARE its private key (`key`/`cert`/`passphrase`). */
     protected getLoggableOptions(): unknown;
@@ -741,21 +741,21 @@ export declare class BaseNetworkTcpClient<SocketClientOptions extends PlainConne
 
 Source: `packages/helpers/src/modules/network/tcp-socket/base-tcp-client.ts`
 
-## `BaseNetworkTcpServer`
+## `BaseNetworkTCPServer`
 
 *class*
 
 TCP or TLS server that tracks connected clients by id, with an optional authentication window, and reports connection events to the `onClient*` and `onServer*` callbacks.
 
 ```ts
-export declare class BaseNetworkTcpServer<SocketServerOptions extends ServerOpts = ServerOpts, SocketServerType extends SocketServer = SocketServer, SocketClientType extends SocketClient = SocketClient> extends BaseHelper {
+export declare class BaseNetworkTCPServer<SocketServerOptions extends ServerOpts = ServerOpts, SocketServerType extends SocketServer = SocketServer, SocketClientType extends SocketClient = SocketClient> extends BaseHelper {
     protected serverOptions: Partial<SocketServerOptions>;
     protected listenOptions: Partial<ListenOptions>;
     protected authenticateOptions: {
         required: boolean;
         duration?: number;
     };
-    protected clients: Record<string, ITcpSocketClient<SocketClientType>>;
+    protected clients: Record<string, ITCPSocketClient<SocketClientType>>;
     protected server: SocketServerType;
     protected extraEvents: Record<string, (opts: {
         id: string;
@@ -788,7 +788,7 @@ export declare class BaseNetworkTcpServer<SocketServerOptions extends ServerOpts
         server: SocketServerType;
         error: Error;
     }) => void;
-    constructor(opts: ITcpSocketServerOptions<SocketServerOptions, SocketServerType, SocketClientType>);
+    constructor(opts: ITCPSocketServerOptions<SocketServerOptions, SocketServerType, SocketClientType>);
     protected invokeHook(opts: {
         scope: string;
         execution: () => void;
@@ -797,16 +797,16 @@ export declare class BaseNetworkTcpServer<SocketServerOptions extends ServerOpts
     onNewConnection(opts: {
         socket: SocketClientType;
     }): void;
-    getClients(): Record<string, ITcpSocketClient<SocketClientType>>;
+    getClients(): Record<string, ITCPSocketClient<SocketClientType>>;
     getClient(opts: {
         id: string;
-    }): ITcpSocketClient<SocketClientType>;
+    }): ITCPSocketClient<SocketClientType>;
     getServer(): SocketServerType;
     /** Clears timers and destroys all client sockets before closing the listener - `server.close()` alone never settles while a socket stays attached. Idempotent; safe if never listened. */
     shutdown(): Promise<void>;
     doAuthenticate(opts: {
         id: string;
-        state: TTcpClientState;
+        state: TTCPClientState;
     }): void;
     emit(opts: {
         clientId: string;

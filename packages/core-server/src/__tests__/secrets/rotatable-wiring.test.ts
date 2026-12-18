@@ -1,11 +1,11 @@
 import { BaseApplication } from '@/applications/base';
-import { BaseComponent, BindingKeys } from '@venizia/ignis-kernel';
+import { BaseComponent, BindingKey } from '@venizia/ignis-kernel';
 import { BindingNamespaces } from '@venizia/ignis-kernel';
 import { BindingScopes } from '@venizia/ignis-kernel';
 import { SecretProviders, type ISecretRotatable, type ISecretHelper } from '@venizia/ignis-helpers';
 import { describe, expect, test } from 'bun:test';
 
-const COMPONENT_DATASOURCE_KEY = BindingKeys.build<unknown>({
+const COMPONENT_DATASOURCE_KEY = BindingKey.build<unknown>({
   namespace: BindingNamespaces.DATASOURCE,
   key: 'ComponentDataSource',
 });
@@ -56,7 +56,7 @@ class ComponentDataSourceApp extends BaseApplication {
 
   override preConfigure() {
     this.bind({
-      key: BindingKeys.build<unknown>({
+      key: BindingKey.build<unknown>({
         namespace: BindingNamespaces.COMPONENT,
         key: 'DataSourceContributingComponent',
       }),

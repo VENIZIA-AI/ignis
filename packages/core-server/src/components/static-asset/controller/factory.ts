@@ -1,4 +1,4 @@
-import { BaseRestController } from '@/controllers';
+import { BaseRESTController } from '@/controllers';
 import { controller as controllerDecorator } from '@/metadata';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
@@ -48,7 +48,7 @@ export class StaticAssetControllerFactory {
     };
 
     @controllerDecorator({ path: basePath })
-    class GeneratedStaticAssetController extends BaseRestController {
+    class GeneratedStaticAssetController extends BaseRESTController {
       constructor() {
         super({ scope: name, path: basePath });
       }

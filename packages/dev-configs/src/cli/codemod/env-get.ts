@@ -1,10 +1,10 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { CodemodFiles } from './files';
-import { ImportNames } from './import-names';
+import { CodemodFile } from './files';
+import { ImportName } from './import-names';
 import { MemberMoveTable } from './member-moves';
-import { NamespaceFunctions } from './namespace-functions/rewriter';
-import { CliOutput } from '../../common/cli-output';
+import { NamespaceFunction } from './namespace-functions/rewriter';
+import { CLIOutput } from '../../common/cli-output';
 
 const USAGE = `Usage: devz codemod env-get [paths...] [--write [--all] | --check]
 
@@ -294,7 +294,7 @@ export class EnvGet {
     const skipped: Array<{ line: number; receiver: string }> = [];
     const numbered: number[] = [];
     let rewrittenCalls = 0;
-    const parser = ImportNames.resolve({
+    const parser = ImportName.resolve({
       typescript: ts,
       sourceFile: file,
       name: 'Parser',
@@ -438,8 +438,8 @@ export class EnvGet {
 
       const declaration = storeImport.parent.parent.parent;
       const named = storeImport.parent;
-      const specifier = ImportNames.specifierOf({ name: 'Parser', local: parser.local });
-      const module = NamespaceFunctions.moduleOf({ declaration });
+      const specifier = ImportName.specifierOf({ name: 'Parser', local: parser.local });
+      const module = NamespaceFunction.moduleOf({ declaration });
       const isExported = MemberMoveTable.VALUE_MODULES.includes(module);
 
       if (declaration.importClause?.phaseModifier === ts.SyntaxKind.TypeKeyword || !isExported) {
@@ -680,7 +680,7 @@ export class EnvGetCommand {
     const { root, args } = opts;
 
     if (args.includes(EnvGetFlags.HELP) || args.includes(EnvGetFlags.HELP_SHORT)) {
-      CliOutput.log(USAGE);
+      CLIOutput.log(USAGE);
 
       return 0;
     }
@@ -696,7 +696,7 @@ export class EnvGetCommand {
     });
 
     if (unknown.length > 0) {
-      CliOutput.error(
+      CLIOutput.error(
         `devz codemod: unknown option ${unknown
           .map((flag) => {
             return `"${flag}"`;
@@ -712,14 +712,14 @@ export class EnvGetCommand {
     const isNumbers = flags.includes(EnvGetFlags.NUMBERS);
 
     if (isWrite && isCheck) {
-      CliOutput.error(
+      CLIOutput.error(
         `devz codemod: ${EnvGetFlags.WRITE} and ${EnvGetFlags.CHECK} contradict each other\n${USAGE}`,
       );
 
       return USAGE_ERROR_CODE;
     }
 
-    const refusal = CodemodFiles.refusal({
+    const refusal = CodemodFile.refusal({
       command: 'env-get',
       isWrite,
       isAll: flags.includes(EnvGetFlags.ALL),
@@ -727,7 +727,7 @@ export class EnvGetCommand {
     });
 
     if (refusal) {
-      CliOutput.error(`${refusal}\n${USAGE}`);
+      CLIOutput.error(`${refusal}\n${USAGE}`);
 
       return USAGE_ERROR_CODE;
     }
@@ -738,7 +738,7 @@ export class EnvGetCommand {
       const loaded = await import('typescript');
       typescript = loaded.default;
     } catch {
-      CliOutput.error('devz codemod: the "typescript" package is required to read your sources');
+      CLIOutput.error('devz codemod: the "typescript" package is required to read your sources');
 
       return 1;
     }
@@ -755,11 +755,11 @@ export class EnvGetCommand {
     let refusedCount = 0;
 
     for (const target of targets) {
-      const files = CodemodFiles.collect({ target });
-      const dirty = isWrite ? CodemodFiles.dirty({ target }) : undefined;
+      const files = CodemodFile.collect({ target });
+      const dirty = isWrite ? CodemodFile.dirty({ target }) : undefined;
 
       if (files.length === 0 && paths.length > 0) {
-        CliOutput.warn(
+        CLIOutput.warn(
           `devz codemod: no source files under "${relative(root, target) || target}" (git ignores the path, or it holds none): nothing was read`,
         );
       }
@@ -782,7 +782,7 @@ export class EnvGetCommand {
         for (const item of result.manual) {
           manualCount += 1;
           manualByType.set(item.type, (manualByType.get(item.type) ?? 0) + 1);
-          CliOutput.warn(
+          CLIOutput.warn(
             `manual  ${shown}:${item.line}  get<${item.type}>: ${
               item.reason ??
               'a type argument the rewrite cannot place (not string or string | undefined, or two type arguments without an options argument): a number or other conversion goes in a transform, for example get(key, { transform: Number })'
@@ -792,14 +792,14 @@ export class EnvGetCommand {
 
         for (const line of result.numbered) {
           numberedCount += 1;
-          CliOutput.log(
+          CLIOutput.log(
             `numbers  ${shown}:${line}  get<number> rewritten to a transform: the value is now a real number and a non-numeric value throws at the read`,
           );
         }
 
         for (const call of result.skipped) {
           skippedCount += 1;
-          CliOutput.warn(
+          CLIOutput.warn(
             `skipped  ${shown}:${call.line}  ${call.receiver}.get<...>(): the receiver is not bound to applicationEnvironment or AppEnvs in this file (a property, a parameter, an optional chain or another object): check it by hand if it is the environment store`,
           );
         }
@@ -810,7 +810,7 @@ export class EnvGetCommand {
 
         if (dirty?.has(file)) {
           refusedCount += 1;
-          CliOutput.warn(
+          CLIOutput.warn(
             `refused  ${shown}  has local changes (commit, stash or "git add" them, then run again)`,
           );
           continue;
@@ -818,7 +818,7 @@ export class EnvGetCommand {
 
         changedCount += 1;
         callCount += result.rewritten;
-        CliOutput.log(
+        CLIOutput.log(
           `${isWrite ? 'changed' : 'would change'}  ${shown}  (${result.rewritten} call(s))`,
         );
 
@@ -828,7 +828,7 @@ export class EnvGetCommand {
       }
     }
 
-    CliOutput.log(
+    CLIOutput.log(
       `devz codemod env-get: ${changedCount} file(s) ${isWrite ? 'changed' : 'would change'}, ${callCount} call(s) ${isWrite ? 'rewritten' : 'would be rewritten'}, ${manualCount} manual, ${skippedCount} skipped` +
         (isNumbers ? `, ${numberedCount} number read(s) rewritten` : '') +
         (refusedCount > 0 ? `, ${refusedCount} refused` : ''),
@@ -844,11 +844,11 @@ export class EnvGetCommand {
         })
         .join(', ');
 
-      CliOutput.log(`manual by type argument: ${counts}`);
+      CLIOutput.log(`manual by type argument: ${counts}`);
     }
 
     if (!isWrite && changedCount > 0) {
-      CliOutput.log(
+      CLIOutput.log(
         `Nothing was written. Run again with ${EnvGetFlags.WRITE} to apply, then run your typecheck.`,
       );
     }

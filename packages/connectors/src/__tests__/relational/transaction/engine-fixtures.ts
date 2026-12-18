@@ -8,7 +8,7 @@ import { BasePostgresEntity } from '@/relational/postgres/models';
 import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories';
 import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
+import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
 import { BaseSqliteEntity } from '@/relational/sqlite/models';
 import type { ISqliteExtraOptions } from '@/relational/sqlite/repositories';
 import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
@@ -182,7 +182,7 @@ export class TransactionSqliteDataSource extends BaseSqliteDataSource<
 
     this.client = opts.client;
     this.recorder = new RecordingDriver({
-      driver: new LibSqlDriver<typeof sqliteSchema>({ client: opts.client }),
+      driver: new LibSQLDriver<typeof sqliteSchema>({ client: opts.client }),
     });
   }
 

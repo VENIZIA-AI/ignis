@@ -1,8 +1,8 @@
 import type ts from 'typescript';
 import type { ICodemodRewrite } from './class-renames';
 import { FunctionToArrow } from './function-to-arrow';
-import { ImportNames } from './import-names';
-import { NamespaceFunctions } from './namespace-functions/rewriter';
+import { ImportName } from './import-names';
+import { NamespaceFunction } from './namespace-functions/rewriter';
 
 type TTypeScript = typeof ts;
 
@@ -89,7 +89,7 @@ interface IMovedUses {
 }
 
 /** Moves `Old.member` to `New.member` where a file imports the class, and lists every other use of it. */
-export class MemberMoves {
+export class MemberMove {
   /** The member read from `node`: `node.member`, in code or in a type, or `node['member']`. */
   private static memberOf(opts: {
     typescript: TTypeScript;
@@ -167,7 +167,7 @@ export class MemberMoves {
     row: IMemberMove;
   }): string | undefined {
     const { typescript, node, row } = opts;
-    const member = MemberMoves.memberOf({ typescript, node });
+    const member = MemberMove.memberOf({ typescript, node });
 
     if (!member) {
       return `\`${row.className}\` is used on its own (a value, a type, a base class or a re-export): change it by hand, its members are in \`${row.target}\` now`;
@@ -177,7 +177,7 @@ export class MemberMoves {
       return `\`${row.className}.${member.text}\` was removed, or its result changed: change it by hand, as the changelog says`;
     }
 
-    return MemberMoves.isWritten({ typescript, access: member.access })
+    return MemberMove.isWritten({ typescript, access: member.access })
       ? `\`${row.className}.${member.text}\` is assigned or deleted: change it by hand. A member of \`Parser\` is read-only; to replace one in a test, use \`spyOn\``
       : undefined;
   }
@@ -224,7 +224,7 @@ export class MemberMoves {
       const memberUses = usesOf({ name: readOpts.name });
 
       for (const use of memberUses) {
-        const taken = MemberMoves.destructuredFrom({ typescript, node: use });
+        const taken = MemberMove.destructuredFrom({ typescript, node: use });
         const moved = readOpts.owned.find((row) => {
           return row.target && taken.includes(row.className);
         });
@@ -237,17 +237,17 @@ export class MemberMoves {
           continue;
         }
 
-        const scoped = MemberMoves.memberOf({ typescript, node: use });
+        const scoped = MemberMove.memberOf({ typescript, node: use });
         const row = readOpts.owned.find((candidate) => {
           return candidate.className === scoped?.text;
         });
-        const member = scoped && MemberMoves.memberOf({ typescript, node: scoped.access });
+        const member = scoped && MemberMove.memberOf({ typescript, node: scoped.access });
 
         if (!scoped || !row || (!row.target && !row.members.includes(member?.text ?? ''))) {
           continue;
         }
 
-        const reason = MemberMoves.findReason({ typescript, node: scoped.access, row });
+        const reason = MemberMove.findReason({ typescript, node: scoped.access, row });
 
         if (row.target && !reason && typescript.isIdentifier(scoped.name)) {
           replace({ node: scoped.name, text: row.target });
@@ -271,10 +271,10 @@ export class MemberMoves {
       const nodes: ts.Node[] = [];
 
       for (const node of uses) {
-        const member = MemberMoves.memberOf({ typescript, node });
+        const member = MemberMove.memberOf({ typescript, node });
 
         if (!row.target) {
-          const names = member ? [member.text] : MemberMoves.destructuredFrom({ typescript, node });
+          const names = member ? [member.text] : MemberMove.destructuredFrom({ typescript, node });
 
           if (
             !names.some((name) => {
@@ -288,7 +288,7 @@ export class MemberMoves {
         const reason =
           !row.target && !member
             ? `a removed member is taken out of \`${row.className}\`: change it by hand, as the changelog says`
-            : MemberMoves.findReason({ typescript, node, row });
+            : MemberMove.findReason({ typescript, node, row });
 
         if (reason) {
           list({ node, reason });
@@ -369,9 +369,9 @@ export class MemberMoves {
 
     for (const [target, moved] of moves) {
       const value = moved.find(({ specifier }) => {
-        return ImportNames.isValue({ typescript, specifier, modules: VALUE_MODULES });
+        return ImportName.isValue({ typescript, specifier, modules: VALUE_MODULES });
       });
-      const { local, isImported } = ImportNames.resolve({
+      const { local, isImported } = ImportName.resolve({
         typescript,
         sourceFile,
         name: target,
@@ -389,7 +389,7 @@ export class MemberMoves {
 
       if (!isImported) {
         const { declaration, specifier } = value ?? moved[0];
-        const text = ImportNames.specifierOf({ name: target, local });
+        const text = ImportName.specifierOf({ name: target, local });
         imports.set(declaration, [
           ...(imports.get(declaration) ?? []),
           specifier.isTypeOnly ? `type ${text}` : text,
@@ -401,7 +401,7 @@ export class MemberMoves {
 
     for (const [declaration, additions] of imports) {
       edits.push(
-        ...NamespaceFunctions.planImport({
+        ...NamespaceFunction.planImport({
           typescript,
           sourceFile,
           declaration,

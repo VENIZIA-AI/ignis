@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
 import { ServiceAssertion } from '@venizia/ignis-kernel';
 import type { IServiceAuthOptions } from '@venizia/ignis-kernel';
-import { NativeFetcher, UrlFetchError } from '@venizia/ignis-helpers/core';
+import { NativeFetcher, URLFetchError } from '@venizia/ignis-helpers/core';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { ServiceAssertionSignerService } from '@/components/auth/authenticate/services/service/signer.service';
 import { ServiceAssertionVerifierService } from '@/components/auth/authenticate/services/service/verifier.service';
@@ -155,8 +155,8 @@ describe('signer.createRequestHook', () => {
       task: fetcherFor('someone-else').get({ url: `${calleeUrl}/v1/api/calc` }),
     });
 
-    expect(UrlFetchError.is(error)).toBe(true);
-    expect((error as UrlFetchError).status).toBe(401);
+    expect(URLFetchError.is(error)).toBe(true);
+    expect((error as URLFetchError).status).toBe(401);
   });
 
   test('a signer with no keys fails the call, and the request is never sent', async () => {

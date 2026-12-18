@@ -2,7 +2,7 @@ import { createClient, type Client } from '@libsql/client';
 import { datasource, type TAnyDataSourceSchema } from '@venizia/ignis';
 import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 import { BaseSqliteDataSource } from '@venizia/ignis-connectors/sqlite';
-import { LibSqlDriver } from '@venizia/ignis-connectors/sqlite/libsql';
+import { LibSQLDriver } from '@venizia/ignis-connectors/sqlite/libsql';
 import { drizzle } from 'drizzle-orm/libsql';
 import { migrate } from 'drizzle-orm/libsql/migrator';
 import { mkdirSync } from 'node:fs';
@@ -21,7 +21,7 @@ const DEFAULT_URL = 'file:./app_data/database/local.db';
  * The schema is discovered from the repositories bound to this datasource. The fourth type
  * parameter is the raw client `getClient()` returns.
  */
-@datasource({ driver: LibSqlDriver })
+@datasource({ driver: LibSQLDriver })
 export class SqliteDataSource extends BaseSqliteDataSource<
   ISqliteSettings,
   TAnyDataSourceSchema,

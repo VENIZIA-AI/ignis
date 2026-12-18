@@ -185,7 +185,7 @@ Source: `packages/core-server/src/components/api-reference/common/types.ts`
 Serves the public JWKS from `JWKSIssuerTokenService` for external verifiers, with a one-hour `Cache-Control` max-age. Mounted at `/certs` unless the issuer options set `rest.path`.
 
 ```ts
-export declare class JWKSController extends BaseRestController {
+export declare class JWKSController extends BaseRESTController {
     private jwksService;
     constructor(jwksService: JWKSIssuerTokenService);
     binding(): TValueOrPromise<void>;
@@ -281,7 +281,7 @@ export declare class JWKSIssuerTokenService<E extends Env = Env> extends Abstrac
 
 Source: `packages/core-server/src/components/auth/authenticate/services/bearer/jwks/issuer.service.ts`
 
-## `JWKSUrlPolicy`
+## `JWKSURLPolicy`
 
 *class*
 
@@ -292,10 +292,10 @@ callers: both fetch a key set to decide who may call.
 
 The opt-in is an EXACT origin, never a pattern or a range, in the form the URL parser writes it
 (`http://identity-service`, `http://10.0.0.5:8080`, `http://[fd00::1]:8443`). The shape check is the url guard's own
-(`UrlPolicy.resolveTrustedOrigins`), so a JWKS entry and a `policy.hosts.trusted` entry follow one rule.
+(`URLPolicy.resolveTrustedOrigins`), so a JWKS entry and a `policy.hosts.trusted` entry follow one rule.
 
 ```ts
-export declare class JWKSUrlPolicy {
+export declare class JWKSURLPolicy {
     /** Refuses a `jwks.trusted` list that is not exactly a list of origins, and answers the origins as a set. */
     static resolveTrustedOrigins(opts: {
         scope: string;
@@ -556,7 +556,7 @@ export declare class RequestTrackerComponent extends BaseComponent {
     private application;
     static readonly REQUEST_TRACKER_MW_BINDING_KEY: import("@venizia/ignis-inversion").TBindingKey<MiddlewareHandler>;
     constructor(application: BaseApplication);
-    /** No `requestId()` here: the id is installed by `RestApplication.registerDefaultMiddlewares()`, which runs first and uses `RequestIdGenerator`. Same UUID v4 shape hono's own default produces, but hono calls `crypto.randomUUID` unguarded, and a browser leaves that one `undefined` outside a secure context. */
+    /** No `requestId()` here: the id is installed by `RESTApplication.registerDefaultMiddlewares()`, which runs first and uses `RequestIdGenerator`. Same UUID v4 shape hono's own default produces, but hono calls `crypto.randomUUID` unguarded, and a browser leaves that one `undefined` outside a secure context. */
     binding(): TValueOrPromise<void>;
 }
 ```
@@ -697,11 +697,11 @@ Source: `packages/core-server/src/components/auth/authorize/adapters/scoped-casb
 
 *class*
 
-Adds the listening server (`Bun.serve`) on top of `RestApplication` - the only layer that touches a socket, so it is the layer that stays out of the browser-pure kernel.
+Adds the listening server (`Bun.serve`) on top of `RESTApplication` - the only layer that touches a socket, so it is the layer that stays out of the browser-pure kernel.
 
 ```ts
-export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSchema extends Schema = {}, BasePath extends string = '/'> extends RestApplication<AppEnv, AppSchema, BasePath> implements IServerApplication<AppEnv, AppSchema, BasePath> {
-    /** Which runtime is underneath, and the socket once one is bound. Both live here, not on `RestApplication`: a browser Worker has neither. `start()` refuses to run unless this is Bun. */
+export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSchema extends Schema = {}, BasePath extends string = '/'> extends RESTApplication<AppEnv, AppSchema, BasePath> implements IServerApplication<AppEnv, AppSchema, BasePath> {
+    /** Which runtime is underneath, and the socket once one is bound. Both live here, not on `RESTApplication`: a browser Worker has neither. `start()` refuses to run unless this is Bun. */
     protected runtime: "bun" | undefined;
     protected serverInstance?: TBunServerInstance;
     /** Aborted as the application starts to stop; bound as `CoreBindings.APPLICATION_SHUTDOWN_SIGNAL`. */
@@ -921,7 +921,7 @@ clock and a time zone, nothing else. No version, runtime, pid, memory or environ
 belong to the gated `/health/stats`. A new route here needs that same test.
 
 ```ts
-export declare class ServerInfoController extends BaseRestController {
+export declare class ServerInfoController extends BaseRESTController {
     constructor();
     binding(): TValueOrPromise<void>;
 }
@@ -962,14 +962,14 @@ export declare class ServerInfoReporter {
 
 Source: `packages/core-server/src/components/server-info/reporter.ts`
 
-## `ServerInfoRestPaths`
+## `ServerInfoRESTPaths`
 
 *class*
 
 Routes of the server info controller, relative to the configured base path.
 
 ```ts
-export declare class ServerInfoRestPaths {
+export declare class ServerInfoRESTPaths {
     static readonly TIME = "/time";
 }
 ```
@@ -1128,7 +1128,7 @@ Source: `packages/core-server/src/components/auth/authenticate/strategies/servic
 Publishes this service's assertion-signing public key. Mounted only when signing keys are configured.
 
 ```ts
-export declare class ServiceCertsController extends BaseRestController {
+export declare class ServiceCertsController extends BaseRESTController {
     private readonly signer;
     constructor(signer: ServiceAssertionSignerService, path: string);
     binding(): TValueOrPromise<void>;

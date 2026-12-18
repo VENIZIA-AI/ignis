@@ -33,7 +33,7 @@ export const CORE_SERVER_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ['@venizia/ignis'],
     oldName: 'extraUserColumns',
-    className: 'AuthModelColumns',
+    className: 'AuthModelColumn',
     method: 'buildUser',
     params: [],
     keepsOptions: true,
@@ -41,14 +41,14 @@ export const CORE_SERVER_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ['@venizia/ignis'],
     oldName: 'extraRoleColumns',
-    className: 'AuthModelColumns',
+    className: 'AuthModelColumn',
     method: 'buildRole',
     params: [],
   },
   {
     modules: ['@venizia/ignis'],
     oldName: 'extraPermissionColumns',
-    className: 'AuthModelColumns',
+    className: 'AuthModelColumn',
     method: 'buildPermission',
     params: [],
     keepsOptions: true,
@@ -56,7 +56,7 @@ export const CORE_SERVER_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ['@venizia/ignis'],
     oldName: 'extraPolicyDefinitionColumns',
-    className: 'AuthModelColumns',
+    className: 'AuthModelColumn',
     method: 'buildPolicyDefinition',
     params: [],
     keepsOptions: true,
@@ -64,7 +64,7 @@ export const CORE_SERVER_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ['@venizia/ignis'],
     oldName: 'policyDefinitionDomainShapeCheck',
-    className: 'AuthModelColumns',
+    className: 'AuthModelColumn',
     method: 'buildPolicyDefinitionDomainShapeCheck',
     params: [],
     keepsOptions: true,
@@ -95,14 +95,14 @@ export const CORE_SERVER_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ['@venizia/ignis/mail'],
     oldName: 'formatAddressHeader',
-    className: 'MailMime',
+    className: 'MailMIME',
     method: 'formatAddressHeader',
     params: [{ key: 'value' }],
   },
   {
     modules: ['@venizia/ignis/mail'],
     oldName: 'buildRawMimeMessage',
-    className: 'MailMime',
+    className: 'MailMIME',
     method: 'buildRawMessage',
     params: [{ key: 'message' }],
   },

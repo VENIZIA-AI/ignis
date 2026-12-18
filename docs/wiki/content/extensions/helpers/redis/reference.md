@@ -75,7 +75,7 @@ type TRedisClient = Redis | Cluster; // ioredis
 | `IRedisSet` | Sets - `sAdd`, `sRem`, `sMembers`, `sIsMember`, `sCard` |
 | `IRedisList` | Lists - `lPush`, `rPush`, `lPop`, `rPop`, `lRange`, `lLen` |
 | `IRedisPubSub` | Pub/Sub with optional zlib compression - `publish`, `subscribe`, `unsubscribe` |
-| `IRedisJson` | RedisJSON module operations - `jSet`, `jGet`, `jDelete`, `jNumberIncreaseBy`, `jStringAppend`, `jPush`, `jPop` |
+| `IRedisJSON` | RedisJSON module operations - `jSet`, `jGet`, `jDelete`, `jNumberIncreaseBy`, `jStringAppend`, `jPush`, `jPop` |
 | `IRedisCommand` | Raw escape hatch - `execute(command, params?)` |
 
 ## Construction - Single
@@ -644,7 +644,7 @@ subClient.getClient().on('message', (channel, message) => {
 await dataClient.set({ key: 'foo', value: 'bar' });
 ```
 
-### IRedisJson - RedisJSON module
+### IRedisJSON - RedisJSON module
 
 Requires the [RedisJSON module](https://redis.io/docs/stack/json/) on the server.
 
@@ -710,11 +710,11 @@ const queue = BullMQHelper.newInstance({
 
 ```typescript
 import { AbstractRedisHelper, RedisSentinelHelper } from '@venizia/ignis-helpers';
-import { BindingKeys } from '@venizia/ignis';
+import { BindingKey } from '@venizia/ignis';
 
 // In your Application preConfigure:
 const redis = new RedisSentinelHelper({ name: 'socket-redis', sentinel: { masterName: 'mymaster', nodes }, password });
-this.bind({ key: BindingKeys.build<AbstractRedisHelper>({ key: '@app/socket-io/redis-connection' }) }).toValue(redis);
+this.bind({ key: BindingKey.build<AbstractRedisHelper>({ key: '@app/socket-io/redis-connection' }) }).toValue(redis);
 ```
 
 See the Socket.IO component documentation for the full component registration and adapter setup.
@@ -727,10 +727,10 @@ See the Socket.IO component documentation for the full component registration an
 
 ```typescript
 import { AbstractRedisHelper, RedisClusterHelper } from '@venizia/ignis-helpers';
-import { BindingKeys } from '@venizia/ignis';
+import { BindingKey } from '@venizia/ignis';
 
 const redis = new RedisClusterHelper({ name: 'ws-redis', nodes });
-this.bind({ key: BindingKeys.build<AbstractRedisHelper>({ key: '@app/websocket/redis-connection' }) }).toValue(redis);
+this.bind({ key: BindingKey.build<AbstractRedisHelper>({ key: '@app/websocket/redis-connection' }) }).toValue(redis);
 ```
 
 See the WebSocket component documentation for the full component registration.
@@ -764,7 +764,7 @@ const cached = {
 
 ```typescript
 import { RedisSingleHelper } from '@venizia/ignis-helpers';
-import { BaseApplication, BindingKeys } from '@venizia/ignis';
+import { BaseApplication, BindingKey } from '@venizia/ignis';
 
 class MyApp extends BaseApplication {
   async preConfigure() {
@@ -776,7 +776,7 @@ class MyApp extends BaseApplication {
     });
 
     // Bind so components and services can resolve it
-    this.bind({ key: BindingKeys.build<RedisSingleHelper>({ key: 'helpers.RedisCache' }) }).toValue(redis);
+    this.bind({ key: BindingKey.build<RedisSingleHelper>({ key: 'helpers.RedisCache' }) }).toValue(redis);
   }
 }
 ```

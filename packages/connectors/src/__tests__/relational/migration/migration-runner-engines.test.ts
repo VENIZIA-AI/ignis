@@ -6,7 +6,7 @@ import type { IRelationalDriver } from '@/relational/core/drivers';
 import { RelationalMigrationRunner } from '@/relational/core/migrations';
 import type { IMigration } from '@/relational/core/migrations';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
+import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
 import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 // A PGlite instance starts a Postgres in WebAssembly. Set only on the files whose tests CI logs showed over the
@@ -46,7 +46,7 @@ const openPglite = () => {
 
 const openLibsql = () => {
   const client = createClient({ url: ':memory:' });
-  const driver = new LibSqlDriver({ client });
+  const driver = new LibSQLDriver({ client });
 
   closers.push(async () => {
     await driver.end();

@@ -9,7 +9,7 @@ import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import type { TRelationConfig } from '@/relational/core/models/common';
 import { RelationsFactory } from '@/relational/core/models/relation-factory';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
+import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
 import { BaseSqliteEntity } from '@/relational/sqlite/models';
 import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
 import { captureRejection } from '../../meilisearch/connector/test-helpers';
@@ -256,7 +256,7 @@ describe('an include asks the read permission of every related model', () => {
         return 'rp://memory';
       }
     }
-    datasource({ driver: LibSqlDriver })(Source);
+    datasource({ driver: LibSQLDriver })(Source);
     const source = new Source();
     orders = new DefaultSqliteRepository(source, { entityClass: Order });
     receipts = new DefaultSqliteRepository(source, { entityClass: Receipt });

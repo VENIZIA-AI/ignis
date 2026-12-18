@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { pgTable, text } from 'drizzle-orm/pg-core';
-import { BindingKeys, datasource, model, repository, RestApplication } from '@venizia/ignis-kernel';
+import { BindingKey, datasource, model, repository, RESTApplication } from '@venizia/ignis-kernel';
 import type { IApplicationInfo, TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { BasePostgresDataSource, DefaultCRUDRepository, ModelFactory } from '@/relational/postgres';
 import type { IFakeSettings } from '../fixtures/fake-engine.fixture';
@@ -40,7 +40,7 @@ class CustomDriverLine extends ModelFactory.defineEntity({ table: lineTable }) {
 @repository({ model: CustomDriverLine, dataSource: CustomDriverDataSource })
 class LineRepository extends DefaultCRUDRepository<typeof lineTable> {}
 
-class CustomDriverApplication extends RestApplication {
+class CustomDriverApplication extends RESTApplication {
   getAppInfo(): IApplicationInfo {
     return { name: 'custom-driver-app', version: '0.0.0', description: '' };
   }
@@ -65,10 +65,10 @@ describe('a relational datasource and a hand-made driver', () => {
     await application.registerDataSources();
 
     const lines = application.get({
-      key: BindingKeys.build<LineRepository>({ key: 'repositories.LineRepository' }),
+      key: BindingKey.build<LineRepository>({ key: 'repositories.LineRepository' }),
     });
     const dataSource = application.get({
-      key: BindingKeys.build<CustomDriverDataSource>({ key: 'datasources.CustomDriverDataSource' }),
+      key: BindingKey.build<CustomDriverDataSource>({ key: 'datasources.CustomDriverDataSource' }),
     });
     const client: FakeClient = dataSource.getClient();
     const result: unknown = await lines.connector.execute('select 1');

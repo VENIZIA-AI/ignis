@@ -6,7 +6,7 @@ import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import type { TRelationConfig } from '@/relational/core/models/common';
 import { RelationsFactory } from '@/relational/core/models/relation-factory';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
+import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
 import { BaseSqliteEntity } from '@/relational/sqlite/models';
 import {
   DefaultSqliteRepository,
@@ -127,7 +127,7 @@ const schema = {
     .relations,
 };
 
-@datasource({ driver: LibSqlDriver })
+@datasource({ driver: LibSQLDriver })
 class WhereGroupingDataSource extends BaseSqliteDataSource<
   { url: string },
   TAnyDataSourceSchema,

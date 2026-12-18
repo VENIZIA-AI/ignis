@@ -12,7 +12,7 @@ export interface ISearchWindow {
   limit: number;
 }
 
-export class TypesenseSearchWindows {
+export class TypesenseSearchWindow {
   /**
    * Splits a requested page into windows the engine will accept.
    *
@@ -22,7 +22,7 @@ export class TypesenseSearchWindows {
    * and `page`/`per_page` as alternatives and does not state which wins if both appear, so the
    * question is designed out rather than answered.
    */
-  static toSearchWindows(opts: { offset: number; limit: number }): ISearchWindow[] {
+  static toWindows(opts: { offset: number; limit: number }): ISearchWindow[] {
     const { offset, limit } = opts;
 
     if (limit <= MAX_HITS_PER_PAGE) {

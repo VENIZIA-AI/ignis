@@ -1,9 +1,9 @@
-import { CrudRoutes } from '@/controllers/common';
-import { CrudControllerFactory } from '@/controllers/factory/controller';
+import { CRUDRoutes } from '@/controllers/common';
+import { CRUDControllerFactory } from '@/controllers/factory/controller';
 import { controller, repository } from '@/decorators';
 import { AbstractEntity } from '@/models';
 import { BindingNamespaces } from '@/common/bindings';
-import { BindingKeys, Container } from '@/helpers/inversion';
+import { BindingKey, Container } from '@/helpers/inversion';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import { z } from '@hono/zod-openapi';
 import { describe, expect, test } from 'bun:test';
@@ -64,7 +64,7 @@ const open = async <Repository extends object>(opts: {
   const container = new Container();
   container
     .bind({
-      key: BindingKeys.build<unknown>({
+      key: BindingKey.build<unknown>({
         namespace: BindingNamespaces.REPOSITORY,
         key: opts.repositoryName,
       }),
@@ -80,9 +80,9 @@ const statusOf = async (opts: { router: OpenAPIHono; method: string; path: strin
   return response.status;
 };
 
-describe('CrudControllerFactory.build - a route exists only when it is listed', () => {
+describe('CRUDControllerFactory.build - a route exists only when it is listed', () => {
   test('a listed route is served, every other route answers 404', async () => {
-    const CrudController = CrudControllerFactory.build({
+    const CrudController = CRUDControllerFactory.build({
       repository: PlainProbeRepository,
       routes: { count: true },
     });
@@ -110,7 +110,7 @@ describe('CrudControllerFactory.build - a route exists only when it is listed', 
   });
 
   test('no routes at all means no route', async () => {
-    const CrudController = CrudControllerFactory.build({ repository: PlainProbeRepository });
+    const CrudController = CRUDControllerFactory.build({ repository: PlainProbeRepository });
 
     @controller({ path: '/none' })
     class NoRoutesController extends CrudController {}
@@ -126,12 +126,12 @@ describe('CrudControllerFactory.build - a route exists only when it is listed', 
     expect(status6).toBe(404);
   });
 
-  test('CrudRoutes.READ lists the four read routes and no write route', async () => {
-    expect(Object.keys(CrudRoutes.READ).sort()).toEqual(['count', 'find', 'findById', 'findOne']);
+  test('CRUDRoutes.READ lists the four read routes and no write route', async () => {
+    expect(Object.keys(CRUDRoutes.READ).sort()).toEqual(['count', 'find', 'findById', 'findOne']);
 
-    const CrudController = CrudControllerFactory.build({
+    const CrudController = CRUDControllerFactory.build({
       repository: PlainProbeRepository,
-      routes: { ...CrudRoutes.READ },
+      routes: { ...CRUDRoutes.READ },
     });
 
     @controller({ path: '/read' })
@@ -157,22 +157,22 @@ describe('CrudControllerFactory.build - a route exists only when it is listed', 
   });
 
   test('enabled, readonly and enabledRoutes no longer exist', () => {
-    CrudControllerFactory.build({
+    CRUDControllerFactory.build({
       repository: PlainProbeRepository,
       // @ts-expect-error a route is on when it is listed: there is no `enabled`
       routes: { find: { enabled: false } },
     });
-    CrudControllerFactory.build({
+    CRUDControllerFactory.build({
       repository: PlainProbeRepository,
       // @ts-expect-error there is no `readonly`: list the routes you want
       readonly: true,
     });
-    CrudControllerFactory.build({
+    CRUDControllerFactory.build({
       repository: PlainProbeRepository,
       // @ts-expect-error there is no `enabledRoutes`: list the routes you want
       enabledRoutes: ['find'],
     });
-    CrudControllerFactory.build({
+    CRUDControllerFactory.build({
       repository: PlainProbeRepository,
       // @ts-expect-error the path is on @controller, and the name is the class
       controller: { name: 'X', basePath: '/x' },
@@ -182,9 +182,9 @@ describe('CrudControllerFactory.build - a route exists only when it is listed', 
   });
 });
 
-describe('CrudControllerFactory.build - the restore routes', () => {
+describe('CRUDControllerFactory.build - the restore routes', () => {
   test('restoreById and restoreBy are listed on a repository that has the restore methods', async () => {
-    const CrudController = CrudControllerFactory.build({
+    const CrudController = CRUDControllerFactory.build({
       repository: SoftProbeRepository,
       routes: { restoreById: true, restoreBy: true },
     });
@@ -216,7 +216,7 @@ describe('CrudControllerFactory.build - the restore routes', () => {
   });
 
   test('restoreBy without a where is a 400, and restores nothing', async () => {
-    const CrudController = CrudControllerFactory.build({
+    const CrudController = CRUDControllerFactory.build({
       repository: SoftProbeRepository,
       routes: { restoreBy: true },
     });
@@ -239,14 +239,14 @@ describe('CrudControllerFactory.build - the restore routes', () => {
 
   test('a repository without restore methods is a compile error, and a throw when the controller is built', () => {
     expect(() => {
-      return CrudControllerFactory.build({
+      return CRUDControllerFactory.build({
         repository: PlainProbeRepository,
         // @ts-expect-error this repository has no restoreById
         routes: { restoreById: true },
       });
     }).toThrow('a restore route needs a repository with both restoreById and restoreBy');
     expect(() => {
-      return CrudControllerFactory.build({
+      return CRUDControllerFactory.build({
         repository: PlainProbeRepository,
         // @ts-expect-error this repository has no restoreBy
         routes: { restoreBy: true },
@@ -256,14 +256,14 @@ describe('CrudControllerFactory.build - the restore routes', () => {
 
   test('a repository with only one restore method refuses both restore routes', () => {
     expect(() => {
-      return CrudControllerFactory.build({
+      return CRUDControllerFactory.build({
         repository: HalfRestorableRepository,
         // @ts-expect-error restoreBy is missing, and the route needs both methods
         routes: { restoreById: true },
       });
     }).toThrow('a restore route needs a repository with both restoreById and restoreBy');
     expect(() => {
-      return CrudControllerFactory.build({
+      return CRUDControllerFactory.build({
         repository: HalfRestorableRepository,
         // @ts-expect-error restoreBy is missing
         routes: { restoreBy: true },
@@ -272,11 +272,11 @@ describe('CrudControllerFactory.build - the restore routes', () => {
   });
 });
 
-describe('CrudControllerFactory.build - routes of the subclass come first', () => {
+describe('CRUDControllerFactory.build - routes of the subclass come first', () => {
   test('a custom static path declared in binding() wins over GET /{id}', async () => {
-    const CrudController = CrudControllerFactory.build({
+    const CrudController = CRUDControllerFactory.build({
       repository: SoftProbeRepository,
-      routes: { ...CrudRoutes.READ },
+      routes: { ...CRUDRoutes.READ },
     });
 
     @controller({ path: '/orders' })

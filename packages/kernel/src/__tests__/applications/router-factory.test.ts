@@ -1,14 +1,14 @@
-import { RestApplication } from '@/applications';
+import { RESTApplication } from '@/applications';
 import type { IApplicationConfigs, IApplicationInfo } from '@/applications';
 import { RouterFactories } from '@/applications/router-factory';
-import { AbstractRestController } from '@/controllers/rest/abstract';
+import { AbstractRESTController } from '@/controllers/rest/abstract';
 import { OpenAPIHono } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { Hono } from 'hono';
 
-class RouterApplication extends RestApplication {
+class RouterApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'router-app', version: '0.0.0', description: 'Router factory probe' };
   }
@@ -33,7 +33,7 @@ const registerOpenApi = (): void => {
   });
 };
 
-describe('RestApplication routers', () => {
+describe('RESTApplication routers', () => {
   beforeEach(() => {
     RouterFactories.reset();
   });
@@ -111,8 +111,8 @@ describe('the REST controller module', () => {
   });
 
   test('leaves a program that loaded it with OpenAPIHono routers', () => {
-    // `AbstractRestController` is imported at the top of this file, so the layer is registered here.
-    expect(AbstractRestController).toBeDefined();
+    // `AbstractRESTController` is imported at the top of this file, so the layer is registered here.
+    expect(AbstractRESTController).toBeDefined();
     expect(RouterFactories.isOpenApiRegistered()).toBe(true);
 
     const application = new RouterApplication({ scope: 'loaded', config: buildConfigs() });

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { REDACTED, Redact } from '@/common/redact';
-import { NetworkTlsTcpClient } from '@/modules/network';
+import { NetworkTLSTCPClient } from '@/modules/network';
 
 const TLS_OPTIONS = {
   host: '127.0.0.1',
@@ -49,9 +49,9 @@ describe('Redact.secrets', () => {
   });
 });
 
-describe('NetworkTlsTcpClient - the TLS material never reaches a log line', () => {
+describe('NetworkTLSTCPClient - the TLS material never reaches a log line', () => {
   test('the logged options carry no private key, certificate or passphrase', () => {
-    const client = new NetworkTlsTcpClient({
+    const client = new NetworkTLSTCPClient({
       identifier: 'redaction-probe',
       options: TLS_OPTIONS,
     });

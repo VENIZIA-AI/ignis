@@ -68,14 +68,14 @@ import {
   authenticate,
 
   // Entity column helpers
-  AuthModelColumns,
+  AuthModelColumn,
   UserStatuses,
   UserTypes,
   RoleStatuses,
 } from '@venizia/ignis';
 
 import type {
-  TAuthenticationRestOptions,
+  TAuthenticationRESTOptions,
   TJWTTokenServiceOptions,
   IJWSTokenServiceOptions,
   IJWKSIssuerOptions,
@@ -176,7 +176,7 @@ Details per method:
 
 | Constant | Key string | Type | Required | Default |
 |----------|-----------|------|----------|---------|
-| `AuthenticateBindingKeys.REST_OPTIONS` | `@app/authenticate/rest-options` | `TAuthenticationRestOptions` | No | <code v-pre>{ useAuthController: false }</code> |
+| `AuthenticateBindingKeys.REST_OPTIONS` | `@app/authenticate/rest-options` | `TAuthenticationRESTOptions` | No | <code v-pre>{ useAuthController: false }</code> |
 | `AuthenticateBindingKeys.JWT_OPTIONS` | `@app/authenticate/jwt-options` | `TJWTTokenServiceOptions` | Conditional | -- |
 | `AuthenticateBindingKeys.JWS_OPTIONS` | `@app/authenticate/jws-options` | `IJWSTokenServiceOptions` | Internal | Bound by the component from `JWT_OPTIONS` |
 | `AuthenticateBindingKeys.JWKS_ISSUER_OPTIONS` | `@app/authenticate/jwks-issuer-options` | `IJWKSIssuerOptions` | Internal | Bound by the component from `JWT_OPTIONS` |
@@ -294,12 +294,12 @@ A JWKS URL is `https:`. It may be `http:` only when its host is loopback (`local
 
 `credentials` is `{ username: string; password: string }` and `context` is a `TContext`.
 
-### TAuthenticationRestOptions
+### TAuthenticationRESTOptions
 
 Discriminated union on `useAuthController` - when `true`, `controllerOpts` becomes required:
 
 ```typescript
-type TAuthenticationRestOptions = {} & (
+type TAuthenticationRESTOptions = {} & (
   | { useAuthController?: false | undefined }
   | { useAuthController: true; controllerOpts: TDefineAuthControllerOpts }
 );
@@ -607,7 +607,7 @@ Serves the JWKS endpoint (default path `/certs`, configurable via `rest.path`). 
 **File:** [`packages/core-server/src/components/auth/authenticate/controllers/jwks/controller.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/authenticate/controllers/jwks/controller.ts)
 
 ```typescript
-class JWKSController extends BaseRestController {
+class JWKSController extends BaseRESTController {
   constructor(@inject(...) private jwksService: JWKSIssuerTokenService) {
     super({ scope: JWKSController.name, path: '/certs', isStrict: true });
   }
@@ -632,13 +632,13 @@ The component applies `@controller({ path })` to `JWKSController` dynamically at
 
 ## Controller factory
 
-`AuthControllerFactory.build(opts: TDefineAuthControllerOpts): typeof AuthController` builds a `BaseRestController` subclass at runtime.
+`AuthControllerFactory.build(opts: TDefineAuthControllerOpts): typeof AuthController` builds a `BaseRESTController` subclass at runtime.
 
 **File:** [`packages/core-server/src/components/auth/authenticate/controllers/factory.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/authenticate/controllers/factory.ts)
 
 **How it works:**
 
-1. **Class creation.** `class AuthController extends BaseRestController {}` inside the factory closure, decorated with `@controller({ path: restPath })`, `isStrict: true`.
+1. **Class creation.** `class AuthController extends BaseRESTController {}` inside the factory closure, decorated with `@controller({ path: restPath })`, `isStrict: true`.
 2. **Service injection.** `inject({ key: serviceKey })(AuthController, undefined, 0)` is applied *after* class definition - the programmatic equivalent of decorating constructor parameter 0. The constructor throws `400` if the resolved service is falsy.
 3. **Routes.** Defined in `binding()` via `this.defineRoute()` - see the endpoint table in [Usage & Examples](./usage#api-endpoints).
 4. **Schemas.** Each endpoint uses `payload.<name>.{request,response}.schema` if you provide it. Otherwise it falls back to a built-in default, or `AnyObjectSchema` where there's no built-in schema for that response.
@@ -682,7 +682,7 @@ type TPolicyDefinitionCommonColumns<
 
 Both are generic. `extraVariants` declares app-owned edge kinds that live in the same table, and `Metadata` types the `metadata` column - it defaults to `TSubsetGrantMetadata` (`{ ops: string[] }`), what subset grants write.
 
-`subjectId`, `targetId` and `domainId` are not in the common shape. `AuthModelColumns.buildPolicyDefinition` adds all three per `idType`, as `text` or `integer`. The domain lives in two columns, `domainType` and `domainId`, never one - see [Usage & Examples](./usage#entity-column-helpers).
+`subjectId`, `targetId` and `domainId` are not in the common shape. `AuthModelColumn.buildPolicyDefinition` adds all three per `idType`, as `text` or `integer`. The domain lives in two columns, `domainType` and `domainId`, never one - see [Usage & Examples](./usage#entity-column-helpers).
 
 ## File structure
 
@@ -724,7 +724,7 @@ packages/core-server/src/components/auth/
 │   ├── strategies/                      # JWSAuthenticationStrategy, JWKS*, BasicAuthenticationStrategy, ServiceAuthenticationStrategy
 │   └── component.ts                     # AuthenticateComponent
 └── models/
-    └── entities/                        # columns.ts (AuthModelColumns) + the model types
+    └── entities/                        # columns.ts (AuthModelColumn) + the model types
 ```
 
 ## See also

@@ -31,11 +31,11 @@ export type TConstValue<T extends TClass<unknown>> = Extract<TValueOf<T>, string
 
 declare const typeArgumentRequired: unique symbol;
 
-/** The default type argument of `BindingKeys.build`: left unwritten, the call does not compile. */
+/** The default type argument of `BindingKey.build`: left unwritten, the call does not compile. */
 export type TTypeArgumentRequired = { readonly [typeArgumentRequired]: never };
 
 /**
- * A binding key: a string made by `BindingKeys.build<T>`, branded with the type of the value bound under it (compile
+ * A binding key: a string made by `BindingKey.build<T>`, branded with the type of the value bound under it (compile
  * time only). `bind`, `get`, `getBinding` and `gets` infer `T` from it. Bivariant.
  */
 export type TBindingKey<T = unknown> = string & {

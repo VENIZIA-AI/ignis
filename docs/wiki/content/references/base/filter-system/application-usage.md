@@ -24,20 +24,20 @@ Repository Layer       applyDefaultFilter() merges the @model default filter,
 
 ## Generate a CRUD controller from an entity
 
-For a standard `GET`/`POST`/`PATCH`/`DELETE` resource, generate the controller instead of writing filter parsing by hand. `CrudControllerFactory.build` builds it from a repository class:
+For a standard `GET`/`POST`/`PATCH`/`DELETE` resource, generate the controller instead of writing filter parsing by hand. `CRUDControllerFactory.build` builds it from a repository class:
 
 ```typescript
 // src/controllers/product.controller.ts
 import { ProductRepository } from '@/repositories';
-import { controller, CrudControllerFactory, CrudRoutes } from '@venizia/ignis';
+import { controller, CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis';
 
 const BASE_PATH = '/products';
 
-const _Controller = CrudControllerFactory.build({
+const _Controller = CRUDControllerFactory.build({
   repository: ProductRepository,
   isStrict: { path: true, requestSchema: true },
   routes: {
-    ...CrudRoutes.READ,
+    ...CRUDRoutes.READ,
     create: true,
     updateById: true,
     deleteById: true,
@@ -79,19 +79,19 @@ For a route outside the generated CRUD set, use `FilterQuerySchema` - the same q
 ```typescript
 import { z } from '@hono/zod-openapi';
 import {
-  BaseRestController,
+  BaseRESTController,
   controller,
   FilterQuerySchema,
   inject,
-  OpenApiResponses,
-  type TValueOrPromise, BindingKeys,
+  OpenAPIResponse,
+  type TValueOrPromise, BindingKey,
 } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 
 @controller({ path: '/products' })
-export class ProductController extends BaseRestController {
+export class ProductController extends BaseRESTController {
   constructor(
-    @inject({ key: BindingKeys.build<ProductRepository>({ key: 'repositories.ProductRepository' }) })
+    @inject({ key: BindingKey.build<ProductRepository>({ key: 'repositories.ProductRepository' }) })
     private _productRepository: ProductRepository,
   ) {
     super({ scope: 'ProductController', path: '/products' });
@@ -103,7 +103,7 @@ export class ProductController extends BaseRestController {
         path: '/search',
         method: HTTP.Methods.GET,
         request: { query: FilterQuerySchema },
-        responses: OpenApiResponses.jsonResponse({ schema: z.array(z.object({ id: z.string() })) }),
+        responses: OpenAPIResponse.json({ schema: z.array(z.object({ id: z.string() })) }),
       },
       handler: async context => {
         const { filter = {} } = context.req.valid('query');
@@ -145,7 +145,7 @@ Add a service between the controller and the repository when a constraint is a c
 @service()
 export class ProductService {
   constructor(
-    @inject({ key: BindingKeys.build<ProductRepository>({ key: 'repositories.ProductRepository' }) })
+    @inject({ key: BindingKey.build<ProductRepository>({ key: 'repositories.ProductRepository' }) })
     private _productRepository: ProductRepository,
   ) {}
 
@@ -198,7 +198,7 @@ console.log('Generated query options:', queryOptions);
 
 **Files:**
 
-- [`packages/kernel/src/controllers/factory/controller.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/controllers/factory/controller.ts) - `CrudControllerFactory.defineCrudController`
+- [`packages/kernel/src/controllers/factory/controller.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/controllers/factory/controller.ts) - `CRUDControllerFactory.defineCrudController`
 - [`packages/kernel/src/repositories/query-schemas/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/repositories/query-schemas/index.ts) - `FilterSchema`, `WhereSchema`, `FilterQuerySchema`, `WhereQuerySchema`
 - [`packages/filter/src/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/filter/src/common/types.ts) - `TFilter`, `TInclusion`
 - [`packages/connectors/src/relational/core/repositories/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/base.ts) - `RelationalBaseRepository.buildQuery`

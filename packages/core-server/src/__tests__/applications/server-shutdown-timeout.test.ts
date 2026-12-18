@@ -4,19 +4,19 @@ import { BaseApplication } from '@/applications';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { Execution, getError } from '@venizia/ignis-helpers/core';
 import { Logger } from '@venizia/ignis-helpers/winston';
-import { GrpcBindingKeys } from '@/components/controller/grpc';
+import { GRPCBindingKeys } from '@/components/controller/grpc';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
 import { timed } from '../helpers/timed';
 import { describe, expect, spyOn, test } from 'bun:test';
 
 /** A REST application with a request that never ends. */
-class RestApplicationProbe extends BaseApplication {
+class RESTApplicationProbe extends BaseApplication {
   readonly events: string[] = [];
   hook: () => Promise<void> = async () => {};
 
   constructor(shutdownTimeout?: number, extra: { dataSourceCloseTimeoutMs?: number } = {}) {
     super({
-      scope: 'RestApplicationProbe',
+      scope: 'RESTApplicationProbe',
       config: {
         ...extra,
         host: '127.0.0.1',
@@ -63,14 +63,14 @@ class RestApplicationProbe extends BaseApplication {
 }
 
 const start = async (shutdownTimeout?: number) => {
-  const application = new RestApplicationProbe(shutdownTimeout);
+  const application = new RESTApplicationProbe(shutdownTimeout);
   application.init();
   await application.start();
 
   return application;
 };
 
-const urlOf = (opts: { application: RestApplicationProbe; path: string }) => {
+const urlOf = (opts: { application: RESTApplicationProbe; path: string }) => {
   return `http://127.0.0.1:${opts.application.getServerPort()}${opts.path}`;
 };
 
@@ -179,7 +179,7 @@ describe('server.shutdownTimeout', () => {
   }, 10_000);
 
   /** The delay of the forced exit a signal arms. */
-  const forcedExitOf = async (application: RestApplicationProbe) => {
+  const forcedExitOf = async (application: RESTApplicationProbe) => {
     const exited = Promise.withResolvers<void>();
     const uninstall = application.installShutdownSignals({
       signals: ['SIGUSR2'],
@@ -210,7 +210,7 @@ describe('server.shutdownTimeout', () => {
   ]) {
     test(`a signal forces the exit after ${row.timeoutMs} ms | ${JSON.stringify(row)}`, async () => {
       const { shutdownTimeout, dataSourceCloseTimeoutMs, native } = row;
-      const application = new RestApplicationProbe(
+      const application = new RESTApplicationProbe(
         shutdownTimeout,
         dataSourceCloseTimeoutMs === undefined ? {} : { dataSourceCloseTimeoutMs },
       );
@@ -218,7 +218,7 @@ describe('server.shutdownTimeout', () => {
 
       if (native !== undefined) {
         application
-          .bind({ key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS })
+          .bind({ key: GRPCBindingKeys.GRPC_COMPONENT_OPTIONS })
           .toValue({ native: { use: true, port: 0, shutdownTimeout: native } });
       }
 
@@ -229,7 +229,7 @@ describe('server.shutdownTimeout', () => {
   }
 
   test('installed before init(), the forced exit still counts the native timeout bound later', async () => {
-    const application = new RestApplicationProbe(400);
+    const application = new RESTApplicationProbe(400);
     const exited = Promise.withResolvers<void>();
     const uninstall = application.installShutdownSignals({
       signals: ['SIGUSR2'],
@@ -239,7 +239,7 @@ describe('server.shutdownTimeout', () => {
     });
     application.init();
     application
-      .bind({ key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS })
+      .bind({ key: GRPCBindingKeys.GRPC_COMPONENT_OPTIONS })
       .toValue({ native: { use: true, port: 0, shutdownTimeout: 30_000 } });
     const armed = spyOn(globalThis, 'setTimeout');
 
@@ -260,7 +260,7 @@ describe('server.shutdownTimeout', () => {
     { timeoutMs: 16_001, warns: false },
   ]) {
     test(`a signal with timeoutMs ${timeoutMs} ${warns ? 'warns' : 'does not warn'}`, async () => {
-      const application = new RestApplicationProbe();
+      const application = new RESTApplicationProbe();
       const exited = Promise.withResolvers<void>();
       const uninstall = application.installShutdownSignals({
         signals: ['SIGUSR2'],
@@ -312,7 +312,7 @@ describe('server.shutdownTimeout', () => {
   for (const shutdownTimeout of [0, -1, 1.5, Number.NaN, 2_147_482_648]) {
     test(`${shutdownTimeout} stops the boot`, () => {
       expect(() => {
-        return new RestApplicationProbe(shutdownTimeout);
+        return new RESTApplicationProbe(shutdownTimeout);
       }).toThrow('server.shutdownTimeout');
     });
   }

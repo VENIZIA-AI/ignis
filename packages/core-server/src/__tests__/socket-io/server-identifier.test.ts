@@ -1,7 +1,7 @@
 // `identifier` may be bound as `undefined`, which the options type allows: the helper still gets the default name.
 import { describe, expect, spyOn, test } from 'bun:test';
 import { EventEmitter } from 'node:events';
-import { BindingKeys } from '@venizia/ignis-inversion';
+import { BindingKey } from '@venizia/ignis-inversion';
 import { REDIS_HELPER_BRAND } from '@venizia/ignis-helpers';
 import { SocketIOServerHelper } from '@venizia/ignis-helpers/socket-io';
 import { BaseApplication } from '../../applications';
@@ -43,7 +43,7 @@ describe('SocketIOComponent, the server helper identifier', () => {
     application.bind({ key: SocketIOBindingKeys.SERVER_OPTIONS }).toValue({ identifier });
     // The component only asks for the brand, and `configure` is stubbed: no Redis is needed.
     application
-      .bind({ key: BindingKeys.build<object>({ key: '@app/socket-io/redis-connection' }) })
+      .bind({ key: BindingKey.build<object>({ key: '@app/socket-io/redis-connection' }) })
       .toValue({
         [REDIS_HELPER_BRAND]: true,
         duplicateClient: () => {

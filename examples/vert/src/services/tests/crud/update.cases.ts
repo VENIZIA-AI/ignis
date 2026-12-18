@@ -1,4 +1,4 @@
-import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -12,7 +12,7 @@ export class UpdateCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[case6UpdateById] UpdateById');
 
-    const code = `REPO_UPDATE_${UuidHelper.getInstance().v4()}`;
+    const code = `REPO_UPDATE_${UUIDHelper.getInstance().v4()}`;
 
     try {
       const created = await repo.create({
@@ -55,7 +55,7 @@ export class UpdateCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[case7UpdateBy] UpdateBy');
 
-    const group = `REPO_UPDATEBY_${UuidHelper.getInstance().v4()}`;
+    const group = `REPO_UPDATEBY_${UUIDHelper.getInstance().v4()}`;
 
     try {
       await repo.createAll({
@@ -146,7 +146,7 @@ export class UpdateCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[case17UpdateWithPartialData] Update only specific fields');
 
-    const code = `REPO_PARTIAL_${UuidHelper.getInstance().v4()}`;
+    const code = `REPO_PARTIAL_${UUIDHelper.getInstance().v4()}`;
 
     try {
       // Create with all fields

@@ -15,7 +15,7 @@ description: "Every export of @venizia/ignis-kernel/application, from the built 
 
 The registration flow of an application, with no router and no Hono: `component`, `configuration`,
 `controller`, `service`, `repository` and `dataSource` bind a class under a derived or pinned key, and
-the same-key guard runs on every one. `RestApplication` inherits it; a browser host extends it directly.
+the same-key guard runs on every one. `RESTApplication` inherits it; a browser host extends it directly.
 
 ```ts
 export declare abstract class ArtifactApplication extends Container {
@@ -68,14 +68,14 @@ export declare abstract class ArtifactApplication extends Container {
     component<Base extends BaseComponent>(target: TClass<Base>, opts?: TMixinOpts<TOptionsOf<Base>>): Binding<Base>;
     /** A generic class or an explicit options type: the options decide the type argument. */
     component<Base extends BaseComponent<Options>, Options extends object = {}>(target: TClass<Base>, opts?: TMixinOpts<Options>): Binding<Base>;
-    /** SINGLETON like `component()`: `RestComponent` mounts the one instance it resolves, so a second resolution must be that instance, not an unmounted twin. */
+    /** SINGLETON like `component()`: `RESTComponent` mounts the one instance it resolves, so a second resolution must be that instance, not an unmounted twin. */
     controller<Base>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
     service<Base extends IService>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
     repository<Base extends IBaseRepository>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
     dataSource<Base extends IDataSource>(target: TClass<Base>, opts?: TMixinOpts<TOptionsOf<Base>>): Binding<Base>;
     /**
      * `configured` is the drain's state, mutated in place: a fresh `Set` gives a one-shot complete
-     * drain (`RestComponent`); `registerDynamicBindings` passes its persistent per-namespace `Set`,
+     * drain (`RESTComponent`); `registerDynamicBindings` passes its persistent per-namespace `Set`,
      * which is why a second sweep touches only what the first one missed.
      */
     drainByTag<T>(opts: {

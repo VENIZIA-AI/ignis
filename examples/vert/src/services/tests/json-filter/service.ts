@@ -9,7 +9,7 @@ import { PathCases } from './path.cases';
 // JSON Filter Test Service - JSON/JSONB path filtering tests
 // ----------------------------------------------------------------
 @service()
-export class JsonFilterTestService extends BaseTestService {
+export class JSONFilterTestService extends BaseTestService {
   // ----------------------------------------------------------------
   async run(): Promise<void> {
     const context = this.caseContext();
@@ -18,7 +18,7 @@ export class JsonFilterTestService extends BaseTestService {
     const arraysCases = new ArraysCases(context);
     const edgeCases = new EdgeCases(context);
 
-    this.logSection('[JsonFilterTestService] Starting JSON filter test cases');
+    this.logSection('[JSONFilterTestService] Starting JSON filter test cases');
 
     await pathCases.case1SetupTestData();
     await pathCases.case2FilterBySimpleJsonField();
@@ -43,6 +43,6 @@ export class JsonFilterTestService extends BaseTestService {
     await edgeCases.case19EmptyObjectEquality();
     await edgeCases.case20MixedTypeNumericSafety();
 
-    this.logSection('[JsonFilterTestService] All JSON filter test cases completed');
+    this.logSection('[JSONFilterTestService] All JSON filter test cases completed');
   }
 }

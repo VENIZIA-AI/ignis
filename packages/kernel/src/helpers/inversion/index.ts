@@ -1,7 +1,7 @@
 // DI-specific symbols only available in inversion (not in helpers)
 export {
   Binding,
-  BindingKeys,
+  BindingKey,
   BindingScopes,
   BindingValueTypes,
   Resolver,

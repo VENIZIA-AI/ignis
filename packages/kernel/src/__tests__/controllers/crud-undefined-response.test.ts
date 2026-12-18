@@ -1,8 +1,8 @@
-import { CrudControllerFactory } from '@/controllers/factory/controller';
+import { CRUDControllerFactory } from '@/controllers/factory/controller';
 import { controller, repository } from '@/decorators';
 import { AbstractEntity } from '@/models';
 import { BindingNamespaces } from '@/common/bindings';
-import { BindingKeys, Container } from '@/helpers/inversion';
+import { BindingKey, Container } from '@/helpers/inversion';
 import { z } from '@hono/zod-openapi';
 import { describe, expect, test } from 'bun:test';
 import { untyped } from '../support/untyped';
@@ -45,7 +45,7 @@ class EmptyProbeRepository extends RestorableStubRepository {
 }
 
 const open = async () => {
-  const CrudController = CrudControllerFactory.build({
+  const CrudController = CRUDControllerFactory.build({
     repository: EmptyProbeRepository,
     routes: {
       findById: true,
@@ -62,7 +62,7 @@ const open = async () => {
   const container = new Container();
   container
     .bind({
-      key: BindingKeys.build<unknown>({
+      key: BindingKey.build<unknown>({
         namespace: BindingNamespaces.REPOSITORY,
         key: 'EmptyProbeRepository',
       }),

@@ -1,9 +1,9 @@
-import { CrudControllerFactory } from '@/controllers/factory/controller';
+import { CRUDControllerFactory } from '@/controllers/factory/controller';
 import { BaseAppErrorMiddleware } from '@/middlewares';
 import { controller, repository } from '@/decorators';
 import { AbstractEntity } from '@/models';
 import { BindingNamespaces } from '@/common/bindings';
-import { BindingKeys, Container } from '@/helpers/inversion';
+import { BindingKey, Container } from '@/helpers/inversion';
 import { z } from '@hono/zod-openapi';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { describe, expect, test } from 'bun:test';
@@ -34,7 +34,7 @@ class RecordingRepository extends StubRepository {
 }
 
 const open = async () => {
-  const CrudController = CrudControllerFactory.build({
+  const CrudController = CRUDControllerFactory.build({
     repository: RecordingRepository,
     routes: { deleteBy: true },
   });
@@ -46,7 +46,7 @@ const open = async () => {
   const container = new Container();
   container
     .bind({
-      key: BindingKeys.build<unknown>({
+      key: BindingKey.build<unknown>({
         namespace: BindingNamespaces.REPOSITORY,
         key: 'RecordingRepository',
       }),

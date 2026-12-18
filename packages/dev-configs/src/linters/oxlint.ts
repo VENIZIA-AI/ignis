@@ -29,7 +29,7 @@ const JS_TS_FILES = ['**/*.js', '**/*.cjs', '**/*.mjs', '**/*.jsx', ...TS_FILES]
  * ```
  *
  * `prefer-nullish-coalescing` allows `||` on a string (`name?.trim() || 'guest'`) and reports it on
- * every other nullable type. `OxlintConfigs.create({ lenientFallback: true })` is the same preset
+ * every other nullable type. `BaseOxlintConfig.create({ lenientFallback: true })` is the same preset
  * with `||` allowed on number operands too.
  */
 export const oxlintConfigs: OxlintConfig = {
@@ -205,7 +205,7 @@ export const oxlintConfigs: OxlintConfig = {
   ],
 };
 
-/** Options of `OxlintConfigs.create`. */
+/** Options of `BaseOxlintConfig.create`. */
 export interface IOxlintPresetOptions {
   /**
    * Also allow `||` / `||=` where the left side is a number, so `limit || 20` passes: `0` falls
@@ -231,12 +231,12 @@ export interface IOxlintPresetOptions {
  * ```ts
  * // .configs/lints/oxlint.config.mts
  * import { defineConfig } from 'oxlint';
- * import { OxlintConfigs } from '@venizia/dev-configs/linters/oxlint';
+ * import { BaseOxlintConfig } from '@venizia/dev-configs/linters/oxlint';
  *
- * export default defineConfig(OxlintConfigs.create({ lenientFallback: true }));
+ * export default defineConfig(BaseOxlintConfig.create({ lenientFallback: true }));
  * ```
  */
-export class OxlintConfigs {
+export class BaseOxlintConfig {
   static create(opts: IOxlintPresetOptions = {}): OxlintConfig {
     const config: OxlintConfig = opts.lenientFallback
       ? {

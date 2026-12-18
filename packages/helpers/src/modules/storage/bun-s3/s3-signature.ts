@@ -1,6 +1,6 @@
 // Minimal AWS Signature V4 helpers for bucket-management operations (object ops use Bun's S3Client natively).
 
-import { HTTP, type THttpMethod } from '@/common/constants/http';
+import { HTTP, type THTTPMethod } from '@/common/constants/http';
 import { getError } from '@/modules/error';
 import { S3Headers, S3Signing } from '../common';
 
@@ -140,7 +140,7 @@ export class S3Signature {
   }
 
   static async buildSignedRequest(opts: {
-    method: THttpMethod;
+    method: THTTPMethod;
     endpoint: string;
     path: string;
     accessKey: string;
@@ -391,7 +391,7 @@ export class S3Signature {
    * size; for a ceiling, use {@link S3Signature.buildPostPolicy}.
    */
   static async buildPresignedUrl(opts: {
-    method: THttpMethod;
+    method: THTTPMethod;
     endpoint: string;
     path: string;
     accessKey: string;

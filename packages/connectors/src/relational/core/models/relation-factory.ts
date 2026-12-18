@@ -4,8 +4,8 @@ import type { TTableSchemaWithId } from '@/relational/core/models/common';
 import { relations as defineRelations } from 'drizzle-orm';
 import type { Relation } from 'drizzle-orm';
 import type { TRelationConfig } from './common';
-import { ManyRelations } from './many-relation';
-import { OneRelations } from './one-relation';
+import { ManyRelation } from './many-relation';
+import { OneRelation } from './one-relation';
 
 /** Builds Drizzle relations for a source table from a declarative relation config array. */
 export class RelationsFactory {
@@ -15,7 +15,7 @@ export class RelationsFactory {
     relations: Array<TRelationConfig>;
   }) {
     const { source, relations } = opts;
-    const ones = new OneRelations({ source, relations });
+    const ones = new OneRelation({ source, relations });
 
     return {
       definitions: relations.reduce<Record<string, TRelationConfig>>((curr, def) => {
@@ -46,7 +46,7 @@ export class RelationsFactory {
             case RelationTypes.MANY: {
               curr[def.name] = many(
                 def.schema,
-                ManyRelations.configFor({ name: def.name, metadata: def.metadata }),
+                ManyRelation.configFor({ name: def.name, metadata: def.metadata }),
               );
               break;
             }

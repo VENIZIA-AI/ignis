@@ -1,5 +1,5 @@
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
-import { BindingKeys } from '@venizia/ignis-inversion';
+import { BindingKey } from '@venizia/ignis-inversion';
 import type { Env } from 'hono';
 import {
   AuthenticateBindingKeys,
@@ -32,7 +32,7 @@ export class ServiceAuthenticationStrategy<E extends Env = Env>
 
   constructor(
     @inject({
-      key: BindingKeys.build<ServiceAssertionVerifierService>({
+      key: BindingKey.build<ServiceAssertionVerifierService>({
         namespace: BindingNamespaces.SERVICE,
         key: ServiceAssertionVerifierService.name,
       }),

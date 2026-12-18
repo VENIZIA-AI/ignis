@@ -1,7 +1,7 @@
 import { rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { PlatformaticKafkaPlugins } from '../../../modules/queue/kafka';
+import { PlatformaticKafkaPlugin } from '../../../modules/queue/kafka';
 import { Spawn } from '@venizia/dev-configs/testing';
 
 const ENTRYPOINT = 'src/__tests__/kafka/fixtures/registry-entrypoint.ts';
@@ -24,8 +24,8 @@ const probe = async (): Promise<void> => {
       // Matches the production compile settings the bare-specifier count is only valid for.
       minify: { whitespace: true, syntax: true },
       plugins: isPluginEnabled
-        ? PlatformaticKafkaPlugins.build()
-        : [PlatformaticKafkaPlugins.buildWasmPlugin()],
+        ? PlatformaticKafkaPlugin.build()
+        : [PlatformaticKafkaPlugin.buildWasm()],
       ...(isCompiled ? { compile: { outfile } } : {}),
     });
 

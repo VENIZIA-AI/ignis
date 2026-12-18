@@ -123,14 +123,14 @@ export declare class SwaggerUIProvider extends BaseHelper implements IUIProvider
 
 Source: `packages/core-server/src/components/api-reference/ui/swagger.ts`
 
-## `TApiReferenceSecurityScheme`
+## `TAPIReferenceSecurityScheme`
 
 *type*
 
 An OpenAPI security scheme (`apiKey`, `http`, `oauth2`, `openIdConnect`) or a reference to one, as the document registry takes it.
 
 ```ts
-export type TApiReferenceSecurityScheme = Parameters<typeof OpenAPIRegistry.prototype.registerComponent<'securitySchemes'>>[2];
+export type TAPIReferenceSecurityScheme = Parameters<typeof OpenAPIRegistry.prototype.registerComponent<'securitySchemes'>>[2];
 ```
 
 Source: `packages/core-server/src/components/api-reference/common/types.ts`
@@ -225,14 +225,14 @@ export type TGrantRow = {
 
 Source: `packages/core-server/src/components/auth/authorize/adapters/scoped-casbin/common/types.ts`
 
-## `TGrpcNativeTls`
+## `TGRPCNativeTLS`
 
 *type*
 
 The TLS of the native gRPC port: `{ use: false }` is clear text (h2c), for a mesh or a TLS-terminating proxy.
 
 ```ts
-export type TGrpcNativeTls = TToggle<{
+export type TGRPCNativeTLS = TToggle<{
     key: string | Buffer;
     cert: string | Buffer;
 }>;
@@ -383,7 +383,7 @@ export type TResolveDomainEdgesFn = (opts: {
 
 Source: `packages/core-server/src/components/auth/authorize/adapters/scoped-casbin/common/types.ts`
 
-## `TRpcHandler`
+## `TRPCHandler`
 
 *type*
 
@@ -392,7 +392,7 @@ deadline and when the client leaves; a handler that ignores it runs on), `timeou
 `responseHeader` and `responseTrailer`.
 
 ```ts
-export type TRpcHandler<RequestType = unknown, ResponseType = unknown, RouteEnv extends Env = Env> = (opts: {
+export type TRPCHandler<RequestType = unknown, ResponseType = unknown, RouteEnv extends Env = Env> = (opts: {
     request: RequestType;
     context: TRouteContext<RouteEnv>;
     rpc: HandlerContext;
@@ -401,14 +401,14 @@ export type TRpcHandler<RequestType = unknown, ResponseType = unknown, RouteEnv 
 
 Source: `packages/core-server/src/controllers/grpc/common/types.ts`
 
-## `TRpcMiddleware`
+## `TRPCMiddleware`
 
 *type*
 
 Pre-built middleware function for gRPC auth enforcement.
 
 ```ts
-export type TRpcMiddleware<RouteEnv extends Env = Env> = (context: TRouteContext<RouteEnv>, next: Next) => TValueOrPromise<void | Response>;
+export type TRPCMiddleware<RouteEnv extends Env = Env> = (context: TRouteContext<RouteEnv>, next: Next) => TValueOrPromise<void | Response>;
 ```
 
 Source: `packages/core-server/src/controllers/grpc/common/types.ts`

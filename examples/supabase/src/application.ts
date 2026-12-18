@@ -1,7 +1,7 @@
 // The application class. `src/index.ts` starts it; the smoke test boots the same class.
 import { EnvironmentKeys } from '@/common/environments';
 import {
-  ApiReferenceComponent,
+  APIReferenceComponent,
   AuthenticateBindingKeys,
   AuthenticateComponent,
   Authentication,
@@ -24,7 +24,7 @@ export class Application extends BaseApplication {
   override staticConfigure(): void {}
 
   override preConfigure(): void {
-    this.component(ApiReferenceComponent);
+    this.component(APIReferenceComponent);
     this.component(HealthCheckComponent);
 
     /**

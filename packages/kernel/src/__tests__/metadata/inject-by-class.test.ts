@@ -1,5 +1,5 @@
 import type { IApplicationInfo } from '@/applications/common';
-import { RestApplication } from '@/applications/rest';
+import { RESTApplication } from '@/applications/rest';
 import { datasource, inject, repository, service } from '@/decorators';
 import { AbstractDataSource } from '@/datasources';
 import { AbstractEntity } from '@/models';
@@ -15,7 +15,7 @@ class ProbeModel extends AbstractEntity {
   }
 }
 
-class ProbeApplication extends RestApplication {
+class ProbeApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'inject-by-class-app', version: '0.0.0', description: '' };
   }

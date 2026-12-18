@@ -1,7 +1,7 @@
 /** `filename*` carries the real name; `filename` is the ASCII fallback. Both must be legal header text. */
 
 import { describe, expect, test } from 'bun:test';
-import { HttpResponseReader } from '@/modules/network/http-request/fetcher/common/response-reader';
+import { HTTPResponseReader } from '@/modules/network/http-request/fetcher/common/response-reader';
 import { Multipart } from '@/modules/request/multipart';
 
 const toHeaderValue = (opts: { filename: string }): string => {
@@ -28,7 +28,7 @@ describe('createContentDispositionHeader', () => {
     'the name reads back unchanged: %s',
     (filename) => {
       expect(
-        HttpResponseReader.parseContentDisposition({ header: toHeaderValue({ filename }) })
+        HTTPResponseReader.parseContentDisposition({ header: toHeaderValue({ filename }) })
           .filename,
       ).toBe(filename);
     },
@@ -62,7 +62,7 @@ describe('createContentDispositionHeader', () => {
       const value = toHeaderValue({ filename });
 
       expect(value).toEndWith(`filename*=UTF-8''${expected}`);
-      expect(HttpResponseReader.parseContentDisposition({ header: value }).filename).not.toMatch(
+      expect(HTTPResponseReader.parseContentDisposition({ header: value }).filename).not.toMatch(
         /\p{Cf}/u,
       );
     },
@@ -76,7 +76,7 @@ describe('createContentDispositionHeader', () => {
     ],
   ])('%s reads back unchanged', (_label, filename) => {
     expect(
-      HttpResponseReader.parseContentDisposition({ header: toHeaderValue({ filename }) }).filename,
+      HTTPResponseReader.parseContentDisposition({ header: toHeaderValue({ filename }) }).filename,
     ).toBe(filename);
   });
 

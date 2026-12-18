@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import path from 'node:path';
-import { UuidV4Generator, UuidV7Generator, UuidHelper } from '@/modules/uid';
+import { UUIDV4Generator, UUIDV7Generator, UUIDHelper } from '@/modules/uid';
 import { PACKAGE_ROOT } from '../package/package-root';
 import { Spawn } from '@venizia/dev-configs/testing';
 
@@ -38,15 +38,15 @@ const callWith = (opts: {
 };
 
 const v7Generators = [
-  { name: 'UuidV7Generator.generate', generator: UuidV7Generator.generate },
-  { name: 'UuidV7Generator.create()', generator: UuidV7Generator.create() },
-  { name: 'UuidHelper.v7', generator: UuidHelper.getInstance().v7 },
+  { name: 'UUIDV7Generator.generate', generator: UUIDV7Generator.generate },
+  { name: 'UUIDV7Generator.create()', generator: UUIDV7Generator.create() },
+  { name: 'UUIDHelper.v7', generator: UUIDHelper.getInstance().v7 },
 ];
 
 const v4Generators = [
-  { name: 'UuidV4Generator.generate', generator: UuidV4Generator.generate },
-  { name: 'UuidV4Generator.create()', generator: UuidV4Generator.create() },
-  { name: 'UuidHelper.v4', generator: UuidHelper.getInstance().v4 },
+  { name: 'UUIDV4Generator.generate', generator: UUIDV4Generator.generate },
+  { name: 'UUIDV4Generator.create()', generator: UUIDV4Generator.create() },
+  { name: 'UUIDHelper.v4', generator: UUIDHelper.getInstance().v4 },
 ];
 
 describe('a v7 generator ignores whatever it is called with', () => {
@@ -69,8 +69,8 @@ describe('a v7 generator ignores whatever it is called with', () => {
   }
 
   test('Array.from and map, the two point-free shapes callers actually write', () => {
-    const fromArray = Array.from({ length: 3 }, UuidV7Generator.generate);
-    const mapped = ['a', 'b'].map(UuidV7Generator.generate);
+    const fromArray = Array.from({ length: 3 }, UUIDV7Generator.generate);
+    const mapped = ['a', 'b'].map(UUIDV7Generator.generate);
 
     expect(
       [...fromArray, ...mapped].every((id) => {
@@ -87,8 +87,8 @@ describe('an older helpers version already holding the v7 slot', () => {
   test('its generator is still called with no argument', () => {
     const script = `
       Reflect.set(globalThis, Symbol.for('@venizia/ignis-helpers:uuid-v7'), Bun.randomUUIDv7);
-      const { UuidV7Generator } = await import('${V7_SOURCE}');
-      const ids = Array.from({ length: 3 }, UuidV7Generator.generate);
+      const { UUIDV7Generator } = await import('${V7_SOURCE}');
+      const ids = Array.from({ length: 3 }, UUIDV7Generator.generate);
       const stamps = ids.map(id => Number.parseInt(id.slice(0, 8) + id.slice(9, 13), 16));
       console.log(JSON.stringify({ ids, current: stamps.every(stamp => Math.abs(stamp - Date.now()) < 60_000) }));
     `;
@@ -109,17 +109,17 @@ describe('an older helpers version already holding the v7 slot', () => {
 
 const HELPER_SOURCE = path.resolve(PACKAGE_ROOT, 'src/modules/uid/uuid/helper.ts');
 
-describe('an older helpers version already holding a UuidHelper instance', () => {
+describe('an older helpers version already holding a UUIDHelper instance', () => {
   // 0.2.0-39 kept the facade instance in a realm-wide slot, with `v7` bound to the raw
   // `Bun.randomUUIDv7`: sharing it would hand that generator back to every newer caller.
   test('getInstance answers this module copy, whose v7 forwards no argument', () => {
     const script = `
       Reflect.set(globalThis, Symbol.for('@venizia/ignis-helpers:uuid-helper'), { v7: Bun.randomUUIDv7, stale: true });
-      const { UuidHelper } = await import('${HELPER_SOURCE}');
-      const helper = UuidHelper.getInstance();
+      const { UUIDHelper } = await import('${HELPER_SOURCE}');
+      const helper = UUIDHelper.getInstance();
       const ids = Array.from({ length: 2 }, helper.v7);
       const stamps = ids.map(id => Number.parseInt(id.slice(0, 8) + id.slice(9, 13), 16));
-      console.log(JSON.stringify({ fresh: helper instanceof UuidHelper, current: stamps.every(stamp => Math.abs(stamp - Date.now()) < 60_000) }));
+      console.log(JSON.stringify({ fresh: helper instanceof UUIDHelper, current: stamps.every(stamp => Math.abs(stamp - Date.now()) < 60_000) }));
     `;
     const run = Spawn.syncBounded({
       cmd: [process.execPath, '-e', script],
@@ -176,7 +176,7 @@ describe('the native v4 path never forwards an argument', () => {
 
     Object.defineProperty(crypto, 'randomUUID', { value: strict, configurable: true });
 
-    const generate = UuidV4Generator.create();
+    const generate = UUIDV4Generator.create();
     const ids = STRAY_ARGUMENTS.map((args) => {
       return callWith({ generator: generate, args });
     });

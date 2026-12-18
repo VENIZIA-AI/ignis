@@ -61,12 +61,12 @@ const ID_SCHEMAS = {
 } as const;
 
 /** OpenAPI schema builders for the parts of a route that every controller repeats. */
-export class OpenApiSchemas {
+export class OpenAPISchema {
   /** The path params `{ id }` of a route; `idType` types `id`. */
   static idParams<T extends keyof typeof ID_SCHEMAS>(opts: { idType: T }) {
     if (!Object.hasOwn(ID_SCHEMAS, opts?.idType)) {
       throw getError({
-        message: `[OpenApiSchemas.idParams] Invalid input idType | valid: [string | number] | idType: ${opts?.idType}`,
+        message: `[OpenAPISchema.idParams] Invalid input idType | valid: [string | number] | idType: ${opts?.idType}`,
       });
     }
 
@@ -102,7 +102,7 @@ type THeaderObject = {
 /** Map of header names to Header Objects */
 type TResponseHeaders = Record<string, THeaderObject>;
 
-type TJsonResponseOpts<T extends z.ZodType, H extends TResponseHeaders | undefined> = {
+type TJSONResponseOpts<T extends z.ZodType, H extends TResponseHeaders | undefined> = {
   schema: T;
   description?: string;
   required?: boolean;
@@ -110,7 +110,7 @@ type TJsonResponseOpts<T extends z.ZodType, H extends TResponseHeaders | undefin
 };
 
 /** OpenAPI response builders: the JSON and HTML bodies of a route, and the error bodies every route shares. */
-export class OpenApiResponses {
+export class OpenAPIResponse {
   /** Creates HTML content configuration for OpenAPI documentation. */
   static htmlContent(opts: { description: string; required?: boolean }) {
     const { description } = opts;
@@ -130,13 +130,13 @@ export class OpenApiResponses {
   }
 
   /** Creates HTML response configuration for OpenAPI documentation. */
-  static htmlResponse(opts: { description: string; required?: boolean }) {
+  static html(opts: { description: string; required?: boolean }) {
     return {
-      [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponses.htmlContent({
+      [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.htmlContent({
         description: opts.description,
         required: opts.required,
       }),
-      ...OpenApiResponses.errorResponses(),
+      ...OpenAPIResponse.errors(),
     };
   }
 
@@ -153,8 +153,8 @@ export class OpenApiResponses {
   }
 
   /** The JSON error body of a route, under `4XX` and `5XX` - the range keys OpenAPI accepts. */
-  static errorResponses() {
-    const errorResponse = OpenApiResponses.jsonContent({
+  static errors() {
+    const errorResponse = OpenAPIResponse.jsonContent({
       description: 'Error Response',
       schema: ErrorSchema,
     });
@@ -162,11 +162,11 @@ export class OpenApiResponses {
     return { '4XX': errorResponse, '5XX': errorResponse };
   }
 
-  static jsonResponse<
+  static json<
     ContentSchema extends z.ZodType,
     HeaderSchema extends TResponseHeaders | undefined = undefined,
-  >(opts: TJsonResponseOpts<ContentSchema, HeaderSchema>) {
-    const baseResponse = OpenApiResponses.jsonContent({
+  >(opts: TJSONResponseOpts<ContentSchema, HeaderSchema>) {
+    const baseResponse = OpenAPIResponse.jsonContent({
       required: opts.required,
       description: opts.description ?? 'Success Response',
       schema: opts.schema,
@@ -178,7 +178,7 @@ export class OpenApiResponses {
 
     return {
       [HTTP.ResultCodes.RS_2.Ok]: successResponse,
-      ...OpenApiResponses.errorResponses(),
+      ...OpenAPIResponse.errors(),
     };
   }
 }

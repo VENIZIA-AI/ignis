@@ -48,7 +48,7 @@ protected async registerDefaultMiddlewares() {
   // The root router too, for a request sent straight to it. Through the server it keeps the frame above.
   this.getRootRouter().use(RequestFrameMiddleware.create());
 
-  // The kernel's five, from RestApplication.registerDefaultMiddlewares():
+  // The kernel's five, from RESTApplication.registerDefaultMiddlewares():
   // 0. CORS - first of all, so a 413 or a 400 the framework answers itself still carries the
   // headers. Only when configs.middlewares.cors is set and enable !== false.
   if (corsOptions && corsOptions.enable !== false) {
@@ -80,7 +80,7 @@ protected async registerDefaultMiddlewares() {
 }
 ```
 
-Steps 0 to 4 live on the kernel's `RestApplication`, so a browser Worker answers with the same
+Steps 0 to 4 live on the kernel's `RESTApplication`, so a browser Worker answers with the same
 envelope. `BaseApplication` mounts the request frame, calls `super.registerDefaultMiddlewares()`, then adds steps 5 and 6.
 
 > [!NOTE]
@@ -112,7 +112,7 @@ class MyApplication extends BaseApplication {
 
 ## CORS (`configs.middlewares.cors`)
 
-`RestApplication.registerDefaultMiddlewares()` reads `configs.middlewares.cors` and, when it is set and `enable !== false`, installs Hono's `cors()` as the FIRST middleware, before the request id and the body limit. With no `cors` config nothing is installed.
+`RESTApplication.registerDefaultMiddlewares()` reads `configs.middlewares.cors` and, when it is set and `enable !== false`, installs Hono's `cors()` as the FIRST middleware, before the request id and the body limit. With no `cors` config nothing is installed.
 
 ```typescript
 import { HTTP } from '@venizia/ignis-helpers/common';
@@ -184,7 +184,7 @@ The `:*` port also works on a subdomain wildcard (`https://*.example.com:*` matc
 
 ## Body limit (`configs.middlewares.bodyLimit`)
 
-`RestApplication.registerDefaultMiddlewares()` installs Hono's `hono/body-limit` right after the request id - ahead of every middleware a host adds afterward, the request spy included. **Left unset, every route has a limit of 5 MiB** (`BodyLimits.DEFAULT_MAX_SIZE`). A configured `bodyLimit` replaces that default, and `enable: false` removes the limit. A route that takes larger bodies sets its own limit, see [A route's own limit](#a-route-s-own-limit).
+`RESTApplication.registerDefaultMiddlewares()` installs Hono's `hono/body-limit` right after the request id - ahead of every middleware a host adds afterward, the request spy included. **Left unset, every route has a limit of 5 MiB** (`BodyLimits.DEFAULT_MAX_SIZE`). A configured `bodyLimit` replaces that default, and `enable: false` removes the limit. A route that takes larger bodies sets its own limit, see [A route's own limit](#a-route-s-own-limit).
 
 ```typescript
 interface IBodyLimitOptions extends IBaseMiddlewareOptions {
@@ -240,7 +240,7 @@ Over the limit, and with no `onError`, the request answers `413` with `core.requ
 
 ## Method not allowed
 
-`RestApplication.registerDefaultMiddlewares()` always installs Hono's `hono/method-not-allowed` after the body limit. A path that exists only under another method answers `405` with an `Allow` header and the same JSON error envelope as the `404`; a path no route serves stays `404`. There is no option to switch it off.
+`RESTApplication.registerDefaultMiddlewares()` always installs Hono's `hono/method-not-allowed` after the body limit. A path that exists only under another method answers `405` with an `Allow` header and the same JSON error envelope as the `404`; a path no route serves stays `404`. There is no option to switch it off.
 
 > [!WARNING]
 > `extra.maxBytes` on a static-asset upload route bounds a declared `Content-Length` early, and the route now also carries its own body limit (`maxFiles` files of `maxBytes` plus multipart framing), so a chunked request with none is counted too. Raise `configs.server.maxRequestBodySize` above the largest limit, or Bun's own limit (default 128 MiB) answers `413` first, with no IGNIS envelope and no `core.request.body_too_large` code. A route that streams a body through is held to the 5 MiB default: give it `BodyLimits.route({ maxSize })`, or `enable: false` for an application that must not limit.
@@ -255,7 +255,7 @@ authenticate -> authorize -> application middleware -> (static-asset maxBytes gu
 
 `FormBodyMiddleware.read` reads the form through `RequestReader.readForm` (from `@venizia/ignis-helpers`) and caches the result, so the validator that runs next reads the same `FormData` instead of the stream, and never gets a chance to throw its own generic parse failure. Read here, a malformed form is `400 core.request.body_malformed` - the same code `RequestSpyMiddleware`'s own JSON check throws, and the one `Multipart.read` throws when a handler parses a form by hand. See [Error Handling Logic](#error-handling-logic) for what a Hono `HTTPException` your own code throws (or a validator's) renders as.
 
-`AbstractRestController.buildRouteMiddlewares` decides whether to append it, with `FormBodyMiddleware.hasFormBody({ content })` reading `restConfig.request?.body?.content`. Neither `FormBodyMiddleware.hasFormBody` nor `FormBodyMiddleware.read` is exported from `@venizia/ignis` - they run for every declared form route automatically.
+`AbstractRESTController.buildRouteMiddlewares` decides whether to append it, with `FormBodyMiddleware.hasFormBody({ content })` reading `restConfig.request?.body?.content`. Neither `FormBodyMiddleware.hasFormBody` nor `FormBodyMiddleware.read` is exported from `@venizia/ignis` - they run for every declared form route automatically.
 
 > [!WARNING]
 > Middleware that reads a form body itself - an upload guard running before the route's own validator - is not covered by this reader. Call `RequestReader.readForm({ req: context.req })` there too; see [Request Utility](/references/utilities/request#notes).
@@ -607,7 +607,7 @@ export class RequestSpyMiddleware extends BaseHelper implements IProvider<Middle
 1. Binds `RequestSpyMiddleware` as a singleton provider under `middlewares.RequestSpyMiddleware`
 2. Resolves the middleware via `IProvider.value()` and registers it with `server.use()`
 
-The component does **not** install `requestId()`. The kernel's `RestApplication` already did, one
+The component does **not** install `requestId()`. The kernel's `RESTApplication` already did, one
 step earlier, using `RequestIdGenerator` rather than `crypto.randomUUID`.
 
 ### Request Logging
@@ -692,14 +692,14 @@ The middleware class is not exported from `@venizia/ignis`, but the key is: impo
 or read the context variable by its literal value `'requestId'`.
 
 ```typescript
-import { get, OpenApiResponses, TRouteContext } from '@venizia/ignis';
+import { get, OpenAPIResponse, TRouteContext } from '@venizia/ignis';
 import { z } from '@hono/zod-openapi';
 import { HTTP } from '@venizia/ignis-helpers';
 
 const ExampleConfig = {
   method: HTTP.Methods.GET,
   path: '/example',
-  responses: OpenApiResponses.jsonResponse({
+  responses: OpenAPIResponse.json({
     schema: z.object({ requestId: z.string() }),
   }),
 } as const;
@@ -868,13 +868,13 @@ Register it with `.toProvider()` (the same pattern `RequestTrackerComponent` use
 ```typescript
 export class MyApplication extends BaseApplication {
   preConfigure() {
-    this.bind({ key: BindingKeys.build<unknown>({ key: 'middlewares.MyMiddleware' }) })
+    this.bind({ key: BindingKey.build<unknown>({ key: 'middlewares.MyMiddleware' }) })
       .toProvider(MyMiddleware)
       .setScope(BindingScopes.SINGLETON);
   }
 
   async setupMiddlewares() {
-    const myMiddleware = this.get({ key: BindingKeys.build<MiddlewareHandler>({ key: 'middlewares.MyMiddleware' }) });
+    const myMiddleware = this.get({ key: BindingKey.build<MiddlewareHandler>({ key: 'middlewares.MyMiddleware' }) });
     this.getServer().use(myMiddleware);
   }
 }

@@ -15,12 +15,12 @@ export class UserRestPaths {
 }
 
 // common/route-configs.ts
-// OpenApiResponses.jsonResponse({ schema }) expands to a 200 response plus '4XX' and '5XX' error responses
+// OpenAPIResponse.json({ schema }) expands to a 200 response plus '4XX' and '5XX' error responses
 export const RouteConfigs = {
   GET_USERS: {
     method: HTTP.Methods.GET,
     path: UserRestPaths.ROOT,
-    responses: OpenApiResponses.jsonResponse({
+    responses: OpenAPIResponse.json({
       description: 'List of users',
       schema: UserListSchema,
     }),
@@ -31,7 +31,7 @@ export const RouteConfigs = {
     request: {
       params: z.object({ id: z.string() }),
     },
-    responses: OpenApiResponses.jsonResponse({
+    responses: OpenAPIResponse.json({
       description: 'User detail',
       schema: UserSchema,
     }),
@@ -43,7 +43,7 @@ export const RouteConfigs = {
 
 ```typescript
 @controller({ path: '/users' })
-export class UserController extends BaseRestController {
+export class UserController extends BaseRESTController {
   constructor() {
     super({ scope: UserController.name });
   }
@@ -70,7 +70,7 @@ Register routes in the `binding()` lifecycle method:
 
 ```typescript
 @controller({ path: '/health' })
-export class HealthCheckController extends BaseRestController {
+export class HealthCheckController extends BaseRESTController {
   constructor() {
     super({ scope: HealthCheckController.name });
   }
@@ -87,7 +87,7 @@ export class HealthCheckController extends BaseRestController {
 
 ```typescript
 @controller({ path: '/health' })
-export class HealthCheckController extends BaseRestController {
+export class HealthCheckController extends BaseRESTController {
   constructor() {
     super({ scope: HealthCheckController.name });
   }
@@ -173,20 +173,20 @@ const UserSchema = z.object({
 ## Request Validation
 
 ```typescript
-// Use an explicit status-code map (with OpenApiResponses.jsonContent) when the success
-// code is not 200 - OpenApiResponses.jsonResponse() always keys the success response at 200
+// Use an explicit status-code map (with OpenAPIResponse.jsonContent) when the success
+// code is not 200 - OpenAPIResponse.json() always keys the success response at 200
 export const RouteConfigs = {
   CREATE_USER: {
     method: HTTP.Methods.POST,
     path: '/',
     request: {
-      body: OpenApiResponses.jsonContent({
+      body: OpenAPIResponse.jsonContent({
         schema: CreateUserSchema,
         description: 'User data',
       }),
     },
     responses: {
-      [HTTP.ResultCodes.RS_2.Created]: OpenApiResponses.jsonContent({
+      [HTTP.ResultCodes.RS_2.Created]: OpenAPIResponse.jsonContent({
         description: 'Created user',
         schema: UserSchema,
       }),

@@ -3,7 +3,7 @@ import { CheckCommand } from './check';
 import { CleanCommand } from './clean';
 import { CodemodCommand } from './codemod';
 import { LintCommand } from './lint';
-import { CliOutput } from '../common/cli-output';
+import { CLIOutput } from '../common/cli-output';
 
 const USAGE = `Usage: devz <command> [options]
 
@@ -28,7 +28,7 @@ const main = async (opts: { argv: string[] }): Promise<number> => {
   const [command, ...args] = opts.argv;
 
   if (command === undefined || command === '--help' || command === '-h') {
-    CliOutput.log(USAGE);
+    CLIOutput.log(USAGE);
 
     return 0;
   }
@@ -49,7 +49,7 @@ const main = async (opts: { argv: string[] }): Promise<number> => {
     return CodemodCommand.run({ root: process.cwd(), args });
   }
 
-  CliOutput.error(`devz: unknown command "${command ?? ''}"\n${USAGE}`);
+  CLIOutput.error(`devz: unknown command "${command ?? ''}"\n${USAGE}`);
 
   return 1;
 };
@@ -59,7 +59,7 @@ main({ argv: process.argv.slice(2) }).then(
     return process.exit(exitCode);
   },
   (error: unknown) => {
-    CliOutput.error(error);
+    CLIOutput.error(error);
     process.exit(1);
   },
 );

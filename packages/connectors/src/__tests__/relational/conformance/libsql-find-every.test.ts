@@ -1,6 +1,6 @@
 import type { ISqliteTransaction } from '@/relational/sqlite/datasources/common';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
+import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
 import { BaseSqliteEntity } from '@/relational/sqlite/models';
 import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
 import type { Client } from '@libsql/client';
@@ -77,7 +77,7 @@ class CompositeItem extends BaseSqliteEntity<typeof compositeTable> {
   static override schema = compositeTable;
 }
 
-@datasource({ driver: LibSqlDriver })
+@datasource({ driver: LibSQLDriver })
 class FindEveryDataSource extends BaseSqliteDataSource<
   { url: string },
   TAnyDataSourceSchema,

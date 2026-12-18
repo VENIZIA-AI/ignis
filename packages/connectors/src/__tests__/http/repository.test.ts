@@ -1,6 +1,6 @@
 import { Rejection } from '@venizia/dev-configs/testing';
-import { HttpDataSource } from '@/http/datasource';
-import { HttpRepository } from '@/http/repository';
+import { HTTPDataSource } from '@/http/datasource';
+import { HTTPRepository } from '@/http/repository';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 const originalFetch = globalThis.fetch;
@@ -24,8 +24,8 @@ const stubFetch = (spec: { body?: unknown; contentRange?: string; status?: numbe
 };
 
 const build = (paths?: { count?: string; findOne?: string }) => {
-  return new HttpRepository<{ id: string }>({
-    dataSource: new HttpDataSource({ baseUrl: 'https://api.example.com' }),
+  return new HTTPRepository<{ id: string }>({
+    dataSource: new HTTPDataSource({ baseUrl: 'https://api.example.com' }),
     resource: 'tickets',
     paths,
   });

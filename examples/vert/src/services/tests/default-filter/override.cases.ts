@@ -1,4 +1,4 @@
-import { Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -12,7 +12,7 @@ export class OverrideCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 2] shouldSkipDefaultFilter should bypass default filter');
 
-    const testCode = `DF_TEST_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_TEST_${UUIDHelper.getInstance().v4()}`;
 
     try {
       await repo.create({
@@ -54,7 +54,7 @@ export class OverrideCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 4] User filter should override default for same key');
 
-    const testCode = `DF_OVERRIDE_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_OVERRIDE_${UUIDHelper.getInstance().v4()}`;
 
     try {
       await repo.create({
@@ -94,7 +94,7 @@ export class OverrideCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 5] FindOne should apply default filter');
 
-    const testCode = `DF_FINDONE_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_FINDONE_${UUIDHelper.getInstance().v4()}`;
 
     try {
       await repo.create({
@@ -139,7 +139,7 @@ export class OverrideCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 6] FindById should apply default filter');
 
-    const testCode = `DF_FINDBYID_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_FINDBYID_${UUIDHelper.getInstance().v4()}`;
 
     try {
       const created = await repo.create({
@@ -186,7 +186,7 @@ export class OverrideCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 7] Count should apply default filter');
 
-    const testCode = `DF_COUNT_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_COUNT_${UUIDHelper.getInstance().v4()}`;
 
     try {
       await repo.create({
@@ -242,7 +242,7 @@ export class OverrideCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 8] ExistsWith should apply default filter');
 
-    const testCode = `DF_EXISTS_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_EXISTS_${UUIDHelper.getInstance().v4()}`;
 
     try {
       await repo.create({
@@ -293,7 +293,7 @@ export class OverrideCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 21] UpdateBy should respect default filter');
 
-    const testCode = `DF_UPDATEBY_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_UPDATEBY_${UUIDHelper.getInstance().v4()}`;
 
     try {
       // Create products with different prices
@@ -350,7 +350,7 @@ export class OverrideCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 22] DeleteBy should respect default filter');
 
-    const testCode = `DF_DELETEBY_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_DELETEBY_${UUIDHelper.getInstance().v4()}`;
 
     try {
       await repo.create({
@@ -410,7 +410,7 @@ export class OverrideCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 27] UpdateById should respect default filter');
 
-    const testCode = `DF_UPDATEBYID_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_UPDATEBYID_${UUIDHelper.getInstance().v4()}`;
 
     try {
       const created = await repo.create({
