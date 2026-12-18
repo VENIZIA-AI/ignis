@@ -1,4 +1,5 @@
 import type { Linter } from 'eslint';
+import { BlankLineBetweenDeclarationsRule } from '../linters/house';
 import { LinesBetweenClassMembersRule, PaddingLineBetweenStatementsRule } from '../linters/rules';
 
 /**
@@ -9,6 +10,7 @@ export const PADDING_OFF: Linter.Config = {
   rules: {
     [PaddingLineBetweenStatementsRule.NAME]: 'off',
     [LinesBetweenClassMembersRule.NAME]: 'off',
+    [BlankLineBetweenDeclarationsRule.NAME]: 'off',
     'arrow-body-style': 'off',
   },
 };
