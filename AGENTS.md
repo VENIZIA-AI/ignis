@@ -61,32 +61,32 @@ Load the matching skill before you answer, even when the user does not name it.
 
 ## Rules that must not be skipped
 
-Before you write or change code, look the rules up: `bun node_modules/.bin/vulcan rules search "<2-5 words>"`, then `rules get <id>` (skill `vulz-rules`).
+Before you write or change code, look the rules up: `bun node_modules/.bin/vulcan rules search "<2-5 words>" --get 3` (skill `vulz-rules`).
 
 Full text, cited by ID: `node_modules/@venizia/vulcan/base/rules/` (V-*, one file per rule) and `.agents/rules/`.
 
 **Before you work: run `bun node_modules/.bin/vulcan project sync` (`bun install` runs it when the `package.json` has the `prepare` script; add `--agents <list>` if you do not use Claude Code). Until it has run, no guard is active.**
 
-- V-W-01: this project: `on-user-word` - Git writes happen only on the user's word, in this conversation.
-- Pack `venizia` (`node_modules/@venizia/vulcan/base/rules`): this project follows it - V-B-05, V-B-09, V-B-12, V-C-07, V-C-08, V-C-20, V-C-21, V-C-22, V-C-23, V-C-24, V-C-25, V-C-26, V-C-27, V-C-29, V-C-30, V-C-32, V-C-34, V-C-49, V-C-51, V-C-52, V-P-14, V-P-15, V-P-16, V-P-17.
-- V-W-02: Never write to a database. Write the migration file, hand over.
-- V-W-03: Never deploy or hot-apply (kubectl apply, docker compose up, restarts).
-- V-W-06: Approval has a card. Shared writes follow four action classes, A to D.
-- V-B-08: Scratch and temporary files go in `tmp`, never /tmp or the scratchpad folder a tool offers. Claude Code sets `TMPDIR` to it; elsewhere `export TMPDIR="$PWD/tmp"` from the project root.
-- V-C-11: SIMPLE FIRST is the top priority of all work, second only to correctness and safety: simplest design, least code, highest performance, reuse first (V-P-08).
-- V-P-08: Reuse before you write. Ask first: does it need to exist at all?
-- V-P-07: Facts come from atlas, not memory. Before you use an API of the project's framework or of its own packages, look it up with atlas (`symbol`, `search`, `version`, `changes`).
-- V-B-03: Run it, read real output, then claim. Evidence before assertions.
-- V-P-05: Partner, not stenographer. Wrong instruction → say so with reasoning + better option; human decides.
-- V-P-06: Scope discipline: exactly the issue at hand.
-- V-B-04: Test first; never green the suite by weakening it.
-- V-C-02: One options object first, at most 5 parameters.
-- V-C-09: A comment states a lasting fact the code cannot show (a constraint, an external contract, a non-obvious invariant) or is public-API TSDoc.
-- V-C-10: No explicit cast in new code. `as X`, `as any`, `as unknown as X` and `as never` assert nothing; they silence the compiler where the type is wrong.
-- V-B-07: Say what you skipped. Report plainly what was not done, not checked or left as a shortcut; never let a check that did not run read as one that did.
-- V-B-09: Agent scripting uses bun by default. A script you write to do a task is `bun -e '…'` or `bun file.ts`, with `Bun.file()` for files.
+- V-W02-001: this project: `on-user-word` - Git writes happen only on the user's word, in this conversation.
+- Pack `venizia` (`node_modules/@venizia/vulcan/base/rules`): this project follows it - V-B02-001, V-B02-002, V-B03-004, V-C00-001, V-C00-002, V-C00-003, V-C01-001, V-C01-002, V-C02-003, V-C03-002, V-C04-001, V-C04-002, V-C04-003, V-C04-004, V-C04-005, V-C05-002, V-C05-003, V-C07-001, V-C07-002, V-C08-002, V-C09-001, V-C09-004, V-C09-005, V-P00-004, V-P00-005, V-P03-001, V-P03-002.
+- V-W01-001: Never write to a database. Write the migration file, hand over.
+- V-W01-002: Never deploy or hot-apply (kubectl apply, docker compose up, restarts).
+- V-W00-001: Approval has a card. Shared writes follow four action classes, A to D.
+- V-B01-001: Scratch and temporary files go in `tmp`, never /tmp or the scratchpad folder a tool offers. Claude Code sets `TMPDIR` to it; elsewhere `export TMPDIR="$PWD/tmp"` from the project root.
+- V-C06-002: SIMPLE FIRST is the top priority of all work, second only to correctness and safety: simplest design, least code, highest performance, reuse first (V-P00-003).
+- V-P00-003: Reuse before you write. Ask first: does it need to exist at all?
+- V-P00-002: Facts come from atlas, not memory. Before you use an API of the project's framework or of its own packages, look it up with atlas (`symbol`, `search`, `version`, `changes`).
+- V-B00-001: Run it, read real output, then claim. Evidence before assertions.
+- V-P01-002: Partner, not stenographer. Wrong instruction → say so with reasoning + better option; human decides.
+- V-P01-003: Scope discipline: exactly the issue at hand.
+- V-B03-002: Test first; never green the suite by weakening it.
+- V-C05-001: One options object first, at most 5 parameters.
+- V-C02-001: A comment states a lasting fact the code cannot show (a constraint, an external contract, a non-obvious invariant) or is public-API TSDoc.
+- V-C09-002: No explicit cast in new code. `as X`, `as any`, `as unknown as X` and `as never` assert nothing; they silence the compiler where the type is wrong.
+- V-B00-002: Say what you skipped. Report plainly what was not done, not checked or left as a shortcut; never let a check that did not run read as one that did.
+- V-B02-002: Agent scripting uses bun by default. A script you write to do a task is `bun -e '…'` or `bun file.ts`, with `Bun.file()` for files.
 - P-09: Carry the minimap in every status message.
-- V-P-11: Reports: answer first, in the reader's form.
+- V-P02-001: Reports: answer first, in the reader's form.
 - B-05: A downstream suite tests `dist`, not `src`.
 - P-05: Crosscheck the downstream project before calling a framework change finished.
 - P-15: Empty is not evidence of absence, and plausible is not evidence of correct.
@@ -99,7 +99,7 @@ Full text, cited by ID: `node_modules/@venizia/vulcan/base/rules/` (V-*, one fil
 ## Atlas
 
 The `atlas` MCP server holds the real code and docs of: ignis (this repository), ardor, vulcan.
-Look facts up there before you answer or write from memory (V-P-07):
+Look facts up there before you answer or write from memory (V-P00-002):
 `symbol` before you use an export (signature, import path, source line); `search`, then `get`, for how something works or which convention applies; `version` or `changes` for a release or an upgrade.
 A new app or package: ask `presets` which preset and which `vulcan package add` command, run it, and never hand-write package.json, tsconfig or scripts.
 How to build something here (a feature, a controller, a service, a repository): `search` first, then `get`, before you answer; a plan never says "check atlas" for a step you have not done.
