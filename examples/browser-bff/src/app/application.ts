@@ -1,118 +1,30 @@
-import {
-  BaseRaApplication,
-  CoreBindings,
-  DefaultRestDataProvider,
-  type IApplicationInfo,
-  type IAuthProvider,
-  type IDataProvider,
-  type IRestDataProviderOptions,
-  type ValueOrPromise,
-} from '@minimaltech/ra-core-infra';
-import { BindingKey, BindingScopes } from '@venizia/ignis-inversion';
-import type { I18nProvider } from 'ra-core';
+import { BindingKey, Container } from '@venizia/ignis-inversion';
+import type { DataProvider } from 'ra-core';
 import { BFF_BASE_PATH } from '../bff';
+import { FetchDataProvider } from './data-provider';
 
-const APPLICATION_INFO: IApplicationInfo = {
-  name: 'browser-bff',
-  version: '0.0.0',
-  description: 'react-admin served by an IGNIS application inside a browser Worker',
-};
-
-/** `ra-core-infra` names its keys as plain strings; these are the same strings, typed with what is bound under them. */
-const APPLICATION_KEYS = {
-  info: BindingKey.build<IApplicationInfo>({ key: CoreBindings.APPLICATION_INFO }),
-  restDataProviderOptions: BindingKey.build<IRestDataProviderOptions>({
-    key: CoreBindings.REST_DATA_PROVIDER_OPTIONS,
-  }),
-  restDataProvider: BindingKey.build<IDataProvider>({
-    key: CoreBindings.DEFAULT_REST_DATA_PROVIDER,
-  }),
-  authProvider: BindingKey.build<IAuthProvider>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }),
-  i18nProvider: BindingKey.build<I18nProvider>({ key: CoreBindings.DEFAULT_I18N_PROVIDER }),
-};
+/** The bindings of the page, typed with what is bound under them. */
+export class BrowserBindingKeys {
+  static readonly DATA_PROVIDER = BindingKey.build<DataProvider>({
+    namespace: 'browser-bff',
+    key: 'dataProvider',
+  });
+}
 
 /**
- * `CoreRaApplication` resolves all three providers from the container with a NON-optional `get`, so
- * a key left unbound throws before the first render. This example has no login and no translations,
- * so both are bound to the smallest thing that satisfies the contract rather than to
- * `DefaultAuthProvider`/`DefaultI18nProvider`, which would drag in an auth service and a polyglot
- * catalogue that answer questions the example never asks.
- */
-const NO_AUTH_PROVIDER: IAuthProvider = {
-  login: async () => {
-    return undefined;
-  },
-  logout: async () => {
-    return undefined;
-  },
-  checkAuth: async () => {
-    return undefined;
-  },
-  checkError: async () => {
-    return undefined;
-  },
-  getIdentity: async () => {
-    return { id: 'anonymous' };
-  },
-  getPermissions: async () => {
-    return undefined;
-  },
-  getRoles: async () => {
-    return new Set<string>();
-  },
-  refreshToken: async () => {
-    return undefined;
-  },
-};
-
-/** `options._` is ra-core's own convention for the default text of a missing key. */
-const PASSTHROUGH_I18N_PROVIDER: I18nProvider = {
-  translate: (key: string, options?: Record<string, unknown>) => {
-    const fallback = options?._;
-
-    return typeof fallback === 'string' ? fallback : key;
-  },
-  changeLocale: async () => {
-    return undefined;
-  },
-  getLocale: () => {
-    return 'en';
-  },
-};
-
-/**
- * The same container-and-bindings shape a server-backed `ra-core-infra` app uses. Nothing here is
- * BFF-specific: the data provider is the stock `DefaultRestDataProvider` pointed at a normal URL,
- * and `BFFFetchBridge.install` is what makes that URL resolve to the Worker instead of the network.
+ * The container of the page: an IGNIS container with its bindings, the same shape a server application has.
+ * Nothing here is BFF-specific: the data provider is plain `fetch` pointed at a normal URL, and
+ * `BFFFetchBridge.install` is what makes that URL resolve to the Worker instead of the network.
  *
  * That is the point of the example - swapping the backend for an in-browser one costs zero changes
- * to the application wiring.
+ * to the page wiring.
  */
-export class BrowserBFFRaApplication extends BaseRaApplication {
-  getAppInfo(): ValueOrPromise<IApplicationInfo> {
-    return APPLICATION_INFO;
-  }
+export class BrowserContainer extends Container {
+  constructor() {
+    super({ scope: BrowserContainer.name });
 
-  bindContext(): ValueOrPromise<void> {
-    this.bind({ key: APPLICATION_KEYS.info }).toValue(APPLICATION_INFO);
-
-    this.bind({ key: APPLICATION_KEYS.restDataProviderOptions }).toValue({
-      url: BFF_BASE_PATH,
-      // Matched by EXACT resource name, not by path pattern - `['*']` is a literal, not a
-      // wildcard, and every request would then demand a token the Worker never issues. The Worker
-      // application registers no authentication component, so every resource belongs here.
-      noAuthPaths: ['notes'],
-    });
-
-    this.bind({ key: APPLICATION_KEYS.restDataProvider })
-      .toProvider(DefaultRestDataProvider)
-      .setScope(BindingScopes.SINGLETON);
-
-    this.bind({ key: APPLICATION_KEYS.authProvider }).toValue(NO_AUTH_PROVIDER);
-    this.bind({ key: APPLICATION_KEYS.i18nProvider }).toValue(PASSTHROUGH_I18N_PROVIDER);
-  }
-
-  override preConfigure(): ValueOrPromise<void> {
-    return this.bindContext();
+    this.bind({ key: BrowserBindingKeys.DATA_PROVIDER }).toValue(
+      FetchDataProvider.build({ baseURL: BFF_BASE_PATH }),
+    );
   }
 }

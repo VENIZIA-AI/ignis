@@ -23,9 +23,9 @@ The note is still there after the reload. The database lives in the origin priva
 | `.configs/builders/vite.config.ts` | Adds `IgnisArtifactsVitePlugin` (from `@venizia/ignis-boot/vite`) to `worker.plugins`, which builds the decorated-class list into the Worker bundle |
 | `src/worker/index.ts` | The Worker entry: passes `AutoArtifacts` as `artifacts`, and calls `listen()` in place of `start()` |
 | `src/bff.ts` | The page side: a `SharedBFFTransport` that starts the Worker |
-| `src/main.tsx` | `BFFFetchBridge.install` routes `fetch('/api/...')` to the Worker, then renders the react-admin page |
+| `src/main.tsx` | `BFFFetchBridge.install` routes `fetch('/api/...')` to the Worker, then renders the `ra-core` page, with its data provider bound in a `BrowserContainer` (`src/app/application.ts`) |
 
-The react-admin page uses the stock `DefaultRestDataProvider` pointed at `/api`. Nothing in it knows
+The page uses a small `fetch` data provider (`src/app/data-provider.ts`) pointed at `/api`. Nothing in it knows
 a Worker answers. The page shows notes only; comments are reachable through the API below.
 
 ## Endpoints

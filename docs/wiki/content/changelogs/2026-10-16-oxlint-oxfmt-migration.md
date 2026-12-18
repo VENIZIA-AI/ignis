@@ -27,7 +27,7 @@ On a 253-file package, linting went from 8.16s to about 0.8s with type-aware rul
 - **`oxlintConfigs`** is a rule-for-rule port of the previous preset. Type-aware rules run through `oxlint-tsgolint`.
 - **`oxfmtConfigs`** holds the same seven options as `prettierConfigs`.
 - **ESLint stays for one rule.** `@typescript-eslint/naming-convention` has no oxlint port yet, so `namingConventionConfigs` runs it alone.
-- **`eslintConfigs` is owned by IGNIS.** It no longer wraps `@minimaltech/eslint-node` and resolves to the same config, rule for rule.
+- **`eslintConfigs` is owned by IGNIS.** It resolves to one config, rule for rule, for every file type.
 - **The TypeScript target is ES2025.** `tsconfig.base.json` and `tsconfig.common.json` move from ES2024 to ES2025, target and lib, which adds the ES2025 types (`Set` methods, iterator helpers, `Promise.try`).
 - **New exports.** Subpaths `/compilers`, `/formatters` and `/linters`. From `/linters`: `oxlintConfigs`, `namingConventionConfigs`, `ReactOxlintConfigs`, `reactNamingConventionConfigs`, `NoRestrictedPropertiesRule` (bans `crypto.randomUUID`, which a plain-http origin does not have), and one class per rule to rebuild it with `build()` (`EqeqeqRule`, `NoUnusedVarsRule`, `SwitchCaseBracesRule`, `NoRestrictedImportsRule`, `PreferNullishCoalescingRule`, `NamingConventionRule`). From `/formatters`: `oxfmtConfigs`.
 
