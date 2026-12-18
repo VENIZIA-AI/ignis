@@ -1,4 +1,5 @@
 import { ConstClass } from '#src/common/const-class';
+import { SizeUnits, type ISize } from '#src/common/constants/size';
 import type { TConstValue } from '#src/common/index';
 
 /** Consumer group protocol: `classic` or `consumer`. */
@@ -53,7 +54,7 @@ export class KafkaClientEvents {
   static readonly STREAM_ERROR = 'error';
 }
 
-/** The option values the Kafka helpers use for a field the caller leaves unset. Timeouts, delays and intervals are in milliseconds; `MAX_BYTES` is in bytes. */
+/** The option values the Kafka helpers use for a field the caller leaves unset. Timeouts, delays and intervals are in milliseconds. */
 export class KafkaDefaults {
   // Shared
   static readonly RETRIES = 3;
@@ -68,8 +69,8 @@ export class KafkaDefaults {
   static readonly SESSION_TIMEOUT = 60_000;
   static readonly HEARTBEAT_INTERVAL = 10_000;
   static readonly HIGH_WATER_MARK = 1024;
-  static readonly MIN_BYTES = 1;
-  static readonly MAX_BYTES = 1_048_576 * 10; // 10 MB
+  static readonly MIN_SIZE: ISize = { value: 1, unit: SizeUnits.BYTE };
+  static readonly MAX_SIZE: ISize = { value: 10, unit: SizeUnits.MEGABYTE };
   static readonly MAX_WAIT_TIME = 5_000;
   static readonly METADATA_MAX_AGE = 300_000;
   static readonly GROUP_PROTOCOL = KafkaGroupProtocol.CLASSIC;

@@ -54,9 +54,9 @@ Plus the shared [Connection & Authentication](./producer#connection-authenticati
 | `heartbeatInterval` | `number` | `10000` | Heartbeat interval - must be less than `sessionTimeout` |
 | `rebalanceTimeout` | `number` | `sessionTimeout` | Max time for rebalance. Defaults to the value of `sessionTimeout` |
 | `highWaterMark` | `number` | `1024` | Stream buffer size (messages) |
-| `minBytes` | `number` | `1` | Min bytes per fetch response |
-| `maxBytes` | `number` | `10485760` (10 MB) | Max bytes per fetch response per partition |
-| `maxWaitTime` | `number` | `5000` | Max time (ms) broker waits for `minBytes` |
+| `minSize` | `ISize` | `KafkaDefaults.MIN_SIZE`, `{ value: 1, unit: SizeUnits.BYTE }` | Min size per fetch response |
+| `maxSize` | `ISize` | `KafkaDefaults.MAX_SIZE`, `{ value: 10, unit: SizeUnits.MEGABYTE }` | Max size per fetch response per partition |
+| `maxWaitTime` | `number` | `5000` | Max time (ms) broker waits for `minSize` |
 | `metadataMaxAge` | `number` | `300000` | Metadata cache TTL (ms) |
 | `groupProtocol` | `'classic' \| 'consumer'` | `'classic'` | Consumer group protocol. `'consumer'` = KIP-848 (Kafka 3.7+) |
 | `groupInstanceId` | `string` | - | Static group membership ID - prevents rebalance on restart |

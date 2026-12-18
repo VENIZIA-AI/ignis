@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-helpers/common, from the built decl
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-50 exports, 50 with TSDoc. 12 more are re-exported from other entries (listed at the end).
+54 exports, 54 with TSDoc. 12 more are re-exported from other entries (listed at the end).
 
 ## `ClassResolver`
 
@@ -684,6 +684,21 @@ export interface IFieldMapping {
 
 Source: `packages/helpers/src/common/types/field-mapping.ts`
 
+## `ISize`
+
+*interface*
+
+A size: a `value` counted in `unit`. The value may be fractional.
+
+```ts
+export interface ISize {
+    unit: TSizeUnit;
+    value: number;
+}
+```
+
+Source: `packages/helpers/src/common/constants/size.ts`
+
 ## `MIMETypes`
 
 *class*
@@ -777,6 +792,50 @@ export declare class RuntimeModules {
 ```
 
 Source: `packages/helpers/src/common/constants/app.ts`
+
+## `SizeMultipliers`
+
+*class*
+
+Converts an {@link ISize} to whole bytes. A unit is a power of 1024.
+
+```ts
+export declare class SizeMultipliers {
+    private static readonly BY_UNIT;
+    /** `null` rather than a throw, so a caller that wants an error raises its own with its own context. The result is whole bytes. */
+    static toBytes(opts: ISize | null): number | null;
+    /**
+     * The bytes of a size an option must carry: a throw instead of `null`, because a limit that quietly
+     * turns into "no limit" is worse than a refused start. `name` is the option's path, for the message.
+     * `statusCode` is for a size read while serving a request: the caller did not choose it, so it is the server's 500, not a 400.
+     */
+    static requireBytes(opts: {
+        size: ISize;
+        name: string;
+        statusCode?: number;
+    }): number;
+}
+```
+
+Source: `packages/helpers/src/common/constants/size.ts`
+
+## `SizeUnits`
+
+*class*
+
+The size units a size can be expressed in, smallest first. A kilobyte is 1024 bytes.
+
+```ts
+export declare class SizeUnits extends ConstClass {
+    static readonly BYTE = "byte";
+    static readonly KILOBYTE = "kilobyte";
+    static readonly MEGABYTE = "megabyte";
+    static readonly GIGABYTE = "gigabyte";
+    static readonly TERABYTE = "terabyte";
+}
+```
+
+Source: `packages/helpers/src/common/constants/size.ts`
 
 ## `TAbstractMixinConstructor`
 
@@ -1224,6 +1283,18 @@ export type TRuntimeModule = TConstValue<typeof RuntimeModules>;
 ```
 
 Source: `packages/helpers/src/common/constants/app.ts`
+
+## `TSizeUnit`
+
+*type*
+
+One of the `SizeUnits` values, e.g. `'megabyte'`.
+
+```ts
+export type TSizeUnit = TConstValue<typeof SizeUnits>;
+```
+
+Source: `packages/helpers/src/common/constants/size.ts`
 
 ## `TStringConstValue`
 

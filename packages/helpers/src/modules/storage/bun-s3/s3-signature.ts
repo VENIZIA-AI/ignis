@@ -1,6 +1,7 @@
 // Minimal AWS Signature V4 helpers for bucket-management operations (object ops use Bun's S3Client natively).
 
 import { HTTP, type THTTPMethod } from '#src/common/constants/http';
+import { SizeMultipliers, type ISize } from '#src/common/constants/size';
 import { getError } from '#src/modules/error/index';
 import { S3Headers, S3Signing } from '../common/index.ts';
 
@@ -310,7 +311,7 @@ export class S3Signature {
     bucket: string;
     /** The ONE key the form may be posted under. */
     key: string;
-    maxBytes: number;
+    maxSize: ISize;
     expiresInSeconds: number;
     accessKey: string;
     secretKey: string;
@@ -321,7 +322,7 @@ export class S3Signature {
     const {
       bucket,
       key,
-      maxBytes,
+      maxSize,
       expiresInSeconds,
       accessKey,
       secretKey,
@@ -330,6 +331,7 @@ export class S3Signature {
       contentType,
     } = opts;
 
+    const maxBytes = SizeMultipliers.requireBytes({ size: maxSize, name: 'maxSize' });
     const now = new Date();
     const { amzDate, dateStamp } = S3Signature.toAmzDate({ now });
     const credential = `${accessKey}/${S3Signature.buildCredentialScope({ dateStamp, region })}`;

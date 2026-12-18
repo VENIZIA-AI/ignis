@@ -1,5 +1,6 @@
 /** Kafka Helpers Test Suite */
 
+import { SizeUnits } from '#src/common/constants/size';
 import {
   KafkaAcks,
   KafkaAdminHelper,
@@ -87,7 +88,7 @@ describe('KafkaDefaults', () => {
     expect(KafkaDefaults.SESSION_TIMEOUT).toBe(60_000);
     expect(KafkaDefaults.HEARTBEAT_INTERVAL).toBe(10_000);
     expect(KafkaDefaults.HIGH_WATER_MARK).toBe(1024);
-    expect(KafkaDefaults.MIN_BYTES).toBe(1);
+    expect(KafkaDefaults.MIN_SIZE).toEqual({ value: 1, unit: SizeUnits.BYTE });
     expect(KafkaDefaults.METADATA_MAX_AGE).toBe(300_000);
     expect(KafkaDefaults.GROUP_PROTOCOL).toBe('classic');
   });
@@ -277,8 +278,8 @@ describe('KafkaConsumerHelper', () => {
         heartbeatInterval: 5_000,
         rebalanceTimeout: 20_000,
         highWaterMark: 512,
-        minBytes: 1,
-        maxBytes: 1_048_576,
+        minSize: { value: 1, unit: SizeUnits.BYTE },
+        maxSize: { value: 1_048_576, unit: SizeUnits.BYTE },
         maxWaitTime: 5_000,
         metadataMaxAge: 60_000,
         groupProtocol: 'classic',
@@ -300,6 +301,46 @@ describe('KafkaConsumerHelper', () => {
       });
 
       expect(helper).toBeInstanceOf(KafkaConsumerHelper);
+    });
+  });
+
+  describe('size options', () => {
+    test('minSize and maxSize accept a size in any unit', () => {
+      expect(() => {
+        KafkaConsumerHelper.newInstance({
+          bootstrapBrokers: BROKERS,
+          clientId: CLIENT_ID,
+          groupId: 'test-group',
+          minSize: { value: 1, unit: SizeUnits.KILOBYTE },
+          maxSize: { value: 5, unit: SizeUnits.MEGABYTE },
+        });
+      }).not.toThrow();
+    });
+
+    test('a malformed maxSize is refused', () => {
+      expect(() => {
+        KafkaConsumerHelper.newInstance({
+          bootstrapBrokers: BROKERS,
+          clientId: CLIENT_ID,
+          groupId: 'test-group',
+          maxSize: { value: -1, unit: SizeUnits.MEGABYTE },
+        });
+      }).toThrow('maxSize must be');
+    });
+
+    test('a malformed minSize is refused', () => {
+      expect(() => {
+        KafkaConsumerHelper.newInstance({
+          bootstrapBrokers: BROKERS,
+          clientId: CLIENT_ID,
+          groupId: 'test-group',
+          minSize: { value: Number.NaN, unit: SizeUnits.BYTE },
+        });
+      }).toThrow('minSize must be');
+    });
+
+    test('the default maxSize is 10 megabytes', () => {
+      expect(KafkaDefaults.MAX_SIZE).toEqual({ value: 10, unit: SizeUnits.MEGABYTE });
     });
   });
 

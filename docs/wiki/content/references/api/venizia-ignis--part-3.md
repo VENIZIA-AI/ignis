@@ -52,8 +52,8 @@ The settings of the listening server an application has a reason to change witho
 export interface IServerRuntimeConfigs {
     /** Seconds a connection may sit idle before Bun closes it; Bun caps it at 255. */
     idleTimeout?: number;
-    /** Largest request body in bytes. */
-    maxRequestBodySize?: number;
+    /** Largest request body. */
+    maxRequestBodySize?: ISize;
     /**
      * How long the requests in flight get once `stop()` starts, in milliseconds: REST, streams, gRPC on this port and
      * WebSockets. A second later their connections are closed. Set it below the grace period of your deployment. A
@@ -746,7 +746,9 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
     getServerPort(): number;
     getServerAddress(): string;
     /** `configs.server` with unset keys dropped, so a missing option keeps Bun's default instead of passing `undefined`. */
-    protected getServerRuntimeOptions(): IServerRuntimeConfigs;
+    protected getServerRuntimeOptions(): Pick<IServerRuntimeConfigs, 'idleTimeout'> & {
+        maxRequestBodySize?: number;
+    };
     /** What `start()` checks. A seam for the guard's test: the `Bun` global cannot be hidden from inside Bun. */
     protected getRuntimeSnapshot(): IRuntimeSnapshot;
     getServerInstance<T extends TBunServerInstance = TBunServerInstance>(): T | undefined;
@@ -1120,19 +1122,3 @@ export declare class ServiceAuthenticationStrategy<E extends Env = Env> extends 
 ```
 
 Source: `packages/core-server/src/components/auth/authenticate/strategies/service.strategy.ts`
-
-## `ServiceCertsController`
-
-*class*
-
-Publishes this service's assertion-signing public key. Mounted only when signing keys are configured.
-
-```ts
-export declare class ServiceCertsController extends BaseRESTController {
-    private readonly signer;
-    constructor(signer: ServiceAssertionSignerService, path: string);
-    binding(): TValueOrPromise<void>;
-}
-```
-
-Source: `packages/core-server/src/components/auth/authenticate/controllers/service-certs/controller.ts`

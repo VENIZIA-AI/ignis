@@ -1,4 +1,4 @@
-import { type IDuration } from '#src/common/index';
+import { type IDuration, type ISize } from '#src/common/index';
 import { type Readable } from 'node:stream';
 import type { TStorageType } from './constants.ts';
 
@@ -157,7 +157,7 @@ export interface ICopyObjectOptions {
 
 /** `presignPost`: the one object a browser form may be posted under, and its size ceiling. */
 export interface IPresignPostOptions extends IObjectLocation {
-  maxBytes: number;
+  maxSize: ISize;
   contentType?: string;
   expiresIn?: IDuration;
 }

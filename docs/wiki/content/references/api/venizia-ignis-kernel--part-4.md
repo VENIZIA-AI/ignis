@@ -278,7 +278,7 @@ Source: `packages/kernel/src/controllers/common/types/route.ts`
 
 *interface*
 
-Options of the body limit middleware the framework installs right after the request id. `maxSize` is in bytes.
+Options of the body limit middleware the framework installs right after the request id. `maxSize` is an `ISize`, e.g. `{ value: 5, unit: SizeUnits.MEGABYTE }`.
 
 Unset (no `bodyLimit` key), every route gets `BodyLimits.DEFAULT_MAX_SIZE`, 5 MiB. Configured, it replaces
 the default (with a `path`, only the routes under it are limited). `enable: false` removes the limit. A route
@@ -286,7 +286,7 @@ that takes larger bodies puts `BodyLimits.route({ maxSize })` in its `middleware
 
 ```ts
 export interface IBodyLimitOptions extends IBaseMiddlewareOptions {
-    maxSize: number;
+    maxSize: ISize;
     onError?: (c: Context) => Response | Promise<Response>;
 }
 ```

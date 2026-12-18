@@ -37,7 +37,7 @@ Four changes need more than a rename:
 | `metaLink.model` | removed |
 | `createMetaLink({ ..., query })` | `createMetaLink({ ..., labels })` |
 | `TStaticAssetUploadQuery` | `TStaticAssetUploadLabels` (`folderPath` is no longer a label) |
-| `extra.maxBytes` | `serverUpload.maxBytes` |
+| `extra.maxBytes` | `serverUpload.maxSize`, an `ISize` such as `{ value: 10, unit: SizeUnits.MEGABYTE }` |
 | `extra.maxFolderDepth` | `maxFolderDepth` (on the entry, not in `serverUpload`) |
 | `extra.parseMultipartBody.maxFiles` | `serverUpload.maxFiles`, and `directUpload.maxFiles` for a policy request |
 | `extra.parseMultipartBody.storage` and `uploadDir` | removed: the whole body is parsed into memory before the first file is written, so spooling to disk saved nothing |
@@ -59,7 +59,7 @@ Four changes need more than a rename:
 | `listObjects` parsed `maxKeys` by hand (`max_keys_invalid`) | The route's schema parses it |
 | The upload handler checked the folder path (`core.static_asset.folder_*`) | The storage helper checks it |
 | The server upload's default key was the lowercased name | The default key is `<keyPrefix><folderPath>/<uuid>/<name>` |
-| `serverUpload.maxBytes` also refused a whole body over `maxBytes` | It bounds each file |
+| `serverUpload.maxBytes` also refused a whole body over `maxBytes` | `serverUpload.maxSize` bounds each file |
 | Serve routes copied `Content-Encoding`, `Cache-Control`, `ETag` and `Last-Modified` from storage metadata | They send `ETag` and `Last-Modified` from the stat |
 | `StaticAssetControllerFactory.resolveServedContentType` decided the served type | `StaticAssetServe.resolveServedContentType`, same options and answer |
 | `directUpload.authorize` was required | Optional when the entry's `auth` authenticates or authorizes. |
@@ -70,7 +70,7 @@ Details for the rows above:
 - **`maxKeys`.** A bad value is the standard validation error.
 - **Folder path.** The storage helper answers `core.storage.folder_path_invalid` and `core.storage.folder_depth_exceeded`. The segment check is part of the path check.
 - **Default key.** A second upload of `report.pdf` used to overwrite the first. Now uploads never overwrite each other, and a client that built the URL from the file name must read `object.key` or `link` from the response. The uuid folder does not count against `maxFolderDepth`.
-- **`maxBytes`.** The body limit is `maxFiles` x `maxBytes` plus framing, so two 3 MB files pass under 5 MB.
+- **`maxSize`.** The body limit is `maxFiles` x `maxSize` plus framing, so two 3 MB files pass under 5 MB.
 - **`resolveServedContentType`.** `StaticAssetServe` is exported, with `applyValidators` for a route of your own.
 - **Serve routes.** The old copy of those headers never worked in practice, because the stat holds them outside the metadata. The routes now answer `304` to `If-None-Match` and `If-Modified-Since`. No `Cache-Control` is set.
 
@@ -127,7 +127,7 @@ The folder, labels and `maxKeys` changes also change codes. See the [error refer
 // After
 import { Authentication } from '@venizia/ignis';
 import { z } from '@hono/zod-openapi';
-import { DurationUnits } from '@venizia/ignis-helpers';
+import { DurationUnits, SizeUnits } from '@venizia/ignis-helpers';
 import type { BunS3Helper } from '@venizia/ignis-helpers/bun-s3';
 import { StaticAssetValidation } from '@venizia/ignis/static-asset';
 import type {
@@ -156,11 +156,11 @@ export const migrated = (opts: {
     },
     routes: { deleteObject: { use: false } },
     maxFolderDepth: 3,
-    serverUpload: { use: true, maxBytes: 10 * 1024 * 1024, maxFiles: 5 },
+    serverUpload: { use: true, maxSize: { value: 10, unit: SizeUnits.MEGABYTE }, maxFiles: 5 },
     directUpload: {
       use: true,
       secretKey: opts.secretKey,
-      maxBytes: 100 * 1024 * 1024,
+      maxSize: { value: 100, unit: SizeUnits.MEGABYTE },
       resolvers: {
         owner: ({ context }) => String(context.get(Authentication.CURRENT_USER).userId),
       },
@@ -187,7 +187,7 @@ What changed besides names:
 - `directUpload.authorize` is left out because `auth` already authenticates every route.
 - `resolveObjectName: ({ defaultKey }) => defaultKey` did nothing, so `objectKey` is left out.
 - `storage` is gone: the helper is an S3 helper, so MetaLink rows record `bun-s3`.
-- `Multipart.read` is gone: the body is held in memory, so `maxBytes` is the guard.
+- `Multipart.read` is gone: the body is held in memory, so `maxSize` is the guard.
 - `keyPrefix` gained a trailing slash. Both spellings work, because the component normalizes it.
 
 ## Direct upload entries
@@ -213,6 +213,7 @@ directUpload: {
 ```
 
 ```ts
+import { SizeUnits } from '@venizia/ignis-helpers';
 import type { TStaticAssetDirectUploadOptions } from '@venizia/ignis/static-asset';
 
 declare const userIdOf: (context: unknown) => string;
@@ -220,7 +221,7 @@ declare const userIdOf: (context: unknown) => string;
 export const directUpload: { use: true } & TStaticAssetDirectUploadOptions = {
   use: true,
   secretKey: 'replace-with-a-real-secret',
-  maxBytes: 100 * 1024 * 1024,
+  maxSize: { value: 100, unit: SizeUnits.MEGABYTE },
   validation: { use: false },
   resolvers: { owner: ({ context }) => userIdOf(context) },
 };
@@ -299,9 +300,13 @@ Most apps never construct the two services: the component builds and binds them.
 | Option | Shape |
 |---|---|
 | Options now | `{ scope, helper, bucket, keyPrefix, directUpload }` |
-| `directUpload` | `{ maxBytes, expires?, secretKey, pendingPrefix? }` |
+| `directUpload` | `{ maxSize, expires?, secretKey, pendingPrefix? }` |
 
-`issuePolicies` takes `owner`, required.
+`issuePolicies` takes `owner`, required, and `context`, the request context, when `maxSize` or `maxFiles` is a resolver.
+
+## A limit that follows the request
+
+`maxSize` and `maxFiles` are now an `ISize` or a number, a `Promise` of one, or a resolver called once per request (before the body is read when `serverUpload.maxSize` is set, else in the handler). A resolver that throws sends its own error to the client, and nothing is read or stored. See [Server upload](./server-upload#a-limit-that-follows-the-request). A policy request over `directUpload.maxFiles` answers `core.static_asset.upload_too_many_files` (`422`).
 
 ### StaticAssetUploadCommitService
 

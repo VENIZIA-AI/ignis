@@ -1,4 +1,5 @@
 import { HTTP, type THTTPMethod } from '#src/common/constants/http';
+import { SizeMultipliers, SizeUnits, type ISize } from '#src/common/constants/size';
 import { getError } from '#src/modules/error/index';
 // The leaf file, never the logger BARREL: that barrel reaches `node:module` and would drag this
 // browser-pure fetcher contract with it.
@@ -44,8 +45,10 @@ export interface IRequestOptions {
   retry?: IHTTPRetryOptions;
   /** Presence turns the url guard on (`{}` is the default policy). A fetcher default guard can be replaced here, never removed. */
   guard?: IURLSafetyPolicy;
-  /** The body is cut off, and the call fails, once it crosses this many bytes. */
-  maxBytes?: number;
+  /** The body is cut off, and the call fails, once it crosses this size. */
+  maxSize?: ISize;
+  /** Renamed `maxSize`: the old key is refused instead of dropping the cap. */
+  maxBytes?: never;
   /** Redirects followed by hand; `0` hands back the 3xx as a `URLFetchError`. Unset: the client follows (a guard follows 3). */
   maxRedirects?: number;
   /**
@@ -66,12 +69,12 @@ export interface IFetchExchange<RS> {
   headers: Headers;
   /** Frees the socket of a body nobody will read (a redirect). */
   discard(): Promise<void>;
-  /** The same answer with at most `maxBytes` of its body kept readable, the rest released: what a refused status hands back. */
-  keepBody(opts: { maxBytes: number }): Promise<RS>;
+  /** The same answer with at most `maxSize` of its body kept readable, the rest released: what a refused status hands back. */
+  keepBody(opts: { maxSize: ISize }): Promise<RS>;
   /** The body as JSON; throws a `SyntaxError` when it is not. */
-  readJSON(opts: { maxBytes?: number }): Promise<unknown>;
-  /** The same answer with its body cut off at `maxBytes`. */
-  capped(opts: { maxBytes: number }): RS;
+  readJSON(opts: { maxSize?: ISize; maxBytes?: never }): Promise<unknown>;
+  /** The same answer with its body cut off at `maxSize`. */
+  capped(opts: { maxSize: ISize }): RS;
 }
 
 /** One request to the network, after the hooks and the guard have had their say. */
@@ -89,7 +92,7 @@ export interface IFetchExchangeRequest {
   proxy?: string;
   /** Do not follow a redirect: the pipeline reads the 3xx and walks it. */
   isManualRedirect: boolean;
-  maxBytes?: number;
+  maxSize?: ISize;
   /** What the call carried that is the client's own (`credentials`, `httpsAgent`, ...). */
   extra: Record<string | symbol, unknown>;
 }
@@ -162,7 +165,7 @@ interface IResolvedCall {
   defaultTimeout?: number;
   retry?: IHTTPRetryOptions;
   guard?: IURLSafetyPolicy;
-  maxBytes?: number;
+  maxSize?: ISize;
   maxRedirects?: number;
   acceptStatus: (status: number) => boolean;
   schema?: z.ZodType;
@@ -311,6 +314,17 @@ export abstract class AbstractNetworkFetchableHelper<
       });
     }
 
+    // A guarded call always caps what it reads: the fetcher reads the body itself on the schema path.
+    const maxSize =
+      request.maxSize ??
+      guard?.maxSize ??
+      this.defaults.maxSize ??
+      (guard === undefined ? undefined : URLSafetyDefaults.MAX_SIZE);
+
+    if (maxSize !== undefined) {
+      SizeMultipliers.requireBytes({ size: maxSize, name: 'maxSize' });
+    }
+
     return {
       method,
       url: this.buildURL({
@@ -331,12 +345,7 @@ export abstract class AbstractNetworkFetchableHelper<
       defaultTimeout: this.defaults.timeout,
       retry,
       guard,
-      // A guarded call always caps what it reads: the fetcher reads the body itself on the schema path.
-      maxBytes:
-        request.maxBytes ??
-        guard?.maxBytes ??
-        this.defaults.maxBytes ??
-        (guard === undefined ? undefined : URLSafetyDefaults.MAX_BYTES),
+      maxSize,
       maxRedirects: request.maxRedirects ?? guard?.maxRedirects,
       acceptStatus: HTTPStatus.toPredicate({ accept: request.acceptStatus }),
       schema: request.schema,
@@ -373,7 +382,9 @@ export abstract class AbstractNetworkFetchableHelper<
     url: string;
   }): Promise<URLFetchError<R>> {
     const { exchange, url } = opts;
-    const response = await exchange.keepBody({ maxBytes: URLFetchError.MAX_BODY_BYTES });
+    const response = await exchange.keepBody({
+      maxSize: { value: URLFetchError.MAX_BODY_BYTES, unit: SizeUnits.BYTE },
+    });
 
     return new URLFetchError<R>({
       message: `[fetch] Request failed | status: ${exchange.status} | url: ${url}`,
@@ -461,7 +472,7 @@ export abstract class AbstractNetworkFetchableHelper<
             tlsServerName: vetted.tlsServerName,
             proxy: call.guard?.proxy,
             isManualRedirect: isManual,
-            maxBytes: call.maxBytes,
+            maxSize: call.maxSize,
             extra: call.extra,
           },
           logger,
@@ -584,9 +595,10 @@ export abstract class AbstractNetworkFetchableHelper<
     url: string;
   }): Promise<TFetchSettled<RS>> {
     const { call, exchange, url } = opts;
-    const { maxBytes, schema } = call;
+    const { maxSize, schema } = call;
 
-    if (maxBytes !== undefined) {
+    if (maxSize !== undefined) {
+      const maxBytes = SizeMultipliers.requireBytes({ size: maxSize, name: 'maxSize' });
       const declaredLength = BodyLimit.readDeclaredLength({ headers: exchange.headers });
 
       if (declaredLength > maxBytes) {
@@ -596,13 +608,13 @@ export abstract class AbstractNetworkFetchableHelper<
     }
 
     if (schema === undefined) {
-      return maxBytes === undefined ? exchange.response : exchange.capped({ maxBytes });
+      return maxSize === undefined ? exchange.response : exchange.capped({ maxSize });
     }
 
     let value: unknown;
 
     try {
-      const parsed = await exchange.readJSON({ maxBytes });
+      const parsed = await exchange.readJSON({ maxSize });
 
       value = parsed;
     } catch (error) {
@@ -682,7 +694,7 @@ export abstract class AbstractNetworkFetchableHelper<
       timeout,
       retry,
       guard,
-      maxBytes,
+      maxSize,
       maxRedirects,
       acceptStatus,
       schema,
@@ -699,7 +711,7 @@ export abstract class AbstractNetworkFetchableHelper<
         timeout,
         retry,
         guard,
-        maxBytes,
+        maxSize,
         maxRedirects,
         acceptStatus,
         schema,

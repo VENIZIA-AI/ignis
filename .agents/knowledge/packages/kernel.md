@@ -137,18 +137,17 @@ mounts the request frame BEFORE `super()` (`Bun.serve` carries the starter's asy
 `environment` option, which is how a browser application declares the ambient environment it has no
 `process.env` to read.
 
-**The body limit is on by default.** Unset, `registerDefaultMiddlewares()` installs `BodyLimits.limiter` with `BodyLimits.DEFAULT_MAX_SIZE` (5 MiB) on every route; a configured `bodyLimit` replaces it, `enable: false` removes it, and the drift check (`assertBodyLimitUnchanged`) compares against the resolved default too. A route that takes larger bodies puts `BodyLimits.route({ maxSize })` in its `middleware`: the limiter is tagged with a registry symbol, the default limiter reads the tags of `context.req.matchedRoutes` and stands aside for a tagged route. The static-asset upload route tags itself (`maxFiles` files of `maxBytes` plus framing). Bun's own `maxRequestBodySize` (128 MiB by default) still answers first when it is lower.
+**The body limit is on by default.** Unset, `registerDefaultMiddlewares()` installs `BodyLimits.limiter` with `BodyLimits.DEFAULT_MAX_SIZE` (5 MiB) on every route; a configured `bodyLimit` replaces it, `enable: false` removes it, and the drift check (`assertBodyLimitUnchanged`) compares against the resolved default too. A route that takes larger bodies puts `BodyLimits.route({ maxSize })` in its `middleware`: the limiter is tagged with a registry symbol, the default limiter reads the tags of `context.req.matchedRoutes` and stands aside for a tagged route. The static-asset upload route tags itself (`maxFiles` files of `maxSize` plus framing). Bun's own `maxRequestBodySize` (128 MiB by default) still answers first when it is lower.
 
 A route marked `BodyLimits.stream()` also skips the default limit, and `RequestSpyMiddleware` leaves its body unread
 (`BodyLimits.isStreamed`). The marker bounds nothing: the route does. Every gRPC route carries it and limits each
-message (`limits.messageSize`, default `BodyLimits.DEFAULT_MAX_SIZE`).
+message (`limits.maxMessageSize`, an `ISize`, default `BodyLimits.DEFAULT_MAX_SIZE`).
 
 `configs.middlewares.bodyLimit` (`IMiddlewareConfigs`, `IBodyLimitOptions`) is the only middleware
 config the framework installs by itself - every other key in `IMiddlewareConfigs` is a type only,
 for an application's own `setupMiddlewares()`. Set and `enable !== false` (a missing `enable` still
 applies it, fail-closed) installs `hono/body-limit` right after `requestId()`, ahead of every
-middleware a host adds afterward, the request spy included. A `maxSize` that is not a finite
-non-negative number throws at boot. Over the limit answers `RequestErrors.BODY_TOO_LARGE`
+middleware a host adds afterward, the request spy included. `maxSize` is an `ISize`; a size that is not finite, is negative or has an unknown unit throws at boot. `BodyLimits.route({ maxSize })` also takes a function of the request, resolved once before the body is read; a size it answers that is not one is a 500. Over the limit answers `RequestErrors.BODY_TOO_LARGE`
 (`413 core.request.body_too_large`) unless `onError` is given.
 
 A route whose `request.body.content` declares `multipart/form-data` or

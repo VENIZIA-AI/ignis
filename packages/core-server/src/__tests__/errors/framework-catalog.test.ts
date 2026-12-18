@@ -43,6 +43,7 @@ const PINNED = [
   'core.authorization.enforcer_not_registered',
   'core.static_asset.upload_not_authorized',
   'core.static_asset.upload_too_large',
+  'core.static_asset.upload_too_many_files',
   'core.static_asset.invalid_commit_token',
   'core.static_asset.expired_commit_token',
   'core.static_asset.bucket_name_invalid',

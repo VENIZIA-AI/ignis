@@ -1,3 +1,4 @@
+import type { ISize } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import {
   StorageErrors,
@@ -175,12 +176,12 @@ export class FakeStorageHelper extends BaseStorageHelper {
   override async presignPost(opts: {
     bucket: IBucketRef;
     object: { key: string };
-    maxBytes: number;
+    maxSize: ISize;
     contentType?: string;
   }) {
     this.calls.push({
       method: 'presignPost',
-      args: { bucket: opts.bucket.name, key: opts.object.key, maxBytes: opts.maxBytes },
+      args: { bucket: opts.bucket.name, key: opts.object.key, maxSize: opts.maxSize },
     });
 
     return {

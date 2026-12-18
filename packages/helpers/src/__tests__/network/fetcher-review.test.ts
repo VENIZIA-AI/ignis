@@ -3,6 +3,7 @@
  * ceiling, the default cap of a guarded call, a hook that fails, replay of a JSON body and the axios size error.
  */
 
+import { SizeUnits } from '#src/common/constants/size';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { z } from 'zod';
@@ -362,7 +363,7 @@ describe('Retry-After', () => {
 });
 
 describe('a guarded call caps the body it reads', () => {
-  test('with a schema and no maxBytes the default 10 MB cap still applies (declared length)', async () => {
+  test('with a schema and no maxSize the default 10 MB cap still applies (declared length)', async () => {
     const original = globalThis.fetch;
 
     globalThis.fetch = (async () => {
@@ -387,7 +388,7 @@ describe('a guarded call caps the body it reads', () => {
     }
   });
 
-  test('an unguarded call with no maxBytes stays uncapped', async () => {
+  test('an unguarded call with no maxSize stays uncapped', async () => {
     const nativeFetcher = new NativeFetcher({ name: 'n' });
     const response = await nativeFetcher.get({ url: `${base}/limit` });
 
@@ -398,12 +399,12 @@ describe('a guarded call caps the body it reads', () => {
 });
 
 describe('axios: the size cap is a refusal, not a transport error', () => {
-  test('maxBytes overflow is the url-refused error and is not retried', async () => {
+  test('maxSize overflow is the url-refused error and is not retried', async () => {
     const before = hits.length;
     const error = await Rejection.of({
       task: new AxiosFetcher({ name: 'a' }).get({
         url: `${base}/limit`,
-        maxBytes: 100,
+        maxSize: { value: 100, unit: SizeUnits.BYTE },
         retry: { maxAttempts: 3, backoff: FAST },
       }),
     });

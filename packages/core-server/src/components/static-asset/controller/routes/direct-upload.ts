@@ -1,3 +1,4 @@
+import { StaticAssetLimit } from '../../common/limits.ts';
 import type { TRouteContext } from '#src/controllers/index';
 import { z } from '@hono/zod-openapi';
 import { HTTP } from '@venizia/ignis-helpers/common';
@@ -85,16 +86,14 @@ const uploadPolicy: IStaticAssetRoute = {
         method: HTTP.Methods.POST,
         path: '/upload-policy',
         body: z.object({
-          files: z
-            .array(
-              z.object({
-                fileName: z.string().min(1),
-                contentType: z.string().optional(),
-                size: z.number().int().nonnegative().optional(),
-                metadata: z.record(z.string(), z.string()).optional(),
-              }),
-            )
-            .max(direct.maxFiles ?? StaticAssetDefaults.MAX_UPLOAD_FILES),
+          files: z.array(
+            z.object({
+              fileName: z.string().min(1),
+              contentType: z.string().optional(),
+              size: z.number().int().nonnegative().optional(),
+              metadata: z.record(z.string(), z.string()).optional(),
+            }),
+          ),
         }),
         response: z.array(
           z.object({
@@ -110,9 +109,25 @@ const uploadPolicy: IStaticAssetRoute = {
       handler: async (ctx) => {
         const owner = await StaticAssetDirectUploadGuard.guard({ ctx, direct });
         const { files } = ctx.req.valid<TStaticAssetUploadPolicyRequest>('json');
+        const maxFiles = await StaticAssetLimit.resolveCount({
+          limit: direct.maxFiles ?? StaticAssetDefaults.MAX_UPLOAD_FILES,
+          context: ctx,
+          name: 'directUpload.maxFiles',
+        });
+
+        if (files.length > maxFiles) {
+          throw getError({
+            error: StaticAssetErrors.UPLOAD_TOO_MANY_FILES,
+            message: `${files.length} files named, over the ${maxFiles} this request may name`,
+          });
+        }
 
         const resolved = await StaticAssetDirectUploadGuard.resolveFiles({ ctx, direct, files });
-        const policies = await direct.policyService.issuePolicies({ files: resolved, owner });
+        const policies = await direct.policyService.issuePolicies({
+          files: resolved,
+          owner,
+          context: ctx,
+        });
 
         return ctx.json(policies, HTTP.ResultCodes.RS_2.Ok);
       },

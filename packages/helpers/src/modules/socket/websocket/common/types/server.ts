@@ -1,3 +1,4 @@
+import { type ISize } from '#src/common/constants/size';
 import { type IRedisHelper } from '#src/modules/redis/index';
 import { type IWebSocket, type IWebSocketData } from './client.ts';
 import {
@@ -22,16 +23,25 @@ export interface IBunServer {
 /** Bun WebSocket native configuration options */
 export interface IBunWebSocketConfig {
   perMessageDeflate?: boolean;
-  maxPayloadLength?: number;
+  maxPayloadSize?: ISize;
+  /** Renamed `maxPayloadSize`: the old key is refused instead of dropping the setting. */
+  maxPayloadLength?: never;
   idleTimeout?: number;
-  backpressureLimit?: number;
+  backpressureLimit?: ISize;
   closeOnBackpressureLimit?: boolean;
   sendPings?: boolean;
   publishToSelf?: boolean;
 }
 
 /** Return type for getBunWebSocketHandler - handlers + config spread for server.reload() */
-export interface IBunWebSocketHandler extends IBunWebSocketConfig {
+export interface IBunWebSocketHandler extends Omit<
+  IBunWebSocketConfig,
+  'maxPayloadSize' | 'maxPayloadLength' | 'backpressureLimit'
+> {
+  /** Bytes, as Bun takes it. */
+  maxPayloadLength?: number;
+  /** Bytes, as Bun takes it. */
+  backpressureLimit?: number;
   open: (socket: IWebSocket<IWebSocketData>) => void;
   message: (socket: IWebSocket<IWebSocketData>, message: string | Buffer) => void;
   close: (socket: IWebSocket<IWebSocketData>, code: number, reason: string) => void;

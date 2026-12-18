@@ -59,6 +59,15 @@ export const StaticAssetErrors = {
     statusCode: HTTP.ResultCodes.RS_4.BadRequest,
     category: ErrorScopes.VALIDATION,
   },
+  /** A policy request names more files than `directUpload.maxFiles` allows for this request. */
+  UPLOAD_TOO_MANY_FILES: {
+    message: {
+      text: 'Too many files in one request',
+      code: 'core.static_asset.upload_too_many_files',
+    },
+    statusCode: HTTP.ResultCodes.RS_4.UnprocessableEntity,
+    category: ErrorScopes.VALIDATION,
+  },
   /** With a `validation` on, `commit` takes the token `upload-validate` returned, not the one the policy issued. */
   UPLOAD_NOT_VALIDATED: {
     message: {

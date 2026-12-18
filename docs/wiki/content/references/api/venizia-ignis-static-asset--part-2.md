@@ -257,6 +257,15 @@ export declare const StaticAssetErrors: {
         readonly statusCode: 400;
         readonly category: "validation";
     };
+    /** A policy request names more files than `directUpload.maxFiles` allows for this request. */
+    readonly UPLOAD_TOO_MANY_FILES: {
+        readonly message: {
+            readonly text: "Too many files in one request";
+            readonly code: "core.static_asset.upload_too_many_files";
+        };
+        readonly statusCode: 422;
+        readonly category: "validation";
+    };
     /** With a `validation` on, `commit` takes the token `upload-validate` returned, not the one the policy issued. */
     readonly UPLOAD_NOT_VALIDATED: {
         readonly message: {
@@ -595,13 +604,14 @@ export declare class StaticAssetUploadPolicyService extends BaseService {
     /** `undefined` when `expires.commit` is not set: the token then dies with the policy. */
     private static resolveCommitLifetimeMs;
     /**
-     * One signed policy per file. A size over `maxBytes`, a name that is not one valid key segment and
+     * One signed policy per file. A size over `maxSize`, a name that is not one valid key segment and
      * `metadata` over the cap are refused before any policy is signed. `files[].metadata` is what the
      * token signs: the caller has already decided it (the route runs `resolvers.metadata`).
      */
     issuePolicies(opts: {
         files: TStaticAssetUploadPolicyRequest['files'];
         owner: string;
+        context?: TRouteContext;
     }): Promise<TStaticAssetUploadPolicy[]>;
 }
 ```

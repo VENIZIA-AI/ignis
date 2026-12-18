@@ -411,7 +411,7 @@ static async build(opts: {
 }): Promise<IConnectAdapterResult<RouteEnv>>
 ```
 
-It throws when `limits.messageSize` is not a positive integer, when an RPC name is not declared by the service or has another kind, and when a needed peer is missing.
+It throws when `limits.maxMessageSize` is not a positive size (`{ value, unit }`), when an RPC name is not declared by the service or has another kind, and when a needed peer is missing.
 
 ### Peer dependency loading
 

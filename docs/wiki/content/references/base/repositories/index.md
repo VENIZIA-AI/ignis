@@ -340,7 +340,7 @@ The connector's readers are exported for a client that talks to the same server,
 
 The same class reads a success body (`readBody` and `readJSON` answer a `TJSONValue`, never `any`):
 
-- `HTTPResponseReader.readText({ response, maxBytes? })`: the text, `''` for a 204, an empty body or no body; the read fails at `maxBytes` (the one reader the fetchers use too).
+- `HTTPResponseReader.readText({ response, maxSize? })`: the text, `''` for a 204, an empty body or no body; the read fails at `maxSize` (the one reader the fetchers use too).
 - `HTTPResponseReader.fromFetchError({ error, context?, rootKey })`: `toApplicationError` for a fetcher's refused answer; it reads the body the `URLFetchError` kept.
 - `HTTPResponseReader.readBody({ response, context })`: reads by content type. `null` for a 204 or an empty body; the parsed value when the type names JSON (`application/json`, `application/problem+json`); the text for any other type (`text/plain`, `text/csv`).
 - `HTTPResponseReader.readFile({ response })`: a download as `{ blob, filename?, contentType? }`, the filename from `Content-Disposition` (`filename*` first). A non-2xx answer throws the server's `ApplicationError` (message = its own text), so an error page is never saved as a file: `HTTPResponseReader.readFile({ response: await dataSource.request({ paths }) })`.

@@ -118,7 +118,7 @@ export interface IBunS3HelperOptions extends IStorageHelperOptions {
      * @default false
      */
     virtualHostedStyle?: boolean;
-    partSize?: number;
+    partSize?: ISize;
     queueSize?: number;
     /** Retries Bun performs on a failed part before the write fails. */
     retry?: number;

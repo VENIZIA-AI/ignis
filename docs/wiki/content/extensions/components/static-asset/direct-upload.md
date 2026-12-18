@@ -9,7 +9,7 @@ With `directUpload` the bytes never touch your process. Your app signs a permiss
 
 ```ts
 import { Authentication } from '@venizia/ignis';
-import { AppEnvs } from '@venizia/ignis-helpers';
+import { AppEnvs, SizeUnits } from '@venizia/ignis-helpers';
 import type { BunS3Helper } from '@venizia/ignis-helpers/bun-s3';
 import type { TStaticAssetComponentOptions } from '@venizia/ignis/static-asset';
 
@@ -25,7 +25,7 @@ export const buildUploads = (opts: { storage: BunS3Helper }): TStaticAssetCompon
     directUpload: {
       use: true,
       secretKey: AppEnvs.getRequired('APP_ENV_UPLOAD_SECRET'),
-      maxBytes: 100 * 1024 * 1024,
+      maxSize: { value: 100, unit: SizeUnits.MEGABYTE },
       validation: { use: false },
       resolvers: {
         owner: ({ context }) => String(context.get(Authentication.CURRENT_USER).userId),
@@ -82,7 +82,7 @@ The commit is not ceremony. Storage tells your backend nothing, so without it th
 ## The browser, step by step
 
 ```ts
-import { HTTP } from '@venizia/ignis-helpers/common';
+import { HTTP, SizeUnits } from '@venizia/ignis-helpers/common';
 import { z } from 'zod';
 
 const uploadPolicySchema = z.object({
@@ -610,9 +610,9 @@ Binding key: `StaticAssetBindingKeys.policyService({ name })`
 
 | Method | Does | Returns |
 |---|---|---|
-| `issuePolicies({ files, owner })` | Signs one policy per file, each good for one key | One policy per file |
+| `issuePolicies({ files, owner, context? })` | Signs one policy per file, each good for one key | One policy per file |
 
-`files[].metadata` is what the token signs for that file.
+`files[].metadata` is what the token signs for that file. `context` is the request context. A `maxSize` or `maxFiles` that is a resolver needs it, and a resolver with no context is refused. More files than `maxFiles` answers `422` `core.static_asset.upload_too_many_files`.
 
 ### StaticAssetUploadCommitService
 
@@ -710,7 +710,7 @@ declare const orderOwnerOf: (opts: { orderId: string }) => Promise<string | unde
 export const directUpload: { use: true } & TStaticAssetDirectUploadOptions = {
   use: true,
   secretKey: 'replace-with-a-real-secret',
-  maxBytes: 100 * 1024 * 1024,
+  maxSize: { value: 100, unit: SizeUnits.MEGABYTE },
   validation: { use: false },
   resolvers: {
     owner: ({ context }) => String(context.get(Authentication.CURRENT_USER).userId),
@@ -779,13 +779,13 @@ The check is one `HEAD`, and it is not atomic with the copy: two commits of one 
 Keep `expires.upload` short, and set `expires.commit` to however long users need to validate, fix and confirm.
 
 ```ts
-import { DurationUnits } from '@venizia/ignis-helpers';
+import { DurationUnits, SizeUnits } from '@venizia/ignis-helpers';
 import type { TStaticAssetDirectUploadOptions } from '@venizia/ignis/static-asset';
 
 export const directUpload: { use: true } & TStaticAssetDirectUploadOptions = {
   use: true,
   secretKey: 'replace-with-a-real-secret',
-  maxBytes: 100 * 1024 * 1024,
+  maxSize: { value: 100, unit: SizeUnits.MEGABYTE },
   validation: { use: false },
   resolvers: { owner: () => 'user-a' },
   expires: {
@@ -804,10 +804,10 @@ The pending object must outlive `expires.commit`; see [clean up the pending pref
 | Option | Type | Default | Meaning |
 |---|---|---|---|
 | `secretKey` | `string` | - | **Required.** Signs the commit token |
-| `maxBytes` | `number` | - | **Required.** The ceiling the policy carries as `content-length-range` |
+| `maxSize` | `TStaticAssetLimit<ISize>` | - | **Required.** The ceiling the policy carries as `content-length-range` |
 | `authorize` | `({ context }) => TValueOrPromise<boolean>` | the entry's `auth` | Who may use direct upload |
 | `resolvers` | `{ owner, metadata?, commit?: { destination? } }` | - | **Required**, `owner` included - see [Resolvers](#resolvers) |
-| `maxFiles` | `number` | `20` | Most files one policy request may name |
+| `maxFiles` | `TStaticAssetLimit<number>` | `20` | Most files one policy request may name |
 | `pendingPrefix` | `string` | `'pending/'` | Where a policy may write |
 | `expires.upload` | `IDuration` | 15 minutes | The policy's lifetime |
 | `expires.commit` | `IDuration` | `expires.upload` | The token's lifetime |
@@ -816,11 +816,38 @@ The pending object must outlive `expires.commit`; see [clean up the pending pref
 Notes on the options:
 
 - `secretKey`: keep it out of the repository and out of the client.
-- `maxBytes`: a file over it answers `413` `core.static_asset.upload_too_large`.
+- `maxSize`: a file over it answers `413` `core.static_asset.upload_too_large`. It is an `ISize`, such as `{ value: 100, unit: SizeUnits.MEGABYTE }`, or a limit that follows the request.
 - `authorize`: guards every direct-upload route. `false` answers `403` `core.static_asset.upload_not_authorized` before the body is read or storage is touched. It may be left out only when `auth` authenticates or authorizes; with neither, the entry refuses to start.
-- `maxFiles`: more files answers `422`.
+- `maxFiles`: more files answers `422` `core.static_asset.upload_too_many_files`.
 - `pendingPrefix`: not empty, ends with `/`, valid key segments, and neither inside `keyPrefix` nor containing it. The final key is never inside it. See [The pending prefix](./security#the-pending-prefix).
 - `validation`: on, `commit` takes only the `validated` token. See [Validation](#validation) and [Who commits](#who-commits-and-with-which-token).
+
+## A limit that follows the request
+
+`maxSize` and `maxFiles` of `directUpload` take three forms: a value, a `Promise` of one, or a resolver. A resolver is called once per request, in the handler after `authorize`, with `{ context }`. The context has `req` and `get(key)`, so the limit can follow the user, the tenant or the plan.
+
+```ts
+import { SizeUnits, type ISize } from '@venizia/ignis-helpers/common';
+import type { TStaticAssetLimit } from '@venizia/ignis/static-asset';
+
+// A value.
+export const fixed: TStaticAssetLimit<ISize> = { value: 10, unit: SizeUnits.MEGABYTE };
+
+// A Promise of a value.
+export const fromSettings: TStaticAssetLimit<ISize> = Promise.resolve({
+  value: 20,
+  unit: SizeUnits.MEGABYTE,
+});
+
+// A resolver: the limit of this request.
+export const perPlan: TStaticAssetLimit<ISize> = async ({ context }) => {
+  return context.get('plan') === 'pro'
+    ? { value: 100, unit: SizeUnits.MEGABYTE }
+    : { value: 5, unit: SizeUnits.MEGABYTE };
+};
+```
+
+The resolver of `maxSize` runs once for the whole policy request, before any file is looked at. A policy request that names more files than `maxFiles` answers `422` `core.static_asset.upload_too_many_files`. A resolver that throws sends its own error to the client, and nothing is read or stored. A size that is not valid (not finite, negative or an unknown unit) fails with an error that names the option. A plain value is checked when the component starts; a `Promise` or a resolver is checked when it answers.
 
 ## Why a policy and not a presigned PUT
 
@@ -854,7 +881,7 @@ The policy is doing its job. In order of likelihood:
 | Cause | Check |
 |---|---|
 | The bucket refuses cross-origin POST | your bucket's CORS rules - this one costs people an afternoon |
-| The file is over `maxBytes` | the `content-length-range` condition |
+| The file is over `maxSize` | the `content-length-range` condition |
 | The `key` field is not the one the policy signed | you changed it, or posted a second object with one policy |
 | The policy expired | `expiresAt`, and `expires.upload` |
 

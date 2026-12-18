@@ -95,7 +95,10 @@ this.bind({ key: WebSocketBindingKeys.SERVER_OPTIONS }).toValue({
   heartbeatInterval: 20000,
   heartbeatTimeout: 60000,
   requireEncryption: true,
-  serverOptions: { maxPayloadLength: 2097152, backpressureLimit: 2097152 },
+  serverOptions: {
+    maxPayloadSize: { value: 2, unit: SizeUnits.MEGABYTE },
+    backpressureLimit: { value: 2, unit: SizeUnits.MEGABYTE },
+  },
 });
 ```
 
@@ -107,7 +110,7 @@ this.bind({ key: WebSocketBindingKeys.SERVER_OPTIONS }).toValue({
 | `ROOM` | `'ws-default'` | Default room name |
 | `NOTIFICATION_ROOM` | `'ws-notification'` | Default notification room name |
 | `BROADCAST_TOPIC` | `'ws:internal:broadcast'` | Internal Bun pub/sub broadcast topic |
-| `MAX_PAYLOAD_LENGTH` | `131072` (128 KB) | Maximum message payload size |
+| `MAX_PAYLOAD_SIZE` | `{ value: 128, unit: KILOBYTE }` | Maximum message payload size |
 | `IDLE_TIMEOUT` | `60` | Bun idle timeout, seconds |
 | `BACKPRESSURE_LIMIT` | `1048576` (1 MB) | Bun backpressure limit |
 | `SEND_PINGS` | `true` | Enable WebSocket pings |
@@ -117,16 +120,16 @@ this.bind({ key: WebSocketBindingKeys.SERVER_OPTIONS }).toValue({
 | `HEARTBEAT_TIMEOUT` | `90000` (90 s) | Disconnect after 3 missed heartbeats |
 | `ENCRYPTED_BATCH_LIMIT` | `10` | Max concurrent encryption operations |
 
-`MAX_PAYLOAD_LENGTH`, `IDLE_TIMEOUT`, `BACKPRESSURE_LIMIT`, `SEND_PINGS`, and `PUBLISH_TO_SELF` are Bun-native settings passed via `serverOptions`. The rest are application-level settings read directly off `TWebSocketServerOptions`.
+`MAX_PAYLOAD_SIZE`, `IDLE_TIMEOUT`, `BACKPRESSURE_LIMIT`, `SEND_PINGS`, and `PUBLISH_TO_SELF` are Bun-native settings passed via `serverOptions`. The rest are application-level settings read directly off `TWebSocketServerOptions`.
 
 ### `IBunWebSocketConfig`
 
 ```typescript
 interface IBunWebSocketConfig {
   perMessageDeflate?: boolean;
-  maxPayloadLength?: number;          // Default: 128 KB (131072)
+  maxPayloadSize?: ISize;             // Default: 128 KB
   idleTimeout?: number;               // Default: 60s
-  backpressureLimit?: number;         // Default: 1 MB (1048576)
+  backpressureLimit?: ISize;          // Default: 1 MB
   closeOnBackpressureLimit?: boolean;
   sendPings?: boolean;                // Default: true
   publishToSelf?: boolean;            // Default: false

@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Modular } from '@venizia/ignis-helpers';
-import { BodyLimits, ControllerTransports, MetadataRegistry } from '@venizia/ignis-kernel';
+import { ControllerTransports, MetadataRegistry } from '@venizia/ignis-kernel';
 import { BaseGRPCController } from '#src/controllers/grpc/base';
 import type { IConnectRPCModule } from '#src/controllers/grpc/common/types';
 import { GRPC } from '@venizia/ignis-helpers/common';
@@ -435,6 +435,8 @@ describe('BaseGRPCController - ConnectRPC module handed over through the options
   });
 });
 
+const DEFAULT_MESSAGE_BYTES = 5 * 1024 * 1024;
+
 describe('BaseGRPCController - interceptors from the component options', () => {
   const buildController = async (interceptors?: Interceptor[]) => {
     class TestCtrl extends BaseGRPCController {
@@ -475,19 +477,19 @@ describe('BaseGRPCController - interceptors from the component options', () => {
     const result = await buildController([first, second]);
     expect(result).toEqual({
       grpc: false,
-      readMaxBytes: BodyLimits.DEFAULT_MAX_SIZE,
+      readMaxBytes: DEFAULT_MESSAGE_BYTES,
       interceptors: [first, second],
     });
   });
 
   test('an empty list passes no interceptors', async () => {
     const result = await buildController([]);
-    expect(result).toEqual({ grpc: false, readMaxBytes: BodyLimits.DEFAULT_MAX_SIZE });
+    expect(result).toEqual({ grpc: false, readMaxBytes: DEFAULT_MESSAGE_BYTES });
   });
 
   test('no interceptors passes none', async () => {
     const result = await buildController();
-    expect(result).toEqual({ grpc: false, readMaxBytes: BodyLimits.DEFAULT_MAX_SIZE });
+    expect(result).toEqual({ grpc: false, readMaxBytes: DEFAULT_MESSAGE_BYTES });
   });
 });
 

@@ -2,6 +2,7 @@ import type {
   IApplication,
   IApplicationConfigs as IKernelApplicationConfigs,
 } from '@venizia/ignis-kernel';
+import type { ISize } from '@venizia/ignis-helpers/common';
 import type { Env, Schema } from 'hono';
 
 /**
@@ -26,8 +27,8 @@ export interface IServerApplicationConfigs extends IKernelApplicationConfigs {
 export interface IServerRuntimeConfigs {
   /** Seconds a connection may sit idle before Bun closes it; Bun caps it at 255. */
   idleTimeout?: number;
-  /** Largest request body in bytes. */
-  maxRequestBodySize?: number;
+  /** Largest request body. */
+  maxRequestBodySize?: ISize;
   /**
    * How long the requests in flight get once `stop()` starts, in milliseconds: REST, streams, gRPC on this port and
    * WebSockets. A second later their connections are closed. Set it below the grace period of your deployment. A

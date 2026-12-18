@@ -13,7 +13,12 @@ import {
   ApplicationError,
   Toggle,
 } from '@venizia/ignis-helpers/core';
-import { HTTP, RuntimeModules, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import {
+  HTTP,
+  RuntimeModules,
+  SizeMultipliers,
+  type TValueOrPromise,
+} from '@venizia/ignis-helpers/common';
 import type { Env, Schema } from 'hono';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -252,12 +257,21 @@ export abstract class ServerApplication<
   }
 
   /** `configs.server` with unset keys dropped, so a missing option keeps Bun's default instead of passing `undefined`. */
-  protected getServerRuntimeOptions(): IServerRuntimeConfigs {
+  protected getServerRuntimeOptions(): Pick<IServerRuntimeConfigs, 'idleTimeout'> & {
+    maxRequestBodySize?: number;
+  } {
     const { idleTimeout, maxRequestBodySize } = this.configs.server ?? {};
 
     return {
       ...(idleTimeout === undefined ? {} : { idleTimeout }),
-      ...(maxRequestBodySize === undefined ? {} : { maxRequestBodySize }),
+      ...(maxRequestBodySize === undefined
+        ? {}
+        : {
+            maxRequestBodySize: SizeMultipliers.requireBytes({
+              size: maxRequestBodySize,
+              name: 'configs.server.maxRequestBodySize',
+            }),
+          }),
     };
   }
 

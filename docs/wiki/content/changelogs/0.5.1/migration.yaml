@@ -195,3 +195,99 @@ typescript-6-required:
     steps:
       - "Pin @venizia/ignis-boot and @venizia/dev-configs to 0.5.0, which accept TypeScript 5 and 6."
   data: Nothing stored changes.
+size-options:
+  symbols: [maxBytes, maxSize, minBytes, minSize, maxAttachmentBytes, maxAttachmentSize, messageSize, maxMessageSize, maxPayloadLength, maxPayloadSize, partSize, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENT_SIZE, URLSafetyDefaults.MAX_BYTES, URLSafetyDefaults.MAX_SIZE, KafkaDefaults.MIN_BYTES, KafkaDefaults.MIN_SIZE, KafkaDefaults.MAX_BYTES, KafkaDefaults.MAX_SIZE, BodyLimits.DEFAULT_MAX_SIZE, SizeUnits, ISize, SizeMultipliers, TStaticAssetLimit]
+  upgrade:
+    before: |-
+      // static asset entry
+      serverUpload: { use: true, maxBytes: 10 * 1024 * 1024, maxFiles: 5 },
+      directUpload: { use: true, secretKey, maxBytes: 100 * 1024 * 1024 },
+
+      // application configs
+      server: { maxRequestBodySize: 64 * 1024 * 1024 },
+      middlewares: { bodyLimit: { maxSize: 2 * 1024 * 1024 } },
+
+      // one route
+      BodyLimits.route({ maxSize: 20 * 1024 * 1024 })
+
+      // gRPC component options
+      limits: { messageSize: 1024 * 1024 }
+
+      // mail component options
+      { maxAttachmentBytes: 10 * 1024 * 1024 }
+
+      // fetcher: defaults, a call, and the URL guard policy
+      new NativeFetcher({ defaults: { maxBytes: 1024 * 1024 } });
+      await fetcher.get({ url, maxBytes: 1024 * 1024, guard: { maxBytes: 5 * 1024 * 1024 } });
+
+      // Kafka consumer options
+      { minBytes: 1, maxBytes: 10 * 1024 * 1024 }
+
+      // storage: presigned POST, WebSocket server, S3 helper
+      await helper.presignPost({ bucket, object, maxBytes: 5 * 1024 * 1024 });
+      { maxPayloadLength: 128 * 1024, backpressureLimit: 1024 * 1024 }
+      new BunS3Helper({ partSize: 8 * 1024 * 1024 });
+    after: |-
+      import { SizeUnits } from '@venizia/ignis-helpers/common';
+
+      // static asset entry: a plain size
+      serverUpload: { use: true, maxSize: { value: 10, unit: SizeUnits.MEGABYTE }, maxFiles: 5 },
+      directUpload: { use: true, secretKey, maxSize: { value: 100, unit: SizeUnits.MEGABYTE } },
+
+      // static asset entry: a Promise of a size
+      serverUpload: { use: true, maxSize: loadLimit() },
+
+      // static asset entry: a resolver, called once per request
+      directUpload: {
+        use: true,
+        secretKey,
+        maxSize: ({ context }) => {
+          return context.get('plan') === 'pro'
+            ? { value: 500, unit: SizeUnits.MEGABYTE }
+            : { value: 50, unit: SizeUnits.MEGABYTE };
+        },
+        maxFiles: ({ context }) => {
+          return context.get('plan') === 'pro' ? 20 : 5;
+        },
+      },
+
+      // application configs
+      server: { maxRequestBodySize: { value: 64, unit: SizeUnits.MEGABYTE } },
+      middlewares: { bodyLimit: { maxSize: { value: 2, unit: SizeUnits.MEGABYTE } } },
+
+      // one route: a size, or a function of the request
+      BodyLimits.route({ maxSize: { value: 20, unit: SizeUnits.MEGABYTE } })
+      BodyLimits.route({ maxSize: (context) => planSizeOf(context) })
+
+      // gRPC component options
+      limits: { maxMessageSize: { value: 1, unit: SizeUnits.MEGABYTE } }
+
+      // mail component options
+      { maxAttachmentSize: { value: 10, unit: SizeUnits.MEGABYTE } }
+
+      // fetcher: defaults, a call, and the URL guard policy
+      new NativeFetcher({ defaults: { maxSize: { value: 1, unit: SizeUnits.MEGABYTE } } });
+      await fetcher.get({
+        url,
+        maxSize: { value: 1, unit: SizeUnits.MEGABYTE },
+        guard: { maxSize: { value: 5, unit: SizeUnits.MEGABYTE } },
+      });
+
+      // Kafka consumer options
+      { minSize: { value: 1, unit: SizeUnits.BYTE }, maxSize: { value: 10, unit: SizeUnits.MEGABYTE } }
+
+      // storage: presigned POST, WebSocket server, S3 helper
+      await helper.presignPost({ bucket, object, maxSize: { value: 5, unit: SizeUnits.MEGABYTE } });
+      { maxPayloadSize: { value: 128, unit: SizeUnits.KILOBYTE }, backpressureLimit: { value: 1, unit: SizeUnits.MEGABYTE } }
+      new BunS3Helper({ partSize: { value: 8, unit: SizeUnits.MEGABYTE } });
+    steps:
+      - "Search the project for maxBytes, minBytes, maxAttachmentBytes, messageSize, maxPayloadLength, MAX_ATTACHMENT_BYTES, URLSafetyDefaults.MAX_BYTES and KafkaDefaults.MIN_BYTES / MAX_BYTES. There is no codemod: change each option by hand. The old keys stay in the option types as never in 0.5.1, so the compiler lists the ones you missed."
+      - "Rename the option (maxBytes to maxSize, minBytes to minSize, maxAttachmentBytes to maxAttachmentSize, messageSize to maxMessageSize, maxPayloadLength to maxPayloadSize) and write the value as { value, unit: SizeUnits.X }. 10 * 1024 * 1024 is { value: 10, unit: SizeUnits.MEGABYTE }. backpressureLimit and partSize keep their names and take a size."
+      - "maxSize of BodyLimits.limiter and BodyLimits.route, bodyLimit.maxSize and maxRequestBodySize keep their names and take a size too. Code that read BodyLimits.DEFAULT_MAX_SIZE as a number: read SizeMultipliers.requireBytes({ size: BodyLimits.DEFAULT_MAX_SIZE, name: 'limit' })."
+      - "A class that implements IFetchExchange (keepBody, readJSON, capped) or presignPost: take { maxSize } where it took { maxBytes }."
+      - "A test that matches an error message about maxBytes or messageSize now reads the new option name."
+      - "Optional: give serverUpload.maxSize, directUpload.maxSize or maxFiles a function ({ context }) => value when the limit depends on the caller, and BodyLimits.route({ maxSize }) a function of the context. A function that throws answers the client with its own error; a size it answers that is not valid is a 500."
+  downgrade:
+    steps:
+      - "Pin the packages to 0.5.0 and give each option its old name and a number of bytes by hand: there is no codemod for it. Do not run class-renames --reverse for this item."
+  data: Nothing stored changes.

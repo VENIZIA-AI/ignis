@@ -1,3 +1,4 @@
+import { SizeUnits } from '@venizia/ignis-helpers/common';
 import 'reflect-metadata';
 import { BaseApplication } from '#src/applications/index';
 import { AppErrorMiddleware } from '#src/middlewares/index';
@@ -456,7 +457,7 @@ describe('controller.keyPrefix scopes every key the controller touches', () => {
             },
           },
           secretKey: 'a-secret',
-          maxBytes: 1024,
+          maxSize: { value: 1024, unit: SizeUnits.BYTE },
         },
       },
     });
@@ -600,7 +601,7 @@ describe('controller.keyPrefix scopes every key the controller touches', () => {
   }
 });
 
-describe('serverUpload.maxBytes refuses a declared length before the body is read', () => {
+describe('serverUpload.maxSize refuses a declared length before the body is read', () => {
   /** A body that counts how often it was pulled: zero means nothing buffered it. */
   const countingBody = () => {
     const state = { pulled: 0 };
@@ -621,7 +622,10 @@ describe('serverUpload.maxBytes refuses a declared length before the body is rea
 
   test('an oversized content-length is a 413 and the body is never pulled', async () => {
     const helper = new FakeStorageHelper();
-    const router = await mount({ helper, serverUpload: { maxBytes: 16 } });
+    const router = await mount({
+      helper,
+      serverUpload: { maxSize: { value: 16, unit: SizeUnits.BYTE } },
+    });
     const { state, body } = countingBody();
 
     const response = await router.request('/assets/objects', {
@@ -642,7 +646,7 @@ describe('serverUpload.maxBytes refuses a declared length before the body is rea
     const seen: string[] = [];
     const router = await mount({
       helper,
-      serverUpload: { maxBytes: 16 },
+      serverUpload: { maxSize: { value: 16, unit: SizeUnits.BYTE } },
       entry: {
         routes: {
           upload: {

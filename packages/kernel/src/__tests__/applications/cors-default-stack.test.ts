@@ -1,6 +1,6 @@
 import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/common/index';
 import { RESTApplication } from '#src/applications/rest';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { SizeUnits, type ISize, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 
 class CorsApplication extends RESTApplication {
@@ -39,8 +39,10 @@ const buildServer = async (opts: { middlewares?: IApplicationConfigs['middleware
   return server;
 };
 
+const TEN_BYTES: ISize = { value: 10, unit: SizeUnits.BYTE };
+
 const WITH_CORS = {
-  bodyLimit: { enable: true, maxSize: 10 },
+  bodyLimit: { enable: true, maxSize: TEN_BYTES },
   cors: { enable: true, origin: ORIGIN, exposeHeaders: ['x-request-id'] },
 };
 
@@ -72,10 +74,16 @@ describe('configs.middlewares.cors - installed first in the default stack', () =
 
   test('enable may be left out: cors is on, and only enable: false switches it off', async () => {
     const on = await buildServer({
-      middlewares: { bodyLimit: { maxSize: 10 }, cors: { origin: ORIGIN } },
+      middlewares: {
+        bodyLimit: { maxSize: { value: 10, unit: SizeUnits.BYTE } },
+        cors: { origin: ORIGIN },
+      },
     });
     const off = await buildServer({
-      middlewares: { bodyLimit: { maxSize: 10 }, cors: { enable: false, origin: ORIGIN } },
+      middlewares: {
+        bodyLimit: { maxSize: { value: 10, unit: SizeUnits.BYTE } },
+        cors: { enable: false, origin: ORIGIN },
+      },
     });
 
     const withDefault = await postOverLimit({ server: on, origin: ORIGIN });

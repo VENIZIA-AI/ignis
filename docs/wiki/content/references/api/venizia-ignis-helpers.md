@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-helpers, from the built declaration
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-223 exports, 223 with TSDoc. 267 more are re-exported from other entries (listed at the end).
+223 exports, 223 with TSDoc. 271 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
 
@@ -1015,6 +1015,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `IRequestOptions` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `IRetryBackoffOptions` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `IRetryContext` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `ISize` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `ISnowflakeParsedId` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `ITemporalAdapter` from [`@venizia/ignis-helpers/temporal`](/references/api/venizia-ignis-helpers-temporal)
 - `ITemporalDurationParts` from [`@venizia/ignis-helpers/temporal`](/references/api/venizia-ignis-helpers-temporal)
@@ -1059,6 +1060,8 @@ The declarations are on 4 pages; each export below links to its own.
 - `RetryBackoffStrategies` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `RetryJitterModes` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `RuntimeModules` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
+- `SizeMultipliers` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
+- `SizeUnits` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `SlugHelper` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `SnowflakeConfig` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `SnowflakeUIDHelper` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
@@ -1137,6 +1140,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `TRetryBackoffStrategy` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `TRetryJitterMode` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `TRuntimeModule` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
+- `TSizeUnit` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `TStringConstValue` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `TTemporalDurationStyle` from [`@venizia/ignis-helpers/temporal`](/references/api/venizia-ignis-helpers-temporal)
 - `TTemporalFields` from [`@venizia/ignis-helpers/temporal`](/references/api/venizia-ignis-helpers-temporal)

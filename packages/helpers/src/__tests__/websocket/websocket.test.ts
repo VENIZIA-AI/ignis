@@ -2,6 +2,7 @@
 
 import { describe, test, expect, beforeEach, afterEach, mock } from 'bun:test';
 import { EventEmitter } from 'node:events';
+import { SizeMultipliers, SizeUnits } from '#src/common/constants/size';
 import {
   WebSocketEvents,
   WebSocketChannels,
@@ -288,7 +289,7 @@ describe('WebSocketDefaults', () => {
   });
 
   test('should have correct default max payload length (128KB)', () => {
-    expect(WebSocketDefaults.MAX_PAYLOAD_LENGTH).toBe(128 * 1024);
+    expect(SizeMultipliers.toBytes(WebSocketDefaults.MAX_PAYLOAD_SIZE)).toBe(128 * 1024);
   });
 
   test('should have correct default idle timeout (60 seconds)', () => {
@@ -296,7 +297,7 @@ describe('WebSocketDefaults', () => {
   });
 
   test('should have correct default backpressure limit (1MB)', () => {
-    expect(WebSocketDefaults.BACKPRESSURE_LIMIT).toBe(1024 * 1024);
+    expect(SizeMultipliers.toBytes(WebSocketDefaults.BACKPRESSURE_LIMIT)).toBe(1024 * 1024);
   });
 
   test('should have correct default sendPings (true)', () => {
@@ -1008,9 +1009,9 @@ describe('WebSocketServerHelper', () => {
         ...opts,
         serverOptions: {
           perMessageDeflate: true,
-          maxPayloadLength: 1024,
+          maxPayloadSize: { value: 1, unit: SizeUnits.KILOBYTE },
           idleTimeout: 60,
-          backpressureLimit: 512,
+          backpressureLimit: { value: 512, unit: SizeUnits.BYTE },
           closeOnBackpressureLimit: true,
           sendPings: false,
           publishToSelf: true,
@@ -1034,7 +1035,25 @@ describe('WebSocketServerHelper', () => {
       expect(handler.sendPings).toBe(WebSocketDefaults.SEND_PINGS);
       expect(handler.idleTimeout).toBe(WebSocketDefaults.IDLE_TIMEOUT);
       expect(handler.perMessageDeflate).toBeUndefined();
-      expect(handler.maxPayloadLength).toBe(WebSocketDefaults.MAX_PAYLOAD_LENGTH);
+      expect(handler.maxPayloadLength).toBe(128 * 1024);
+    });
+
+    test('should refuse a malformed size naming the option', () => {
+      const bad = new WebSocketServerHelper({
+        ...opts,
+        serverOptions: { maxPayloadSize: { value: -1, unit: SizeUnits.BYTE } },
+      });
+      expect(() => {
+        return bad.getBunWebSocketHandler();
+      }).toThrow('serverOptions.maxPayloadSize');
+
+      const badBackpressure = new WebSocketServerHelper({
+        ...opts,
+        serverOptions: { backpressureLimit: { value: Number.NaN, unit: SizeUnits.BYTE } },
+      });
+      expect(() => {
+        return badBackpressure.getBunWebSocketHandler();
+      }).toThrow('serverOptions.backpressureLimit');
     });
   });
 

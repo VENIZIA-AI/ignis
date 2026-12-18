@@ -1,4 +1,5 @@
 import { BodyLimits } from '#src/applications/index';
+import { SizeUnits } from '@venizia/ignis-helpers/common';
 import { Hono } from 'hono';
 import { describe, expect, test } from 'bun:test';
 
@@ -6,7 +7,7 @@ import { describe, expect, test } from 'bun:test';
 const build = () => {
   const application = new Hono();
   const limiter = BodyLimits.limiter({
-    maxSize: 4,
+    maxSize: { value: 4, unit: SizeUnits.BYTE },
     onError: (context) => {
       return context.text('', 413);
     },
@@ -21,9 +22,13 @@ const build = () => {
 
     return context.json({ size, isStreamed: BodyLimits.isStreamed(context) });
   });
-  application.post('/own', BodyLimits.route({ maxSize: 8 }), (context) => {
-    return context.json({ isStreamed: BodyLimits.isStreamed(context) });
-  });
+  application.post(
+    '/own',
+    BodyLimits.route({ maxSize: { value: 8, unit: SizeUnits.BYTE } }),
+    (context) => {
+      return context.json({ isStreamed: BodyLimits.isStreamed(context) });
+    },
+  );
 
   return application;
 };

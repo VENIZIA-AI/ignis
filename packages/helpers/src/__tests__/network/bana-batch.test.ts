@@ -1,5 +1,6 @@
 /** The fixes of the BANA migration batch: body cap code, refused axios fields at run time, filenames, header layers, FormData. */
 
+import { SizeUnits } from '#src/common/constants/size';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { z } from 'zod';
@@ -64,10 +65,10 @@ describe('a body over the cap has a code of its own', () => {
     const native = new NativeFetcher({ name: 'n' });
 
     const fromAxios = await Rejection.of({
-      task: axios.get({ url: `${origin}/big`, maxBytes: 100 }),
+      task: axios.get({ url: `${origin}/big`, maxSize: { value: 100, unit: SizeUnits.BYTE } }),
     });
     const fromNative = await Rejection.of({
-      task: native.get({ url: `${origin}/big`, maxBytes: 100 }),
+      task: native.get({ url: `${origin}/big`, maxSize: { value: 100, unit: SizeUnits.BYTE } }),
     });
 
     expect(URLSafetyRefusal.isBodyTooLarge({ error: fromAxios })).toBe(true);

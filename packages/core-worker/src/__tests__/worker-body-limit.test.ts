@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { describe, expect, test } from 'bun:test';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
-import { HTTP } from '@venizia/ignis-helpers/common';
+import { HTTP, SizeUnits } from '@venizia/ignis-helpers/common';
 import { WorkerApplication } from '#src/applications/worker';
 import { BFFEnvelope } from '#src/envelope/encode';
 import type { IBFFResponseEnvelope } from '#src/envelope/common/index';
@@ -39,7 +39,7 @@ const BASE_CONFIGS: IApplicationConfigs = {
 };
 
 const BODY_LIMIT: IApplicationConfigs['middlewares'] = {
-  bodyLimit: { enable: true, maxSize: 10 },
+  bodyLimit: { enable: true, maxSize: { value: 10, unit: SizeUnits.BYTE } },
 };
 
 describe('WorkerApplication - configs.middlewares.bodyLimit', () => {

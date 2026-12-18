@@ -310,8 +310,8 @@ export class NativeFetcher extends AbstractNetworkFetchableHelper<
       discard: async () => {
         await response.body?.cancel();
       },
-      keepBody: async ({ maxBytes }) => {
-        const bytes = await BodyLimit.readPrefix({ response, maxBytes });
+      keepBody: async ({ maxSize }) => {
+        const bytes = await BodyLimit.readPrefix({ response, maxSize });
 
         // A status without a body (204, 205, 304) cannot carry one in a `Response`.
         return new Response(bytes.length > 0 ? bytes : null, {
@@ -320,14 +320,14 @@ export class NativeFetcher extends AbstractNetworkFetchableHelper<
           headers: response.headers,
         });
       },
-      readJSON: async ({ maxBytes }) => {
-        const text = await HTTPResponseReader.readText({ response, maxBytes });
+      readJSON: async ({ maxSize }) => {
+        const text = await HTTPResponseReader.readText({ response, maxSize });
 
         return JSON.parse(text);
       },
-      capped: ({ maxBytes }) => {
+      capped: ({ maxSize }) => {
         return response.body
-          ? new Response(BodyLimit.capStream({ source: response.body, maxBytes }), {
+          ? new Response(BodyLimit.capStream({ source: response.body, maxSize }), {
               status: response.status,
               statusText: response.statusText,
               headers: response.headers,

@@ -27,6 +27,7 @@ import {
   getError,
   HTTP,
   RedisSingleHelper,
+  SizeUnits,
 } from '@venizia/ignis-helpers';
 import { cors } from 'hono/cors';
 import packageJSON from './../package.json';
@@ -55,7 +56,7 @@ export const beConfigs: IApplicationConfigs = {
   // it installs the limit ahead of any middleware added in setupMiddlewares(), so the 100 MiB ceiling is configured here.
   middlewares: {
     bodyLimit: {
-      maxSize: 100 * 1024 * 1024,
+      maxSize: { value: 100, unit: SizeUnits.MEGABYTE },
       onError: (context) => {
         return context.json({}, HTTP.ResultCodes.RS_4.ContentTooLarge);
       },

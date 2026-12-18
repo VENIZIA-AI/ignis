@@ -1,3 +1,4 @@
+import type { ISize } from '@venizia/ignis-helpers/common';
 import type SMTPTransport from 'nodemailer/lib/smtp-transport';
 import type { IMailTransport } from './message.ts';
 
@@ -16,11 +17,13 @@ export interface IBaseMailOptions {
    */
   attachmentRoot?: string;
   /**
-   * Bytes of attachment content one message may carry, all attachments together.
+   * Attachment content one message may carry, all attachments together. A positive size.
    *
-   * @default MailDefaults.MAX_ATTACHMENT_BYTES
+   * @default MailDefaults.MAX_ATTACHMENT_SIZE
    */
-  maxAttachmentBytes?: number;
+  maxAttachmentSize?: ISize;
+  /** Renamed `maxAttachmentSize`: the old key is refused. */
+  maxAttachmentBytes?: never;
 }
 
 /** Mail options for the `nodemailer` provider; `module` hands over the `nodemailer` module instead of loading it by name. */

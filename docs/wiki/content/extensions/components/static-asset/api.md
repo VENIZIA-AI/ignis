@@ -23,7 +23,7 @@ Every option, route, binding key and mechanism of `StaticAssetComponent`. For wa
 - [`packages/helpers/src/modules/parser/toggle.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/parser/toggle.ts) - reading a toggle
 - [`packages/core-server/src/components/static-asset/objects/key-scope.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/objects/key-scope.ts) - `keyPrefix`
 - [`packages/core-server/src/components/static-asset/objects/meta-link.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/objects/meta-link.ts) - `StaticAssetMetaLink.createRow`, `StaticAssetMetaLink.refreshRows`
-- [`packages/core-server/src/components/static-asset/controller/routes/options.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/controller/routes/options.ts) - `readRoute`, the `maxBytes` body limit (`appendBodyLimit`)
+- [`packages/core-server/src/components/static-asset/controller/routes/options.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/controller/routes/options.ts) - `readRoute`, the `maxSize` body limit (`appendBodyLimit`)
 - [`packages/core-server/src/components/static-asset/objects/ingest.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/objects/ingest.ts)
 - [`packages/core-server/src/components/static-asset/common/errors.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/common/errors.ts)
 - [`packages/core-server/src/components/static-asset/models/base.model.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/models/base.model.ts)
@@ -154,8 +154,8 @@ A key left out is on as built, when its feature is on. A toggle cannot switch on
 
 | Option | Type | Default | Meaning |
 |---|---|---|---|
-| `maxBytes` | `number` | the app's body limit (5 MiB) | Largest file. Over it answers `413`. |
-| `maxFiles` | `number` | `20` | Most file parts per request. |
+| `maxSize` | `TStaticAssetLimit<ISize>` | the app's body limit (5 MiB) | Largest file. Over it answers `413`. See [a limit that follows the request](#a-limit-that-follows-the-request). |
+| `maxFiles` | `TStaticAssetLimit<number>` | `20` | Most file parts per request. |
 | `objectKey` | `({ bucket, file, defaultKey }) => string` | the default naming | The one hook that decides the stored key. |
 
 See [Server upload](./server-upload).
@@ -165,11 +165,11 @@ See [Server upload](./server-upload).
 | Option | Type | Default | Required | Meaning |
 |---|---|---|---|---|
 | `secretKey` | `string` | - | yes | Signs the commit token. |
-| `maxBytes` | `number` | - | yes | The `content-length-range` ceiling of a policy. |
+| `maxSize` | `TStaticAssetLimit<ISize>` | - | yes | The `content-length-range` ceiling of a policy. |
 | `validation` | `TToggle` | - | yes | `{ use: false }`, or `StaticAssetValidation.define({ issueSchema, handler })`. |
 | `authorize` | `({ context }) => TValueOrPromise<boolean>` | the entry's `auth` | only without `auth` | Who may use direct upload. |
 | `resolvers` | `{ owner, metadata?, commit?: { destination? } }` | - | yes | Who owns an upload, its metadata, the final key. See [Resolvers](./direct-upload#resolvers). |
-| `maxFiles` | `number` | `20` | no | Most files one policy request may name. |
+| `maxFiles` | `TStaticAssetLimit<number>` | `20` | no | Most files one policy request may name. More answers `422` `core.static_asset.upload_too_many_files`. |
 | `pendingPrefix` | `string` | `'pending/'` | no | Where a policy may write. Disjoint from `keyPrefix`. See [The pending prefix](./security#the-pending-prefix). |
 | `expires.upload` | `IDuration` | 15 minutes | no | The policy's lifetime. |
 | `expires.commit` | `IDuration` | `expires.upload` | no | The commit token's lifetime. |
@@ -287,9 +287,9 @@ Binding key: `StaticAssetBindingKeys.policyService({ name })`
 
 | Method | Does |
 |---|---|
-| `issuePolicies({ files, owner })` | Issues one signed policy per file |
+| `issuePolicies({ files, owner, context? })` | Issues one signed policy per file |
 
-`files[].metadata` is signed. It refuses a `fileName` that is not one valid key segment. It does not call `authorize`.
+`files[].metadata` is signed. It refuses a `fileName` that is not one valid key segment. It does not call `authorize`. `context` is the request context, which a resolver of `maxSize` or `maxFiles` reads; a resolver with no context is refused.
 
 ### StaticAssetUploadCommitService
 
@@ -420,7 +420,7 @@ interface IStorageHelper {
 
   presignPost(
     opts: IObjectLocation & {
-      maxBytes: number;
+      maxSize: ISize;
       contentType?: string;
       expiresIn?: IDuration;
     },
@@ -594,7 +594,7 @@ interface IBunS3HelperOptions {
   region?: string;               // Default: 'us-east-1'
   sessionToken?: string;
   virtualHostedStyle?: boolean;  // Default: false
-  partSize?: number;             // Multipart part size in bytes; Bun's default when omitted
+  partSize?: ISize;              // Multipart part size; Bun's default when omitted
   queueSize?: number;            // Parts in flight; Bun's default when omitted
   retry?: number;                // Retries per failed part; Bun's default when omitted
   scope?: string;
@@ -663,9 +663,9 @@ const MultipartBodySchema = z.object({
 });
 ```
 
-### Where `maxBytes` runs
+### Where `maxSize` runs
 
-`serverUpload.maxBytes` sets the upload route's body limit, as route middleware built by
+`serverUpload.maxSize` sets the upload route's body limit, as route middleware built by
 `StaticAssetRouteOptions.appendBodyLimit`. It is appended AFTER your own `routes.upload`
 `middleware`, so an application check of its own still answers first, and it runs before the route's
 body validator and the handler: `@hono/zod-openapi`'s form validator reads the whole multipart body
@@ -675,19 +675,23 @@ The limit is the whole body, not one file. The per-file `buffer.length` check (s
 the handler and is the one that decides each file.
 
 > [!WARNING]
-> `serverUpload.maxBytes` bounds each file. The upload route carries its own
-> body limit (`BodyLimits.route`): `maxFiles` files of `maxBytes` each plus their multipart framing
+> `serverUpload.maxSize` bounds each file. The upload route carries its own
+> body limit (`BodyLimits.route`): `maxFiles` files of `maxSize` each plus their multipart framing
 > (4 KiB per file and 64 KiB for the other parts). A declared `content-length` over it is refused before
 > the body is read, and a chunked request that omits the header is counted as it streams, and the 5 MiB default limit stands aside for it (see
 > [Body limit](/references/base/middlewares#body-limit-configs-middlewares-bodylimit)). Without
-> `serverUpload.maxBytes` the upload route is held to that default. Raise `configs.server.maxRequestBodySize`
+> `serverUpload.maxSize` the upload route is held to that default. Raise `configs.server.maxRequestBodySize`
 > above the route's limit, or Bun's own limit answers first.
+
+### A limit that follows the request
+
+`serverUpload.maxSize`, `serverUpload.maxFiles`, `directUpload.maxSize` and `directUpload.maxFiles` are a `TStaticAssetLimit`: a value, a `Promise` of one, or a resolver `({ context }) => ISize | Promise<ISize>` (a number for `maxFiles`). A resolver is called once per request: before the body is read when `serverUpload.maxSize` is set, else in the handler. The context has `req` and `get(key)`. A resolver that throws sends its own error to the client, and nothing is read or stored. `StaticAssetRouteOptions.appendBodyLimit({ middleware, resolve })` builds the body limit from it, with the kernel `BodyLimits.route({ maxSize })` with a function. `TStaticAssetLimit` and `TStaticAssetLimitContext` are exported. See [Server upload](./server-upload#a-limit-that-follows-the-request) for an example.
 
 ### Upload validation order
 
-1. The body limit runs as route middleware, before the body is read. A body over `maxFiles` x `maxBytes` plus framing answers `413`.
+1. The body limit runs as route middleware, before the body is read. A body over `maxFiles` x `maxSize` plus framing answers `413`.
 2. `multipart/form-data` is parsed via `Multipart.read()`, wholly into memory. More than `maxFiles` files answers `413` before anything is written.
-3. The labels are parsed by one schema. A label of the wrong shape is the standard validation error (`422`), answered before the handler runs. Each file is checked non-empty (`400 "Empty file content | name: {originalName}"`) and its `buffer.length` against `maxBytes`, the authoritative size check - see [Where `maxBytes` runs](#where-maxbytes-runs).
+3. The labels are parsed by one schema. A label of the wrong shape is the standard validation error (`422`), answered before the handler runs. Each file is checked non-empty (`400 "Empty file content | name: {originalName}"`) and its `buffer.length` against `maxSize`, the authoritative size check - see [Where `maxSize` runs](#where-maxsize-runs).
 4. `helper.upload()` runs the storage-helper-level checks below, the folder path and its depth included. Under a `keyPrefix`, a key outside the scope is refused there too, with `400 core.static_asset.object_key_out_of_scope` - see [`keyPrefix`](#keyprefix).
 5. Each stored object gets its MetaLink row, when `metaLink` is on.
 
@@ -790,7 +794,7 @@ interface IStaticAssetIngestFromURLResult {
 | `normalizeLinkFn` | `(opts: { bucket: IBucketRef; object: IObjectRef }) => string` | - | **Required.** Where the object is served from. An empty return throws. |
 | `resolveKey` | `(opts: { url: URL; contentType: string }) => string` | The URL's last path segment | Decides the stored key. |
 | `folderPath` | `string` | `undefined` | Prefixed onto the derived key. Ignored when `resolveKey` is set. |
-| `policy` | `IURLSafetyPolicy` | https only, no private address, 3 hops, 10s, 10 MB | Passed as the `guard` of a `NativeFetcher` call; `maxBytes` also caps the body. |
+| `policy` | `IURLSafetyPolicy` | https only, no private address, 3 hops, 10s, 10 MB | Passed as the `guard` of a `NativeFetcher` call; `maxSize` also caps the body. |
 | `maxFolderDepth` | `number` | `BaseStorageHelper.DEFAULT_MAX_FOLDER_DEPTH` (`2`) | The same depth rule the upload route applies. |
 
 ```typescript
@@ -803,7 +807,7 @@ const { upload, stat } = await StaticAssetIngest.fromURL({
 ```
 
 - **The URL is guarded.** A `NativeFetcher` with a `guard` and `URLGuard` as its engine enforces the scheme allow-list, checks every resolved address, walks redirects by hand with a per-hop re-check, and applies a timeout.
-- **The body is capped twice.** A declared `content-length` over `policy.maxBytes` is refused before the write starts, with `URLSafetyErrors.BODY_TOO_LARGE` (`core.url_safety.body_too_large`, status 413). A body that lies or omits the header is cut off mid-flight by the fetcher's `maxBytes`.
+- **The body is capped twice.** A declared `content-length` over `policy.maxSize` is refused before the write starts, with `URLSafetyErrors.BODY_TOO_LARGE` (`core.url_safety.body_too_large`, status 413). A body that lies or omits the header is cut off mid-flight by the fetcher's `maxSize`.
 - **The content type comes from the stored key**, never from what the remote host claimed - the same rule the asset routes apply, and for the same reason.
 - **It writes no meta link.** The columns an application attaches to an object come from its own domain, so the row stays yours. `stat` is returned because `getStat` already ran, so writing that row costs nothing extra.
 

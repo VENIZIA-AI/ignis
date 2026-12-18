@@ -1214,7 +1214,7 @@ Source: `packages/helpers/src/modules/socket/websocket/common/constants.ts`
 
 *class*
 
-Default WebSocket server settings. Timeouts of `AUTH_TIMEOUT`, `HEARTBEAT_INTERVAL` and `HEARTBEAT_TIMEOUT` are milliseconds, `IDLE_TIMEOUT` is seconds, and payload and backpressure limits are bytes.
+Default WebSocket server settings. Timeouts of `AUTH_TIMEOUT`, `HEARTBEAT_INTERVAL` and `HEARTBEAT_TIMEOUT` are milliseconds, `IDLE_TIMEOUT` is seconds, and payload and backpressure limits are `ISize`.
 
 ```ts
 export declare class WebSocketDefaults {
@@ -1222,9 +1222,9 @@ export declare class WebSocketDefaults {
     static readonly ROOM = "ws-default";
     static readonly NOTIFICATION_ROOM = "ws-notification";
     static readonly BROADCAST_TOPIC = "ws:internal:broadcast";
-    static readonly MAX_PAYLOAD_LENGTH: number;
+    static readonly MAX_PAYLOAD_SIZE: ISize;
     static readonly IDLE_TIMEOUT = 60;
-    static readonly BACKPRESSURE_LIMIT: number;
+    static readonly BACKPRESSURE_LIMIT: ISize;
     static readonly SEND_PINGS = true;
     static readonly PUBLISH_TO_SELF = false;
     static readonly AUTH_TIMEOUT = 5000;

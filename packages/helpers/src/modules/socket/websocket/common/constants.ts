@@ -1,5 +1,6 @@
 import { type TConstValue } from '#src/common/types/index';
 import { ConstClass } from '#src/common/const-class';
+import { SizeUnits, type ISize } from '#src/common/constants/size';
 
 /** Event names of the WebSocket protocol. `isValid` narrows a string to one of them. */
 export class WebSocketEvents extends ConstClass {
@@ -47,7 +48,7 @@ export class WebSocketChannels {
   }
 }
 
-/** Default WebSocket server settings. Timeouts of `AUTH_TIMEOUT`, `HEARTBEAT_INTERVAL` and `HEARTBEAT_TIMEOUT` are milliseconds, `IDLE_TIMEOUT` is seconds, and payload and backpressure limits are bytes. */
+/** Default WebSocket server settings. Timeouts of `AUTH_TIMEOUT`, `HEARTBEAT_INTERVAL` and `HEARTBEAT_TIMEOUT` are milliseconds, `IDLE_TIMEOUT` is seconds, and payload and backpressure limits are `ISize`. */
 export class WebSocketDefaults {
   static readonly PATH = '/ws';
 
@@ -55,9 +56,9 @@ export class WebSocketDefaults {
   static readonly NOTIFICATION_ROOM = 'ws-notification';
   static readonly BROADCAST_TOPIC = 'ws:internal:broadcast';
 
-  static readonly MAX_PAYLOAD_LENGTH = 128 * 1024; // 128KB
+  static readonly MAX_PAYLOAD_SIZE: ISize = { value: 128, unit: SizeUnits.KILOBYTE };
   static readonly IDLE_TIMEOUT = 60; // seconds
-  static readonly BACKPRESSURE_LIMIT = 1024 * 1024; // 1MB (Bun default)
+  static readonly BACKPRESSURE_LIMIT: ISize = { value: 1, unit: SizeUnits.MEGABYTE }; // Bun default
   static readonly SEND_PINGS = true;
   static readonly PUBLISH_TO_SELF = false;
   static readonly AUTH_TIMEOUT = 5_000; // 5 seconds to authenticate or get disconnected

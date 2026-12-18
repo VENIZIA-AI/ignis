@@ -404,7 +404,7 @@ The thrown message names the calling class and the method, so the error tells yo
 | `presignGet` | `StoragePresignDefaults.GET_EXPIRES_IN` (1 minute) | Can override the download's response headers |
 
 - `presignPut`: `tagging` and `contentLength` are SIGNED - see [below](#signing-a-tag-set-and-a-size). `contentType` pins the stored content type; unsigned, the uploader picks it. `presignPost` is the ceiling variant: see [below](#presignpost).
-- `presignPost`: `maxBytes` is a ceiling the storage enforces, `contentType` is optional. It answers `IPostPolicy` (`postURL`, `formData`, `expiresAt`).
+- `presignPost`: `maxSize` is a ceiling the storage enforces, `contentType` is optional. It answers `IPostPolicy` (`postURL`, `formData`, `expiresAt`).
 - `presignGet`: `responseContentType` and `responseContentDisposition` override the `Content-Type` and `Content-Disposition` the download responds with.
 
 #### presignPost
@@ -413,13 +413,13 @@ The thrown message names the calling class and the method, so the error tells yo
 const policy = await storage.presignPost({
   bucket: { name: 'imports' },
   object: { key: 'pending/q1-workbook.csv' },
-  maxBytes: 5 * 1024 * 1024,
+  maxSize: { value: 5, unit: SizeUnits.MEGABYTE },
   contentType: 'text/csv',
 });
 // policy: { postURL, formData, expiresAt }
 ```
 
-A browser posts a form to `postURL` with `formData` and the file. A file over `maxBytes` is refused by the storage; use it instead of `presignPut` when you need a ceiling rather than an exact size. `BunS3Helper` implements it; the base throws.
+A browser posts a form to `postURL` with `formData` and the file. A file over `maxSize` is refused by the storage; use it instead of `presignPut` when you need a ceiling rather than an exact size. `BunS3Helper` implements it; the base throws.
 
 #### Signing a tag set, a size and a type {#signing-a-tag-set-and-a-size}
 
@@ -501,7 +501,7 @@ interface IBunS3HelperOptions extends IStorageHelperOptions {
   sessionToken?: string;
   endpoint: { default: string; public?: string };
   virtualHostedStyle?: boolean;
-  partSize?: number;
+  partSize?: ISize;
   queueSize?: number;
   retry?: number;
 }
@@ -518,7 +518,7 @@ Creates a Bun `S3Client` for object operations and keeps the credentials separat
 | `options.sessionToken` | `string` | - | Optional session token for temporary credentials. |
 | `options.endpoint.public` | `string` | `endpoint.default` | The host a BROWSER is handed. Only presigned URLs and POST policies use it. |
 | `options.virtualHostedStyle` | `boolean` | `false` | Addresses objects as `https://{bucket}.{endpoint}/{key}`. |
-| `options.partSize` | `number` | Bun's own default | Multipart part size in bytes. |
+| `options.partSize` | `ISize` | Bun's own default | Multipart part size. |
 | `options.queueSize` | `number` | Bun's own default | Parts uploaded at once. Costs roughly `partSize * queueSize` of memory per transfer. |
 | `options.retry` | `number` | Bun's own default | Retries Bun performs on a failed part before the write fails. |
 | `options.scope` | `string` | `'BunS3Helper'` | Logger scope name. |
@@ -1152,7 +1152,7 @@ interface IBunS3HelperOptions extends IStorageHelperOptions {
   sessionToken?: string;
   endpoint: { default: string; public?: string };  // default = this process; public = a browser
   virtualHostedStyle?: boolean;  // Default: false
-  partSize?: number;             // Multipart part size in bytes; Bun's default when omitted
+  partSize?: ISize;              // Multipart part size; Bun's default when omitted
   queueSize?: number;            // Parts in flight; Bun's default when omitted
   retry?: number;                // Retries per failed part; Bun's default when omitted
 }

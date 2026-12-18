@@ -7,6 +7,7 @@
  * but sent in another fails the rebuild.
  */
 
+import { SizeUnits } from '#src/common/constants/size';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { createHash, createHmac } from 'node:crypto';
 import { BunS3Helper } from '#src/modules/storage/bun-s3/index';
@@ -306,7 +307,7 @@ describe('BunS3Helper.presignPost - a non-ASCII key is signed and travels as a f
     const policy = await buildHelper().presignPost({
       bucket: { name: BUCKET },
       object: { key },
-      maxBytes: 1024,
+      maxSize: { value: 1024, unit: SizeUnits.BYTE },
     });
 
     const form = new FormData();

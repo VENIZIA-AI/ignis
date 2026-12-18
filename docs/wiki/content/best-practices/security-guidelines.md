@@ -477,11 +477,13 @@ after the request id, ahead of every other middleware, including the request spy
 registered in `setupMiddlewares()` runs after all of that.
 
 ```typescript
+import { SizeUnits } from '@venizia/ignis-helpers/common';
+
 const application = new MyApplication({
   scope: 'MyApp',
   config: {
     // ...the rest of IApplicationConfigs
-    middlewares: { bodyLimit: { enable: true, maxSize: 1024 * 1024 } }, // 1MB
+    middlewares: { bodyLimit: { enable: true, maxSize: { value: 1, unit: SizeUnits.MEGABYTE } } },
   },
 });
 ```

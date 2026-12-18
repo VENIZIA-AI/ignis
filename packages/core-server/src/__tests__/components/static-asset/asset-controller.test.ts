@@ -1,3 +1,5 @@
+import { getError } from '@venizia/ignis-helpers/core';
+import { SizeUnits } from '@venizia/ignis-helpers/common';
 import 'reflect-metadata';
 import { BaseApplication } from '#src/applications/index';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
@@ -1261,11 +1263,14 @@ describe('StaticAsset controller - validators answer 304 without reading the obj
 
 const MB = 1024 * 1024;
 
-describe('the upload route refuses a file over maxBytes', () => {
+describe('the upload route refuses a file over maxSize', () => {
   /** Without a ceiling the ordinary upload accepted any size, while `directUpload` had one all along. */
   test('a file over the ceiling is refused with 413, and nothing is stored', async () => {
     const helper = new FakeStorageHelper();
-    const router = await mountAssetController({ helper, serverUpload: { maxBytes: 16 } });
+    const router = await mountAssetController({
+      helper,
+      serverUpload: { maxSize: { value: 16, unit: SizeUnits.BYTE } },
+    });
 
     const response = await uploadFiles({
       router,
@@ -1280,7 +1285,10 @@ describe('the upload route refuses a file over maxBytes', () => {
 
   test('a file at the ceiling is accepted', async () => {
     const helper = new FakeStorageHelper();
-    const router = await mountAssetController({ helper, serverUpload: { maxBytes: 16 } });
+    const router = await mountAssetController({
+      helper,
+      serverUpload: { maxSize: { value: 16, unit: SizeUnits.BYTE } },
+    });
 
     const response = await uploadFiles({
       router,
@@ -1290,10 +1298,13 @@ describe('the upload route refuses a file over maxBytes', () => {
     expect(response.status).toBe(200);
   });
 
-  /** The per-file ceiling is not a ceiling on the whole body: two 3 MB files under a 5 MB `maxBytes` pass. */
-  test('two files under maxBytes pass although together they exceed it', async () => {
+  /** The per-file ceiling is not a ceiling on the whole body: two 3 MB files under a 5 MB `maxSize` pass. */
+  test('two files under maxSize pass although together they exceed it', async () => {
     const helper = new FakeStorageHelper();
-    const router = await mountAssetController({ helper, serverUpload: { maxBytes: 5 * MB } });
+    const router = await mountAssetController({
+      helper,
+      serverUpload: { maxSize: { value: 5 * MB, unit: SizeUnits.BYTE } },
+    });
 
     const response = await uploadFiles({
       router,
@@ -1306,9 +1317,12 @@ describe('the upload route refuses a file over maxBytes', () => {
     expect(response.status).toBe(200);
   });
 
-  test('one file over maxBytes is refused in the handler, with the file named', async () => {
+  test('one file over maxSize is refused in the handler, with the file named', async () => {
     const helper = new FakeStorageHelper();
-    const router = await mountAssetController({ helper, serverUpload: { maxBytes: 5 * MB } });
+    const router = await mountAssetController({
+      helper,
+      serverUpload: { maxSize: { value: 5 * MB, unit: SizeUnits.BYTE } },
+    });
 
     const response = await uploadFiles({
       router,
@@ -1320,12 +1334,12 @@ describe('the upload route refuses a file over maxBytes', () => {
     expect(JSON.stringify(result)).toContain('big.png');
   });
 
-  /** A body declaring more than `maxFiles x maxBytes` plus framing is refused before it is read. */
+  /** A body declaring more than `maxFiles x maxSize` plus framing is refused before it is read. */
   test('a declared content-length over the whole-body limit is refused before parsing', async () => {
     const helper = new FakeStorageHelper();
     const router = await mountAssetController({
       helper,
-      serverUpload: { maxBytes: 16, maxFiles: 2 },
+      serverUpload: { maxSize: { value: 16, unit: SizeUnits.BYTE }, maxFiles: 2 },
     });
 
     const boundary = '----ignis-test-boundary';
@@ -1354,7 +1368,7 @@ describe('the upload route refuses a file over maxBytes', () => {
   });
 
   /** The ceiling is opt-in: an application that sets nothing keeps the behaviour it had. */
-  test('with no maxBytes a large file still uploads', async () => {
+  test('with no maxSize a large file still uploads', async () => {
     const helper = new FakeStorageHelper();
     const router = await mountAssetController({ helper });
 
@@ -1662,5 +1676,126 @@ describe('StaticAsset controller - the part limit', () => {
 
     expect(tooMany.status).toBe(413);
     expect(allowed.status).toBe(200);
+  });
+});
+
+describe('serverUpload limits that follow the request', () => {
+  const planOf = (context: { req: { header(name: string): string | undefined } }) => {
+    return context.req.header('x-plan');
+  };
+
+  const send = (opts: { router: OpenAPIHono; plan: string; files: File[] }) => {
+    const formData = new FormData();
+
+    for (const file of opts.files) {
+      formData.append('files', file);
+    }
+
+    return opts.router.request('/assets/objects', {
+      method: 'POST',
+      headers: { 'x-plan': opts.plan },
+      body: formData,
+    });
+  };
+
+  const file = (length: number, name = 'a.png') => {
+    return new File(['x'.repeat(length)], name, { type: 'image/png' });
+  };
+
+  const serverUpload: TStaticAssetServerUploadOptions = {
+    maxSize: async ({ context }) => {
+      return planOf(context) === 'pro'
+        ? { value: 64, unit: SizeUnits.BYTE }
+        : { value: 16, unit: SizeUnits.BYTE };
+    },
+    maxFiles: ({ context }) => {
+      return planOf(context) === 'pro' ? 3 : 1;
+    },
+  };
+
+  test('the size limit is the one of this caller', async () => {
+    const router = await mountAssetController({ helper: new FakeStorageHelper(), serverUpload });
+
+    const result = await send({ router, plan: 'free', files: [file(32)] });
+    expect(result.status).toBe(413);
+    const result2 = await send({ router, plan: 'pro', files: [file(32)] });
+    expect(result2.status).toBe(200);
+  });
+
+  test('the file count is the one of this caller', async () => {
+    const router = await mountAssetController({ helper: new FakeStorageHelper(), serverUpload });
+    const two = [file(4, 'a.png'), file(4, 'b.png')];
+
+    const result3 = await send({ router, plan: 'free', files: two });
+    expect(result3.status).toBe(413);
+    const result4 = await send({ router, plan: 'pro', files: two });
+    expect(result4.status).toBe(200);
+  });
+
+  test('a resolver runs once per request, though the body limit and the handler both read it', async () => {
+    let calls = 0;
+    const router = await mountAssetController({
+      helper: new FakeStorageHelper(),
+      serverUpload: {
+        maxSize: () => {
+          calls += 1;
+
+          return { value: 64, unit: SizeUnits.BYTE };
+        },
+      },
+    });
+
+    const response = await send({ router, plan: 'x', files: [file(4)] });
+
+    expect(response.status).toBe(200);
+    expect(calls).toBe(1);
+  });
+
+  test('a promise of a size is read as a plain one', async () => {
+    const router = await mountAssetController({
+      helper: new FakeStorageHelper(),
+      serverUpload: { maxSize: Promise.resolve({ value: 16, unit: SizeUnits.BYTE }) },
+    });
+
+    const result5 = await send({ router, plan: 'x', files: [file(32)] });
+    expect(result5.status).toBe(413);
+    const result6 = await send({ router, plan: 'x', files: [file(16)] });
+    expect(result6.status).toBe(200);
+  });
+
+  test('a resolver that throws answers the client with its own error, and nothing is stored', async () => {
+    const helper = new FakeStorageHelper();
+    const router = await mountAssetController({
+      helper,
+      serverUpload: {
+        maxSize: () => {
+          throw getError({ message: 'Plan is over its quota', statusCode: 403 });
+        },
+      },
+    });
+
+    const response = await send({ router, plan: 'free', files: [file(4)] });
+
+    expect(response.status).toBe(403);
+    const result7 = await response.json();
+    expect(JSON.stringify(result7)).toContain('Plan is over its quota');
+    expect(helper.hasObject({ bucket: { name: 'images' }, object: { key: 'a.png' } })).toBe(false);
+  });
+
+  test('a resolver that answers a malformed size is refused, not read as no limit', async () => {
+    const router = await mountAssetController({
+      helper: new FakeStorageHelper(),
+      serverUpload: {
+        maxSize: () => {
+          return JSON.parse('{"unit":"parsec","value":1}');
+        },
+      },
+    });
+
+    const response = await send({ router, plan: 'free', files: [file(4)] });
+    const body = await response.json();
+
+    expect(response.status).toBe(500);
+    expect(JSON.stringify(body)).not.toContain('serverUpload.maxSize');
   });
 });

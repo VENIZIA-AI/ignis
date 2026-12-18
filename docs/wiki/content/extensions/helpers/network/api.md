@@ -211,7 +211,7 @@ Every field is per call, and wins over the fetcher's `defaults`.
 | `acceptStatus` | `number[] \| (status: number) => boolean` | The one opt-out of "a status outside 2xx throws": a list adds to 2xx, a function decides alone. See [Status check](#status-check) |
 | `retry` | `IHTTPRetryOptions` | Present turns retrying on. See [Retry](#retry) |
 | `guard` | `IURLSafetyPolicy` | Present turns the [url guard](#url-safety) on for this call |
-| `maxBytes` | `number` | Cap on the response body |
+| `maxSize` | `ISize` | Cap on the response body, as `{ value, unit }` |
 | `maxRedirects` | `number` | `0` returns a 3xx as a `URLFetchError`; a positive number walks the redirects by hand |
 
 ### Cancellation
@@ -278,11 +278,11 @@ constructor(opts: {
 
 | Option | Meaning |
 |---|---|
-| `defaults` | `{ timeout, headers, retry, maxBytes, guard }` for every call, see below |
+| `defaults` | `{ timeout, headers, retry, maxSize, guard }` for every call, see below |
 | `hooks` | `{ onRequest, onResponse, onError }`, see [Hooks](#hooks) |
 | `guardEngine` | The server half of the url guard: pass `URLGuard` |
 
-A call replaces `timeout`, `retry`, `maxBytes` and `guard`; `headers` merge per header. A call can replace a default `guard` with its own policy, never remove it. A call with `guard` and no engine fails with an error that says so.
+A call replaces `timeout`, `retry`, `maxSize` and `guard`; `headers` merge per header. A call can replace a default `guard` with its own policy, never remove it. A call with `guard` and no engine fails with an error that says so.
 
 #### Pipeline order
 
@@ -386,7 +386,7 @@ constructor(opts: {
 An axios config where `body` is sent as axios `data`, plus [`IRequestOptions`](#irequestoptions). The fields the pipeline owns (`url`, `method`, `params`, `data`, `headers`, `signal`, `timeout`, `maxRedirects`, `validateStatus`) are not taken from the axios config.
 
 > [!NOTE]
-> - **`maxBytes` is `maxContentLength` in axios.** Axios stops the read when the body crosses it, with its own error, not the cap's message.
+> - **`maxSize` is `maxContentLength` in axios.** Axios stops the read when the body crosses it, with its own error, not the cap's message.
 > - **HTTPS gets a shared `https.Agent`** with certificate verification ON and keep-alive. Pass `rejectUnauthorized: false` only when you mean to accept an unverified certificate. A caller `httpsAgent` wins.
 > - **A guarded call accepts only an allowlist of plain-data request options**, per call and in `defaultConfigs`: `withCredentials`, `responseType` (not `stream`), `responseEncoding`, `xsrfCookieName`, `xsrfHeaderName`, `withXSRFToken`, `maxContentLength`, `maxBodyLength`, `maxRate`, `decompress`, `transitional` and `rejectUnauthorized` (never `false`; neither is `rejectUnauthorized: false` on the fetcher). Any other key is refused with a message that names it. That covers an agent, `socketPath`, `lookup`, `transport`, `proxy`, `httpVersion`, `http2Options`, a custom `adapter` and any option axios adds later. Functions are refused too: `transformRequest`, `transformResponse`, `paramsSerializer`, `formSerializer` and the progress callbacks run with the axios config as `this` and could rewrite the url or the socket. `auth` (axios re-applies it after a cross-origin redirect) and `baseURL` / `allowAbsoluteUrls` (axios combines urls) are refused, and so is an `AxiosNetworkRequest` built with `baseURL`: a guarded call needs one absolute url, so use an `AxiosFetcher` without `baseURL`, or a `NativeFetcher`. pass `Authorization` in `headers`, one absolute `url`, and transform the body and the answer yourself.
 > - **A guarded call never uses the shared agent.** It gets an agent of its own whose `lookup` answers only the vetted addresses, with keep-alive off, destroyed after the exchange: no pin outlives the call, and the certificate is still verified for the name you asked for. A test pins SNI, certificate verification and the environment proxy on a real TLS server.
@@ -1156,12 +1156,12 @@ Passed as `guard` on a fetcher call or in the fetcher's `defaults`. Every field 
 | `hosts` | `{ trusted: TTrustedOrigin[]; strict?: boolean }` | - | Origins you trust, and whether to trust nothing else (see [Trusted origins](#trusted-origins)) |
 | `maxRedirects` | `number` | `3` | Hops allowed. Each one is re-checked. `0` returns the 3xx as a `URLFetchError` |
 | `timeout` | `IDuration` | 10 seconds | A slow host holds a worker slot for exactly this long |
-| `maxBytes` | `number` | `10485760` (10 MB) | The read stops and cancels the moment the body crosses it |
+| `maxSize` | `ISize` | `URLSafetyDefaults.MAX_SIZE`, `{ value: 10, unit: SizeUnits.MEGABYTE }` | The read stops and cancels the moment the body crosses it |
 | `proxy` | `string` | - | `http://host:port` of a proxy the guarded request goes through |
 
 `proxy`: the address check still runs, but the connection is NOT pinned, because the proxy resolves the name. The environment proxy is never used.
 
-`timeout` takes an `IDuration`, not a number of milliseconds. `URLSafetyDefaults` holds the raw values: `ALLOWED_SCHEMES`, `ALLOW_PRIVATE_ADDRESS`, `MAX_REDIRECTS`, `TIMEOUT_MILLISECONDS`, `MAX_BYTES`. `URLSchemes` holds `HTTP` (`'http:'`) and `HTTPS` (`'https:'`), with the trailing colon that `URL.protocol` returns.
+`timeout` takes an `IDuration`, not a number of milliseconds. `URLSafetyDefaults` holds the raw values: `ALLOWED_SCHEMES`, `ALLOW_PRIVATE_ADDRESS`, `MAX_REDIRECTS`, `TIMEOUT_MILLISECONDS`, `MAX_SIZE`. `URLSchemes` holds `HTTP` (`'http:'`) and `HTTPS` (`'https:'`), with the trailing colon that `URL.protocol` returns.
 
 ### URLPolicy
 
@@ -1203,7 +1203,7 @@ An IPv6 literal is expanded to its eight 16-bit groups before it is classified, 
 
 A `?` or `#` inside a path segment is not escaped: it starts the query or the fragment, as it always did (use `params` for a query, or `%3F` and `%23` for the characters themselves). A `%` that is not an escape (`100%`) is written `%25`; a valid escape (`%20`) is left alone. A double slash (`a//b`) is not refused: it cannot leave the base.
 
-`HTTPResponseReader.readText({ response, maxBytes? })` turns a `Response` into text, the one way every reader does it: `''` for a 204, an empty body or no body, and the read fails at `maxBytes`. The fetchers' schema path uses it too.
+`HTTPResponseReader.readText({ response, maxSize? })` turns a `Response` into text, the one way every reader does it: `''` for a 204, an empty body or no body, and the read fails at `maxSize`. The fetchers' schema path uses it too.
 
 `URLGuard` is also what you hand a fetcher as `guardEngine` (`createRoute`). The name `UrlIngest` is gone, with `fetchGuarded`, `readCappedBody` and `capStream`: the fetchers do that work now, and `BodyLimit` holds the body cap.
 
@@ -1212,7 +1212,7 @@ A `?` or `#` inside a path segment is not escaped: it starts the query or the fr
 Pass `guard` to a call, or set it in the fetcher's `defaults`, and give the fetcher the engine:
 
 ```typescript
-import { NativeFetcher, URLGuard } from '@venizia/ignis-helpers';
+import { NativeFetcher, SizeUnits, URLGuard } from '@venizia/ignis-helpers';
 
 const fetcher = new NativeFetcher({ name: 'webhooks', guardEngine: URLGuard });
 
@@ -1221,7 +1221,7 @@ const response = await fetcher.post({
   body: event,
   headers: { 'x-signature': signature },
   guard: { maxRedirects: 0 },
-  maxBytes: 2 * 1024 * 1024,
+  maxSize: { value: 2, unit: SizeUnits.MEGABYTE },
   timeout: 5000,
   retry: { maxAttempts: 3 },
 });
@@ -1233,9 +1233,9 @@ Redirects are walked by hand, so every hop is checked and pinned again. A 301 or
 
 `timeout` is per attempt; `retry.maxTotalMs` is the total budget. A guard in `defaults` can be replaced by a call's own policy, never removed. A call with `guard` and no `guardEngine` fails with an error that says what to pass, and sends nothing.
 
-Both fetchers can guard. The Axios fetcher connects through a per-exchange agent whose `lookup` answers only the vetted addresses; an option outside the allowlist is refused with a guard, and so is `guard.proxy` (use `NativeFetcher`). A guarded call always caps the body it reads: `maxBytes` defaults to the policy's 10 MB.
+Both fetchers can guard. The Axios fetcher connects through a per-exchange agent whose `lookup` answers only the vetted addresses; an option outside the allowlist is refused with a guard, and so is `guard.proxy` (use `NativeFetcher`). A guarded call always caps the body it reads: `maxSize` defaults to the policy's 10 MB.
 
-To store what comes back without buffering it, `fetcher.get({ url, guard, maxBytes })` returns a response whose body fails the moment it crosses `maxBytes`; pipe `response.body` onward.
+To store what comes back without buffering it, `fetcher.get({ url, guard, maxSize })` returns a response whose body fails the moment it crosses `maxSize`; pipe `response.body` onward.
 
 > [!WARNING]
 > `policy.proxy` sends the request through a proxy you chose, which resolves the name itself: the address check still runs, the connection is not pinned. The environment's `HTTP_PROXY` / `HTTPS_PROXY` is ignored on a pinned connection, so it cannot undo the pin.

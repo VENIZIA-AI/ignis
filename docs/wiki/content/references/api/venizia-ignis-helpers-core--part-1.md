@@ -355,32 +355,35 @@ export declare class BodyLimit {
     static refuse(opts: {
         detail: string;
     }): ApplicationError;
-    /** Enforces `maxBytes` on a stream nothing reads into this process: the cap fails the stream the moment the bytes cross it. */
+    /** Enforces `maxSize` on a stream nothing reads into this process: the cap fails the stream the moment the bytes cross it. */
     static capStream(opts: {
         source: ReadableStream<Uint8Array>;
-        maxBytes?: number;
+        maxSize?: ISize;
+        maxBytes?: never;
     }): ReadableStream<Uint8Array>;
     /** The size a response declares, or `0` when it declares none or an unreadable one. */
     static readDeclaredLength(opts: {
         headers: Headers;
     }): number;
-    /** At most `maxBytes` of the body, then the rest released; a body that fails halfway answers what arrived. Never throws on size: a refused status must still say what it was. */
+    /** At most `maxSize` of the body, then the rest released; a body that fails halfway answers what arrived. Never throws on size: a refused status must still say what it was. */
     static readPrefix(opts: {
         response: Response;
-        maxBytes: number;
+        maxSize: ISize;
     }): Promise<Uint8Array>;
     /** `readBytes`, decoded as UTF-8 text. */
     static readText(opts: {
         response: Response;
-        maxBytes?: number;
+        maxSize?: ISize;
+        maxBytes?: never;
     }): Promise<string>;
     /**
-     * Reads a body that must not exceed `maxBytes`, cancelling the moment it does. `content-length` is checked first
+     * Reads a body that must not exceed `maxSize`, cancelling the moment it does. `content-length` is checked first
      * because it is free, and counted anyway because it may be absent or lie.
      */
     static readBytes(opts: {
         response: Response;
-        maxBytes?: number;
+        maxSize?: ISize;
+        maxBytes?: never;
     }): Promise<Uint8Array>;
 }
 ```
@@ -1004,10 +1007,11 @@ export declare class HTTPResponseReader {
         context?: string;
         rootKey?: string;
     }): Promise<ApplicationError>;
-    /** The body as text: `''` for a 204, an empty body or no body; with `maxBytes` the read stops and fails at the cap. */
+    /** The body as text: `''` for a 204, an empty body or no body; with `maxSize` the read stops and fails at the cap. */
     static readText(opts: {
         response: Response;
-        maxBytes?: number;
+        maxSize?: ISize;
+        maxBytes?: never;
     }): Promise<string>;
     /**
      * The body of a success answer, by what it says it is: `null` for a 204 or an empty body, the parsed

@@ -1,5 +1,6 @@
 import { Parser } from '#src/modules/parser/index';
 import { HTTP } from '#src/common/index';
+import { SizeMultipliers } from '#src/common/constants/size';
 import { type TValueOrPromise } from '#src/common/types/index';
 import { BaseHelper } from '#src/modules/base';
 import { getError } from '#src/modules/error/index';
@@ -165,7 +166,7 @@ export class WebSocketServerHelper<
     this.serverOptions = {
       sendPings: WebSocketDefaults.SEND_PINGS,
       idleTimeout: WebSocketDefaults.IDLE_TIMEOUT,
-      maxPayloadLength: WebSocketDefaults.MAX_PAYLOAD_LENGTH,
+      maxPayloadSize: WebSocketDefaults.MAX_PAYLOAD_SIZE,
       ...opts.serverOptions,
     };
     this.authTimeout = opts.authTimeout ?? WebSocketDefaults.AUTH_TIMEOUT;
@@ -497,9 +498,17 @@ export class WebSocketServerHelper<
         }
       }),
       perMessageDeflate: config.perMessageDeflate,
-      maxPayloadLength: config.maxPayloadLength,
+      maxPayloadLength: SizeMultipliers.requireBytes({
+        size: config.maxPayloadSize ?? WebSocketDefaults.MAX_PAYLOAD_SIZE,
+        name: 'serverOptions.maxPayloadSize',
+      }),
       idleTimeout: config.idleTimeout,
-      backpressureLimit: config.backpressureLimit,
+      backpressureLimit: config.backpressureLimit
+        ? SizeMultipliers.requireBytes({
+            size: config.backpressureLimit,
+            name: 'serverOptions.backpressureLimit',
+          })
+        : undefined,
       closeOnBackpressureLimit: config.closeOnBackpressureLimit,
       sendPings: config.sendPings,
       publishToSelf: config.publishToSelf,

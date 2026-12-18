@@ -1,5 +1,6 @@
 /** BunS3Helper against the providers IGNIS must work with, now that it is the only S3 client. */
 
+import { SizeUnits } from '#src/common/constants/size';
 import { describe, expect, test } from 'bun:test';
 import { BunS3Helper } from '#src/modules/storage/bun-s3/index';
 
@@ -202,7 +203,7 @@ describe('BunS3Helper - default is for this process, public is for a browser', (
     const post = await helper.presignPost({
       bucket: { name: 'assets' },
       object: { key: 'pending/a.png' },
-      maxBytes: 1024,
+      maxSize: { value: 1024, unit: SizeUnits.BYTE },
     });
 
     expect(new URL(put).host).toBe('cdn.example.com');
@@ -245,7 +246,7 @@ describe('BunS3Helper.presignPost - the form posts to the bucket in either addre
     const { postURL } = await helper.presignPost({
       bucket: { name: 'uploads' },
       object: { key: 'pending/a.png' },
-      maxBytes: 1024,
+      maxSize: { value: 1024, unit: SizeUnits.BYTE },
     });
 
     expect(postURL).toBe('http://minio:9000/uploads');
@@ -260,7 +261,7 @@ describe('BunS3Helper.presignPost - the form posts to the bucket in either addre
     const { postURL } = await helper.presignPost({
       bucket: { name: 'uploads' },
       object: { key: 'pending/a.png' },
-      maxBytes: 1024,
+      maxSize: { value: 1024, unit: SizeUnits.BYTE },
     });
 
     expect(new URL(postURL).host).toBe('uploads.s3.us-east-1.amazonaws.com');

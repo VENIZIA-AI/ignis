@@ -9,7 +9,7 @@ import { OpenAPIResponse } from '@venizia/ignis-kernel';
 import { RequestTrackerComponent } from '#src/components/request-tracker/index';
 import { z } from '@hono/zod-openapi';
 import type { OpenAPIHono } from '@hono/zod-openapi';
-import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { HTTP, SizeUnits, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { Multipart } from '@venizia/ignis-helpers';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { readJSON } from '../../helpers/json-shape.ts';
@@ -267,7 +267,11 @@ describe('configs.middlewares.bodyLimit runs before the spy reads a body', () =>
   test('a body over the limit is a 413 before the spy parses it', async () => {
     process.env.NODE_ENV = 'development';
     const router = await bootTrackedApplication({
-      config: { middlewares: { bodyLimit: { enable: true, maxSize: 1024 } } },
+      config: {
+        middlewares: {
+          bodyLimit: { enable: true, maxSize: { value: 1024, unit: SizeUnits.BYTE } },
+        },
+      },
     });
 
     const response = await router.request('/echo/upload', MALFORMED_FORM);

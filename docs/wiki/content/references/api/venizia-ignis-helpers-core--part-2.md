@@ -184,7 +184,9 @@ export interface IFetcherDefaults {
     timeout?: number;
     headers?: THTTPHeaders;
     retry?: IHTTPRetryOptions;
-    maxBytes?: number;
+    maxSize?: ISize;
+    /** Renamed `maxSize`: the old key is refused instead of dropping the cap. */
+    maxBytes?: never;
     /** A call may replace this policy with its own; it cannot switch the guard off. */
     guard?: IURLSafetyPolicy;
 }
@@ -234,17 +236,18 @@ export interface IFetchExchange<RS> {
     headers: Headers;
     /** Frees the socket of a body nobody will read (a redirect). */
     discard(): Promise<void>;
-    /** The same answer with at most `maxBytes` of its body kept readable, the rest released: what a refused status hands back. */
+    /** The same answer with at most `maxSize` of its body kept readable, the rest released: what a refused status hands back. */
     keepBody(opts: {
-        maxBytes: number;
+        maxSize: ISize;
     }): Promise<RS>;
     /** The body as JSON; throws a `SyntaxError` when it is not. */
     readJSON(opts: {
-        maxBytes?: number;
+        maxSize?: ISize;
+        maxBytes?: never;
     }): Promise<unknown>;
-    /** The same answer with its body cut off at `maxBytes`. */
+    /** The same answer with its body cut off at `maxSize`. */
     capped(opts: {
-        maxBytes: number;
+        maxSize: ISize;
     }): RS;
 }
 ```
@@ -272,7 +275,7 @@ export interface IFetchExchangeRequest {
     proxy?: string;
     /** Do not follow a redirect: the pipeline reads the 3xx and walks it. */
     isManualRedirect: boolean;
-    maxBytes?: number;
+    maxSize?: ISize;
     /** What the call carried that is the client's own (`credentials`, `httpsAgent`, ...). */
     extra: Record<string | symbol, unknown>;
 }
@@ -862,8 +865,10 @@ export interface IRequestOptions {
     retry?: IHTTPRetryOptions;
     /** Presence turns the url guard on (`{}` is the default policy). A fetcher default guard can be replaced here, never removed. */
     guard?: IURLSafetyPolicy;
-    /** The body is cut off, and the call fails, once it crosses this many bytes. */
-    maxBytes?: number;
+    /** The body is cut off, and the call fails, once it crosses this size. */
+    maxSize?: ISize;
+    /** Renamed `maxSize`: the old key is refused instead of dropping the cap. */
+    maxBytes?: never;
     /** Redirects followed by hand; `0` hands back the 3xx as a `URLFetchError`. Unset: the client follows (a guard follows 3). */
     maxRedirects?: number;
     /**
@@ -1070,10 +1075,12 @@ export interface IURLSafetyPolicy {
      */
     proxy?: string;
     /**
-     * Largest body, in bytes. The read stops and cancels the moment the body crosses it.
-     * @default URLSafetyDefaults.MAX_BYTES
+     * Largest body. The read stops and cancels the moment the body crosses it.
+     * @default URLSafetyDefaults.MAX_SIZE
      */
-    maxBytes?: number;
+    maxSize?: ISize;
+    /** Renamed `maxSize`: the old key is refused instead of falling back to the default. */
+    maxBytes?: never;
 }
 ```
 

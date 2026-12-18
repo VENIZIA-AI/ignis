@@ -231,7 +231,7 @@ export declare class URLSafetyDefaults {
     static readonly ALLOW_PRIVATE_ADDRESS = false;
     static readonly MAX_REDIRECTS = 3;
     static readonly TIMEOUT_MILLISECONDS = 10000;
-    static readonly MAX_BYTES: number;
+    static readonly MAX_SIZE: ISize;
 }
 ```
 
@@ -255,7 +255,7 @@ export declare const URLSafetyErrors: {
         readonly statusCode: 400;
         readonly category: "business";
     };
-    /** A body over the cap (`maxBytes`): its own code, so a caller tells it from a refused address without reading the message. */
+    /** A body over the cap (`maxSize`): its own code, so a caller tells it from a refused address without reading the message. */
     readonly BODY_TOO_LARGE: {
         readonly message: {
             readonly text: "Body exceeds the cap";

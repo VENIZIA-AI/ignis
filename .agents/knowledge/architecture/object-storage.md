@@ -106,8 +106,8 @@ Two traps, both recorded in the code:
 `POST {base}/upload-validate` when `directUpload.validation` is on. `{ use: false }`: none of them exists. It
 needs a `BunS3Helper` (only S3 signs a POST policy) and a `keyPrefix`.
 
-1. The browser asks for a policy. IGNIS runs `authorize` (the commit route runs it too), refuses a size over `maxBytes` **before
-   signing anything**, generates `<pendingPrefix><keyPrefix><uuid>/<name>` (the scope rides inside the
+1. The browser asks for a policy. IGNIS runs `authorize` (the commit route runs it too), refuses a size over `maxSize` (an `ISize`, or a resolver of the request, resolved once) **before
+   signing anything**; more files than `maxFiles` is a 422 `core.static_asset.upload_too_many_files`, generates `<pendingPrefix><keyPrefix><uuid>/<name>` (the scope rides inside the
    pending key, so the commit - which strips `pendingPrefix` - lands inside `keyPrefix`
    too), and signs both the policy and a commit token. The token carries the owner `directUpload.resolvers.owner`
    names and the metadata `resolvers.metadata` returned for the file, and lives for `expires.commit` (default `expires.upload`), which may outlast the policy.

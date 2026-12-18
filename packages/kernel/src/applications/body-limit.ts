@@ -1,3 +1,10 @@
+import {
+  HTTP,
+  type ISize,
+  SizeMultipliers,
+  SizeUnits,
+  type TValueOrPromise,
+} from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { Context, MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -20,23 +27,27 @@ const STREAMED_BODY: unique symbol = Symbol.for('@venizia/ignis-kernel/streamed-
  */
 export class BodyLimits {
   /** The default of every route: 5 MiB. */
-  static readonly DEFAULT_MAX_SIZE = 5 * 1024 * 1024;
+  static readonly DEFAULT_MAX_SIZE: ISize = { value: 5, unit: SizeUnits.MEGABYTE };
 
-  /** The limiter itself: a body over `maxSize` bytes is the framework's 413, or the `onError` answer. */
+  /** The limiter itself: a body over `maxSize` is the framework's 413, or the `onError` answer. */
   static limiter(opts: {
-    maxSize: number;
+    maxSize: ISize;
     onError?: (context: Context) => Response | Promise<Response>;
   }): MiddlewareHandler {
     const { maxSize, onError } = opts;
+    const maxBytes = SizeMultipliers.requireBytes({
+      size: maxSize,
+      name: 'BodyLimits.limiter maxSize',
+    });
 
     return bodyLimit({
-      maxSize,
+      maxSize: maxBytes,
       onError:
         onError ??
         (() => {
           throw getError({
             error: RequestErrors.BODY_TOO_LARGE,
-            message: `Request body exceeds the maximum of ${maxSize} bytes`,
+            message: `Request body exceeds the maximum of ${maxBytes} bytes`,
           });
         }),
     });
@@ -45,20 +56,42 @@ export class BodyLimits {
   /**
    * The limit of one route, to put in the route's `middleware`. It replaces the default for this route, larger or smaller.
    * A body larger than the host accepts at all (`configs.server.maxRequestBodySize`, Bun's own cap) is still refused there.
+   *
+   * `maxSize` may be a function of the request (the user, the tenant, the plan). It runs once per request, before the
+   * body is read; what it throws reaches the client as its own error, and a size it answers that is not one is a 500.
    */
   static route(opts: {
-    maxSize: number;
+    maxSize: ISize | ((context: Context) => TValueOrPromise<ISize>);
     onError?: (context: Context) => Response | Promise<Response>;
   }): MiddlewareHandler {
-    const { maxSize } = opts;
+    const { maxSize, onError } = opts;
 
-    if (typeof maxSize !== 'number' || !Number.isFinite(maxSize) || maxSize < 0) {
-      throw getError({
-        message: `[BodyLimits.route] maxSize must be a non-negative number of bytes | value: ${String(maxSize)}`,
-      });
+    if (typeof maxSize === 'function') {
+      const resolving: MiddlewareHandler = async (context, next) => {
+        const size = await maxSize(context);
+        const bytes = SizeMultipliers.requireBytes({
+          size,
+          name: 'BodyLimits.route maxSize',
+          statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
+        });
+
+        return BodyLimits.limiter({ maxSize: { value: bytes, unit: SizeUnits.BYTE }, onError })(
+          context,
+          next,
+        );
+      };
+
+      return Object.assign(resolving, { [ROUTE_BODY_LIMIT]: Number.POSITIVE_INFINITY });
     }
 
-    return Object.assign(BodyLimits.limiter(opts), { [ROUTE_BODY_LIMIT]: maxSize });
+    const maxBytes = SizeMultipliers.requireBytes({
+      size: maxSize,
+      name: 'BodyLimits.route maxSize',
+    });
+
+    return Object.assign(BodyLimits.limiter({ maxSize, onError }), {
+      [ROUTE_BODY_LIMIT]: maxBytes,
+    });
   }
 
   /**

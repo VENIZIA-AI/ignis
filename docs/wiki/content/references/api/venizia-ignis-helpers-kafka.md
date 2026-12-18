@@ -121,7 +121,7 @@ Source: `packages/helpers/src/modules/queue/kafka/common/types/connection.ts`
 
 *interface*
 
-Options for the Kafka consumer helper. `groupId` is required; timeouts and intervals are in milliseconds and `maxBytes` is in bytes.
+Options for the Kafka consumer helper. `groupId` is required; timeouts and intervals are in milliseconds.
 
 ```ts
 export interface IKafkaConsumerOptions<KeyType = string, ValueType = string, HeaderKeyType = string, HeaderValueType = string> extends IKafkaConnectionOptions {
@@ -154,17 +154,21 @@ export interface IKafkaConsumerOptions<KeyType = string, ValueType = string, Hea
      */
     highWaterMark?: number;
     /**
-     * Fewest bytes a fetch waits for before it returns.
-     * @default KafkaDefaults.MIN_BYTES
+     * Least data a fetch waits for before it returns.
+     * @default KafkaDefaults.MIN_SIZE
      */
-    minBytes?: number;
+    minSize?: ISize;
+    /** Renamed `minSize`: the old key is refused. */
+    minBytes?: never;
     /**
-     * Most bytes a fetch returns.
-     * @default KafkaDefaults.MAX_BYTES
+     * Most data a fetch returns.
+     * @default KafkaDefaults.MAX_SIZE
      */
-    maxBytes?: number;
+    maxSize?: ISize;
+    /** Renamed `maxSize`: the old key is refused. */
+    maxBytes?: never;
     /**
-     * Milliseconds a fetch waits for `minBytes` before it returns anyway.
+     * Milliseconds a fetch waits for `minSize` before it returns anyway.
      * @default KafkaDefaults.MAX_WAIT_TIME
      */
     maxWaitTime?: number;
@@ -483,7 +487,7 @@ Source: `packages/helpers/src/modules/queue/kafka/consumer/consumer.ts`
 
 *class*
 
-The option values the Kafka helpers use for a field the caller leaves unset. Timeouts, delays and intervals are in milliseconds; `MAX_BYTES` is in bytes.
+The option values the Kafka helpers use for a field the caller leaves unset. Timeouts, delays and intervals are in milliseconds.
 
 ```ts
 export declare class KafkaDefaults {
@@ -495,8 +499,8 @@ export declare class KafkaDefaults {
     static readonly SESSION_TIMEOUT = 60000;
     static readonly HEARTBEAT_INTERVAL = 10000;
     static readonly HIGH_WATER_MARK = 1024;
-    static readonly MIN_BYTES = 1;
-    static readonly MAX_BYTES: number;
+    static readonly MIN_SIZE: ISize;
+    static readonly MAX_SIZE: ISize;
     static readonly MAX_WAIT_TIME = 5000;
     static readonly METADATA_MAX_AGE = 300000;
     static readonly GROUP_PROTOCOL = "classic";

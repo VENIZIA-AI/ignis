@@ -1,4 +1,5 @@
 import { HTTP } from '#src/common/index';
+import { SizeMultipliers } from '#src/common/constants/size';
 import axios, { type AxiosInstance, type AxiosRequestConfig, type AxiosResponse } from 'axios';
 import http from 'node:http';
 import https from 'node:https';
@@ -255,7 +256,7 @@ export class AxiosFetcher extends AbstractNetworkFetchableHelper<
       addresses,
       proxy,
       isManualRedirect,
-      maxBytes,
+      maxSize,
       extra,
     } = opts;
     const { rejectUnauthorized, httpAgent, httpsAgent, ...axiosExtra } = extra;
@@ -271,7 +272,9 @@ export class AxiosFetcher extends AbstractNetworkFetchableHelper<
         return true;
       },
       ...(isManualRedirect ? { maxRedirects: 0 } : {}),
-      ...(maxBytes === undefined ? {} : { maxContentLength: maxBytes }),
+      ...(maxSize === undefined
+        ? {}
+        : { maxContentLength: SizeMultipliers.requireBytes({ size: maxSize, name: 'maxSize' }) }),
     };
     const isPinned = addresses.length > 0 && !proxy;
     const protocol = this.getProtocol(url.toString());

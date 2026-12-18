@@ -1,3 +1,4 @@
+import { SizeUnits } from '@venizia/ignis-helpers/common';
 import 'reflect-metadata';
 import { BaseApplication } from '#src/applications/index';
 import { AppErrorMiddleware } from '#src/middlewares/index';
@@ -119,7 +120,7 @@ const mount = async (opts: {
               return 'user-a';
             },
           },
-          maxBytes: 1024,
+          maxSize: { value: 1024, unit: SizeUnits.BYTE },
           validation,
         },
       }

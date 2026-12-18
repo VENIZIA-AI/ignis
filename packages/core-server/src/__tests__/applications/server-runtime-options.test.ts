@@ -1,9 +1,9 @@
 import 'reflect-metadata';
 
 import { ServerApplication } from '#src/applications/index';
-import type { IServerApplicationConfigs, IServerRuntimeConfigs } from '#src/applications/index';
+import type { IServerApplicationConfigs } from '#src/applications/index';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { SizeUnits, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 
 class RuntimeOptionsApplication extends ServerApplication {
@@ -22,7 +22,7 @@ class RuntimeOptionsApplication extends ServerApplication {
   override async initialize(): Promise<void> {}
 
   /** The protected resolver, exposed so the test reads exactly what `Bun.serve` receives. */
-  readRuntimeOptions(): IServerRuntimeConfigs {
+  readRuntimeOptions(): { idleTimeout?: number; maxRequestBodySize?: number } {
     return this.getServerRuntimeOptions();
   }
 }
@@ -41,13 +41,38 @@ describe('ServerApplication - configs.server (Bun.serve options)', () => {
 
   test('both keys set: both reach Bun.serve unchanged', () => {
     const application = buildApplication({
-      server: { idleTimeout: 60, maxRequestBodySize: 50 * 1024 * 1024 },
+      server: { idleTimeout: 60, maxRequestBodySize: { value: 50, unit: SizeUnits.MEGABYTE } },
     });
 
     expect(application.readRuntimeOptions()).toEqual({
       idleTimeout: 60,
       maxRequestBodySize: 50 * 1024 * 1024,
     });
+  });
+
+  test('maxRequestBodySize accepts any unit and reaches Bun.serve in bytes', () => {
+    const application = buildApplication({
+      server: { maxRequestBodySize: { value: 1.5, unit: SizeUnits.KILOBYTE } },
+    });
+
+    expect(application.readRuntimeOptions()).toEqual({ maxRequestBodySize: 1536 });
+  });
+
+  test('a malformed maxRequestBodySize is refused, naming the option', () => {
+    for (const bad of [
+      50 * 1024 * 1024,
+      { value: 5, unit: 'mb' },
+      { value: -1, unit: SizeUnits.BYTE },
+      null,
+    ]) {
+      const application = buildApplication({
+        server: { maxRequestBodySize: Reflect.get(Object({ bad }), 'bad') },
+      });
+
+      expect(() => {
+        return application.readRuntimeOptions();
+      }).toThrow(/configs\.server\.maxRequestBodySize/);
+    }
   });
 
   test('one key set: the other is omitted rather than passed as undefined', () => {

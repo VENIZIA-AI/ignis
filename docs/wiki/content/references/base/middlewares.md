@@ -115,14 +115,14 @@ class MyApplication extends BaseApplication {
 `RESTApplication.registerDefaultMiddlewares()` reads `configs.middlewares.cors` and, when it is set and `enable !== false`, installs Hono's `cors()` as the FIRST middleware, before the request id and the body limit. With no `cors` config nothing is installed.
 
 ```typescript
-import { HTTP } from '@venizia/ignis-helpers/common';
+import { HTTP, SizeUnits } from '@venizia/ignis-helpers/common';
 
 const application = new MyApplication({
   scope: 'MyApp',
   config: {
     path: { base: '/api', isStrict: true },
     middlewares: {
-      bodyLimit: { enable: true, maxSize: 1024 * 1024 },
+      bodyLimit: { enable: true, maxSize: { value: 1, unit: SizeUnits.MEGABYTE } },
       cors: {
         enable: true,
         origin: ['https://app.example.com'],
@@ -188,14 +188,14 @@ The `:*` port also works on a subdomain wildcard (`https://*.example.com:*` matc
 
 ```typescript
 interface IBodyLimitOptions extends IBaseMiddlewareOptions {
-  maxSize: number;
+  maxSize: ISize;
   onError?: (context: Context) => Response | Promise<Response>;
 }
 ```
 
 | Option | Type | Default | Meaning |
 |---|---|---|---|
-| `maxSize` | `number` | `5242880` (5 MiB) when `bodyLimit` is unset | Byte ceiling. Must be a finite number `>= 0`, or the application throws at boot. |
+| `maxSize` | `ISize` | `BodyLimits.DEFAULT_MAX_SIZE` (5 MiB) when `bodyLimit` is unset | The ceiling. A value that is not finite or is negative, or an unknown unit, throws at boot. |
 | `enable` | `boolean` | applies the limit unless `false` | A missing `enable` still applies the limit - fail-closed for a security control. |
 | `path` | `string` | every path | Passed to `server.use(path, limiter)` when set. |
 | `onError` | `(c: Context) => Response \| Promise<Response>` | throws `RequestErrors.BODY_TOO_LARGE` | Your own handler for the over-limit case. |
@@ -203,12 +203,14 @@ interface IBodyLimitOptions extends IBaseMiddlewareOptions {
 With a `path`, only the routes under it are limited: the 5 MiB default is replaced, not added.
 
 ```typescript
+import { SizeUnits } from '@venizia/ignis-helpers/common';
+
 const application = new MyApplication({
   scope: 'MyApp',
   config: {
     // ...the rest of IApplicationConfigs
     middlewares: {
-      bodyLimit: { enable: true, maxSize: 10 * 1024 * 1024 },
+      bodyLimit: { enable: true, maxSize: { value: 10, unit: SizeUnits.MEGABYTE } },
     },
   },
 });
@@ -218,23 +220,26 @@ const application = new MyApplication({
 
 ### A route's own limit
 
-A route that reads its body itself, as it arrives, carries `BodyLimits.stream()`: the default limit steps aside and the request spy does not read the body. The marker limits nothing, so the route must bound what it reads; every gRPC route uses it and bounds each message (`limits.messageSize`). As with `BodyLimits.route`, the marker counts for every handler matched on the request: a route of yours on the same path loses the default limit too.
+A route that reads its body itself, as it arrives, carries `BodyLimits.stream()`: the default limit steps aside and the request spy does not read the body. The marker limits nothing, so the route must bound what it reads; every gRPC route uses it and bounds each message (`limits.maxMessageSize`). As with `BodyLimits.route`, the marker counts for every handler matched on the request: a route of yours on the same path loses the default limit too.
 
 An upload or an import that takes bodies over the default puts `BodyLimits.route({ maxSize })` in the route's `middleware`. The default limit stands aside for that route, and this one answers instead - larger or smaller than the default, declared length or chunked.
 
 ```typescript
 import { BodyLimits } from '@venizia/ignis';
+import { SizeUnits } from '@venizia/ignis-helpers/common';
 
 this.defineRoute({
   configs: {
     ...routeConfig,
-    middleware: [BodyLimits.route({ maxSize: 50 * 1024 * 1024 })],
+    middleware: [BodyLimits.route({ maxSize: { value: 50, unit: SizeUnits.MEGABYTE } })],
   },
   handler,
 });
 ```
 
-Raise `configs.server.maxRequestBodySize` to at least the largest route limit: Bun's own limit (default 128 MiB) answers first when it is lower. The static-asset upload route sets its own limit from `extra.maxBytes`, see [the upload route](/extensions/components/static-asset/api).
+A route whose limit depends on the request (the user, the tenant, the plan) puts `BodyLimits.route({ maxSize })` in its `middleware`, with `maxSize` a function. It takes the Hono context and answers an `ISize`, or a `Promise` of one. It runs once per request, before the body is read, and the default limit stands aside for the route as it does for `BodyLimits.route`. A resolver that throws sends its own error to the client, and the body is not read.
+
+Raise `configs.server.maxRequestBodySize` to at least the largest route limit: Bun's own limit (default 128 MiB) answers first when it is lower. The static-asset upload route sets its own limit from `serverUpload.maxSize`, see [the upload route](/extensions/components/static-asset/api).
 
 Over the limit, and with no `onError`, the request answers `413` with `core.request.body_too_large` (`RequestErrors.BODY_TOO_LARGE`). Every other `IMiddlewareConfigs` key - `compress`, `csrf`, `ipRestriction` - is a type only; wire it yourself in `setupMiddlewares()`, as in [User-Defined Middlewares](#user-defined-middlewares).
 
@@ -243,14 +248,14 @@ Over the limit, and with no `onError`, the request answers `413` with `core.requ
 `RESTApplication.registerDefaultMiddlewares()` always installs Hono's `hono/method-not-allowed` after the body limit. A path that exists only under another method answers `405` with an `Allow` header and the same JSON error envelope as the `404`; a path no route serves stays `404`. There is no option to switch it off.
 
 > [!WARNING]
-> `extra.maxBytes` on a static-asset upload route bounds a declared `Content-Length` early, and the route now also carries its own body limit (`maxFiles` files of `maxBytes` plus multipart framing), so a chunked request with none is counted too. Raise `configs.server.maxRequestBodySize` above the largest limit, or Bun's own limit (default 128 MiB) answers `413` first, with no IGNIS envelope and no `core.request.body_too_large` code. A route that streams a body through is held to the 5 MiB default: give it `BodyLimits.route({ maxSize })`, or `enable: false` for an application that must not limit.
+> `serverUpload.maxSize` on a static-asset upload route bounds a declared `Content-Length` early, and the route now also carries its own body limit (`maxFiles` files of `maxSize` plus multipart framing), so a chunked request with none is counted too. Raise `configs.server.maxRequestBodySize` above the largest limit, or Bun's own limit (default 128 MiB) answers `413` first, with no IGNIS envelope and no `core.request.body_too_large` code. A route that streams a body through is held to the 5 MiB default: give it `BodyLimits.route({ maxSize })`, or `enable: false` for an application that must not limit.
 
 ## Form body reader
 
 A route whose `request.body.content` declares `multipart/form-data` or `application/x-www-form-urlencoded` gets one more middleware appended, after every application middleware and after the static-asset length guard, and before the route's own validator:
 
 ```
-authenticate -> authorize -> application middleware -> (static-asset maxBytes guard) -> FormBodyMiddleware.read -> validator
+authenticate -> authorize -> application middleware -> (static-asset maxSize guard) -> FormBodyMiddleware.read -> validator
 ```
 
 `FormBodyMiddleware.read` reads the form through `RequestReader.readForm` (from `@venizia/ignis-helpers`) and caches the result, so the validator that runs next reads the same `FormData` instead of the stream, and never gets a chance to throw its own generic parse failure. Read here, a malformed form is `400 core.request.body_malformed` - the same code `RequestSpyMiddleware`'s own JSON check throws, and the one `Multipart.read` throws when a handler parses a form by hand. See [Error Handling Logic](#error-handling-logic) for what a Hono `HTTPException` your own code throws (or a validator's) renders as.

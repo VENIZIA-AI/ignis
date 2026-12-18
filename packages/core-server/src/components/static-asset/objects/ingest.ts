@@ -83,13 +83,13 @@ export class StaticAssetIngest {
   ): Promise<IStaticAssetIngestFromURLResult> {
     const { helper, url, bucket, folderPath, policy, resolveKey, normalizeLinkFn } = opts;
 
-    const maxBytes = policy?.maxBytes ?? URLSafetyDefaults.MAX_BYTES;
+    const maxSize = policy?.maxSize ?? URLSafetyDefaults.MAX_SIZE;
     const fetcher = new NativeFetcher({
       name: StaticAssetIngest.name,
       guardEngine: URLGuard,
     });
     // The fetcher refuses a declared size over the cap before anything is read, and hands back a body that fails the moment the bytes cross it.
-    const response = await fetcher.get({ url, guard: policy ?? {}, maxBytes });
+    const response = await fetcher.get({ url, guard: policy ?? {}, maxSize });
     const remoteType = response.headers.get(HTTP.Headers.CONTENT_TYPE)?.split(';')[0]?.trim() ?? '';
     const parsed = new URL(url);
 

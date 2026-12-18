@@ -29,7 +29,7 @@ const buildPathRefusedError = (opts: { reason: string; cause?: unknown }) => {
 const buildTooLargeError = (opts: { maxBytes: number }) => {
   return getError({
     error: MailErrors.ATTACHMENT_TOO_LARGE,
-    message: `Mail attachments are over maxAttachmentBytes (${opts.maxBytes} bytes per message) | raise maxAttachmentBytes on the mail options, or send smaller attachments`,
+    message: `Mail attachments are over maxAttachmentSize (${opts.maxBytes} bytes per message) | raise maxAttachmentSize on the mail options, or send smaller attachments`,
   });
 };
 

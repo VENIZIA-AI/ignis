@@ -23,12 +23,19 @@ import {
   type IApplicationInfo,
 } from '@venizia/ignis';
 import { GRPCBindingKeys } from '@venizia/ignis/grpc';
-import { AppEnvs, Execution, ExecutionModes, Parser } from '@venizia/ignis-helpers';
+import {
+  AppEnvs,
+  Execution,
+  ExecutionModes,
+  Parser,
+  SizeUnits,
+  type ISize,
+} from '@venizia/ignis-helpers';
 import appInfo from '../package.json';
 
 const ONE_HOUR_IN_SECONDS = 3_600;
 /** The largest message a client may send, decoded. The framework's default is 5 MiB. */
-const MAX_MESSAGE_BYTES = 64 * 1024;
+const MAX_MESSAGE_SIZE: ISize = { value: 64, unit: SizeUnits.KILOBYTE };
 
 /** The application: authentication, authorization and both gRPC ports. The end-to-end test boots the same class. */
 export class Application extends BaseApplication {
@@ -45,7 +52,7 @@ export class Application extends BaseApplication {
     // Both ports run the same controllers: Connect and gRPC-Web on the application port, native gRPC on its own.
     this.bind({ key: GRPCBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
       interceptors: [RPCLogInterceptor.create()],
-      limits: { messageSize: MAX_MESSAGE_BYTES },
+      limits: { maxMessageSize: MAX_MESSAGE_SIZE },
       native: GRPCNativeSetting.read(),
     });
 

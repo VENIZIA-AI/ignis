@@ -209,7 +209,7 @@ interface IBaseMailOptions {
   from?: string;
   fromName?: string;
   attachmentRoot?: string;
-  maxAttachmentBytes?: number;
+  maxAttachmentSize?: ISize;
 }
 
 interface INodemailerMailOptions extends IBaseMailOptions {
@@ -256,9 +256,9 @@ Every provider shares the `IBaseMailOptions` fields:
 | `from` | `string` | - | Default sender when a message sets no `from` |
 | `fromName` | `string` | - | Display name rendered around `from` as `"fromName" <from>` |
 | `attachmentRoot` | `string` | - | The only directory an `attachment.path` is read from |
-| `maxAttachmentBytes` | `number` | `26214400` (25 MB) | Decoded bytes of attachment content one message may carry |
+| `maxAttachmentSize` | `ISize` | `{ value: 25, unit: SizeUnits.MEGABYTE }` | Decoded size of attachment content one message may carry |
 
-`attachmentRoot` must be an absolute path to an existing directory; unset, every `path` is refused. `maxAttachmentBytes` counts all attachments of one message together and must be a positive integer.
+`attachmentRoot` must be an absolute path to an existing directory; unset, every `path` is refused. `maxAttachmentSize` counts all attachments of one message together and must be a positive size, `{ value, unit }`.
 
 Both are checked when the component starts; a bad value fails the boot with `Invalid mail options | <option> ...` (`INVALID_CONFIGURATION`, 500).
 
@@ -450,7 +450,7 @@ interface IBullMQMailExecutorOpts {
 |----------|-------|-------------|
 | `MailDefaults.BATCH_CONCURRENCY` | `5` | Default concurrent sends in `sendBatch()` |
 | `MailDefaults.FALLBACK_FROM` | `'noreply@example.com'` | Used by `getDefaultFrom()` when `options.from` is unset |
-| `MailDefaults.MAX_ATTACHMENT_BYTES` | `25 * 1024 * 1024` | Default `maxAttachmentBytes` |
+| `MailDefaults.MAX_ATTACHMENT_SIZE` | `{ value: 25, unit: SizeUnits.MEGABYTE }` | Default `maxAttachmentSize` |
 | `MailDefaults.SUBJECT` | `'No Subject'` | The subject of a template mail that has none |
 | `MailDefaults.ATTEMPTS` | `3` | Tries per queued mail, the first included |
 | `MailDefaults.BACKOFF_DELAY_MS` | `1000` | Default retry delay of both queue executors |
@@ -479,7 +479,7 @@ The codes of the 4xx errors a client can fix are the **literal** strings of the 
 | `TEMPLATE_INVALID` | `'core.mail.template_invalid'` | 400 | A malformed template, an unsupported tag, or a function or an object where text goes |
 | `ATTACHMENT_PATH_REFUSED` | `'core.mail.attachment_path_refused'` | 400 | An attachment `path` outside `attachmentRoot`, with no root set, or an `href`/`raw` source |
 | `BODY_SOURCE_REFUSED` | `'core.mail.body_source_refused'` | 400 | `text` or `html` is not a string |
-| `ATTACHMENT_TOO_LARGE` | `'core.mail.attachment_too_large'` | 413 | A message's attachments are over `maxAttachmentBytes` |
+| `ATTACHMENT_TOO_LARGE` | `'core.mail.attachment_too_large'` | 413 | A message's attachments are over `maxAttachmentSize` |
 
 `MailErrorCodes` holds only the codes of the server-side failures, which are not in the catalog. Built through `MessageCode.build()`, so every value is lower-case:
 
@@ -608,7 +608,7 @@ interface IMailAttachment {
 - File under `attachmentRoot`: `{ filename: 'doc.pdf', path: 'invoices/doc.pdf' }`
 - Inline image: `{ filename: 'logo.png', path: 'logo.png', cid: 'logo' }`
 
-`send()` resolves every attachment to `content` bytes before the transport sees it, and drops `path`, `href`, `raw` and `encoding`. The other fields pass through. An attachment read from `path` keeps the file's name as `filename` and gets a `contentType` from its extension, when neither is set. A `content` that is not bytes, text or a stream is refused with `core.mail.invalid_configuration` (400). A `path` without `attachmentRoot`, or one resolving outside it, is refused with `core.mail.attachment_path_refused`; attachments over `maxAttachmentBytes` are refused with `core.mail.attachment_too_large`. See [Attachments](./usage#attachments).
+`send()` resolves every attachment to `content` bytes before the transport sees it, and drops `path`, `href`, `raw` and `encoding`. The other fields pass through. An attachment read from `path` keeps the file's name as `filename` and gets a `contentType` from its extension, when neither is set. A `content` that is not bytes, text or a stream is refused with `core.mail.invalid_configuration` (400). A `path` without `attachmentRoot`, or one resolving outside it, is refused with `core.mail.attachment_path_refused`; attachments over `maxAttachmentSize` are refused with `core.mail.attachment_too_large`. See [Attachments](./usage#attachments).
 
 > [!WARNING]
 > `path` names a file on your server. Never copy `attachments` from a request body - map an upload to `content` yourself.

@@ -1,3 +1,5 @@
+import { getError } from '@venizia/ignis-helpers/core';
+import { SizeUnits } from '@venizia/ignis-helpers/common';
 import 'reflect-metadata';
 import { BaseApplication } from '#src/applications/index';
 import { AppErrorMiddleware } from '#src/middlewares/index';
@@ -93,7 +95,7 @@ const ALLOW: TDirectUploadOptions = {
     },
   },
   secretKey: SECRET,
-  maxBytes: 1024,
+  maxSize: { value: 1024, unit: SizeUnits.BYTE },
 };
 
 const askPolicy = (router: OpenAPIHono, files: unknown[]) => {
@@ -737,3 +739,88 @@ export const routeAuthorizeAssertions = () => {
 
   return options;
 };
+
+describe('directUpload limits that follow the request', () => {
+  const planOf = (context: { req: { header(name: string): string | undefined } }) => {
+    return context.req.header('x-plan');
+  };
+
+  const ask = (opts: { router: OpenAPIHono; plan: string; files: unknown[] }) => {
+    return opts.router.request('/assets/upload-policy', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-plan': opts.plan },
+      body: JSON.stringify({ files: opts.files }),
+    });
+  };
+
+  const limits: TDirectUploadOptions = {
+    ...ALLOW,
+    maxSize: ({ context }) => {
+      return planOf(context) === 'pro'
+        ? { value: 2048, unit: SizeUnits.BYTE }
+        : { value: 1024, unit: SizeUnits.BYTE };
+    },
+    maxFiles: async ({ context }) => {
+      return planOf(context) === 'pro' ? 3 : 1;
+    },
+  };
+
+  test('the size limit is the one of this caller, and it is the one the policy signs', async () => {
+    const helper = new FakeStorageHelper();
+    const router = await mount({ helper, directUpload: limits });
+    const file = [{ fileName: 'a.png', size: 1500 }];
+
+    const result = await ask({ router, plan: 'free', files: file });
+    expect(result.status).toBe(413);
+    const result2 = await ask({ router, plan: 'pro', files: file });
+    expect(result2.status).toBe(200);
+
+    const signed = helper.calls.find((call) => {
+      return call.method === 'presignPost';
+    });
+
+    expect(signed?.args).toMatchObject({ maxSize: { value: 2048, unit: SizeUnits.BYTE } });
+  });
+
+  test('the file count is the one of this caller, and the refusal is a 422', async () => {
+    const helper = new FakeStorageHelper();
+    const router = await mount({ helper, directUpload: limits });
+    const two = [{ fileName: 'a.png' }, { fileName: 'b.png' }];
+
+    const refused = await ask({ router, plan: 'free', files: two });
+
+    expect(refused.status).toBe(422);
+    const result3 = await refused.json();
+    expect(JSON.stringify(result3)).toContain('core.static_asset.upload_too_many_files');
+    const result4 = await ask({ router, plan: 'pro', files: two });
+    expect(result4.status).toBe(200);
+  });
+
+  test('a resolver that throws answers the client with its own error, and the storage is not asked', async () => {
+    const helper = new FakeStorageHelper();
+    const router = await mount({
+      helper,
+      directUpload: {
+        ...ALLOW,
+        maxSize: () => {
+          throw getError({ message: 'Plan is over its quota', statusCode: 403 });
+        },
+      },
+    });
+
+    const response = await ask({ router, plan: 'free', files: [{ fileName: 'a.png' }] });
+
+    expect(response.status).toBe(403);
+    expect(helper.calls).toHaveLength(0);
+  });
+
+  test('a promise of a size is read as a plain one', async () => {
+    const router = await mount({
+      helper: new FakeStorageHelper(),
+      directUpload: { ...ALLOW, maxSize: Promise.resolve({ value: 10, unit: SizeUnits.BYTE }) },
+    });
+
+    const result5 = await ask({ router, plan: 'x', files: [{ fileName: 'a.png', size: 11 }] });
+    expect(result5.status).toBe(413);
+  });
+});

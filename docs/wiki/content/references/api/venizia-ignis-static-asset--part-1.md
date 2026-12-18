@@ -823,7 +823,7 @@ export interface IStaticAssetUploadPolicyServiceOptions {
     bucket: TValueOrAsyncResolver<string>;
     /** The entry's `keyPrefix` as configured; normalized here the way the controller does. Required: it keeps the pending prefix out of everything the routes serve. */
     keyPrefix: string;
-    directUpload: Pick<TStaticAssetDirectUploadOptions, 'maxBytes' | 'expires' | 'secretKey' | 'pendingPrefix'>;
+    directUpload: Pick<TStaticAssetDirectUploadOptions, 'maxSize' | 'expires' | 'secretKey' | 'pendingPrefix'>;
 }
 ```
 

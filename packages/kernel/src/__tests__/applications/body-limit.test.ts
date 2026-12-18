@@ -2,7 +2,7 @@ import { BodyLimits } from '#src/applications/body-limit';
 import { RESTApplication } from '#src/applications/rest';
 import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/common/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { HTTP } from '@venizia/ignis-helpers/common';
+import { HTTP, SizeMultipliers, SizeUnits, type ISize } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 
 class BodyLimitApplication extends RESTApplication {
@@ -90,7 +90,7 @@ describe('configs.middlewares.bodyLimit', () => {
 
   test('a declared length over maxSize is a 413 in the error envelope, with its code', async () => {
     const server = await buildServer({
-      middlewares: { bodyLimit: { enable: true, maxSize: 1024 } },
+      middlewares: { bodyLimit: { enable: true, maxSize: { value: 1024, unit: SizeUnits.BYTE } } },
     });
 
     const response = await post({ server, path: '/echo', body: LARGE_BODY });
@@ -102,7 +102,7 @@ describe('configs.middlewares.bodyLimit', () => {
 
   test('a chunked body over maxSize is a 413 too', async () => {
     const server = await buildServer({
-      middlewares: { bodyLimit: { enable: true, maxSize: 1024 } },
+      middlewares: { bodyLimit: { enable: true, maxSize: { value: 1024, unit: SizeUnits.BYTE } } },
     });
 
     const response = await postChunked({ server, path: '/echo', body: LARGE_BODY });
@@ -114,7 +114,7 @@ describe('configs.middlewares.bodyLimit', () => {
 
   test('a body within maxSize reaches the handler intact, chunked or not', async () => {
     const server = await buildServer({
-      middlewares: { bodyLimit: { enable: true, maxSize: 4096 } },
+      middlewares: { bodyLimit: { enable: true, maxSize: { value: 4096, unit: SizeUnits.BYTE } } },
     });
 
     const declared = await post({ server, path: '/echo', body: LARGE_BODY });
@@ -128,7 +128,7 @@ describe('configs.middlewares.bodyLimit', () => {
 
   test('enable: false registers nothing', async () => {
     const server = await buildServer({
-      middlewares: { bodyLimit: { enable: false, maxSize: 1024 } },
+      middlewares: { bodyLimit: { enable: false, maxSize: { value: 1024, unit: SizeUnits.BYTE } } },
     });
 
     const response = await post({ server, path: '/echo', body: LARGE_BODY });
@@ -138,7 +138,13 @@ describe('configs.middlewares.bodyLimit', () => {
 
   test('path scopes the limit to the routes it matches', async () => {
     const server = await buildServer({
-      middlewares: { bodyLimit: { enable: true, path: '/upload/*', maxSize: 1024 } },
+      middlewares: {
+        bodyLimit: {
+          enable: true,
+          path: '/upload/*',
+          maxSize: { value: 1024, unit: SizeUnits.BYTE },
+        },
+      },
     });
 
     const scoped = await post({ server, path: '/upload/file', body: LARGE_BODY });
@@ -153,7 +159,7 @@ describe('configs.middlewares.bodyLimit', () => {
       middlewares: {
         bodyLimit: {
           enable: true,
-          maxSize: 1024,
+          maxSize: { value: 1024, unit: SizeUnits.BYTE },
           onError: (context) => {
             return context.json({ custom: true }, HTTP.ResultCodes.RS_4.ContentTooLarge);
           },
@@ -168,18 +174,43 @@ describe('configs.middlewares.bodyLimit', () => {
     expect(result).toEqual({ custom: true });
   });
 
-  test('a maxSize that is not a non-negative number is refused at boot, naming the key', async () => {
-    let refusal: unknown;
+  test('a maxSize that is not a valid size is refused at boot, naming the key', async () => {
+    const malformed = [
+      Number('ten'),
+      5 * 1024 * 1024,
+      '5mb',
+      { value: Number.NaN, unit: SizeUnits.BYTE },
+      { value: -1, unit: SizeUnits.BYTE },
+      { value: 1, unit: 'mb' },
+    ];
 
-    try {
-      await buildServer({
-        middlewares: { bodyLimit: { enable: true, maxSize: Number('ten') } },
-      });
-    } catch (error) {
-      refusal = error;
+    for (const maxSize of malformed) {
+      let refusal: unknown;
+
+      try {
+        await buildServer({
+          middlewares: {
+            bodyLimit: { enable: true, maxSize: Reflect.get(Object({ maxSize }), 'maxSize') },
+          },
+        });
+      } catch (error) {
+        refusal = error;
+      }
+
+      expect(String(refusal)).toContain('configs.middlewares.bodyLimit.maxSize');
     }
+  });
 
-    expect(String(refusal)).toContain('configs.middlewares.bodyLimit.maxSize');
+  test('a maxSize in kilobytes is held to its bytes', async () => {
+    const server = await buildServer({
+      middlewares: { bodyLimit: { enable: true, maxSize: { value: 1, unit: SizeUnits.KILOBYTE } } },
+    });
+
+    const within = await post({ server, path: '/echo', body: 'x'.repeat(1024) });
+    const over = await post({ server, path: '/echo', body: 'x'.repeat(1025) });
+
+    expect(within.status).toBe(HTTP.ResultCodes.RS_2.Ok);
+    expect(over.status).toBe(HTTP.ResultCodes.RS_4.ContentTooLarge);
   });
 });
 
@@ -240,7 +271,7 @@ const toRefusal = async (promise: Promise<unknown>): Promise<unknown> => {
 describe('configs.middlewares.bodyLimit is read once, before staticConfigure()', () => {
   test('passed through the constructor config, it still answers 413 after the whole boot', async () => {
     const server = await bootApplication({
-      middlewares: { bodyLimit: { enable: true, maxSize: 1024 } },
+      middlewares: { bodyLimit: { enable: true, maxSize: { value: 1024, unit: SizeUnits.BYTE } } },
     });
 
     const response = await post({ server, path: '/echo', body: LARGE_BODY });
@@ -253,7 +284,9 @@ describe('configs.middlewares.bodyLimit is read once, before staticConfigure()',
       const refusal = await toRefusal(
         bootApplication({
           lateHook,
-          lateMiddlewares: { bodyLimit: { enable: true, maxSize: 1024 } },
+          lateMiddlewares: {
+            bodyLimit: { enable: true, maxSize: { value: 1024, unit: SizeUnits.BYTE } },
+          },
         }),
       );
 
@@ -265,24 +298,49 @@ describe('configs.middlewares.bodyLimit is read once, before staticConfigure()',
   test('the same values assigned again late are not a change', async () => {
     const refusal = await toRefusal(
       bootApplication({
-        middlewares: { bodyLimit: { enable: true, maxSize: 4096 } },
+        middlewares: {
+          bodyLimit: { enable: true, maxSize: { value: 4096, unit: SizeUnits.BYTE } },
+        },
         lateHook: 'staticConfigure',
-        lateMiddlewares: { bodyLimit: { enable: true, maxSize: 4096 } },
+        lateMiddlewares: {
+          bodyLimit: { enable: true, maxSize: { value: 4096, unit: SizeUnits.BYTE } },
+        },
       }),
     );
 
     expect(refusal).toBeUndefined();
   });
 
-  test('a maxSize changed in place in staticConfigure() is refused too', async () => {
-    const middlewares = { bodyLimit: { enable: true, maxSize: 4096 } };
+  test('a maxSize replaced in staticConfigure() is refused too', async () => {
+    const maxSize: ISize = { value: 4096, unit: SizeUnits.BYTE };
+    const middlewares = { bodyLimit: { enable: true, maxSize } };
     const application = new LateBodyLimitApplication({
       scope: LateBodyLimitApplication.name,
       config: { path: { base: '/', isStrict: true }, middlewares },
     });
 
     application.staticConfigure = () => {
-      middlewares.bodyLimit.maxSize = 10;
+      middlewares.bodyLimit.maxSize = { value: 10, unit: SizeUnits.BYTE };
+    };
+
+    await application['registerDefaultMiddlewares']();
+
+    const result = await toRefusal(application.initialize());
+    expect(String(result)).toContain('configs.middlewares.bodyLimit');
+  });
+
+  test('a maxSize edited in place in staticConfigure() is refused too', async () => {
+    const maxSize: ISize = { value: 4096, unit: SizeUnits.BYTE };
+    const application = new LateBodyLimitApplication({
+      scope: LateBodyLimitApplication.name,
+      config: {
+        path: { base: '/', isStrict: true },
+        middlewares: { bodyLimit: { enable: true, maxSize } },
+      },
+    });
+
+    application.staticConfigure = () => {
+      maxSize.value = 10;
     };
 
     await application['registerDefaultMiddlewares']();
@@ -294,9 +352,13 @@ describe('configs.middlewares.bodyLimit is read once, before staticConfigure()',
   test('a disabled limit assigned late installs nothing either way, so the boot goes on', async () => {
     const refusal = await toRefusal(
       bootApplication({
-        middlewares: { bodyLimit: { enable: false, maxSize: 1024 } },
+        middlewares: {
+          bodyLimit: { enable: false, maxSize: { value: 1024, unit: SizeUnits.BYTE } },
+        },
         lateHook: 'staticConfigure',
-        lateMiddlewares: { bodyLimit: { enable: false, maxSize: 2048 } },
+        lateMiddlewares: {
+          bodyLimit: { enable: false, maxSize: { value: 2048, unit: SizeUnits.BYTE } },
+        },
       }),
     );
 
@@ -307,12 +369,16 @@ describe('configs.middlewares.bodyLimit is read once, before staticConfigure()',
     const refusal = await toRefusal(
       bootApplication({
         lateHook: 'staticConfigure',
-        lateMiddlewares: { bodyLimit: { enable: false, maxSize: 1024 } },
+        lateMiddlewares: {
+          bodyLimit: { enable: false, maxSize: { value: 1024, unit: SizeUnits.BYTE } },
+        },
       }),
     );
 
     expect(String(refusal)).toContain('configs.middlewares.bodyLimit');
-    expect(String(refusal)).toContain(`installed maxSize: ${BodyLimits.DEFAULT_MAX_SIZE}`);
+    expect(String(refusal)).toContain(
+      `installed maxSize: ${JSON.stringify(BodyLimits.DEFAULT_MAX_SIZE)}`,
+    );
   });
 
   test('without the default stack, nothing was installed, so nothing is compared', async () => {
@@ -321,7 +387,9 @@ describe('configs.middlewares.bodyLimit is read once, before staticConfigure()',
       config: { path: { base: '/', isStrict: true } },
     });
     application.lateHook = 'staticConfigure';
-    application.lateMiddlewares = { bodyLimit: { enable: true, maxSize: 1024 } };
+    application.lateMiddlewares = {
+      bodyLimit: { enable: true, maxSize: { value: 1024, unit: SizeUnits.BYTE } },
+    };
 
     const result = await toRefusal(application.initialize());
     expect(result).toBeUndefined();
@@ -346,16 +414,24 @@ const buildRouteServer = async (opts: { middlewares?: IApplicationConfigs['middl
   };
 
   server.post('/plain', read);
-  server.post('/import', BodyLimits.route({ maxSize: BodyLimits.DEFAULT_MAX_SIZE * 2 }), read);
-  server.post('/tiny', BodyLimits.route({ maxSize: 16 }), read);
+  server.post(
+    '/import',
+    BodyLimits.route({ maxSize: { value: 10, unit: SizeUnits.MEGABYTE } }),
+    read,
+  );
+  server.post('/tiny', BodyLimits.route({ maxSize: { value: 16, unit: SizeUnits.BYTE } }), read);
 
   return server;
 };
 
-const DEFAULT = BodyLimits.DEFAULT_MAX_SIZE;
+const DEFAULT = SizeMultipliers.requireBytes({
+  size: BodyLimits.DEFAULT_MAX_SIZE,
+  name: 'DEFAULT_MAX_SIZE',
+});
 
 describe('the default body limit: 5 MiB on every route', () => {
   test('the default is 5 MiB', () => {
+    expect(BodyLimits.DEFAULT_MAX_SIZE).toEqual({ value: 5, unit: SizeUnits.MEGABYTE });
     expect(DEFAULT).toBe(5 * 1024 * 1024);
   });
 
@@ -397,8 +473,12 @@ describe('the default body limit: 5 MiB on every route', () => {
   });
 
   test('a configured bodyLimit replaces the default, larger or smaller', async () => {
-    const larger = await buildServer({ middlewares: { bodyLimit: { maxSize: DEFAULT * 2 } } });
-    const smaller = await buildServer({ middlewares: { bodyLimit: { maxSize: 1024 } } });
+    const larger = await buildServer({
+      middlewares: { bodyLimit: { maxSize: { value: 10, unit: SizeUnits.MEGABYTE } } },
+    });
+    const smaller = await buildServer({
+      middlewares: { bodyLimit: { maxSize: { value: 1024, unit: SizeUnits.BYTE } } },
+    });
 
     const result4 = await post({ server: larger, path: '/echo', body: 'x'.repeat(DEFAULT + 1) });
     expect(result4.status).toBe(HTTP.ResultCodes.RS_2.Ok);
@@ -407,7 +487,9 @@ describe('the default body limit: 5 MiB on every route', () => {
   });
 
   test('enable: false removes the limit', async () => {
-    const server = await buildServer({ middlewares: { bodyLimit: { enable: false, maxSize: 1 } } });
+    const server = await buildServer({
+      middlewares: { bodyLimit: { enable: false, maxSize: { value: 1, unit: SizeUnits.BYTE } } },
+    });
 
     const response = await post({ server, path: '/echo', body: 'x'.repeat(DEFAULT + 1) });
 
@@ -446,7 +528,9 @@ describe('BodyLimits.route: a route sets its own limit', () => {
   });
 
   test('the default stands aside for a route limit also over a configured default', async () => {
-    const server = await buildRouteServer({ middlewares: { bodyLimit: { maxSize: 1024 } } });
+    const server = await buildRouteServer({
+      middlewares: { bodyLimit: { maxSize: { value: 1024, unit: SizeUnits.BYTE } } },
+    });
 
     const result7 = await post({ server, path: '/import', body: 'x'.repeat(DEFAULT) });
     expect(result7.status).toBe(HTTP.ResultCodes.RS_2.Ok);
@@ -454,10 +538,20 @@ describe('BodyLimits.route: a route sets its own limit', () => {
     expect(result8.status).toBe(HTTP.ResultCodes.RS_4.ContentTooLarge);
   });
 
-  test('a maxSize that is not a non-negative number is refused when the route is declared', () => {
-    for (const maxSize of [-1, Number.NaN, Number.POSITIVE_INFINITY, '5', undefined]) {
+  test('a maxSize that is not a valid size is refused when the route is declared', () => {
+    const malformed = [
+      -1,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      '5',
+      undefined,
+      { value: -1, unit: SizeUnits.BYTE },
+      { value: 5, unit: 'mb' },
+    ];
+
+    for (const maxSize of malformed) {
       expect(() => {
-        return BodyLimits.route({ maxSize: maxSize as never });
+        return BodyLimits.route({ maxSize: Reflect.get(Object({ maxSize }), 'maxSize') });
       }).toThrow(/maxSize/);
     }
   });

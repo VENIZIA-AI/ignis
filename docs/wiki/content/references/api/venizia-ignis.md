@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-122 exports, 122 with TSDoc. 1041 more are re-exported from other entries (listed at the end).
+122 exports, 122 with TSDoc. 1045 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
 
@@ -405,7 +405,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `ServiceCertsController`
 
-*class* - [Declaration](/references/api/venizia-ignis--part-3#servicecertscontroller)
+*class* - [Declaration](/references/api/venizia-ignis--part-4#servicecertscontroller)
 
 ## `ServiceCertsRouteConfigs`
 
@@ -963,6 +963,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `IServiceAssertionClaims` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `IServiceAuthOptions` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `IServiceMixin` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
+- `ISize` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `ISnowflakeParsedId` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `IsolationLevels` from [`@venizia/ignis-connectors/postgres`](/references/api/venizia-ignis-connectors-postgres)
 - `isoTimestamp` from [`@venizia/ignis-connectors/postgres`](/references/api/venizia-ignis-connectors-postgres)
@@ -1170,6 +1171,8 @@ The declarations are on 4 pages; each export below links to its own.
 - `ServiceAssertion` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `SignInRequestSchema` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `SignUpRequestSchema` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
+- `SizeMultipliers` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
+- `SizeUnits` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `SkipSchema` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `SlugHelper` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `SnowflakeConfig` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
@@ -1451,6 +1454,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `TServiceCallerEntry` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `TSignInRequest` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `TSignUpRequest` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
+- `TSizeUnit` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `TSoftDeletableTableSchema` from [`@venizia/ignis-connectors/postgres`](/references/api/venizia-ignis-connectors-postgres)
 - `TSortDirection` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `TSQLFragment` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)

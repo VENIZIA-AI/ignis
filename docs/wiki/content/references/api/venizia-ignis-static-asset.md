@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis/static-asset, from the built declar
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-57 exports, 57 with TSDoc. 1 more are re-exported from other entries (listed at the end).
+59 exports, 59 with TSDoc. 1 more are re-exported from other entries (listed at the end).
 
 The declarations are on 3 pages; each export below links to its own.
 
@@ -186,6 +186,14 @@ The declarations are on 3 pages; each export below links to its own.
 ## `TStaticAssetEntry`
 
 *type* - [Declaration](/references/api/venizia-ignis-static-asset--part-3#tstaticassetentry)
+
+## `TStaticAssetLimit`
+
+*type* - [Declaration](/references/api/venizia-ignis-static-asset--part-3#tstaticassetlimit)
+
+## `TStaticAssetLimitContext`
+
+*type* - [Declaration](/references/api/venizia-ignis-static-asset--part-3#tstaticassetlimitcontext)
 
 ## `TStaticAssetObjectKeyResolver`
 

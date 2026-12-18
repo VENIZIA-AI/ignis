@@ -66,7 +66,7 @@ full contract.
 `process.cwd()`; an override of the method still wins. The value has real readers since 0.2.0-21:
 `getProjectRoot()` calls `Modular.setRoot()`, so optional-peer lookups and the gRPC
 adapter's `@connectrpc/connect` resolution happen under `<projectRoot>/node_modules`.
-`configs.server` (`idleTimeout` in seconds, `maxRequestBodySize` in bytes) is spread into
+`configs.server` (`idleTimeout` in seconds, `maxRequestBodySize` an `ISize`) is spread into
 `Bun.serve` by `startBunModule`; unset keys keep Bun's defaults. Override `getServerRuntimeOptions()` for anything beyond those two
 keys instead of re-implementing `startBunModule`.
 
@@ -167,7 +167,7 @@ mapping forwarded the `path` string as `data`.
   (fd-to-path is `/proc`-only).
 - A path attachment defaults `filename` to `basename(path)` and `contentType` to
   `ContentTypeTable.resolve` - nodemailer used to derive both from `path`.
-- `maxAttachmentBytes` (default `MailDefaults.MAX_ATTACHMENT_BYTES`, 25 MB, decoded bytes) is ONE
+- `maxAttachmentSize` (an `ISize`, default `MailDefaults.MAX_ATTACHMENT_SIZE`, 25 MB, decoded bytes) is ONE
   budget per message (`413 core.mail.attachment_too_large`). A file is sized by fstat, then read
   through the same per-chunk counter with `end` one byte past the budget, so a file grown after
   fstat is still capped. Streams (Node `Readable` or web `ReadableStream`) are counted per chunk;
@@ -175,7 +175,7 @@ mapping forwarded the `path` string as `data`.
   `Uint8Array` is bytes; any other `content` is `400 core.mail.invalid_configuration`.
 - A refused send releases EVERY attachment stream (`MailAttachment.release`, in the
   `MailService.send()` catch and in each transport's catch) - otherwise an unread stream keeps its fd.
-- `attachmentRoot` (absolute, existing directory) and `maxAttachmentBytes` (positive safe integer)
+- `attachmentRoot` (absolute, existing directory) and `maxAttachmentSize` (a positive `ISize`)
   are validated in `MailComponent.createAndBindInstances()`; a bad value fails the boot (500).
 - `text`/`html` must be a string, or `null`/`undefined` (absent): `MailMessage.assertText`
   (`mail/message/message.ts`) runs in `MailService.validateMessage()` and in the nodemailer
@@ -215,16 +215,17 @@ The route table is `controller/routes/table.ts`: each route names a feature (`ob
 `GET /download/{objectName}` (both reads honour `Range`), `PUT /meta-links/{objectName}`,
 `POST /upload-policy|/upload-validate|/upload-commit`. A `routes.<key>` override is `{ use: true, ...config }`;
 `StaticAssetRouteOptions.readRoute` resolves the auth and hands the rest to `createRoute`.
+Every upload limit (`serverUpload.maxSize`, `serverUpload.maxFiles`, `directUpload.maxSize`, `directUpload.maxFiles`) is a `TStaticAssetLimit`: a value, a `Promise`, or a resolver `({ context }) => ...` run once per request before the body (`StaticAssetLimit`, `common/limits.ts`). A resolver that throws sends its own error and nothing is read or stored. More files than `directUpload.maxFiles` is `422 core.static_asset.upload_too_many_files`.
 `extend.before` registers before every built-in route (a literal path then wins over the `rawObjectPath`
 catch-all; Hono matches in registration order), `extend.after` after every one; they replace
 `defineRoutesBefore` and `defineExtraRoutes`.
-`serverUpload` takes `maxBytes`, `maxFiles` and ONE naming hook, `objectKey({ bucket, file,
+`serverUpload` takes `maxSize` (an `ISize`), `maxFiles` and ONE naming hook, `objectKey({ bucket, file,
 defaultKey })`, which replaces `resolveObjectName` and `extra.normalizeNameFn`; `link` replaces
 `extra.normalizeLinkFn`. There is no spool: the multipart body is parsed whole into memory before the first
-file is written, so spooling to disk saved nothing. `maxBytes` answers `413` with
+file is written, so spooling to disk saved nothing. `maxSize` answers `413` with
 `core.static_asset.upload_too_large` - one code for both upload paths. The route's body limit (`maxFiles` x
-`maxBytes` plus framing, `BodyLimits.route`) is route middleware
-(`StaticAssetRouteOptions.appendBodyLimit`), appended AFTER the application's own
+`maxSize` plus framing, `BodyLimits.route`) is route middleware
+(`StaticAssetRouteOptions.appendBodyLimit({ middleware, resolve })`, built on `BodyLimits.route` with a resolver), appended AFTER the application's own
 `routes.upload` middleware: `@hono/zod-openapi`'s form validator reads the whole body before any handler runs,
 so a check in the handler saved no memory. The per-file `buffer.length` check - the authoritative one - stays
 in the handler. The handler does not check folders: `BaseStorageHelper.upload` does, and throws
@@ -282,8 +283,8 @@ a read-then-write, so a concurrent write to that row's `metadata` between the tw
 lost. `action` in the OpenAPI response is `z.enum([...REFRESHED, ...CREATED])`, not a bare `string`.
 `deleteObject` is idempotent (a missing object is `200`) and awaits the MetaLink row delete.
 Direct upload's routes are wrappers over two services in `services/`:
-`StaticAssetUploadPolicyService({ scope, helper, bucket, keyPrefix, directUpload: { maxBytes, expires?,
-secretKey, pendingPrefix? } })` (`issuePolicies({ files, owner? })`, the policy body without `authorize`) and
+`StaticAssetUploadPolicyService({ scope, helper, bucket, keyPrefix, directUpload: { maxSize, expires?,
+secretKey, pendingPrefix? } })` (`issuePolicies({ files, owner, context? })`, the policy body without `authorize`; a resolver limit with no `context` is refused) and
 `StaticAssetUploadCommitService({ scope, helper, keyPrefix, directUpload: { secretKey, pendingPrefix?,
 validation? }, storage, metaLink?, link })` (`verify({ token, owner? })`, `validate`, and
 `commit({ token, owner?, labels? })`, answering `{ bucket, object, link, metaLink? }`; generic over the MetaLink
