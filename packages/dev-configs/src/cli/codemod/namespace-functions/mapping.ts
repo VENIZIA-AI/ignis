@@ -28,7 +28,7 @@
  * So `toDelimitedArray(value, ';')` becomes `Parser.toDelimitedArray({ input: value, separator: ';' })`,
  * and `toDelimitedArray(input)` becomes `Parser.toDelimitedArray({ input })`. Add the entry in the pull request that adds the class
  * and removes the old export, never before: the codemod would rewrite callers to a method that does not
- * exist yet. `NamespaceMappings.validate` checks every entry in the test suite.
+ * exist yet. `NamespaceMapping.validate` checks every entry in the test suite.
  */
 
 /** One old positional parameter, and the key it becomes in the options object. */
@@ -70,7 +70,7 @@ export interface INamespaceMapping {
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 
 /** Checks a mapping table. */
-export class NamespaceMappings {
+export class NamespaceMapping {
   /** What is wrong with the table, one line per problem; empty when every entry is usable. */
   static validate(opts: { mappings: ReadonlyArray<INamespaceMapping> }): string[] {
     const { mappings } = opts;

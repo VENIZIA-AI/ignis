@@ -4,5 +4,5 @@
 export * from './browser';
 export * from './ignore';
 export * from './oxlint';
-export { ReactOxlintConfigs } from './react-oxlint';
+export { ReactOxlintConfig } from './react-oxlint';
 export * from './rules';

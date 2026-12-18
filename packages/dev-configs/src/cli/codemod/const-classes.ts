@@ -2,8 +2,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import type ts from 'typescript';
 import { BindingKeysCommand } from './binding-keys';
-import { ConstClassSets } from './const-class-sets';
-import { CodemodFiles } from './files';
+import { ConstClassSet } from './const-class-sets';
+import { CodemodFile } from './files';
 import { CliOutput } from '../../common/cli-output';
 
 type TTypeScript = typeof ts;
@@ -105,7 +105,7 @@ const pascal = (word: string): string => {
  * alias, and a property of an exported interface or object type. The values stay the same, so every
  * existing literal still type-checks and no call site changes. A union it cannot name is reported.
  */
-export class ConstClasses {
+export class ConstClassCodemod {
   static convert(opts: {
     typescript: TTypeScript;
     fileName: string;
@@ -123,7 +123,7 @@ export class ConstClasses {
       typescript.ScriptTarget.Latest,
       true,
     );
-    const taken = ConstClasses.declaredNames({ typescript, sourceFile });
+    const taken = ConstClassCodemod.declaredNames({ typescript, sourceFile });
     const proposals: IConstClassProposal[] = [];
     const untouched: IConstClassUntouched[] = [];
     const edits: IEdit[] = [];
@@ -152,7 +152,7 @@ export class ConstClasses {
     }): void => {
       const { node, id, anchor } = planOpts;
       const override = overrides[id] ?? {};
-      const union = ConstClasses.readUnion({ typescript, node });
+      const union = ConstClassCodemod.readUnion({ typescript, node });
 
       if (override.skip) {
         handled.add(node);
@@ -171,7 +171,7 @@ export class ConstClasses {
         };
       });
 
-      const problem = ConstClasses.checkPlan({
+      const problem = ConstClassCodemod.checkPlan({
         className,
         typeName,
         members,
@@ -202,7 +202,7 @@ export class ConstClasses {
         nullish: union.nullish,
       });
 
-      const classText = ConstClasses.renderClass({ className, members });
+      const classText = ConstClassCodemod.renderClass({ className, members });
       const reference = `TConstValue<typeof ${className}>`;
       const nullishText = union.nullish
         .map((member) => {
@@ -233,14 +233,14 @@ export class ConstClasses {
     };
 
     for (const statement of sourceFile.statements) {
-      if (!ConstClasses.isExported({ typescript, node: statement })) {
+      if (!ConstClassCodemod.isExported({ typescript, node: statement })) {
         continue;
       }
 
       if (typescript.isTypeAliasDeclaration(statement)) {
         const union = typescript.isUnionTypeNode(statement.type) ? statement.type : undefined;
 
-        if (union && ConstClasses.isEnumerable({ typescript, node: union })) {
+        if (union && ConstClassCodemod.isEnumerable({ typescript, node: union })) {
           const base = statement.name.text.replace(/^T(?=[A-Z])/, '');
           plan({
             node: union,
@@ -254,7 +254,7 @@ export class ConstClasses {
         }
 
         if (typescript.isTypeLiteralNode(statement.type)) {
-          ConstClasses.planMembers({
+          ConstClassCodemod.planMembers({
             typescript,
             container: statement,
             members: statement.type.members,
@@ -265,7 +265,7 @@ export class ConstClasses {
       }
 
       if (typescript.isInterfaceDeclaration(statement)) {
-        ConstClasses.planMembers({
+        ConstClassCodemod.planMembers({
           typescript,
           container: statement,
           members: statement.members,
@@ -274,7 +274,7 @@ export class ConstClasses {
         });
       }
 
-      ConstClasses.findStrays({ typescript, statement, handled, report });
+      ConstClassCodemod.findStrays({ typescript, statement, handled, report });
     }
 
     if (proposals.length === 0) {
@@ -286,7 +286,7 @@ export class ConstClasses {
     }
 
     // Last, so that at the top of a file the import lands above the class inserted at the same place.
-    const importEdit = ConstClasses.planImports({
+    const importEdit = ConstClassCodemod.planImports({
       typescript,
       sourceFile,
       importFrom,
@@ -338,7 +338,7 @@ export class ConstClasses {
 
       if (
         !typescript.isUnionTypeNode(member.type) ||
-        !ConstClasses.isEnumerable({ typescript, node: member.type })
+        !ConstClassCodemod.isEnumerable({ typescript, node: member.type })
       ) {
         continue;
       }
@@ -566,8 +566,11 @@ export class ConstClasses {
         return;
       }
 
-      if (typescript.isUnionTypeNode(node) && ConstClasses.isEnumerable({ typescript, node })) {
-        if (!handled.has(node) && !ConstClasses.isKeySet({ typescript, node })) {
+      if (
+        typescript.isUnionTypeNode(node) &&
+        ConstClassCodemod.isEnumerable({ typescript, node })
+      ) {
+        if (!handled.has(node) && !ConstClassCodemod.isKeySet({ typescript, node })) {
           report(
             node,
             'a string-literal union in this position (a parameter, a return type, a generic or a nested type) has no name to give it; write the const class by hand',
@@ -818,7 +821,7 @@ export class ConstClassesCommand {
     const isWrite = flags.includes(ConstClassFlags.WRITE);
     const isCheck = flags.includes(ConstClassFlags.CHECK);
 
-    const refusal = CodemodFiles.refusal({
+    const refusal = CodemodFile.refusal({
       command: 'const-classes',
       isWrite,
       isAll: flags.includes(ConstClassFlags.ALL),
@@ -889,7 +892,7 @@ export class ConstClassesCommand {
 
     if (isWrite) {
       for (const target of targets) {
-        const dirtyFiles = CodemodFiles.dirty({ target }) ?? [];
+        const dirtyFiles = CodemodFile.dirty({ target }) ?? [];
 
         for (const file of dirtyFiles) {
           dirty.add(resolve(file));
@@ -902,7 +905,7 @@ export class ConstClassesCommand {
     let untouchedCount = 0;
 
     for (const target of targets) {
-      const files = CodemodFiles.collect({ target });
+      const files = CodemodFile.collect({ target });
 
       if (files.length === 0 && paths.length > 0) {
         CliOutput.warn(
@@ -923,7 +926,7 @@ export class ConstClassesCommand {
           continue;
         }
 
-        const result = ConstClasses.convert({
+        const result = ConstClassCodemod.convert({
           typescript,
           fileName: file,
           source,
@@ -1033,7 +1036,7 @@ export class ConstClassesCommand {
     const { typescript, root, targets, isWrite, includeTests, dirty, importFrom } = opts;
     const result = { classes: 0, calls: 0, manual: 0, refused: 0, changedFiles: 0 };
     const collected = targets.map((target) => {
-      return CodemodFiles.collect({ target });
+      return CodemodFile.collect({ target });
     });
     const all = collected.flat();
     const mentions = all.filter((file) => {
@@ -1060,7 +1063,7 @@ export class ConstClassesCommand {
         continue;
       }
 
-      const standardClassNodes = ConstClassSets.standardClasses({ typescript, sourceFile });
+      const standardClassNodes = ConstClassSet.standardClasses({ typescript, sourceFile });
 
       for (const node of standardClassNodes) {
         if (node.name === undefined) {
@@ -1076,9 +1079,7 @@ export class ConstClassesCommand {
           break;
         }
 
-        converted.add(
-          ConstClassSets.keyOf({ fileName: sourceFile.fileName, name: node.name.text }),
-        );
+        converted.add(ConstClassSet.keyOf({ fileName: sourceFile.fileName, name: node.name.text }));
       }
     }
 
@@ -1089,7 +1090,7 @@ export class ConstClassesCommand {
         continue;
       }
 
-      const rewrite = ConstClassSets.rewrite({
+      const rewrite = ConstClassSet.rewrite({
         typescript,
         source: readFileSync(file, 'utf8'),
         sourceFile,

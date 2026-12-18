@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { relative, resolve, sep } from 'node:path';
 import { CliOutput } from '../../../common/cli-output';
-import { CodemodFiles } from '../files';
+import { CodemodFile } from '../files';
 import { ZodNamePlanner } from './planner';
 import type { TTypeScript } from './types';
 
@@ -92,7 +92,7 @@ export class ZodSchemaNamesCommand {
       error ??
       (isWrite && isCheck
         ? `devz codemod: ${ZodSchemaNamesFlags.WRITE} and ${ZodSchemaNamesFlags.CHECK} contradict each other`
-        : CodemodFiles.refusal({
+        : CodemodFile.refusal({
             command: 'zod-schema-names',
             isWrite,
             isAll: flags.includes(ZodSchemaNamesFlags.ALL),
@@ -135,13 +135,13 @@ export class ZodSchemaNamesCommand {
       return relative(cwd, file).split(sep).join('/') || file;
     };
 
-    const files = CodemodFiles.collect({ target: root });
+    const files = CodemodFile.collect({ target: root });
     const known = new Set(files);
     const targets = new Set<string>();
 
     for (const path of paths.length > 0 ? paths : ['.']) {
       const target = realpathSync(resolve(cwd, path));
-      const found = CodemodFiles.collect({ target }).filter((file) => {
+      const found = CodemodFile.collect({ target }).filter((file) => {
         return known.has(file);
       });
 
@@ -162,7 +162,7 @@ export class ZodSchemaNamesCommand {
       files,
       targets: [...targets],
       ignore,
-      blocked: (isWrite ? CodemodFiles.dirty({ target: root }) : undefined) ?? new Set(),
+      blocked: (isWrite ? CodemodFile.dirty({ target: root }) : undefined) ?? new Set(),
       shown,
     });
 

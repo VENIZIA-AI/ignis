@@ -7,9 +7,9 @@ import { CodemodCommand } from '../cli/codemod';
 import {
   ALL_MAPPINGS,
   type INamespaceMapping,
-  NamespaceFunctions,
+  NamespaceFunction,
   NamespaceFunctionsCommand,
-  NamespaceMappings,
+  NamespaceMapping,
 } from '../cli/codemod/namespace-functions';
 import { BOOT_MAPPINGS } from '../cli/codemod/namespace-functions/mappings/boot';
 import { CONNECTORS_MAPPINGS } from '../cli/codemod/namespace-functions/mappings/connectors';
@@ -60,14 +60,14 @@ const TO_INT: INamespaceMapping = {
 const MAPPINGS = [FLOAT, JOIN_SEGMENTS, TO_INT];
 
 const rewrite = (source: string, fileName = 'a.ts') => {
-  return NamespaceFunctions.rewrite({ typescript: ts, fileName, source, mappings: MAPPINGS });
+  return NamespaceFunction.rewrite({ typescript: ts, fileName, source, mappings: MAPPINGS });
 };
 
 const lines = (...rows: string[]) => {
   return `${rows.join('\n')}\n`;
 };
 
-describe('NamespaceFunctions.rewrite - the calls', () => {
+describe('NamespaceFunction.rewrite - the calls', () => {
   test('a named import: the call takes one options object, the import takes the class', () => {
     const result = rewrite(
       lines(
@@ -233,7 +233,7 @@ describe('NamespaceFunctions.rewrite - the calls', () => {
   });
 });
 
-describe('NamespaceFunctions.rewrite - the imports', () => {
+describe('NamespaceFunction.rewrite - the imports', () => {
   test('a class already imported is reused, and the old name goes', () => {
     const result = rewrite(
       lines(
@@ -341,7 +341,7 @@ describe('NamespaceFunctions.rewrite - the imports', () => {
   });
 });
 
-describe('NamespaceFunctions.rewrite - what it reports and leaves', () => {
+describe('NamespaceFunction.rewrite - what it reports and leaves', () => {
   test('the old name used as a value is reported with its line, and keeps its import', () => {
     const result = rewrite(
       lines(
@@ -484,7 +484,7 @@ describe('NamespaceFunctions.rewrite - what it reports and leaves', () => {
   });
 });
 
-describe('NamespaceMappings - the table', () => {
+describe('NamespaceMapping - the table', () => {
   test('the shipped table is valid, and has one file per package', () => {
     const files = [
       DEV_CONFIGS_MAPPINGS,
@@ -504,7 +504,7 @@ describe('NamespaceMappings - the table', () => {
       }),
     ).toBe(true);
     expect(ALL_MAPPINGS).toEqual(files.flat());
-    expect(NamespaceMappings.validate({ mappings: ALL_MAPPINGS })).toEqual([]);
+    expect(NamespaceMapping.validate({ mappings: ALL_MAPPINGS })).toEqual([]);
   });
 
   test('no entry names a removed class or member', () => {
@@ -533,7 +533,7 @@ describe('NamespaceMappings - the table', () => {
   });
 
   test('a function of the parse utilities moves to Parser, and one that was removed is left', () => {
-    const result = NamespaceFunctions.rewrite({
+    const result = NamespaceFunction.rewrite({
       typescript: ts,
       fileName: 'a.ts',
       source: lines(
@@ -552,9 +552,9 @@ describe('NamespaceMappings - the table', () => {
   });
 
   test('the fixtures are valid, and a broken entry is caught', () => {
-    expect(NamespaceMappings.validate({ mappings: MAPPINGS })).toEqual([]);
+    expect(NamespaceMapping.validate({ mappings: MAPPINGS })).toEqual([]);
 
-    const problems = NamespaceMappings.validate({
+    const problems = NamespaceMapping.validate({
       mappings: [
         FLOAT,
         FLOAT,
@@ -588,14 +588,14 @@ describe('NamespaceMappings - the table', () => {
     };
     const mappings = [KEEPS];
 
-    expect(NamespaceMappings.validate({ mappings })).toEqual([]);
+    expect(NamespaceMapping.validate({ mappings })).toEqual([]);
     expect(
-      NamespaceMappings.validate({ mappings: [{ ...KEEPS, params: [{ key: 'value' }] }] }).join(
+      NamespaceMapping.validate({ mappings: [{ ...KEEPS, params: [{ key: 'value' }] }] }).join(
         '\n',
       ),
     ).toContain('keepsOptions leaves params empty and restKey unset');
 
-    const result = NamespaceFunctions.rewrite({
+    const result = NamespaceFunction.rewrite({
       typescript: ts,
       fileName: 'a.ts',
       mappings,

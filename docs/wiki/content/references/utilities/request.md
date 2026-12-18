@@ -53,7 +53,7 @@ export class FileController extends BaseRestController {
 | `Multipart.sanitizeFilename` | `sanitizeFilename({ filename: string }): string` | Strips path components and dangerous characters from `filename`. Returns `'download'` for empty or suspicious input. |
 | `Multipart.contentDisposition` | `contentDisposition(opts: { filename: string; type: 'attachment' \| 'inline' }): string` | Builds a full `Content-Disposition` value, sanitizing the filename |
 
-`HttpResponseReader.parseContentDisposition({ header })` (helpers, browser-safe) reads the type and filename back out of a `Content-Disposition` value; `filename*` wins over `filename`. It is the pair of `Multipart.contentDisposition`.
+`HTTPResponseReader.parseContentDisposition({ header })` (helpers, browser-safe) reads the type and filename back out of a `Content-Disposition` value; `filename*` wins over `filename`. It is the pair of `Multipart.contentDisposition`.
 
 ### Multipart bodies
 

@@ -1,6 +1,6 @@
 import { Parser } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import type { IHttpLikeError } from './guards';
+import type { IHTTPLikeError } from './guards';
 import { EntryOutcomes, type TEntryClassification } from './outcomes';
 
 // Typesense-specific error classification only; engine-agnostic plumbing lives in SearchConnectorInternal.
@@ -27,7 +27,7 @@ export class TypesenseInternal {
     return { common, body };
   }
 
-  private static asHttpLike(opts: { error: unknown }): IHttpLikeError {
+  private static asHTTPLike(opts: { error: unknown }): IHTTPLikeError {
     const { error } = opts;
 
     if (error && typeof error === 'object') {
@@ -40,7 +40,7 @@ export class TypesenseInternal {
   private static messageOf(opts: { error: unknown }): string {
     const { error } = opts;
 
-    const candidate = this.asHttpLike({ error });
+    const candidate = this.asHTTPLike({ error });
 
     if (typeof candidate.message === 'string') {
       return candidate.message.toLowerCase();
@@ -57,7 +57,7 @@ export class TypesenseInternal {
   private static classify(opts: { error: unknown; status: number; phrase: string }): boolean {
     const { error, status, phrase } = opts;
 
-    const httpStatus = this.asHttpLike({ error }).httpStatus;
+    const httpStatus = this.asHTTPLike({ error }).httpStatus;
 
     if (typeof httpStatus === 'number') {
       return httpStatus === status;

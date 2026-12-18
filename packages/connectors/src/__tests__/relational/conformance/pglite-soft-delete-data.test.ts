@@ -2,7 +2,7 @@ import type { TScopeResolution } from './scope-resolution';
 import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '@/relational/postgres/models';
-import { UniqueKeys } from '@/relational/core/models';
+import { UniqueKey } from '@/relational/core/models';
 import {
   SoftDeletableRelationalRepository,
   type TSoftDeletableTableSchema,
@@ -139,7 +139,7 @@ defineSoftDeleteDataCases(() => {
     plain,
     open,
     deletedAtColumn: 'removed_at',
-    codeKey: UniqueKeys.of<TSoftDeletableTableSchema>({
+    codeKey: UniqueKey.of<TSoftDeletableTableSchema>({
       table: itemTable,
       index: 'soft_delete_data_pg_code',
     }),

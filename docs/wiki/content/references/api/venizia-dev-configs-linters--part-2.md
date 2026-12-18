@@ -96,7 +96,7 @@ export declare class PreferFrameworkApiRule {
 
 Source: `packages/dev-configs/src/linters/house/prefer-framework-api.rule.ts`
 
-## `PreferHttpMethodRule`
+## `PreferHTTPMethodRule`
 
 *class*
 
@@ -113,7 +113,7 @@ is not seen, and neither is a `send` on a client socket that carries a `path`: c
 package. `source` is where `HTTP` is imported from; `null` turns the import, and so the fix, off.
 
 ```ts
-export declare class PreferHttpMethodRule {
+export declare class PreferHTTPMethodRule {
     static readonly NAME = "@venizia/prefer-http-method";
     static readonly DEFAULT_SOURCE = "@venizia/ignis-helpers/common";
     static readonly RULE: Rule.RuleModule;

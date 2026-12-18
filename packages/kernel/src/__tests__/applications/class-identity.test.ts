@@ -2,14 +2,14 @@ import { RestApplication } from '@/applications/rest';
 import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
 import { AbstractDataSource } from '@/datasources';
 import { datasource, inject, repository, service } from '@/decorators';
-import { ArtifactBindingKeys } from '@/decorators/artifact-keys';
+import { ArtifactBindingKey } from '@/decorators/artifact-keys';
 import { AbstractEntity } from '@/models';
 import { RepositoryTypes } from '@/repositories';
 import { BindingNamespaces } from '@/common/bindings';
 import { MetadataRegistry } from '@/helpers/inversion';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
-import { BindingKeys } from '@/helpers/inversion';
+import { BindingKey } from '@/helpers/inversion';
 
 /* eslint-disable @typescript-eslint/naming-convention -- the classes are named the way a minified build names them */
 
@@ -94,11 +94,11 @@ describe('two classes that derive one binding key fail registration, naming the 
     const application = buildApplication();
     await application.registerArtifacts({ services: [first, second] });
 
-    expect(application.isBound({ key: BindingKeys.build<unknown>({ key: 'services.zz' }) })).toBe(
+    expect(application.isBound({ key: BindingKey.build<unknown>({ key: 'services.zz' }) })).toBe(
       true,
     );
     expect(
-      application.isBound({ key: BindingKeys.build<unknown>({ key: 'services.Pinned' }) }),
+      application.isBound({ key: BindingKey.build<unknown>({ key: 'services.Pinned' }) }),
     ).toBe(true);
   });
 
@@ -108,7 +108,7 @@ describe('two classes that derive one binding key fail registration, naming the 
 
     await application.registerArtifacts([{ services: [first] }, { services: [first] }]);
 
-    expect(application.isBound({ key: BindingKeys.build<unknown>({ key: 'services.zz' }) })).toBe(
+    expect(application.isBound({ key: BindingKey.build<unknown>({ key: 'services.zz' }) })).toBe(
       true,
     );
   });
@@ -121,10 +121,10 @@ describe('two classes that derive one binding key fail registration, naming the 
     };
 
     expect(
-      ArtifactBindingKeys.findDerivedCollisions({ entries: [entry(first), entry(first)] }),
+      ArtifactBindingKey.findDerivedCollisions({ entries: [entry(first), entry(first)] }),
     ).toEqual([]);
     expect(
-      ArtifactBindingKeys.findDerivedCollisions({ entries: [entry(first), entry(second)] }),
+      ArtifactBindingKey.findDerivedCollisions({ entries: [entry(first), entry(second)] }),
     ).toEqual(['services.zz']);
   });
 
@@ -151,7 +151,7 @@ describe('two classes that derive one binding key fail registration, naming the 
 
     expect(
       application.get({
-        key: BindingKeys.build<{ from: string }>({ key: 'services.PolicyService' }),
+        key: BindingKey.build<{ from: string }>({ key: 'services.PolicyService' }),
       }).from,
     ).toBe('child');
   });
@@ -169,7 +169,7 @@ describe('two classes that derive one binding key fail registration, naming the 
     };
 
     expect(
-      ArtifactBindingKeys.findDerivedCollisions({ entries: [entry(child), entry(parent)] }),
+      ArtifactBindingKey.findDerivedCollisions({ entries: [entry(child), entry(parent)] }),
     ).toEqual(['services.PolicyService']);
   });
 
@@ -187,14 +187,14 @@ describe('two classes that derive one binding key fail registration, naming the 
     await application.registerArtifacts({ services: [first, second] });
 
     expect(
-      application.get({ key: BindingKeys.build<{ from: string }>({ key: 'services.zz' }) }).from,
+      application.get({ key: BindingKey.build<{ from: string }>({ key: 'services.zz' }) }).from,
     ).toBe('second');
   });
 
-  test('ArtifactBindingKeys tells a derived key from a pinned one', () => {
+  test('ArtifactBindingKey tells a derived key from a pinned one', () => {
     class Plain {}
 
-    const derived = ArtifactBindingKeys.resolve({
+    const derived = ArtifactBindingKey.resolve({
       target: Plain,
       namespace: BindingNamespaces.SERVICE,
     });
@@ -203,7 +203,7 @@ describe('two classes that derive one binding key fail registration, naming the 
       key: 'services.Plain',
       isDerived: true,
     });
-    const pinned = ArtifactBindingKeys.resolve({
+    const pinned = ArtifactBindingKey.resolve({
       target: Plain,
       namespace: BindingNamespaces.SERVICE,
       binding: { namespace: 'services', key: 'Named' },
@@ -242,11 +242,11 @@ describe('@repository injects its datasource by the class, so a pinned key survi
     application.dataSource(zz);
     application.repository(yy);
 
-    const resolved = application.get({ key: BindingKeys.build<yy>({ key: 'repositories.yy' }) });
+    const resolved = application.get({ key: BindingKey.build<yy>({ key: 'repositories.yy' }) });
 
     expect(
       application.isBound({
-        key: BindingKeys.build<unknown>({ key: 'datasources.ApiDataSource' }),
+        key: BindingKey.build<unknown>({ key: 'datasources.ApiDataSource' }),
       }),
     ).toBe(true);
     expect(resolved.dataSource).toBeInstanceOf(zz);
@@ -273,7 +273,7 @@ describe('@repository injects its datasource by the class, so a pinned key survi
     application.repository(ww);
 
     expect(
-      application.get({ key: BindingKeys.build<ww>({ key: 'repositories.ww' }) }).dataSource,
+      application.get({ key: BindingKey.build<ww>({ key: 'repositories.ww' }) }).dataSource,
     ).toBeInstanceOf(zz);
   });
 
@@ -293,13 +293,13 @@ describe('@repository injects its datasource by the class, so a pinned key survi
 
     const application = buildApplication();
     application
-      .bind({ key: BindingKeys.build<unknown>({ key: 'datasources.RawDataSource' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'datasources.RawDataSource' }) })
       .toClass(RawDataSource);
     application.repository(RawRepository);
 
     expect(
       application.get({
-        key: BindingKeys.build<RawRepository>({ key: 'repositories.RawRepository' }),
+        key: BindingKey.build<RawRepository>({ key: 'repositories.RawRepository' }),
       }).dataSource,
     ).toBeInstanceOf(RawDataSource);
   });

@@ -9,9 +9,9 @@ import {
 } from './common';
 
 /** Every `@platformatic/kafka` fix needed by `bun build --compile`: a service compile script registers `build()` instead of tracking the individual plugins. */
-export class PlatformaticKafkaPlugins {
+export class PlatformaticKafkaPlugin {
   /** `@platformatic/kafka` resolves some dependencies through `createRequire(import.meta.url)` at module scope (2.8-2.9, and 2.17 and later); `bun build --compile` cannot see through that, so the binary dies with "Cannot find module" before boot - this plugin hoists those calls to static imports of the file each `require` would load. A version with no such call is left as it is. */
-  static buildRequirePlugin(): BunPlugin {
+  static buildRequire(): BunPlugin {
     return {
       name: KafkaBundlerPluginNames.PLATFORMATIC_REQUIRE,
       setup(build) {
@@ -51,7 +51,7 @@ export class PlatformaticKafkaPlugins {
   }
 
   /** `@platformatic/wasm-utils`'s default entrypoint reads `native.wasm` from disk at module load and `bun build --compile` embeds JS only, so it resolves against `/$bunfs` and the binary dies with ENOENT - this plugin redirects the import to the `/bundled` entrypoint (wasm inlined). */
-  static buildWasmPlugin(): BunPlugin {
+  static buildWasm(): BunPlugin {
     return {
       name: KafkaBundlerPluginNames.PLATFORMATIC_WASM,
       setup(build) {
@@ -78,9 +78,6 @@ export class PlatformaticKafkaPlugins {
   }
 
   static build(): BunPlugin[] {
-    return [
-      PlatformaticKafkaPlugins.buildWasmPlugin(),
-      PlatformaticKafkaPlugins.buildRequirePlugin(),
-    ];
+    return [PlatformaticKafkaPlugin.buildWasm(), PlatformaticKafkaPlugin.buildRequire()];
   }
 }

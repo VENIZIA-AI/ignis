@@ -3,7 +3,7 @@ import { CrudControllerFactory } from '@/controllers/factory/controller';
 import { controller, repository } from '@/decorators';
 import { AbstractEntity } from '@/models';
 import { BindingNamespaces } from '@/common/bindings';
-import { BindingKeys, Container } from '@/helpers/inversion';
+import { BindingKey, Container } from '@/helpers/inversion';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import { z } from '@hono/zod-openapi';
 import { describe, expect, test } from 'bun:test';
@@ -64,7 +64,7 @@ const open = async <Repository extends object>(opts: {
   const container = new Container();
   container
     .bind({
-      key: BindingKeys.build<unknown>({
+      key: BindingKey.build<unknown>({
         namespace: BindingNamespaces.REPOSITORY,
         key: opts.repositoryName,
       }),

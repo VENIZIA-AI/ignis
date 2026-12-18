@@ -1,4 +1,4 @@
-import { HttpResponseReader } from '@/modules/network/http-request/fetcher/common/response-reader';
+import { HTTPResponseReader } from '@/modules/network/http-request/fetcher/common/response-reader';
 import { describe, expect, test } from 'bun:test';
 
 const respond = (opts: { status: number; body?: unknown; raw?: string }): Response => {
@@ -8,9 +8,9 @@ const respond = (opts: { status: number; body?: unknown; raw?: string }): Respon
   });
 };
 
-describe('HttpResponseReader.toApplicationError', () => {
+describe('HTTPResponseReader.toApplicationError', () => {
   test('carries the status, code, args, text and cause the server sent', async () => {
-    const error = await HttpResponseReader.toApplicationError({
+    const error = await HTTPResponseReader.toApplicationError({
       response: respond({
         status: 422,
         body: {
@@ -37,10 +37,10 @@ describe('HttpResponseReader.toApplicationError', () => {
   });
 
   test("without context, message is the server's own text, and HTTP <status> when it sent none", async () => {
-    const withText = await HttpResponseReader.toApplicationError({
+    const withText = await HTTPResponseReader.toApplicationError({
       response: respond({ status: 422, body: { normalized: { text: 'Name is required' } } }),
     });
-    const withoutText = await HttpResponseReader.toApplicationError({
+    const withoutText = await HTTPResponseReader.toApplicationError({
       response: respond({ status: 503, raw: 'not json' }),
     });
 
@@ -50,7 +50,7 @@ describe('HttpResponseReader.toApplicationError', () => {
   });
 
   test('with context, message leads with it', async () => {
-    const error = await HttpResponseReader.toApplicationError({
+    const error = await HTTPResponseReader.toApplicationError({
       response: respond({ status: 404, body: { message: 'Not here' } }),
       context: '[Client][read] 404 | /tickets',
     });
@@ -59,7 +59,7 @@ describe('HttpResponseReader.toApplicationError', () => {
   });
 
   test('adds requestId to extra and chains a relayed upstream id, nearest first', async () => {
-    const error = await HttpResponseReader.toApplicationError({
+    const error = await HTTPResponseReader.toApplicationError({
       response: respond({
         status: 502,
         body: {
@@ -75,7 +75,7 @@ describe('HttpResponseReader.toApplicationError', () => {
   });
 
   test('a body that is not JSON keeps the context as message and HTTP <status> as text', async () => {
-    const error = await HttpResponseReader.toApplicationError({
+    const error = await HTTPResponseReader.toApplicationError({
       response: respond({ status: 503, raw: '<html>Service Unavailable</html>' }),
       context: '[Client][read] 503 | /orders',
     });
@@ -86,7 +86,7 @@ describe('HttpResponseReader.toApplicationError', () => {
   });
 
   test('unwraps the envelope under rootKey', async () => {
-    const error = await HttpResponseReader.toApplicationError({
+    const error = await HTTPResponseReader.toApplicationError({
       response: respond({ status: 404, body: { error: { message: 'Not found' } } }),
       context: '[Client][read] 404 | /orders/9',
       rootKey: 'error',

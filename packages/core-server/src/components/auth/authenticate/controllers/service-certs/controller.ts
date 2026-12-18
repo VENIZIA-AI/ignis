@@ -5,7 +5,7 @@ import {
   inject,
 } from '@venizia/ignis-kernel';
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { BindingKeys } from '@venizia/ignis-inversion';
+import { BindingKey } from '@venizia/ignis-inversion';
 import { ServiceAssertionSignerService } from '../../services/service/signer.service';
 import { ServiceCertsRouteConfigs } from './definitions';
 
@@ -13,7 +13,7 @@ import { ServiceCertsRouteConfigs } from './definitions';
 export class ServiceCertsController extends BaseRestController {
   constructor(
     @inject({
-      key: BindingKeys.build<ServiceAssertionSignerService>({
+      key: BindingKey.build<ServiceAssertionSignerService>({
         namespace: BindingNamespaces.SERVICE,
         key: ServiceAssertionSignerService.name,
       }),

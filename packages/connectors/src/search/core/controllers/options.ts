@@ -18,7 +18,7 @@ import { SearchEngineParams } from './engine-params';
 import { SearchModeAllowlist } from './modes';
 import type { TSearchFriendlyMode } from './modes';
 import { SearchRawAccess } from './raw-access';
-import { SearchToggles } from './toggles';
+import { SearchToggle } from './toggles';
 import type { ISearchRouteOptions } from './factory';
 import { SearchResponse } from './response';
 import type { ISearchLooseResponse } from './response';
@@ -222,8 +222,8 @@ export class SearchControllerConfig {
       scope,
       authenticate: options.authenticate,
     });
-    const isSearchOn = SearchToggles.read({ scope, name: 'routes.search', toggle: routes.search });
-    const isMultiSearchOn = SearchToggles.read({
+    const isSearchOn = SearchToggle.read({ scope, name: 'routes.search', toggle: routes.search });
+    const isMultiSearchOn = SearchToggle.read({
       scope,
       name: 'routes.multiSearch',
       toggle: routes.multiSearch,
@@ -334,7 +334,7 @@ export class SearchControllerConfig {
       };
     }
 
-    if (SearchToggles.read({ scope, name: 'response', toggle: response })) {
+    if (SearchToggle.read({ scope, name: 'response', toggle: response })) {
       if (!SearchResponse.is<RouteEnv, Inject>(response)) {
         throw SearchControllerConfig.fail({
           scope,

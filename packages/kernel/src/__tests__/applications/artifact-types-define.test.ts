@@ -3,7 +3,7 @@ import { ArtifactIndexHelper } from '@/applications/artifact-index';
 import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
 import { RestApplication } from '@/applications/rest';
 import { inject, injectable } from '@/decorators';
-import { ArtifactTypes, BindingKeys, BindingScopes } from '@/helpers/inversion';
+import { ArtifactTypes, BindingKey, BindingScopes } from '@/helpers/inversion';
 import { SingletonRealm } from '@/helpers/singleton-realm';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { Rejection } from '@venizia/dev-configs/testing';
@@ -191,11 +191,11 @@ describe('registerArtifacts with a custom type', () => {
     const application = buildApplication();
     await application.registerArtifacts({ custom: { emitter: [OrderEmitter, MailEmitter] } });
 
-    const key = BindingKeys.build<OrderEmitter>({ key: 'emitters.OrderEmitter' });
+    const key = BindingKey.build<OrderEmitter>({ key: 'emitters.OrderEmitter' });
 
     expect(application.isBound({ key })).toBe(true);
     expect(
-      application.isBound({ key: BindingKeys.build<unknown>({ key: 'emitters.MailEmitter' }) }),
+      application.isBound({ key: BindingKey.build<unknown>({ key: 'emitters.MailEmitter' }) }),
     ).toBe(true);
     expect(application.get({ target: OrderEmitter })).toBeInstanceOf(OrderEmitter);
     expect(application.instantiate(EmitterClient).orders).toBeInstanceOf(OrderEmitter);

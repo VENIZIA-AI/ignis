@@ -1,4 +1,4 @@
-import { BindingKeys, type TBindingKey } from '@/helpers/inversion';
+import { BindingKey, type TBindingKey } from '@/helpers/inversion';
 import type { TChangePasswordRequest, TSignInRequest, TSignUpRequest } from '../../models/requests';
 import type {
   IJWKSIssuerOptions,
@@ -16,7 +16,7 @@ import type { TAuthenticationRestOptions } from './types/rest';
  * internal are bound by the component from it, and a service injects them.
  */
 export class AuthenticateBindingKeys {
-  static readonly REST_OPTIONS = BindingKeys.build<TAuthenticationRestOptions>({
+  static readonly REST_OPTIONS = BindingKey.build<TAuthenticationRestOptions>({
     key: '@app/authenticate/rest-options',
   });
 
@@ -27,38 +27,38 @@ export class AuthenticateBindingKeys {
     CPRQ = TChangePasswordRequest,
   >(): TBindingKey<TAuthenticationRestOptions<SIRQ, SURQ, CPRQ>> {
     // A key built for `unknown` is the key of any `T`: the brand is bivariant. Same key text as `REST_OPTIONS`.
-    return BindingKeys.build<unknown>({ key: AuthenticateBindingKeys.REST_OPTIONS });
+    return BindingKey.build<unknown>({ key: AuthenticateBindingKeys.REST_OPTIONS });
   }
 
   /** What an application binds for JWT or JWKS: the options with their `standard` (JWS or JWKS). */
-  static readonly JWT_OPTIONS = BindingKeys.build<TJWTTokenServiceOptions>({
+  static readonly JWT_OPTIONS = BindingKey.build<TJWTTokenServiceOptions>({
     key: '@app/authenticate/jwt-options',
   });
 
   /** Internal. The inner options of a JWS setup, bound by the component from `JWT_OPTIONS` and injected by `JWSTokenService`. */
-  static readonly JWS_OPTIONS = BindingKeys.build<IJWSTokenServiceOptions>({
+  static readonly JWS_OPTIONS = BindingKey.build<IJWSTokenServiceOptions>({
     key: '@app/authenticate/jws-options',
   });
 
   /** Internal. The options of a JWKS issuer, bound by the component from `JWT_OPTIONS` and injected by `JWKSIssuerTokenService`. */
-  static readonly JWKS_ISSUER_OPTIONS = BindingKeys.build<IJWKSIssuerOptions>({
+  static readonly JWKS_ISSUER_OPTIONS = BindingKey.build<IJWKSIssuerOptions>({
     key: '@app/authenticate/jwks-issuer-options',
   });
 
   /** Internal. The options of a JWKS verifier, bound by the component from `JWT_OPTIONS` and injected by `JWKSVerifierTokenService`. */
-  static readonly JWKS_VERIFIER_OPTIONS = BindingKeys.build<IJWKSVerifierOptions>({
+  static readonly JWKS_VERIFIER_OPTIONS = BindingKey.build<IJWKSVerifierOptions>({
     key: '@app/authenticate/jwks-verifier-options',
   });
 
-  static readonly BASIC_OPTIONS = BindingKeys.build<TBasicTokenServiceOptions>({
+  static readonly BASIC_OPTIONS = BindingKey.build<TBasicTokenServiceOptions>({
     key: '@app/authenticate/basic-options',
   });
 
-  static readonly SERVICE_OPTIONS = BindingKeys.build<IServiceAuthOptions>({
+  static readonly SERVICE_OPTIONS = BindingKey.build<IServiceAuthOptions>({
     key: '@app/authenticate/service-options',
   });
 
-  static readonly SERVICE_CERTS_PATH = BindingKeys.build<string>({
+  static readonly SERVICE_CERTS_PATH = BindingKey.build<string>({
     key: '@app/authenticate/service-certs-path',
   });
 }

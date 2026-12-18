@@ -44,7 +44,7 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ROOT,
     oldName: 'htmlContent',
-    className: 'OpenApiResponses',
+    className: 'OpenApiResponse',
     method: 'htmlContent',
     params: [],
     keepsOptions: true,
@@ -52,7 +52,7 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ROOT,
     oldName: 'htmlResponse',
-    className: 'OpenApiResponses',
+    className: 'OpenApiResponse',
     method: 'htmlResponse',
     params: [],
     keepsOptions: true,
@@ -60,7 +60,7 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ROOT,
     oldName: 'jsonContent',
-    className: 'OpenApiResponses',
+    className: 'OpenApiResponse',
     method: 'jsonContent',
     params: [],
     keepsOptions: true,
@@ -68,7 +68,7 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ROOT,
     oldName: 'errorResponses',
-    className: 'OpenApiResponses',
+    className: 'OpenApiResponse',
     method: 'errorResponses',
     params: [],
     keepsOptions: true,
@@ -76,7 +76,7 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ROOT,
     oldName: 'jsonResponse',
-    className: 'OpenApiResponses',
+    className: 'OpenApiResponse',
     method: 'jsonResponse',
     params: [],
     keepsOptions: true,
@@ -84,7 +84,7 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ROOT,
     oldName: 'requiredString',
-    className: 'OpenApiSchemas',
+    className: 'OpenApiSchema',
     method: 'requiredString',
     params: [],
     keepsOptions: true,
@@ -92,7 +92,7 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ROOT,
     oldName: 'idParamsSchema',
-    className: 'OpenApiSchemas',
+    className: 'OpenApiSchema',
     method: 'idParams',
     params: [],
     keepsOptions: true,

@@ -1,11 +1,11 @@
 import type ts from 'typescript';
 import { ALIAS_PREFIX } from './class-renames';
-import { NamespaceFunctions } from './namespace-functions/rewriter';
+import { NamespaceFunction } from './namespace-functions/rewriter';
 
 type TTypeScript = typeof ts;
 
 /** The name a file uses for an export a codemod needs. */
-export class ImportNames {
+export class ImportName {
   /** Whether the import brings a value in: not a `type` import, and from one of `modules`. */
   static isValue(opts: {
     typescript: TTypeScript;
@@ -18,7 +18,7 @@ export class ImportNames {
     return (
       !specifier.isTypeOnly &&
       clause.phaseModifier !== typescript.SyntaxKind.TypeKeyword &&
-      modules.includes(NamespaceFunctions.moduleOf({ declaration: clause.parent }))
+      modules.includes(NamespaceFunction.moduleOf({ declaration: clause.parent }))
     );
   }
 
@@ -36,7 +36,7 @@ export class ImportNames {
     typeModules?: ReadonlyArray<string>;
   }): { local: string; isImported: boolean } {
     const { typescript, sourceFile, name, modules, typeModules = [] } = opts;
-    const identifiers = NamespaceFunctions.collectIdentifiers({ typescript, sourceFile });
+    const identifiers = NamespaceFunction.collectIdentifiers({ typescript, sourceFile });
 
     const nameIdentifiers = identifiers.get(name) ?? [];
 
@@ -49,14 +49,14 @@ export class ImportNames {
       }
 
       const isServing =
-        ImportNames.isValue({ typescript, specifier: parent, modules }) ||
+        ImportName.isValue({ typescript, specifier: parent, modules }) ||
         typeModules.includes(
-          NamespaceFunctions.moduleOf({ declaration: parent.parent.parent.parent }),
+          NamespaceFunction.moduleOf({ declaration: parent.parent.parent.parent }),
         );
       const isHidden = identifiers.get(parent.name.text)?.some((identifier) => {
         return (
           identifier.parent !== parent &&
-          NamespaceFunctions.isDeclarationName({ typescript, identifier })
+          NamespaceFunction.isDeclarationName({ typescript, identifier })
         );
       });
 
@@ -68,8 +68,8 @@ export class ImportNames {
     const isTaken = (nameOpts: { local: string }) => {
       return identifiers.get(nameOpts.local)?.some((identifier) => {
         return (
-          NamespaceFunctions.isDeclarationName({ typescript, identifier }) ||
-          NamespaceFunctions.isReference({ typescript, identifier })
+          NamespaceFunction.isDeclarationName({ typescript, identifier }) ||
+          NamespaceFunction.isReference({ typescript, identifier })
         );
       });
     };

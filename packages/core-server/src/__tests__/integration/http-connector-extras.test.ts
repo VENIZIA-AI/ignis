@@ -7,7 +7,7 @@ import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError, ApplicationError } from '@venizia/ignis-helpers/core';
 import { Logger } from '@venizia/ignis-helpers/winston';
 import { DataRange } from '@venizia/ignis-kernel/repository';
-import { HttpDataSource, HttpRepository } from '@venizia/ignis-connectors/http';
+import { HTTPDataSource, HTTPRepository } from '@venizia/ignis-connectors/http';
 import type { TRouteContext } from '@/controllers';
 import { BaseRestController } from '@/controllers';
 import { AppErrorMiddleware } from '@/middlewares';
@@ -136,8 +136,8 @@ logger.log = () => {
 
 let server: Bun.Server<undefined>;
 let baseUrl: string;
-let dataSource: HttpDataSource;
-let products: HttpRepository<TItem>;
+let dataSource: HTTPDataSource;
+let products: HTTPRepository<TItem>;
 
 beforeAll(async () => {
   const controller = new ExtrasController();
@@ -149,8 +149,8 @@ beforeAll(async () => {
   server = Bun.serve({ port: 0, fetch: app.fetch });
 
   baseUrl = `http://127.0.0.1:${server.port}`;
-  dataSource = new HttpDataSource({ baseUrl });
-  products = new HttpRepository<TItem>({ dataSource, resource: 'products' });
+  dataSource = new HTTPDataSource({ baseUrl });
+  products = new HTTPRepository<TItem>({ dataSource, resource: 'products' });
 });
 
 afterAll(async () => {
@@ -260,7 +260,7 @@ describe('a request that names what the route does not offer is a 400', () => {
 
 describe('an extra that fails', () => {
   test("fails the response with the extra's own status, and leaves nothing unhandled", async () => {
-    const failing = new HttpRepository<TItem>({ dataSource, resource: 'failing' });
+    const failing = new HTTPRepository<TItem>({ dataSource, resource: 'failing' });
 
     const caught = await failureOf(
       failing.find({ filter: {}, options: { extra: { slow: true, conflict: true } } }),

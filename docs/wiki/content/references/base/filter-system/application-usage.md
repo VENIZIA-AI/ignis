@@ -83,15 +83,15 @@ import {
   controller,
   FilterQuerySchema,
   inject,
-  OpenApiResponses,
-  type TValueOrPromise, BindingKeys,
+  OpenApiResponse,
+  type TValueOrPromise, BindingKey,
 } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 
 @controller({ path: '/products' })
 export class ProductController extends BaseRestController {
   constructor(
-    @inject({ key: BindingKeys.build<ProductRepository>({ key: 'repositories.ProductRepository' }) })
+    @inject({ key: BindingKey.build<ProductRepository>({ key: 'repositories.ProductRepository' }) })
     private _productRepository: ProductRepository,
   ) {
     super({ scope: 'ProductController', path: '/products' });
@@ -103,7 +103,7 @@ export class ProductController extends BaseRestController {
         path: '/search',
         method: HTTP.Methods.GET,
         request: { query: FilterQuerySchema },
-        responses: OpenApiResponses.jsonResponse({ schema: z.array(z.object({ id: z.string() })) }),
+        responses: OpenApiResponse.json({ schema: z.array(z.object({ id: z.string() })) }),
       },
       handler: async context => {
         const { filter = {} } = context.req.valid('query');
@@ -145,7 +145,7 @@ Add a service between the controller and the repository when a constraint is a c
 @service()
 export class ProductService {
   constructor(
-    @inject({ key: BindingKeys.build<ProductRepository>({ key: 'repositories.ProductRepository' }) })
+    @inject({ key: BindingKey.build<ProductRepository>({ key: 'repositories.ProductRepository' }) })
     private _productRepository: ProductRepository,
   ) {}
 

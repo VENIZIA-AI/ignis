@@ -216,14 +216,14 @@ export declare class BaseRelationalEntity<Schema extends TTableSchemaWithId = TT
 
 Source: `packages/connectors/src/relational/core/models/base.ts`
 
-## `CommitOutcomes`
+## `CommitOutcome`
 
 *class*
 
 What a `COMMIT` may have answered.
 
 ```ts
-export declare class CommitOutcomes {
+export declare class CommitOutcome {
     /** Throws {@link TransactionErrors.COMMIT_ROLLED_BACK} when `result`, the answer to a `COMMIT`, carries the tag `ROLLBACK`: the server aborted the transaction after an earlier statement failed, and kept none of its writes. */
     static assertCommitted(opts: {
         result: IStatementResult;

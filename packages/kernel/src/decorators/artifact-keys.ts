@@ -1,11 +1,11 @@
-import { BindingKeys, type TBindingKey } from '@/helpers/inversion';
+import { BindingKey, type TBindingKey } from '@/helpers/inversion';
 import { getError } from '@venizia/ignis-helpers/core';
 
 /**
  * The one place a binding key is derived for an artifact class - shared by the decorators, the
  * registration path and any framework that registers artifacts itself, so no copy drifts.
  */
-export class ArtifactBindingKeys {
+export class ArtifactBindingKey {
   /**
    * The key a class registers under: the `binding` it pins, or `<namespace>.<ClassName>`. Only the
    * second is `isDerived` - it follows the class name, which a minified build renames.
@@ -18,10 +18,10 @@ export class ArtifactBindingKeys {
     const { target, namespace, binding } = opts;
 
     if (binding) {
-      return { key: BindingKeys.build<unknown>(binding), isDerived: false };
+      return { key: BindingKey.build<unknown>(binding), isDerived: false };
     }
 
-    return { key: BindingKeys.build<unknown>({ namespace, key: target.name }), isDerived: true };
+    return { key: BindingKey.build<unknown>({ namespace, key: target.name }), isDerived: true };
   }
 
   /**
@@ -41,7 +41,7 @@ export class ArtifactBindingKeys {
     const collisions = new Set<string>();
 
     for (const entry of opts.entries) {
-      const { key, isDerived } = ArtifactBindingKeys.resolve(entry);
+      const { key, isDerived } = ArtifactBindingKey.resolve(entry);
 
       if (!isDerived) {
         continue;
@@ -69,14 +69,14 @@ export class ArtifactBindingKeys {
     }>;
     caller: string;
   }): void {
-    const [key] = ArtifactBindingKeys.findDerivedCollisions({ entries: opts.entries });
+    const [key] = ArtifactBindingKey.findDerivedCollisions({ entries: opts.entries });
 
     if (key === undefined) {
       return;
     }
 
     throw getError({
-      message: ArtifactBindingKeys.describeCollision({ key, caller: opts.caller }),
+      message: ArtifactBindingKey.describeCollision({ key, caller: opts.caller }),
     });
   }
 

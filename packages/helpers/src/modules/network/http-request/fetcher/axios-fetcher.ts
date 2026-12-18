@@ -17,7 +17,7 @@ import {
 import type { IFetchGuard } from './common/guard';
 import type { IFetcherDefaults, IFetcherHooks } from './common/types';
 import { BodyLimit } from './common/body-limit';
-import { HttpHeaders } from './common/utilities';
+import { HTTPHeader } from './common/utilities';
 
 /**
  * The request options a guarded call accepts, besides the ones the pipeline owns. An allowlist, not a denylist: axios keeps
@@ -384,7 +384,7 @@ export class AxiosNetworkRequest extends BaseNetworkRequest<'axios'> {
         defaults: {
           timeout: timeout ?? 60 * 1000,
           ...opts.defaults,
-          headers: HttpHeaders.withJsonDefault({ layers: [headers, opts.defaults?.headers] }),
+          headers: HTTPHeader.withJsonDefault({ layers: [headers, opts.defaults?.headers] }),
         },
         hooks: opts.hooks,
         guardEngine: opts.guardEngine,

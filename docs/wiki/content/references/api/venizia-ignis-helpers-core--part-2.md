@@ -162,8 +162,8 @@ What a fetcher applies to every call unless the call says otherwise.
 export interface IFetcherDefaults {
     /** Per attempt, in milliseconds. */
     timeout?: number;
-    headers?: THttpHeaders;
-    retry?: IHttpRetryOptions;
+    headers?: THTTPHeaders;
+    retry?: IHTTPRetryOptions;
     maxBytes?: number;
     /** A call may replace this policy with its own; it cannot switch the guard off. */
     guard?: IUrlSafetyPolicy;
@@ -394,14 +394,14 @@ export interface IHfQueueNode<T> {
 
 Source: `packages/helpers/src/modules/queue/internal/hf/common/types.ts`
 
-## `IHttpRetryOptions`
+## `IHTTPRetryOptions`
 
 *interface*
 
 Retry settings of a call; the presence of the object turns retrying on. They are `Retry.run`'s.
 
 ```ts
-export interface IHttpRetryOptions {
+export interface IHTTPRetryOptions {
     /** @default 3 */
     maxAttempts?: number;
     /** The budget across every attempt and wait, in milliseconds; a `Retry-After` that does not fit ends the retries. */
@@ -829,15 +829,15 @@ Options every fetcher accepts. `timeout` is in milliseconds and counts per attem
 ```ts
 export interface IRequestOptions {
     url: string;
-    method?: THttpMethod | (string & Record<never, never>);
+    method?: THTTPMethod | (string & Record<never, never>);
     params?: Record<string, unknown>;
     /** Merged over the fetcher's default headers, header by header; a `null` or `undefined` value removes a default. */
-    headers?: THttpHeaders;
+    headers?: THTTPHeaders;
     body?: unknown;
     signal?: AbortSignal;
     timeout?: number;
     /** Presence turns retrying on; replaces the fetcher's default retry whole. `{ maxAttempts: 1 }` stops it. */
-    retry?: IHttpRetryOptions;
+    retry?: IHTTPRetryOptions;
     /** Presence turns the url guard on (`{}` is the default policy). A fetcher default guard can be replaced here, never removed. */
     guard?: IUrlSafetyPolicy;
     /** The body is cut off, and the call fails, once it crosses this many bytes. */

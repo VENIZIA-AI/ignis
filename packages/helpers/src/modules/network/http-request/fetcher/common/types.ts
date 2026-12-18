@@ -16,7 +16,7 @@ export type TFetcherWorker<T extends TFetcherVariant> = T extends 'axios'
   : typeof fetch;
 
 /** A header map as a call or a default writes it: a `Headers`, `[name, value]` pairs or a record. In a record a `null` or `undefined` value removes that header (a default included); a number is sent as text. */
-export type THttpHeaders =
+export type THTTPHeaders =
   | Headers
   | Array<[string, string]>
   | Record<string, TNullable<string | number>>;
@@ -30,7 +30,7 @@ export interface IFetchParsed<D, RS> {
 }
 
 /** Retry settings of a call; the presence of the object turns retrying on. They are `Retry.run`'s. */
-export interface IHttpRetryOptions {
+export interface IHTTPRetryOptions {
   /** @default 3 */
   maxAttempts?: number;
   /** The budget across every attempt and wait, in milliseconds; a `Retry-After` that does not fit ends the retries. */
@@ -45,8 +45,8 @@ export interface IHttpRetryOptions {
 export interface IFetcherDefaults {
   /** Per attempt, in milliseconds. */
   timeout?: number;
-  headers?: THttpHeaders;
-  retry?: IHttpRetryOptions;
+  headers?: THTTPHeaders;
+  retry?: IHTTPRetryOptions;
   maxBytes?: number;
   /** A call may replace this policy with its own; it cannot switch the guard off. */
   guard?: IUrlSafetyPolicy;

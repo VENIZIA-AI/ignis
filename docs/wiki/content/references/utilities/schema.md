@@ -12,17 +12,17 @@ Helper functions and predefined schemas for working with `zod` and `@hono/zod-op
 ## In one example
 
 ```typescript
-import { OpenApiResponses, OpenApiSchemas } from '@venizia/ignis';
+import { OpenApiResponse, OpenApiSchema } from '@venizia/ignis';
 import { z } from '@hono/zod-openapi';
 
-const UserSchema = z.object({ id: z.number(), name: OpenApiSchemas.requiredString({ min: 1, max: 50 }) });
+const UserSchema = z.object({ id: z.number(), name: OpenApiSchema.requiredString({ min: 1, max: 50 }) });
 
 this.defineRoute({
   configs: {
     path: '/{id}',
     method: 'get',
-    request: { params: OpenApiSchemas.idParams({ idType: 'number' }) },
-    responses: OpenApiResponses.jsonResponse({ schema: UserSchema, description: 'A single user object' }),
+    request: { params: OpenApiSchema.idParams({ idType: 'number' }) },
+    responses: OpenApiResponse.json({ schema: UserSchema, description: 'A single user object' }),
   },
   handler: (context) => {
     const { id } = context.req.valid('param');

@@ -755,7 +755,7 @@ Source: `packages/kernel/src/helpers/inversion/container.ts`
 Core binding keys for fundamental application components and configuration.
 
 ```ts
-export declare class CoreBindings extends BindingKeys {
+export declare class CoreBindings extends BindingKey {
     static readonly APPLICATION_INSTANCE: import("@venizia/ignis-inversion").TBindingKey<unknown>;
     static readonly APPLICATION_SERVER: import("@venizia/ignis-inversion").TBindingKey<unknown>;
     static readonly APPLICATION_CONFIG: import("@venizia/ignis-inversion").TBindingKey<unknown>;

@@ -124,7 +124,7 @@ Binding keys are string constants used to register and retrieve values from the 
 ```typescript
 // src/components/health-check/common/keys.ts
 export class HealthCheckBindingKeys {
-  static readonly HEALTH_CHECK_OPTIONS = BindingKeys.build<IHealthCheckOptions>({
+  static readonly HEALTH_CHECK_OPTIONS = BindingKey.build<IHealthCheckOptions>({
     key: '@app/health-check/options',
   });
 }
@@ -135,22 +135,22 @@ export class HealthCheckBindingKeys {
 ```typescript
 // src/components/auth/authenticate/common/keys.ts
 export class AuthenticateBindingKeys {
-  static readonly REST_OPTIONS = BindingKeys.build<TAuthenticationRestOptions>({
+  static readonly REST_OPTIONS = BindingKey.build<TAuthenticationRestOptions>({
     key: '@app/authenticate/rest-options',
   });
-  static readonly JWT_OPTIONS = BindingKeys.build<TJWTTokenServiceOptions>({
+  static readonly JWT_OPTIONS = BindingKey.build<TJWTTokenServiceOptions>({
     key: '@app/authenticate/jwt-options',
   });
-  static readonly BASIC_OPTIONS = BindingKeys.build<TBasicTokenServiceOptions>({
+  static readonly BASIC_OPTIONS = BindingKey.build<TBasicTokenServiceOptions>({
     key: '@app/authenticate/basic-options',
   });
 }
 ```
 
 **Naming Convention:**
-- Class name: `[Feature]BindingKeys`
+- Class name: `[Feature]BindingKey`
 - Key format: `@app/[component]/[feature]`
-- Build each key with `BindingKeys.build<T>`, where `T` is the type of the value bound under it, so `get` and `bind` are checked. A key names ONE type: bind a different type under a different key.
+- Build each key with `BindingKey.build<T>`, where `T` is the type of the value bound under it, so `get` and `bind` are checked. A key names ONE type: bind a different type under a different key.
 
 ### 2. Types (`types.ts`)
 

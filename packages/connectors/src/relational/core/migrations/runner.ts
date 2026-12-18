@@ -1,6 +1,6 @@
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import type { IRelationalDriver } from '../drivers';
-import { CommitOutcomes, RelationalDialects } from '../drivers';
+import { CommitOutcome, RelationalDialects } from '../drivers';
 
 /** One migration to apply. `sql` may hold several statements separated by `--> statement-breakpoint`, as `drizzle-kit generate` writes them. */
 export interface IMigration {
@@ -294,7 +294,7 @@ export class RelationalMigrationRunner extends BaseHelper {
     try {
       await work();
       const committed = await connection.execute({ statement: 'COMMIT' });
-      CommitOutcomes.assertCommitted({ result: committed });
+      CommitOutcome.assertCommitted({ result: committed });
     } catch (error) {
       this.logger
         .for(this.transact.name)

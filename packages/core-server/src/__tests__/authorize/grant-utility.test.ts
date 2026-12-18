@@ -1,6 +1,6 @@
 import { AuthorizationActions } from '@venizia/ignis-kernel';
 import { AuthorizationPolicyBuilder, GrantBuilder } from '@venizia/ignis-kernel';
-import { AuthModelColumns } from '@/components/auth/models/entities/columns';
+import { AuthModelColumn } from '@/components/auth/models/entities/columns';
 import { pgTable } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'bun:test';
 
@@ -134,13 +134,13 @@ describe('GrantBuilder.validateCustomGrantOps', () => {
 /** Backs both the runtime pgTable check below and the compile-time pin further down. */
 const defaultPolicyDefinitionTable = pgTable(
   'policy_definitions_default',
-  AuthModelColumns.buildPolicyDefinition(),
+  AuthModelColumn.buildPolicyDefinition(),
 );
 type TDefaultPolicyDefinitionInsert = typeof defaultPolicyDefinitionTable.$inferInsert;
 
 const extendedPolicyDefinitionTable = pgTable(
   'policy_definitions_extended',
-  AuthModelColumns.buildPolicyDefinition({ idType: 'string', extraVariants: ['merchant_role'] }),
+  AuthModelColumn.buildPolicyDefinition({ idType: 'string', extraVariants: ['merchant_role'] }),
 );
 type TExtendedPolicyDefinitionInsert = typeof extendedPolicyDefinitionTable.$inferInsert;
 
@@ -149,27 +149,27 @@ type TMerchantPolicyMetadata = { ops: string[]; issuedBy: string };
 
 const customMetadataPolicyDefinitionTable = pgTable(
   'policy_definitions_custom_metadata',
-  AuthModelColumns.buildPolicyDefinition<{ idType: 'string' }, TMerchantPolicyMetadata>({
+  AuthModelColumn.buildPolicyDefinition<{ idType: 'string' }, TMerchantPolicyMetadata>({
     idType: 'string',
   }),
 );
 type TCustomMetadataInsert = typeof customMetadataPolicyDefinitionTable.$inferInsert;
 
-describe('AuthModelColumns.buildPolicyDefinition', () => {
+describe('AuthModelColumn.buildPolicyDefinition', () => {
   it('declares a metadata column for number ids', () => {
-    const columns = AuthModelColumns.buildPolicyDefinition({ idType: 'number' });
+    const columns = AuthModelColumn.buildPolicyDefinition({ idType: 'number' });
 
     expect(columns.metadata).toBeDefined();
   });
 
   it('declares a metadata column for string ids', () => {
-    const columns = AuthModelColumns.buildPolicyDefinition({ idType: 'string' });
+    const columns = AuthModelColumn.buildPolicyDefinition({ idType: 'string' });
 
     expect(columns.metadata).toBeDefined();
   });
 
   it('declares every column, and no longer the concatenated domain token', () => {
-    const columns = AuthModelColumns.buildPolicyDefinition({ idType: 'string' });
+    const columns = AuthModelColumn.buildPolicyDefinition({ idType: 'string' });
 
     const names = [
       'variant',
@@ -191,7 +191,7 @@ describe('AuthModelColumns.buildPolicyDefinition', () => {
   });
 
   it('accepts a declared extra variant alongside the default seven, at runtime', () => {
-    const columns = AuthModelColumns.buildPolicyDefinition({
+    const columns = AuthModelColumn.buildPolicyDefinition({
       idType: 'string',
       extraVariants: ['merchant_role'],
     });

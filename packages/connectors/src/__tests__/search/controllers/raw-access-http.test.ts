@@ -23,7 +23,7 @@ import {
  * `raw-access.test.ts` call the handlers with a fake context, so they never reach the validator or the route table.
  */
 
-class HttpRawAccessDataSource extends FakeSearchDataSource {
+class HTTPRawAccessDataSource extends FakeSearchDataSource {
   multiSearchCalls: Array<unknown> = [];
 
   constructor(opts: { name: string; config?: {} }) {
@@ -39,8 +39,8 @@ class HttpRawAccessDataSource extends FakeSearchDataSource {
 }
 
 // Distinctly named: the model registry is keyed by class name across the whole test process.
-@repository({ model: ProductDocument, dataSource: HttpRawAccessDataSource })
-class HttpRawAccessProductRepository extends DefaultSearchRepository<TProductDocument> {}
+@repository({ model: ProductDocument, dataSource: HTTPRawAccessDataSource })
+class HTTPRawAccessProductRepository extends DefaultSearchRepository<TProductDocument> {}
 
 /** What a raw or multi-search request would ask the engine for: a filter the default filter and the model's visibility rules would never allow. */
 const FORBIDDEN_FILTER = 'isActive:false';
@@ -65,7 +65,7 @@ const answerErrors = (router: Pick<OpenAPIHono, 'onError'>) => {
 const mount = async (opts: { modes?: unknown } = {}) => {
   sequence += 1;
 
-  const dataSource = new HttpRawAccessDataSource({
+  const dataSource = new HTTPRawAccessDataSource({
     name: `http-raw-access-ds-${sequence}`,
     config: {},
   });
@@ -76,7 +76,7 @@ const mount = async (opts: { modes?: unknown } = {}) => {
   } as never;
 
   const BuiltController = SearchControllerFactory.build({
-    repository: HttpRawAccessProductRepository,
+    repository: HTTPRawAccessProductRepository,
     routes: { search: { use: true }, multiSearch: { use: true } },
     authenticate: { skip: true },
     modes: opts.modes as never,
@@ -85,7 +85,7 @@ const mount = async (opts: { modes?: unknown } = {}) => {
   @controllerDecorator({ path: '/products' })
   class Controller extends BuiltController {}
 
-  const controller = new Controller(new HttpRawAccessProductRepository(dataSource));
+  const controller = new Controller(new HTTPRawAccessProductRepository(dataSource));
   await controller.configure();
 
   const router = controller.getRouter();
@@ -121,7 +121,7 @@ const send = async (
   return { status: response.status, text };
 };
 
-const searchParamsSeen = (dataSource: HttpRawAccessDataSource) => {
+const searchParamsSeen = (dataSource: HTTPRawAccessDataSource) => {
   return dataSource.fakeConnector.searchCalls.map((call) => {
     return JSON.stringify(call.params);
   });
@@ -302,8 +302,8 @@ describe('opting in', () => {
   test('changing the definition options after the controller is defined does not open raw mode', async () => {
     sequence += 1;
 
-    const definition: ISearchControllerOptions<typeof HttpRawAccessProductRepository> = {
-      repository: HttpRawAccessProductRepository,
+    const definition: ISearchControllerOptions<typeof HTTPRawAccessProductRepository> = {
+      repository: HTTPRawAccessProductRepository,
       routes: { search: { use: true } },
       authenticate: { skip: true },
     };
@@ -313,11 +313,11 @@ describe('opting in', () => {
     @controllerDecorator({ path: '/products' })
     class Controller extends BuiltController {}
 
-    const dataSource = new HttpRawAccessDataSource({
+    const dataSource = new HTTPRawAccessDataSource({
       name: `http-raw-access-late-${sequence}`,
       config: {},
     });
-    const controller = new Controller(new HttpRawAccessProductRepository(dataSource));
+    const controller = new Controller(new HTTPRawAccessProductRepository(dataSource));
     await controller.configure();
 
     const router = controller.getRouter();

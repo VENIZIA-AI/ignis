@@ -1,7 +1,7 @@
 import { repository } from '@/decorators';
 import { AbstractEntity } from '@/models';
 import { BindingNamespaces } from '@/common/bindings';
-import { BindingKeys, Container, MetadataKeys, MetadataRegistry } from '@/helpers/inversion';
+import { BindingKey, Container, MetadataKeys, MetadataRegistry } from '@/helpers/inversion';
 import type { IInjectMetadata } from '@venizia/ignis-inversion';
 import type { TClass } from '@venizia/ignis-helpers/common';
 import { describe, expect, spyOn, test } from 'bun:test';
@@ -86,7 +86,7 @@ const writeIntoInheritedList = <Target extends object = object>(opts: {
 };
 
 const buildDataSourceKey = (opts: { dataSource: Function }) => {
-  return BindingKeys.build<unknown>({
+  return BindingKey.build<unknown>({
     namespace: BindingNamespaces.DATASOURCE,
     key: opts.dataSource.name,
   });

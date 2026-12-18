@@ -17,8 +17,9 @@ generated:
 - `AstNode` class
 - `AstNodeTypes` class
 - `AwaitSupport` class
+- `BaseOxlintConfig` class
 - `BrowserApiPatterns` class
-- `BrowserOxlintConfigs` class
+- `BrowserOxlintConfig` class
 - `BunCompiler` class
 - `ConstClassValuesRule` class
 - `EffectCleanupConsistencyRule` class
@@ -60,19 +61,18 @@ generated:
 - `NoUnbracedCaseRule` class
 - `NoUnusedVarsRule` class
 - `oxlintConfigs` const
-- `OxlintConfigs` class
 - `paddingConfigs` const
 - `PaddingLineBetweenStatementsRule` class
 - `PreferExecutionSleepRule` class
 - `PreferFrameworkApiRule` class
-- `PreferHttpMethodRule` class
+- `PreferHTTPMethodRule` class
 - `PreferNullishCoalescingRule` class
 - `PreferPromiseAllRule` class
 - `PreferTNullableRule` class
 - `PromiseChainSupport` class
 - `reactHouseConfigs` const
 - `reactNamingConventionConfigs` const
-- `ReactOxlintConfigs` class
+- `ReactOxlintConfig` class
 - `RestrictExecutionCallSitesRule` class
 - `RuleSeverities` class
 - `StaticExecutionReasonRule` class
@@ -102,8 +102,9 @@ generated:
 - `AstNode` class
 - `AstNodeTypes` class
 - `AwaitSupport` class
+- `BaseOxlintConfig` class
 - `BrowserApiPatterns` class
-- `BrowserOxlintConfigs` class
+- `BrowserOxlintConfig` class
 - `ConstClassValuesRule` class
 - `EffectCleanupConsistencyRule` class
 - `EqeqeqModes` class
@@ -144,19 +145,18 @@ generated:
 - `NoUnbracedCaseRule` class
 - `NoUnusedVarsRule` class
 - `oxlintConfigs` const
-- `OxlintConfigs` class
 - `paddingConfigs` const
 - `PaddingLineBetweenStatementsRule` class
 - `PreferExecutionSleepRule` class
 - `PreferFrameworkApiRule` class
-- `PreferHttpMethodRule` class
+- `PreferHTTPMethodRule` class
 - `PreferNullishCoalescingRule` class
 - `PreferPromiseAllRule` class
 - `PreferTNullableRule` class
 - `PromiseChainSupport` class
 - `reactHouseConfigs` const
 - `reactNamingConventionConfigs` const
-- `ReactOxlintConfigs` class
+- `ReactOxlintConfig` class
 - `RestrictExecutionCallSitesRule` class
 - `RuleSeverities` class
 - `StaticExecutionReasonRule` class
@@ -179,7 +179,8 @@ generated:
 
 ### `@venizia/dev-configs/linters/oxlint` (30)
 
-- `BrowserOxlintConfigs` class
+- `BaseOxlintConfig` class
+- `BrowserOxlintConfig` class
 - `EqeqeqModes` class
 - `EqeqeqRule` class
 - `IOxlintPresetOptions` interface
@@ -192,10 +193,9 @@ generated:
 - `NoRestrictedPropertiesRule` class
 - `NoUnusedVarsRule` class
 - `oxlintConfigs` const
-- `OxlintConfigs` class
 - `PaddingLineBetweenStatementsRule` class
 - `PreferNullishCoalescingRule` class
-- `ReactOxlintConfigs` class
+- `ReactOxlintConfig` class
 - `RuleSeverities` class
 - `SwitchCaseBracesModes` class
 - `SwitchCaseBracesRule` class
@@ -276,7 +276,7 @@ generated:
 - `BaseContainer` class
 - `BaseHelper` class
 - `Binding` class
-- `BindingKeys` class
+- `BindingKey` class
 - `BindingScopes` class
 - `BindingValueTypes` class
 - `BindingVerifier` class
@@ -348,7 +348,7 @@ generated:
 
 ### `@venizia/ignis-filter` (20)
 
-- `FilterKeys` class
+- `FilterKey` class
 - `QueryOperators` class
 - `Sorts` class
 - `TByIdFilter` type
@@ -484,12 +484,12 @@ generated:
 - `HfLogger` class
 - `HfQueueHelper` class
 - `HTTP` namespace
-- `HttpBodies` class
-- `HttpHeaders` class
-- `HttpRedirects` class
-- `HttpResponseReader` class
-- `HttpRetry` class
-- `HttpStatus` class
+- `HTTPBody` class
+- `HTTPHeader` class
+- `HTTPRedirect` class
+- `HTTPResponseReader` class
+- `HTTPRetry` class
+- `HTTPStatus` class
 - `IAESKeyringEntry` interface
 - `IApplicationEnvironment` interface
 - `IApplicationEnvironmentDefaultedTransformOptions` interface
@@ -536,7 +536,7 @@ generated:
 - `IHeightWhereOptions` interface
 - `IHfLogFlusherOptions` interface
 - `IHfQueueNode` interface
-- `IHttpRetryOptions` interface
+- `IHTTPRetryOptions` interface
 - `IIdGeneratorOptions` interface
 - `ILeavesOptions` interface
 - `IListObjectsOptions` interface
@@ -768,10 +768,10 @@ generated:
 - `THfLogLevel` type
 - `THfSink` type
 - `THfSinkBatch` type
-- `THttpHeaders` type
-- `THttpMethod` type
-- `THttpProtocol` type
-- `THttpResultCode` type
+- `THTTPHeaders` type
+- `THTTPMethod` type
+- `THTTPProtocol` type
+- `THTTPResultCode` type
 - `Timing` class
 - `TInjectionGetter` type
 - `TJsonPrimitive` type
@@ -858,7 +858,7 @@ generated:
 - `UrlPolicy` class
 - `UrlSafetyDefaults` class
 - `UrlSafetyErrors` const
-- `UrlSafetyRefusals` class
+- `UrlSafetyRefusal` class
 - `UrlSchemes` class
 - `UUID_PATTERN` const
 - `UuidHelper` class
@@ -918,9 +918,9 @@ generated:
 - `TFileExtension` type
 - `TGrpcMethod` type
 - `TGrpcResultCode` type
-- `THttpMethod` type
-- `THttpProtocol` type
-- `THttpResultCode` type
+- `THTTPMethod` type
+- `THTTPProtocol` type
+- `THTTPResultCode` type
 - `TInjectionGetter` type
 - `TJsonPrimitive` type
 - `TJsonValue` type
@@ -984,12 +984,12 @@ generated:
 - `fromError` const
 - `getError` const
 - `HfQueueHelper` class
-- `HttpBodies` class
-- `HttpHeaders` class
-- `HttpRedirects` class
-- `HttpResponseReader` class
-- `HttpRetry` class
-- `HttpStatus` class
+- `HTTPBody` class
+- `HTTPHeader` class
+- `HTTPRedirect` class
+- `HTTPResponseReader` class
+- `HTTPRetry` class
+- `HTTPStatus` class
 - `IBuildInfo` interface
 - `IBuildOptions` interface
 - `IDayjsFactory` interface
@@ -1013,7 +1013,7 @@ generated:
 - `IFetchSchemaIssue` interface
 - `IHeightWhereOptions` interface
 - `IHfQueueNode` interface
-- `IHttpRetryOptions` interface
+- `IHTTPRetryOptions` interface
 - `IIdGeneratorOptions` interface
 - `ILeavesOptions` interface
 - `ILogger` interface
@@ -1109,7 +1109,7 @@ generated:
 - `TFetcherLogger` type
 - `TFetcherResponse` type
 - `TFetcherWorker` type
-- `THttpHeaders` type
+- `THTTPHeaders` type
 - `Timing` class
 - `TLogLevel` type
 - `TNativeFetchSender` type
@@ -1296,7 +1296,7 @@ generated:
 - `KafkaHealthStatuses` class
 - `KafkaProducerHelper` class
 - `KafkaSchemaRegistryHelper` class
-- `PlatformaticKafkaPlugins` class
+- `PlatformaticKafkaPlugin` class
 - `PlatformaticRequireSpecifiers` class
 - `PlatformaticWasmSpecifiers` class
 - `TKafkaAcks` type
@@ -1481,7 +1481,7 @@ generated:
 - `bidiStream` const
 - `BigIntIdType` type
 - `Binding` class
-- `BindingKeys` class
+- `BindingKey` class
 - `BindingNamespaces` class
 - `BindingScopes` class
 - `BindingValueTypes` class
@@ -1530,7 +1530,7 @@ generated:
 - `EventHandlerTypes` class
 - `extractUserRoles` const
 - `FieldsSchema` const
-- `FilterKeys` class
+- `FilterKey` class
 - `FilterQuerySchema` const
 - `FilterSchema` const
 - `findResponseHeaders` const
@@ -1683,8 +1683,8 @@ generated:
 - `notFoundLogger` const
 - `NumberIdType` type
 - `OffsetSchema` const
-- `OpenApiResponses` class
-- `OpenApiSchemas` class
+- `OpenApiResponse` class
+- `OpenApiSchema` class
 - `OrderBySchema` const
 - `patch` const
 - `PersistableCrudController` class
@@ -1711,7 +1711,7 @@ generated:
 - `RequestFilterGuard` class
 - `RequestFilterParts` class
 - `Resolver` class
-- `ResponseExtras` class
+- `ResponseExtra` class
 - `ResponseFormats` class
 - `RestApplication` class
 - `RestBindingKeys` class
@@ -1912,12 +1912,12 @@ generated:
 
 ### `@venizia/ignis-kernel/metadata` (35)
 
-- `ArtifactBindingKeys` class
+- `ArtifactBindingKey` class
 - `ArtifactGroup` class
 - `ArtifactNamespaces` class
 - `ArtifactRegistry` class
 - `ArtifactTypes` class
-- `BindingKeys` class
+- `BindingKey` class
 - `BindingNamespaces` class
 - `component` const
 - `configuration` const
@@ -1962,7 +1962,7 @@ generated:
 - `DataSourceRoot` class
 - `DEFAULT_LIMIT` const
 - `DEFAULT_MAX_LIMIT` const
-- `HttpExtraRequest` class
+- `HTTPExtraRequest` class
 - `IBaseRepository` interface
 - `ICreatableRepository` interface
 - `ICrudRepository` interface
@@ -2020,7 +2020,7 @@ generated:
 - `BaseSearchConnector` class
 - `BaseSearchDataSource` class
 - `BaseSearchEntity` class
-- `CommitOutcomes` class
+- `CommitOutcome` class
 - `DefaultRelationalRepository` class
 - `DefaultSearchRepository` class
 - `field` const
@@ -2091,7 +2091,7 @@ generated:
 - `RelationalEntity` class
 - `RelationalMigrationRunner` class
 - `RelationalUpdateBuilder` class
-- `RelationDeclarations` class
+- `RelationDeclaration` class
 - `RelationsFactory` class
 - `ScopeFilter` class
 - `ScopeFilterDenial` class
@@ -2149,29 +2149,29 @@ generated:
 - `TUpsertUpdateKey` type
 - `TVectorDistance` type
 - `TypesenseBaseRepository` class
-- `UniqueKeys` class
+- `UniqueKey` class
 - `VectorDistances` class
 
 ### `@venizia/ignis-connectors/http` (18)
 
-- `HttpDataSource` class
-- `HttpReadShapes` class
-- `HttpRepository` class
+- `HTTPDataSource` class
+- `HTTPReadShapes` class
+- `HTTPRepository` class
 - `IAuthToken` interface
-- `IHttpCallOptions` interface
-- `IHttpDataSourceSettings` interface
-- `IHttpReadResult` interface
-- `IHttpRequestContext` interface
-- `IHttpSearchResult` interface
-- `IHttpUnauthorizedInfo` interface
-- `IHttpWriteResult` interface
+- `IHTTPCallOptions` interface
+- `IHTTPDataSourceSettings` interface
+- `IHTTPReadResult` interface
+- `IHTTPRequestContext` interface
+- `IHTTPSearchResult` interface
+- `IHTTPUnauthorizedInfo` interface
+- `IHTTPWriteResult` interface
 - `TExtraRequest` type
 - `TExtraResult` type
-- `THttpBody` type
-- `THttpExtraQuery` type
-- `THttpFetch` type
-- `THttpReadShape` type
-- `THttpRepositoryPaths` type
+- `THTTPBody` type
+- `THTTPExtraQuery` type
+- `THTTPFetch` type
+- `THTTPReadShape` type
+- `THTTPRepositoryPaths` type
 
 ### `@venizia/ignis-connectors/relational` (82)
 
@@ -2179,7 +2179,7 @@ generated:
 - `AuditUserResolver` class
 - `BaseRelationalDataSource` class
 - `BaseRelationalEntity` class
-- `CommitOutcomes` class
+- `CommitOutcome` class
 - `DefaultRelationalRepository` class
 - `FilterBuilder` class
 - `IConnectorDriver` interface
@@ -2221,7 +2221,7 @@ generated:
 - `RelationalEntity` class
 - `RelationalMigrationRunner` class
 - `RelationalUpdateBuilder` class
-- `RelationDeclarations` class
+- `RelationDeclaration` class
 - `RelationsFactory` class
 - `ScopeFilterDenial` class
 - `ScopeResolution` class
@@ -2256,7 +2256,7 @@ generated:
 - `TTableObject` type
 - `TTableSchemaWithId` type
 - `TUpsertUpdateKey` type
-- `UniqueKeys` class
+- `UniqueKey` class
 
 ### `@venizia/ignis-connectors/postgres` (80)
 
@@ -2301,7 +2301,7 @@ generated:
 - `RecursiveTreeDirections` class
 - `RecursiveTreeSql` class
 - `RelationalEntity` class
-- `RelationDeclarations` class
+- `RelationDeclaration` class
 - `RelationsFactory` class
 - `SoftDeletableRepository` class
 - `TableColumnCache` class
@@ -2401,7 +2401,7 @@ generated:
 - `RecursiveTreeDirections` class
 - `RecursiveTreeSql` class
 - `RelationalEntity` class
-- `RelationDeclarations` class
+- `RelationDeclaration` class
 - `SoftDeletableSqliteRepository` class
 - `SqliteBaseRepository` class
 - `SqliteBeginModes` class
@@ -2787,7 +2787,7 @@ generated:
 - `AuthenticationProvider` class
 - `AuthenticationStrategyRegistry` class
 - `AuthenticationTokenTypes` class
-- `AuthModelColumns` class
+- `AuthModelColumn` class
 - `Authorization` class
 - `AuthorizationActions` class
 - `AuthorizationDecisions` class
@@ -2840,7 +2840,7 @@ generated:
 - `BigIntIdType` type
 - `BigIntModes` class
 - `Binding` class
-- `BindingKeys` class
+- `BindingKey` class
 - `BindingNamespaces` class
 - `BindingScopes` class
 - `BindingValueTypes` class
@@ -2954,7 +2954,7 @@ generated:
 - `FieldMappingDataTypes` class
 - `FieldsSchema` const
 - `FileExtensions` class
-- `FilterKeys` class
+- `FilterKey` class
 - `FilterQuerySchema` const
 - `FilterSchema` const
 - `findResponseHeaders` const
@@ -2987,12 +2987,12 @@ generated:
 - `HfLogger` class
 - `HfQueueHelper` class
 - `HTTP` namespace
-- `HttpBodies` class
-- `HttpHeaders` class
-- `HttpRedirects` class
-- `HttpResponseReader` class
-- `HttpRetry` class
-- `HttpStatus` class
+- `HTTPBody` class
+- `HTTPHeader` class
+- `HTTPRedirect` class
+- `HTTPResponseReader` class
+- `HTTPRetry` class
+- `HTTPStatus` class
 - `IAESKeyringEntry` interface
 - `IApiReferenceOptions` interface
 - `IApplication` interface
@@ -3126,7 +3126,7 @@ generated:
 - `IHeightWhereOptions` interface
 - `IHfLogFlusherOptions` interface
 - `IHfQueueNode` interface
-- `IHttpRetryOptions` interface
+- `IHTTPRetryOptions` interface
 - `IIdGeneratorOptions` interface
 - `IIPCControllerMetadata` interface
 - `IJWKSIssuerOptions` interface
@@ -3379,8 +3379,8 @@ generated:
 - `OffsetSchema` const
 - `one` const
 - `OpaqueUidHelper` class
-- `OpenApiResponses` class
-- `OpenApiSchemas` class
+- `OpenApiResponse` class
+- `OpenApiSchema` class
 - `OrderBySchema` const
 - `Parser` namespace
 - `patch` const
@@ -3432,7 +3432,7 @@ generated:
 - `RedisSingleHelper` class
 - `RelationalEntity` class
 - `RelationBuilderRegistry` class
-- `RelationDeclarations` class
+- `RelationDeclaration` class
 - `RelationsFactory` class
 - `RelationTypes` class
 - `repository` const
@@ -3453,7 +3453,7 @@ generated:
 - `RequestTrackerComponent` class
 - `Resolver` class
 - `ResourceRoleManager` class
-- `ResponseExtras` class
+- `ResponseExtra` class
 - `ResponseFormats` class
 - `RestApplication` class
 - `RestBindingKeys` class
@@ -3661,10 +3661,10 @@ generated:
 - `THfLogLevel` type
 - `THfSink` type
 - `THfSinkBatch` type
-- `THttpHeaders` type
-- `THttpMethod` type
-- `THttpProtocol` type
-- `THttpResultCode` type
+- `THTTPHeaders` type
+- `THTTPMethod` type
+- `THTTPProtocol` type
+- `THTTPResultCode` type
 - `TIdColumn` type
 - `TIdEnricherOptions` type
 - `TIdEnricherResult` type
@@ -3873,7 +3873,7 @@ generated:
 - `UrlPolicy` class
 - `UrlSafetyDefaults` class
 - `UrlSafetyErrors` const
-- `UrlSafetyRefusals` class
+- `UrlSafetyRefusal` class
 - `UrlSchemes` class
 - `useRequestContext` const
 - `UserPolicyLineCache` class

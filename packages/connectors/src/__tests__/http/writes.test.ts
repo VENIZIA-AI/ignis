@@ -1,6 +1,6 @@
 import { Rejection } from '@venizia/dev-configs/testing';
-import { HttpDataSource } from '@/http/datasource';
-import { HttpRepository } from '@/http/repository';
+import { HTTPDataSource } from '@/http/datasource';
+import { HTTPRepository } from '@/http/repository';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { afterEach, describe, expect, test } from 'bun:test';
 
@@ -51,13 +51,13 @@ const stubFetch = (responses: Array<TStubResponse>) => {
 const BASE_URL = 'https://api.example.com';
 
 const buildDataSource = (opts?: { onUnauthorized?: () => boolean }) => {
-  return new HttpDataSource({ baseUrl: BASE_URL, onUnauthorized: opts?.onUnauthorized });
+  return new HTTPDataSource({ baseUrl: BASE_URL, onUnauthorized: opts?.onUnauthorized });
 };
 
 type TTicket = { id: string; title: string; status?: string };
 
 const buildRepository = () => {
-  return new HttpRepository<TTicket>({ dataSource: buildDataSource(), resource: 'tickets' });
+  return new HTTPRepository<TTicket>({ dataSource: buildDataSource(), resource: 'tickets' });
 };
 
 const captureError = async (task: Promise<unknown>) => {
@@ -74,7 +74,7 @@ const captureError = async (task: Promise<unknown>) => {
   throw new Error('expected the call to reject');
 };
 
-describe('HttpDataSource.request - a body and headers on any method', () => {
+describe('HTTPDataSource.request - a body and headers on any method', () => {
   test('a plain object goes out as JSON with a json content-type, on PUT', async () => {
     const attempts = stubFetch([{ status: 200, body: { id: 't1' } }]);
 
@@ -144,7 +144,7 @@ describe('HttpDataSource.request - a body and headers on any method', () => {
         paths: ['tickets'],
         headers: { 'X-Request-Count': 'true' },
       }),
-      message: /x-request-count is owned by HttpDataSource/,
+      message: /x-request-count is owned by HTTPDataSource/,
     });
     expect(attempts).toHaveLength(0);
   });
@@ -171,7 +171,7 @@ describe('HttpDataSource.request - a body and headers on any method', () => {
   });
 });
 
-describe('HttpDataSource.write - rows, count and the server error', () => {
+describe('HTTPDataSource.write - rows, count and the server error', () => {
   test('answers the body and the x-response-count count', async () => {
     stubFetch([
       { status: 200, body: [{ id: 'a' }, { id: 'b' }], headers: { 'x-response-count': '2' } },
@@ -274,7 +274,7 @@ describe('HttpDataSource.write - rows, count and the server error', () => {
   });
 });
 
-describe('HttpRepository - the write verbs map to the IGNIS CRUD routes', () => {
+describe('HTTPRepository - the write verbs map to the IGNIS CRUD routes', () => {
   test('create is POST / with the data as the body', async () => {
     const attempts = stubFetch([
       { status: 201, body: { id: 't1', title: 'a' }, headers: { 'x-response-count': '1' } },

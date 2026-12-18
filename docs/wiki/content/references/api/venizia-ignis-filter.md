@@ -9,7 +9,7 @@ description: "Every export of @venizia/ignis-filter, from the built declarations
 
 20 exports, 20 with TSDoc.
 
-## `FilterKeys`
+## `FilterKey`
 
 *class*
 
@@ -17,7 +17,7 @@ How a key of a `where`, or the field of an `order` entry, names a column. One re
 everything that must judge the same key (a request guard), so they cannot disagree about which column a key reaches.
 
 ```ts
-export declare class FilterKeys {
+export declare class FilterKey {
     /** A key with a `.` or a `[` is a JSON path into a column (`meta.tags[0]`), not a column name. */
     static isJsonPath(opts: {
         key: string;

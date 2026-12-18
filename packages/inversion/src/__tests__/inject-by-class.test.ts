@@ -8,7 +8,7 @@ import {
   AuthorService as CycleAuthorService,
   NoteService as CycleNoteService,
 } from './cycle-barrel/index';
-import { BindingKeys } from '@/modules/binding/common/constants';
+import { BindingKey } from '@/modules/binding/common/constants';
 
 /** `@inject({ target })` names the class; the key it resolves to is the one registration recorded on that class. */
 class NoteService {
@@ -34,18 +34,18 @@ describe('@inject({ target })', () => {
 
     metadataRegistry.setBindingKey({
       target: NoteService,
-      key: BindingKeys.build<unknown>({ key: 'services.NoteService' }),
+      key: BindingKey.build<unknown>({ key: 'services.NoteService' }),
     });
     metadataRegistry.setBindingKey({
       target: AuditService,
-      key: BindingKeys.build<unknown>({ key: 'services.AuditService' }),
+      key: BindingKey.build<unknown>({ key: 'services.AuditService' }),
     });
 
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'services.NoteService' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'services.NoteService' }) })
       .toClass(NoteService);
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'services.AuditService' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'services.AuditService' }) })
       .toClass(AuditService);
   });
 
@@ -74,7 +74,7 @@ describe('@inject({ target })', () => {
     class MixedController {
       constructor(
         @inject({ target: NoteService }) readonly noteService: NoteService,
-        @inject({ key: BindingKeys.build<unknown>({ key: 'services.AuditService' }) })
+        @inject({ key: BindingKey.build<unknown>({ key: 'services.AuditService' }) })
         readonly auditService: AuditService,
       ) {}
     }
@@ -128,7 +128,7 @@ describe('@inject({ target })', () => {
     class UnboundService {}
     metadataRegistry.setBindingKey({
       target: UnboundService,
-      key: BindingKeys.build<unknown>({ key: 'services.UnboundService' }),
+      key: BindingKey.build<unknown>({ key: 'services.UnboundService' }),
     });
 
     class OptionalController {
@@ -149,10 +149,10 @@ describe('@inject({ target: () => Class })', () => {
     container = new Container({ scope: 'inject-by-thunk-test' });
     metadataRegistry.setBindingKey({
       target: NoteService,
-      key: BindingKeys.build<unknown>({ key: 'services.NoteService' }),
+      key: BindingKey.build<unknown>({ key: 'services.NoteService' }),
     });
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'services.NoteService' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'services.NoteService' }) })
       .toClass(NoteService);
   });
 
@@ -220,10 +220,10 @@ describe('@inject({ target: () => Class })', () => {
   test('a barrel import cycle resolves, and the injected dependency is the real class', () => {
     metadataRegistry.setBindingKey({
       target: CycleNoteService,
-      key: BindingKeys.build<unknown>({ key: 'services.CycleNoteService' }),
+      key: BindingKey.build<unknown>({ key: 'services.CycleNoteService' }),
     });
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'services.CycleNoteService' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'services.CycleNoteService' }) })
       .toClass(CycleNoteService);
 
     const author = container.instantiate(CycleAuthorService);
@@ -252,14 +252,14 @@ describe('@inject({ target }) and a same-name class', () => {
     const { Registered, Library } = sameName();
     metadataRegistry.setBindingKey({
       target: Registered,
-      key: BindingKeys.build<unknown>({ key: 'repositories.MetaLinkRepository' }),
+      key: BindingKey.build<unknown>({ key: 'repositories.MetaLinkRepository' }),
     });
     metadataRegistry.setBindingKey({
       target: Library,
-      key: BindingKeys.build<unknown>({ key: 'repositories.MetaLinkRepository' }),
+      key: BindingKey.build<unknown>({ key: 'repositories.MetaLinkRepository' }),
     });
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'repositories.MetaLinkRepository' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'repositories.MetaLinkRepository' }) })
       .toClass(Registered);
 
     class ImageQueue {
@@ -277,10 +277,10 @@ describe('@inject({ target }) and a same-name class', () => {
     class OverrideStore extends BaseStore {}
     metadataRegistry.setBindingKey({
       target: BaseStore,
-      key: BindingKeys.build<unknown>({ key: 'services.BaseStore' }),
+      key: BindingKey.build<unknown>({ key: 'services.BaseStore' }),
     });
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'services.BaseStore' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'services.BaseStore' }) })
       .toClass(OverrideStore);
 
     class Reader {

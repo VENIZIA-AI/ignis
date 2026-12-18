@@ -15,7 +15,7 @@ import {
   AuthorizeBindingKeys,
   type BaseApplication,
   BaseComponent,
-  BindingKeys,
+  BindingKey,
   BindingNamespaces,
   component,
   CoreBindings,
@@ -78,7 +78,7 @@ export class PlatformComponent extends BaseComponent {
         metaLink: {
           use: true,
           repository: this.application.get({
-            key: BindingKeys.build<MetaLinkRepository>({
+            key: BindingKey.build<MetaLinkRepository>({
               namespace: BindingNamespaces.REPOSITORY,
               key: MetaLinkRepository.name,
             }),
@@ -113,7 +113,7 @@ export class PlatformComponent extends BaseComponent {
       useAuthController: true,
       controllerOpts: {
         restPath: '/auth',
-        serviceKey: BindingKeys.build<AuthenticationService>({
+        serviceKey: BindingKey.build<AuthenticationService>({
           namespace: BindingNamespaces.SERVICE,
           key: AuthenticationService.name,
         }),
@@ -173,7 +173,7 @@ export class PlatformComponent extends BaseComponent {
     return {
       verifyCredentials: async (opts) => {
         const authenticationService = this.application.get({
-          key: BindingKeys.build<AuthenticationService>({
+          key: BindingKey.build<AuthenticationService>({
             namespace: BindingNamespaces.SERVICE,
             key: AuthenticationService.name,
           }),

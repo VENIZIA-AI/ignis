@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import ts from 'typescript';
 import {
   ALL_MAPPINGS,
-  NamespaceFunctions,
+  NamespaceFunction,
   NamespaceFunctionsReverse,
 } from '../cli/codemod/namespace-functions';
 
@@ -14,7 +14,7 @@ const lines = (...rows: string[]) => {
 const options = { typescript: ts, fileName: 'a.ts', mappings: ALL_MAPPINGS };
 
 const forward = (source: string) => {
-  return NamespaceFunctions.rewrite({ ...options, source });
+  return NamespaceFunction.rewrite({ ...options, source });
 };
 
 const reverse = (source: string) => {

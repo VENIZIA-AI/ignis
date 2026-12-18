@@ -1,6 +1,6 @@
 import { ScopeFilter } from '@venizia/ignis-connectors';
 import { ControllerTransports } from '@venizia/ignis-kernel';
-import { BindingKeys, BindingNamespaces, CoreBindings } from '@venizia/ignis-kernel';
+import { BindingKey, BindingNamespaces, CoreBindings } from '@venizia/ignis-kernel';
 import { EnvironmentKeys } from '@/common/environments';
 import { RequestTrackerComponent } from '@/components';
 import { GrpcComponent } from '@/components/controller/grpc';
@@ -322,7 +322,7 @@ export abstract class BaseApplication extends ServerApplication implements IRest
 
     for (const entry of registration.lease) {
       const instance = this.get({
-        key: BindingKeys.build<ISecretRotatable>({ key: entry.key }),
+        key: BindingKey.build<ISecretRotatable>({ key: entry.key }),
         isOptional: true,
       });
 

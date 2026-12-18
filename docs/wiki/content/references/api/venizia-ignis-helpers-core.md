@@ -115,27 +115,27 @@ The declarations are on 4 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#hfqueuehelper)
 
-## `HttpBodies`
+## `HTTPBody`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#httpbodies)
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#httpbody)
 
-## `HttpHeaders`
+## `HTTPHeader`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#httpheaders)
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#httpheader)
 
-## `HttpRedirects`
+## `HTTPRedirect`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#httpredirects)
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#httpredirect)
 
-## `HttpResponseReader`
+## `HTTPResponseReader`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#httpresponsereader)
 
-## `HttpRetry`
+## `HTTPRetry`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#httpretry)
 
-## `HttpStatus`
+## `HTTPStatus`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#httpstatus)
 
@@ -219,7 +219,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 *interface* - [Declaration](/references/api/venizia-ignis-helpers-core--part-2#ihfqueuenode)
 
-## `IHttpRetryOptions`
+## `IHTTPRetryOptions`
 
 *interface* - [Declaration](/references/api/venizia-ignis-helpers-core--part-2#ihttpretryoptions)
 
@@ -463,7 +463,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 *type* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#tfetcherworker)
 
-## `THttpHeaders`
+## `THTTPHeaders`
 
 *type* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#thttpheaders)
 

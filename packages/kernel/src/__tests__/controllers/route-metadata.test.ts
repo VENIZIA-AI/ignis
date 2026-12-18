@@ -6,8 +6,8 @@ import { CrudControllerFactory } from '@/controllers/factory/controller';
 import { controller as controllerDecorator, get, repository } from '@/decorators';
 import { AbstractEntity } from '@/models';
 import { BindingNamespaces } from '@/common/bindings';
-import { BindingKeys, Container } from '@/helpers/inversion';
-import { OpenApiResponses } from '@/models';
+import { BindingKey, Container } from '@/helpers/inversion';
+import { OpenApiResponse } from '@/models';
 import { z } from '@hono/zod-openapi';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
@@ -15,7 +15,7 @@ import { describe, expect, test } from 'bun:test';
 import { untyped } from '../support/untyped';
 import { StubRepository } from './stub-repository';
 
-const responses = OpenApiResponses.jsonResponse({ schema: z.object({ ok: z.boolean() }) });
+const responses = OpenApiResponse.json({ schema: z.object({ ok: z.boolean() }) });
 const guarded = {
   authenticate: { strategies: ['jwt'] },
   authorize: { action: 'read', resource: 'order' },
@@ -82,7 +82,7 @@ describe('a registered route', () => {
     const container = new Container();
     container
       .bind({
-        key: BindingKeys.build<unknown>({
+        key: BindingKey.build<unknown>({
           namespace: BindingNamespaces.REPOSITORY,
           key: MetadataRepository.name,
         }),

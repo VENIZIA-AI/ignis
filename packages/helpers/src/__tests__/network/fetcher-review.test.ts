@@ -11,7 +11,7 @@ import {
   AxiosNetworkRequest,
 } from '@/modules/network/http-request/fetcher/axios-fetcher';
 import { NativeFetcher } from '@/modules/network/http-request/fetcher/native-fetcher';
-import { HttpRetry } from '@/modules/network/http-request/fetcher/common/utilities';
+import { HTTPRetry } from '@/modules/network/http-request/fetcher/common/utilities';
 import type { IFetchGuard } from '@/modules/network/http-request/fetcher/common/guard';
 import { UrlFetchError } from '@/modules/network/url/safety/common/errors';
 import { HTTP } from '@/common/constants/http';
@@ -335,8 +335,8 @@ describe('Retry-After', () => {
       response: new Response(null),
     });
 
-    expect(HttpRetry.DEFAULT_MAX_DELAY_MS).toBe(30_000);
-    expect(HttpRetry.readRetryAfterMs({ error })).toBe(100_000_000);
+    expect(HTTPRetry.DEFAULT_MAX_DELAY_MS).toBe(30_000);
+    expect(HTTPRetry.readRetryAfterMs({ error })).toBe(100_000_000);
   });
 
   test('an HTTP date is read, and a negative, a fractional or a garbled value is ignored', () => {
@@ -352,12 +352,12 @@ describe('Retry-After', () => {
 
     const now = Date.parse('2026-11-19T10:00:00Z');
 
-    expect(HttpRetry.readRetryAfterMs({ error: make('Thu, 19 Nov 2026 10:00:05 GMT'), now })).toBe(
+    expect(HTTPRetry.readRetryAfterMs({ error: make('Thu, 19 Nov 2026 10:00:05 GMT'), now })).toBe(
       5000,
     );
-    expect(HttpRetry.readRetryAfterMs({ error: make('-5'), now })).toBeUndefined();
-    expect(HttpRetry.readRetryAfterMs({ error: make('1.5'), now })).toBeUndefined();
-    expect(HttpRetry.readRetryAfterMs({ error: make('soon'), now })).toBeUndefined();
+    expect(HTTPRetry.readRetryAfterMs({ error: make('-5'), now })).toBeUndefined();
+    expect(HTTPRetry.readRetryAfterMs({ error: make('1.5'), now })).toBeUndefined();
+    expect(HTTPRetry.readRetryAfterMs({ error: make('soon'), now })).toBeUndefined();
   });
 });
 

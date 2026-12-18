@@ -2,7 +2,7 @@
 // with real clients over Connect, gRPC-Web and native gRPC.
 import { GrpcBindingKeys } from '@venizia/ignis/grpc';
 import { AppEnvs, Execution, getError, HTTP } from '@venizia/ignis-helpers';
-import { BindingKeys, BindingNamespaces } from '@venizia/ignis';
+import { BindingKey, BindingNamespaces } from '@venizia/ignis';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
 import { Code, ConnectError, createClient, type Transport } from '@connectrpc/connect';
 import {
@@ -12,7 +12,7 @@ import {
 } from '@connectrpc/connect-node';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Application } from '@/application';
-import { ApplicationConfigs } from '@/common/application-configs';
+import { ApplicationConfig } from '@/common/application-configs';
 import { EnvKeys } from '@/common/env-keys';
 import { NotesService } from '@/generated/notes/v1/notes_pb';
 import { NoteService } from '@/services/note.service';
@@ -138,13 +138,13 @@ beforeAll(async () => {
 
   application = new Application({
     scope: 'E2eTest',
-    config: { ...ApplicationConfigs.build({ port: 0 }), host: HOST, artifacts: AutoArtifacts },
+    config: { ...ApplicationConfig.build({ port: 0 }), host: HOST, artifacts: AutoArtifacts },
   });
   application.init();
   await application.start();
 
   noteService = application.get({
-    key: BindingKeys.build<NoteService>({
+    key: BindingKey.build<NoteService>({
       namespace: BindingNamespaces.SERVICE,
       key: NoteService.name,
     }),

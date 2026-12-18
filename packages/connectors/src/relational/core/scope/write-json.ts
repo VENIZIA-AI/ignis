@@ -1,4 +1,4 @@
-import { FilterKeys } from '@venizia/ignis-filter';
+import { FilterKey } from '@venizia/ignis-filter';
 import { Parser } from '@venizia/ignis-helpers/core';
 import { ScopeOperations } from '@venizia/ignis-kernel';
 import type { TScopeOperation } from '@venizia/ignis-kernel';
@@ -37,7 +37,7 @@ export class ScopeJsonKey {
 
   /** `key` as a column and one member, or why the guard cannot hold a payload to it. */
   static parse(opts: { key: string }): IScopeJsonKey | { reason: string } {
-    const { columnName, path } = FilterKeys.parseJsonPath(opts);
+    const { columnName, path } = FilterKey.parseJsonPath(opts);
 
     if (path.length !== 1) {
       return {
@@ -117,7 +117,7 @@ export class ScopeJsonKey {
 
       default: {
         const keys = Object.keys(row).filter((key) => {
-          return row[key] !== undefined && FilterKeys.columnOf({ key }) === column;
+          return row[key] !== undefined && FilterKey.columnOf({ key }) === column;
         });
         const paths = keys.filter((key) => {
           return key !== column;
@@ -138,7 +138,7 @@ export class ScopeJsonKey {
         }
 
         return paths.flatMap((key): Array<TScopeJsonRead> => {
-          const { path } = FilterKeys.parseJsonPath({ key });
+          const { path } = FilterKey.parseJsonPath({ key });
           const [first] = path;
 
           if (first !== member) {

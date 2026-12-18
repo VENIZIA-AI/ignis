@@ -1,7 +1,7 @@
 import { type PGlite } from '@electric-sql/pglite';
 import { Rejection } from '@venizia/dev-configs/testing';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
-import { datasource, model, RestApplication, BindingKeys } from '@venizia/ignis-kernel';
+import { datasource, model, RestApplication, BindingKey } from '@venizia/ignis-kernel';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterEach, beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
@@ -258,7 +258,7 @@ describe('the same configure() body at start and on first use', () => {
   test('at start: the real boot passes the same handles, and the body works unchanged', async () => {
     const application = await bootApplication(StartOpeningDataSource);
     const dataSource = application.get({
-      key: BindingKeys.build<StartOpeningDataSource>({ key: 'datasources.StartOpeningDataSource' }),
+      key: BindingKey.build<StartOpeningDataSource>({ key: 'datasources.StartOpeningDataSource' }),
     });
     const repository = repositoryOf(dataSource);
 

@@ -6,7 +6,7 @@ import { AuditFields, SchemaTypes } from '@/models/common/constants';
 import type { TAnyObjectSchema } from '@/controllers/common/schema-builders';
 import { VirtualSchema } from './virtual-schema';
 import { BindingNamespaces } from '@/common/bindings';
-import { BindingKeys, MetadataRegistry } from '@/helpers/inversion';
+import { BindingKey, MetadataRegistry } from '@/helpers/inversion';
 import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import { Resolver } from '@venizia/ignis-inversion';
@@ -61,7 +61,7 @@ export class CrudControllerFactory extends BaseHelper {
       target,
       index: 0,
       metadata: {
-        key: BindingKeys.build<unknown>({
+        key: BindingKey.build<unknown>({
           namespace: BindingNamespaces.REPOSITORY,
           key: repositoryName,
         }),

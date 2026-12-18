@@ -7,7 +7,7 @@ import {
 } from '@/decorators';
 import { AbstractEntity } from '@/models';
 import { BindingNamespaces } from '@/common/bindings';
-import { BindingKeys, Container, MetadataRegistry } from '@/helpers/inversion';
+import { BindingKey, Container, MetadataRegistry } from '@/helpers/inversion';
 import { z } from '@hono/zod-openapi';
 import { describe, expect, test } from 'bun:test';
 import { untyped } from '../support/untyped';
@@ -30,7 +30,7 @@ class InjectionProbeItem extends AbstractEntity<typeof itemSchema> {
 class InjectionProbeItemRepository extends StubRepository {}
 
 const repositoryKey = (opts: { name: string }) => {
-  return BindingKeys.build<unknown>({ namespace: BindingNamespaces.REPOSITORY, key: opts.name });
+  return BindingKey.build<unknown>({ namespace: BindingNamespaces.REPOSITORY, key: opts.name });
 };
 
 const buildContainer = () => {

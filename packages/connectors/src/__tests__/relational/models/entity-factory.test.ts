@@ -11,7 +11,7 @@ import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import {
   PostgresIdEnricher,
-  RelationDeclarations,
+  RelationDeclaration,
   many,
   ModelFactory,
   one,
@@ -352,7 +352,7 @@ describe('ModelFactory.defineEntity - the class', () => {
 
   test('flattens the keyed relations into the array form, named by their keys', () => {
     expect(
-      RelationDeclarations.toRelationConfigs({ relations: { children: many(PolicyFeatureTable) } }),
+      RelationDeclaration.toConfigs({ relations: { children: many(PolicyFeatureTable) } }),
     ).toEqual([
       {
         name: 'children',
@@ -381,7 +381,7 @@ describe('one() reads its columns off the table', () => {
   test('a single foreign key to the target becomes fields and references', () => {
     const built = buildRelations({
       source: PolicyFeatureTable,
-      relations: RelationDeclarations.toRelationConfigs({
+      relations: RelationDeclaration.toConfigs({
         relations: { policy: one(PolicyTable) },
       }),
     });
@@ -396,7 +396,7 @@ describe('one() reads its columns off the table', () => {
   test('fields written out are used as written', () => {
     const built = buildRelations({
       source: PolicyFeatureTable,
-      relations: RelationDeclarations.toRelationConfigs({
+      relations: RelationDeclaration.toConfigs({
         relations: {
           policy: one(PolicyTable, {
             fields: [PolicyFeatureTable.policyId],
@@ -413,7 +413,7 @@ describe('one() reads its columns off the table', () => {
   test('the inverse side of a one-to-one carries no config, so drizzle pairs it from the other side', () => {
     const built = buildRelations({
       source: PolicyTable,
-      relations: RelationDeclarations.toRelationConfigs({
+      relations: RelationDeclaration.toConfigs({
         relations: { detail: one(PolicyDetailTable) },
       }),
     });
@@ -438,7 +438,7 @@ describe('one() reads its columns off the table', () => {
     expect(() => {
       return buildRelations({
         source: AuditTable,
-        relations: RelationDeclarations.toRelationConfigs({
+        relations: RelationDeclaration.toConfigs({
           relations: { creator: one(UserTable) },
         }),
       });
@@ -448,7 +448,7 @@ describe('one() reads its columns off the table', () => {
   test('a key claimed by a written one() is left out, so the one key left is read', () => {
     const built = buildRelations({
       source: ArticleTable,
-      relations: RelationDeclarations.toRelationConfigs({
+      relations: RelationDeclaration.toConfigs({
         relations: {
           author: one(WriterTable, {
             fields: [ArticleTable.authorId],
@@ -481,7 +481,7 @@ describe('one() reads its columns off the table', () => {
     const build = () => {
       return buildRelations({
         source: ReviewedTable,
-        relations: RelationDeclarations.toRelationConfigs({
+        relations: RelationDeclaration.toConfigs({
           relations: {
             author: one(WriterTable, {
               fields: [ReviewedTable.authorId],
@@ -502,7 +502,7 @@ describe('one() reads its columns off the table', () => {
     expect(() => {
       return buildRelations({
         source: ArticleTable,
-        relations: RelationDeclarations.toRelationConfigs({
+        relations: RelationDeclaration.toConfigs({
           relations: {
             author: one(WriterTable, {
               fields: [ArticleTable.authorId],
@@ -525,7 +525,7 @@ describe('one() reads its columns off the table', () => {
     expect(() => {
       return buildRelations({
         source: LonelyTable,
-        relations: RelationDeclarations.toRelationConfigs({
+        relations: RelationDeclaration.toConfigs({
           relations: { policy: one(PolicyTable) },
         }),
       });
@@ -536,7 +536,7 @@ describe('one() reads its columns off the table', () => {
     expect(() => {
       return buildRelations({
         source: PolicyTable,
-        relations: RelationDeclarations.toRelationConfigs({
+        relations: RelationDeclaration.toConfigs({
           relations: { detail: one(PolicyDetailTable, { relationName: 'policy' }) },
         }),
       });
@@ -559,7 +559,7 @@ describe('one() reads its columns off the table', () => {
       expect(() => {
         return buildRelations({
           source: MemberTable,
-          relations: RelationDeclarations.toRelationConfigs({
+          relations: RelationDeclaration.toConfigs({
             relations: { card: one(MemberCardTable) },
           }),
         });
@@ -569,7 +569,7 @@ describe('one() reads its columns off the table', () => {
     test('takes the escape: fields and references written reversed are used as written', () => {
       const built = buildRelations({
         source: MemberTable,
-        relations: RelationDeclarations.toRelationConfigs({
+        relations: RelationDeclaration.toConfigs({
           relations: {
             card: one(MemberCardTable, {
               fields: [MemberTable.id],
@@ -591,7 +591,7 @@ describe('one() reads its columns off the table', () => {
     expect(() => {
       return buildRelations({
         source: NodeTable,
-        relations: RelationDeclarations.toRelationConfigs({
+        relations: RelationDeclaration.toConfigs({
           relations: { previous: one(NodeTable), next: one(NodeTable) },
         }),
       });
@@ -601,7 +601,7 @@ describe('one() reads its columns off the table', () => {
   test('a fields-less self one() beside a written one still reads the one self key', () => {
     const built = buildRelations({
       source: NodeTable,
-      relations: RelationDeclarations.toRelationConfigs({
+      relations: RelationDeclaration.toConfigs({
         relations: {
           previous: one(NodeTable),
           next: one(NodeTable, { fields: [NodeTable.id], references: [NodeTable.previousId] }),
@@ -628,7 +628,7 @@ describe('one() reads its columns off the table', () => {
 
     const built = buildRelations({
       source: ChainTable,
-      relations: RelationDeclarations.toRelationConfigs({
+      relations: RelationDeclaration.toConfigs({
         relations: {
           previous: one(ChainTable, {
             fields: [ChainTable.previousId],
@@ -659,7 +659,7 @@ describe('one() reads its columns off the table', () => {
     // drizzle runs the callback on every drizzle({ schema }), and the drivers make one per transaction.
     const { relations } = RelationsFactory.create({
       source: SourceTable,
-      relations: RelationDeclarations.toRelationConfigs({
+      relations: RelationDeclaration.toConfigs({
         relations: { target: one(TargetTable) },
       }),
     });

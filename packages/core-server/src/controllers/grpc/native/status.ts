@@ -6,7 +6,7 @@ export class GrpcStatus {
    * The gRPC code of an HTTP answer a call got before it reached ConnectRPC: the table of the gRPC specification, which
    * a client of the HTTP port applies too.
    */
-  static fromHttp(opts: { status: number }): TGrpcResultCode {
+  static fromHTTP(opts: { status: number }): TGrpcResultCode {
     const codes = new Map<number, TGrpcResultCode>([
       [HTTP.ResultCodes.RS_4.BadRequest, GRPC.ResultCodes.INTERNAL],
       [HTTP.ResultCodes.RS_4.Unauthorized, GRPC.ResultCodes.UNAUTHENTICATED],

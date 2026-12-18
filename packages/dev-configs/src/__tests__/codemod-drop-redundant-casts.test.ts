@@ -7,7 +7,7 @@ import { CodemodCommand } from '../cli/codemod';
 import {
   CastKeepReasons,
   DropRedundantCastsCommand,
-  RedundantCasts,
+  RedundantCast,
 } from '../cli/codemod/drop-redundant-casts';
 import { CliOutput } from '../common/cli-output';
 
@@ -61,7 +61,7 @@ describe('drop-redundant-casts', () => {
   };
 
   const run = (paths: string[], includeTests = false) => {
-    return RedundantCasts.run({
+    return RedundantCast.run({
       typescript: ts,
       tsconfigPath: join(root, 'tsconfig.json'),
       root,

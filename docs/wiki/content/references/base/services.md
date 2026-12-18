@@ -148,16 +148,16 @@ Inject repositories, other services, or datasources via `@inject` in the constru
 ### String-literal keys
 
 ```typescript
-import { BaseService, inject, BindingKeys } from '@venizia/ignis';
+import { BaseService, inject, BindingKey } from '@venizia/ignis';
 import { UserRepository } from '../repositories';
 import { JWKSIssuerTokenService } from '@venizia/ignis';
 
 export class AuthenticationService extends BaseService {
   constructor(
-    @inject({ key: BindingKeys.build<UserRepository>({ key: 'repositories.UserRepository' }) })
+    @inject({ key: BindingKey.build<UserRepository>({ key: 'repositories.UserRepository' }) })
     private userRepository: UserRepository,
 
-    @inject({ key: BindingKeys.build<JWKSIssuerTokenService>({ key: 'services.JWKSIssuerTokenService' }) })
+    @inject({ key: BindingKey.build<JWKSIssuerTokenService>({ key: 'services.JWKSIssuerTokenService' }) })
     private jwksTokenService: JWKSIssuerTokenService,
   ) {
     super({ scope: AuthenticationService.name });
@@ -165,18 +165,18 @@ export class AuthenticationService extends BaseService {
 }
 ```
 
-### Programmatic keys with `BindingKeys.build`
+### Programmatic keys with `BindingKey.build`
 
-`BindingKeys.build<T>({ namespace, key })` produces the same `namespace.key` string, typed with the value bound under it. Use this form when you want a compile-time reference to a class name rather than a plain string:
+`BindingKey.build<T>({ namespace, key })` produces the same `namespace.key` string, typed with the value bound under it. Use this form when you want a compile-time reference to a class name rather than a plain string:
 
 ```typescript
-import { BaseService, BindingKeys, BindingNamespaces, inject } from '@venizia/ignis';
+import { BaseService, BindingKey, BindingNamespaces, inject } from '@venizia/ignis';
 import { UserRepository } from '../repositories';
 
 export class AuthenticationService extends BaseService {
   constructor(
     @inject({
-      key: BindingKeys.build<UserRepository>({
+      key: BindingKey.build<UserRepository>({
         namespace: BindingNamespaces.REPOSITORY,   // 'repositories'
         key: UserRepository.name,                  // 'UserRepository'
       }),
@@ -188,7 +188,7 @@ export class AuthenticationService extends BaseService {
 }
 ```
 
-Both forms produce identical binding keys at runtime. The `BindingKeys.build` form avoids typo risk when the class name changes.
+Both forms produce identical binding keys at runtime. The `BindingKey.build` form avoids typo risk when the class name changes.
 
 ### Available `BindingNamespaces`
 
@@ -230,12 +230,12 @@ Use `this.logger.for('methodName')` to scope log lines to the current method. Th
 Services can inject other services to compose business logic. Inject them the same way as repositories, using the `services.*` namespace:
 
 ```typescript
-import { BaseService, BindingKeys, BindingNamespaces, inject } from '@venizia/ignis';
+import { BaseService, BindingKey, BindingNamespaces, inject } from '@venizia/ignis';
 
 export class OrderService extends BaseService {
   constructor(
     @inject({
-      key: BindingKeys.build<OrderRepository>({
+      key: BindingKey.build<OrderRepository>({
         namespace: BindingNamespaces.REPOSITORY,
         key: OrderRepository.name,
       }),
@@ -243,7 +243,7 @@ export class OrderService extends BaseService {
     private orderRepository: OrderRepository,
 
     @inject({
-      key: BindingKeys.build<InventoryRepository>({
+      key: BindingKey.build<InventoryRepository>({
         namespace: BindingNamespaces.REPOSITORY,
         key: InventoryRepository.name,
       }),
@@ -251,7 +251,7 @@ export class OrderService extends BaseService {
     private inventoryRepository: InventoryRepository,
 
     @inject({
-      key: BindingKeys.build<NotificationService>({
+      key: BindingKey.build<NotificationService>({
         namespace: BindingNamespaces.SERVICE,
         key: NotificationService.name,
       }),
@@ -292,7 +292,7 @@ export abstract class BaseTestService extends BaseService {
   constructor(
     scope: string,
     @inject({
-      key: BindingKeys.build<UserRepository>({
+      key: BindingKey.build<UserRepository>({
         namespace: BindingNamespaces.REPOSITORY,
         key: UserRepository.name,
       }),
@@ -320,7 +320,7 @@ export abstract class BaseTestService extends BaseService {
 export class UserAuditTestService extends BaseTestService {
   constructor(
     @inject({
-      key: BindingKeys.build<UserRepository>({
+      key: BindingKey.build<UserRepository>({
         namespace: BindingNamespaces.REPOSITORY,
         key: UserRepository.name,
       }),
@@ -353,18 +353,18 @@ this.service(UserAuditTestService);
 Services are the correct place to manage transactions that span multiple repository calls. Begin a transaction on the DataSource and pass it through repository options:
 
 ```typescript
-import { BaseService, BindingKeys, BindingNamespaces, inject } from '@venizia/ignis';
+import { BaseService, BindingKey, BindingNamespaces, inject } from '@venizia/ignis';
 import { PostgresDataSource } from '../datasources';
 
 export class CheckoutService extends BaseService {
   constructor(
-    @inject({ key: BindingKeys.build<PostgresDataSource>({ key: 'datasources.PostgresDataSource' }) })
+    @inject({ key: BindingKey.build<PostgresDataSource>({ key: 'datasources.PostgresDataSource' }) })
     private dataSource: PostgresDataSource,
 
-    @inject({ key: BindingKeys.build<OrderRepository>({ key: 'repositories.OrderRepository' }) })
+    @inject({ key: BindingKey.build<OrderRepository>({ key: 'repositories.OrderRepository' }) })
     private orderRepository: OrderRepository,
 
-    @inject({ key: BindingKeys.build<InventoryRepository>({ key: 'repositories.InventoryRepository' }) })
+    @inject({ key: BindingKey.build<InventoryRepository>({ key: 'repositories.InventoryRepository' }) })
     private inventoryRepository: InventoryRepository,
   ) {
     super({ scope: CheckoutService.name });
@@ -411,7 +411,7 @@ When you need to pull a service out of the container at runtime (rather than thr
 ```typescript
 // In Application.postConfigure() or a lifecycle hook
 const testService = this.get({
-  key: BindingKeys.build<RowLockingTestService>({
+  key: BindingKey.build<RowLockingTestService>({
     namespace: BindingNamespaces.SERVICE,
     key: RowLockingTestService.name,
   }),

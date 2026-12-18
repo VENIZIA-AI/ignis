@@ -55,11 +55,11 @@ This file is `src/controllers/invoice.controller.ts`:
 import { z } from '@hono/zod-openapi';
 import {
   BaseRestController,
-  BindingKeys,
+  BindingKey,
   controller,
   get,
   inject,
-  OpenApiResponses,
+  OpenApiResponse,
   type TRouteContext,
 } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
@@ -68,7 +68,7 @@ import type { BillingClient } from '../services/billing.client';
 @controller({ path: '/invoices' })
 export class InvoiceController extends BaseRestController {
   constructor(
-    @inject({ key: BindingKeys.build<BillingClient>({ key: 'services.BillingClient' }) })
+    @inject({ key: BindingKey.build<BillingClient>({ key: 'services.BillingClient' }) })
     private billingClient: BillingClient,
   ) {
     super({ scope: InvoiceController.name });
@@ -81,7 +81,7 @@ export class InvoiceController extends BaseRestController {
       path: '/{id}',
       request: { params: z.object({ id: z.string() }) },
       responses: {
-        [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponses.jsonContent({
+        [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponse.jsonContent({
           description: 'One invoice',
           schema: z.object({ id: z.string(), total: z.number() }),
         }),

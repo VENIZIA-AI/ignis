@@ -9,20 +9,20 @@ description: "Every export of @venizia/ignis-connectors/http, from the built dec
 
 16 exports, 16 with TSDoc. 2 more are re-exported from other entries (listed at the end).
 
-## `HttpDataSource`
+## `HTTPDataSource`
 
 *class*
 
 Reads an IGNIS REST server through the repository contract. Targets IGNIS, not any REST API.
 
 ```ts
-export declare class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettings> {
+export declare class HTTPDataSource extends DataSourceRoot<IHTTPDataSourceSettings> {
     name: string;
-    settings: IHttpDataSourceSettings;
+    settings: IHTTPDataSourceSettings;
     schema: {};
     /** Normalised once: every request copies these, never re-parses `settings.headers`. */
     protected configuredHeaders: Headers;
-    constructor(opts: IHttpDataSourceSettings & {
+    constructor(opts: IHTTPDataSourceSettings & {
         name?: string;
     });
     configure(): Promise<void>;
@@ -30,11 +30,11 @@ export declare class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettin
         transactions: boolean;
     };
     protected resolveAuthToken(opts: {
-        context: IHttpRequestContext;
+        context: IHTTPRequestContext;
     }): IAuthToken | undefined;
     /** Re-run on every send, so a header the app changed since the last request is the one sent. */
     protected resolveHeaders(opts: {
-        context: IHttpRequestContext;
+        context: IHTTPRequestContext;
     }): Headers;
     protected buildHeaders(opts: {
         token?: IAuthToken;
@@ -60,15 +60,15 @@ export declare class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettin
         paths: Array<string>;
         query?: Record<string, unknown>;
         method?: string;
-        body?: THttpBody;
-    } & IHttpCallOptions): Promise<Response>;
+        body?: THTTPBody;
+    } & IHTTPCallOptions): Promise<Response>;
     /** `request` on a URL already built: `read` and `write` serialise a long query once, not per use. */
     protected sendRequest(opts: {
         paths: Array<string>;
         url: string;
         method?: string;
-        body?: THttpBody;
-    } & IHttpCallOptions): Promise<Response>;
+        body?: THTTPBody;
+    } & IHTTPCallOptions): Promise<Response>;
     /**
      * The body as JSON, `null` when there is none; a body that is not JSON is the server's fault, named
      * as such. Its content stays out of the message, which a relaying server may pass to its clients.
@@ -96,14 +96,14 @@ export declare class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettin
     read<R>(opts: {
         paths: Array<string>;
         query?: Record<string, unknown>;
-        shape?: THttpReadShape;
+        shape?: THTTPReadShape;
         method?: string;
-        body?: THttpBody;
+        body?: THTTPBody;
         /** Extras the route offers beside its rows, asked for by name (`x-request-extra`). */
         extra?: TExtraRequest;
         /** The rows alone: every default extra off (`-*`), for a read that only counts or probes. */
         isEveryDefaultOff?: boolean;
-    } & IHttpCallOptions): Promise<IHttpReadResult<R>>;
+    } & IHTTPCallOptions): Promise<IHTTPReadResult<R>>;
     /**
      * A write, and what it answered: the body as the rows, the count from `x-response-count`. The
      * connector asks for bare rows, so an IGNIS write answers the row or the rows, never the envelope.
@@ -112,23 +112,23 @@ export declare class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettin
         paths: Array<string>;
         query?: Record<string, unknown>;
         method: string;
-        body?: THttpBody;
+        body?: THTTPBody;
         /** Extras the route answers beside its rows, asked for by name (`x-request-extra`). */
         extra?: TExtraRequest;
-    } & IHttpCallOptions): Promise<IHttpWriteResult<R>>;
+    } & IHTTPCallOptions): Promise<IHTTPWriteResult<R>>;
 }
 ```
 
 Source: `packages/connectors/src/http/datasource.ts`
 
-## `HttpReadShapes`
+## `HTTPReadShapes`
 
 *class*
 
 What a read expects back: LIST (a bare array or the `{ count, data }` envelope) or ONE (a single record, never unwrapped).
 
 ```ts
-export declare class HttpReadShapes extends ConstClass {
+export declare class HTTPReadShapes extends ConstClass {
     static readonly LIST = "list";
     static readonly ONE = "one";
 }
@@ -136,7 +136,7 @@ export declare class HttpReadShapes extends ConstClass {
 
 Source: `packages/connectors/src/http/common/constants.ts`
 
-## `HttpRepository`
+## `HTTPRepository`
 
 *class*
 
@@ -145,19 +145,19 @@ vocabulary. `P` is what a write sends - a partial row by default, since the serv
 defaults. There is no `createAll`: the IGNIS REST contract has no bulk-create route.
 
 ```ts
-export declare class HttpRepository<E extends object = object, P extends object = Partial<E>> implements IReadableRepository<E, THttpRepositoryOptions>, IUpdatableRepository<E, P, THttpRepositoryOptions>, IDeletableRepository<E, THttpRepositoryOptions> {
-    dataSource: HttpDataSource;
+export declare class HTTPRepository<E extends object = object, P extends object = Partial<E>> implements IReadableRepository<E, THTTPRepositoryOptions>, IUpdatableRepository<E, P, THTTPRepositoryOptions>, IDeletableRepository<E, THTTPRepositoryOptions> {
+    dataSource: HTTPDataSource;
     protected resource: string;
     /** The route segments after the resource. */
-    protected paths: THttpRepositoryPaths & {
+    protected paths: THTTPRepositoryPaths & {
         search: string;
     };
     /** The page size `find` asks for when its filter names no limit. Absent, the server's own default applies. */
     protected defaultLimit?: number;
     constructor(opts: {
-        dataSource: HttpDataSource;
+        dataSource: HTTPDataSource;
         resource: string;
-        paths?: THttpRepositoryPaths;
+        paths?: THTTPRepositoryPaths;
         defaultLimit?: number;
     });
     /**
@@ -167,7 +167,7 @@ export declare class HttpRepository<E extends object = object, P extends object 
      */
     protected buildQuery(opts: {
         method: string;
-        query?: THttpExtraQuery;
+        query?: THTTPExtraQuery;
         params: Record<string, unknown>;
     }): Record<string, unknown>;
     /** The filter `find` sends: the caller's, with `defaultLimit` filled in when it names no limit. */
@@ -185,19 +185,19 @@ export declare class HttpRepository<E extends object = object, P extends object 
     /** From `Content-Range`, or `paths.count`. No total throws rather than reporting the page size. */
     count(opts: {
         where: TWhere<E>;
-        query?: THttpExtraQuery;
-        options?: THttpRepositoryOptions;
+        query?: THTTPExtraQuery;
+        options?: THTTPRepositoryOptions;
     }): Promise<TCount>;
     existsWith(opts: {
         where: TWhere<E>;
-        query?: THttpExtraQuery;
-        options?: THttpRepositoryOptions;
+        query?: THTTPExtraQuery;
+        options?: THTTPRepositoryOptions;
     }): Promise<boolean>;
     /** With `extra`: what the route answered beside the rows, typed by what was asked for. */
     find<R = unknown, const Extra extends TExtraRequest = TExtraRequest, const F extends TFields<E> = TFields<E>>(opts: {
         filter: TFilter<E, F>;
-        query?: THttpExtraQuery;
-        options: THttpRepositoryOptions & {
+        query?: THTTPExtraQuery;
+        options: THTTPRepositoryOptions & {
             shouldQueryRange: true;
             extra: Extra;
         };
@@ -206,15 +206,15 @@ export declare class HttpRepository<E extends object = object, P extends object 
     }>;
     find<R = unknown, const F extends TFields<E> = TFields<E>>(opts: {
         filter: TFilter<E, F>;
-        query?: THttpExtraQuery;
-        options: THttpRepositoryOptions & {
+        query?: THTTPExtraQuery;
+        options: THTTPRepositoryOptions & {
             shouldQueryRange: true;
         };
     }): Promise<TDataWithRange<TRow<E, R, F>>>;
     find<R = unknown, const Extra extends TExtraRequest = TExtraRequest, const F extends TFields<E> = TFields<E>>(opts: {
         filter?: TFilter<E, F>;
-        query?: THttpExtraQuery;
-        options: THttpRepositoryOptions & {
+        query?: THTTPExtraQuery;
+        options: THTTPRepositoryOptions & {
             extra: Extra;
         };
     }): Promise<{
@@ -223,14 +223,14 @@ export declare class HttpRepository<E extends object = object, P extends object 
     }>;
     find<R = unknown, const F extends TFields<E> = TFields<E>>(opts: {
         filter?: TFilter<E, F>;
-        query?: THttpExtraQuery;
-        options?: THttpRepositoryOptions;
+        query?: THTTPExtraQuery;
+        options?: THTTPRepositoryOptions;
     }): Promise<Array<TRow<E, R, F>>>;
     /** `extra` or the range decided at run time: the caller narrows the union. */
     find<R = unknown, const F extends TFields<E> = TFields<E>>(opts: {
         filter?: TFilter<E, F>;
-        query?: THttpExtraQuery;
-        options?: THttpRepositoryOptions & {
+        query?: THTTPExtraQuery;
+        options?: THTTPRepositoryOptions & {
             shouldQueryRange?: boolean;
             extra?: TExtraRequest;
         };
@@ -240,15 +240,15 @@ export declare class HttpRepository<E extends object = object, P extends object 
     }>;
     findOne<R = unknown, const F extends TFields<E> = TFields<E>>(opts: {
         filter?: TFilter<E, F>;
-        query?: THttpExtraQuery;
-        options?: THttpRepositoryOptions;
+        query?: THTTPExtraQuery;
+        options?: THTTPRepositoryOptions;
     }): Promise<TRow<E, R, F> | null>;
     /** The server answers `null`, never 404, for a missing id. A `where` would be replaced by the id. */
     findById<R = unknown, const F extends TFields<E> = TFields<E>>(opts: {
         id: string | number;
         filter?: TByIdFilter<E, F>;
-        query?: THttpExtraQuery;
-        options?: THttpRepositoryOptions;
+        query?: THTTPExtraQuery;
+        options?: THTTPRepositoryOptions;
     }): Promise<TRow<E, R, F> | null>;
     /**
      * POST `<resource>/search`, the IGNIS search route: `input` is its body (a keyword, semantic, hybrid
@@ -257,9 +257,9 @@ export declare class HttpRepository<E extends object = object, P extends object 
      */
     search<R extends object = E>(opts: {
         input: TSearchInput;
-        query?: THttpExtraQuery;
-        options?: THttpRepositoryOptions;
-    }): Promise<IHttpSearchResult<R>>;
+        query?: THTTPExtraQuery;
+        options?: THTTPRepositoryOptions;
+    }): Promise<IHTTPSearchResult<R>>;
     /**
      * `<resource>/<id>`, the id encoded: an id carrying `/` or `?` would otherwise name another route.
      * An empty, `.` or `..` id is refused: a URL resolves it, encoded or not, to `/<resource>/` or the
@@ -270,8 +270,8 @@ export declare class HttpRepository<E extends object = object, P extends object 
     }): Array<string>;
     /** What a call adds to its request: headers and an abort signal. Every other option stays local. */
     protected toCallOptions(opts: {
-        options?: THttpRepositoryOptions;
-    }): IHttpCallOptions;
+        options?: THTTPRepositoryOptions;
+    }): IHTTPCallOptions;
     /** The IGNIS bulk routes answer an empty `where` with a 400; refused here before a request is spent. */
     protected assertBulkWhere(opts: {
         method: string;
@@ -279,8 +279,8 @@ export declare class HttpRepository<E extends object = object, P extends object 
     }): TWhere<E>;
     /** The server always answers the rows; `shouldReturn: false` drops them here, as a database repository would not fetch them. */
     protected toWriteResult<R>(opts: {
-        result: IHttpWriteResult<R>;
-        options?: THttpRepositoryOptions & {
+        result: IHTTPWriteResult<R>;
+        options?: THTTPRepositoryOptions & {
             shouldReturn?: boolean;
         };
     }): TCount & {
@@ -297,24 +297,24 @@ export declare class HttpRepository<E extends object = object, P extends object 
      */
     protected execute(opts: {
         paths: Array<string>;
-        method?: THttpMethod;
-        body?: THttpBody;
-        query?: THttpExtraQuery;
+        method?: THTTPMethod;
+        body?: THTTPBody;
+        query?: THTTPExtraQuery;
         schema?: undefined;
-        options?: THttpRepositoryOptions;
+        options?: THTTPRepositoryOptions;
     }): Promise<void>;
     protected execute<S extends z.ZodType>(opts: {
         paths: Array<string>;
-        method?: THttpMethod;
-        body?: THttpBody;
-        query?: THttpExtraQuery;
+        method?: THTTPMethod;
+        body?: THTTPBody;
+        query?: THTTPExtraQuery;
         schema: S;
-        options?: THttpRepositoryOptions;
+        options?: THTTPRepositoryOptions;
     }): Promise<z.output<S>>;
     /** POST `/<resource>`. */
     create<R = E>(opts: {
         data: P;
-        options?: THttpRepositoryOptions & {
+        options?: THTTPRepositoryOptions & {
             shouldReturn?: true;
         };
     }): Promise<TCount & {
@@ -323,7 +323,7 @@ export declare class HttpRepository<E extends object = object, P extends object 
     updateById(opts: {
         id: string | number;
         data: Partial<P>;
-        options: THttpRepositoryOptions & {
+        options: THTTPRepositoryOptions & {
             shouldReturn: false;
         };
     }): Promise<TCount & {
@@ -332,7 +332,7 @@ export declare class HttpRepository<E extends object = object, P extends object 
     updateById<R = E>(opts: {
         id: string | number;
         data: Partial<P>;
-        options?: THttpRepositoryOptions & {
+        options?: THTTPRepositoryOptions & {
             shouldReturn?: true;
         };
     }): Promise<TCount & {
@@ -341,7 +341,7 @@ export declare class HttpRepository<E extends object = object, P extends object 
     updateBy(opts: {
         data: Partial<P>;
         where: TWhere<E>;
-        options: THttpRepositoryOptions & {
+        options: THTTPRepositoryOptions & {
             shouldReturn: false;
             force?: boolean;
         };
@@ -351,7 +351,7 @@ export declare class HttpRepository<E extends object = object, P extends object 
     updateBy<R = E>(opts: {
         data: Partial<P>;
         where: TWhere<E>;
-        options?: THttpRepositoryOptions & {
+        options?: THTTPRepositoryOptions & {
             shouldReturn?: true;
             force?: boolean;
         };
@@ -362,7 +362,7 @@ export declare class HttpRepository<E extends object = object, P extends object 
         method: string;
         data: Partial<P>;
         where: TWhere<E>;
-        options?: THttpRepositoryOptions & {
+        options?: THTTPRepositoryOptions & {
             shouldReturn?: boolean;
         };
     }): Promise<TCount & {
@@ -370,7 +370,7 @@ export declare class HttpRepository<E extends object = object, P extends object 
     }>;
     deleteById(opts: {
         id: string | number;
-        options: THttpRepositoryOptions & {
+        options: THTTPRepositoryOptions & {
             shouldReturn: false;
         };
     }): Promise<TCount & {
@@ -378,7 +378,7 @@ export declare class HttpRepository<E extends object = object, P extends object 
     }>;
     deleteById<R = E>(opts: {
         id: string | number;
-        options?: THttpRepositoryOptions & {
+        options?: THTTPRepositoryOptions & {
             shouldReturn?: true;
         };
     }): Promise<TCount & {
@@ -386,7 +386,7 @@ export declare class HttpRepository<E extends object = object, P extends object 
     }>;
     deleteBy(opts: {
         where: TWhere<E>;
-        options: THttpRepositoryOptions & {
+        options: THTTPRepositoryOptions & {
             shouldReturn: false;
             force?: boolean;
         };
@@ -395,7 +395,7 @@ export declare class HttpRepository<E extends object = object, P extends object 
     }>;
     deleteBy<R = E>(opts: {
         where: TWhere<E>;
-        options?: THttpRepositoryOptions & {
+        options?: THTTPRepositoryOptions & {
             shouldReturn?: true;
             force?: boolean;
         };
@@ -405,7 +405,7 @@ export declare class HttpRepository<E extends object = object, P extends object 
     protected deleteWhere(opts: {
         method: string;
         where: TWhere<E>;
-        options?: THttpRepositoryOptions & {
+        options?: THTTPRepositoryOptions & {
             shouldReturn?: boolean;
         };
     }): Promise<TCount & {
@@ -417,7 +417,7 @@ export declare class HttpRepository<E extends object = object, P extends object 
  * What a repository call takes. Only `headers` and `signal` cross HTTP; the shared repository
  * options (`transaction`, `log`, ...) are accepted for the common contract and have no effect.
  */
-type THttpRepositoryOptions = NonNullable<Parameters<IReadableRepository['existsWith']>[0]['options']> & IHttpCallOptions;
+type THTTPRepositoryOptions = NonNullable<Parameters<IReadableRepository['existsWith']>[0]['options']> & IHTTPCallOptions;
 ```
 
 Source: `packages/connectors/src/http/repository.ts`
@@ -443,64 +443,64 @@ export interface IAuthToken {
 
 Source: `packages/connectors/src/http/common/types.ts`
 
-## `IHttpCallOptions`
+## `IHTTPCallOptions`
 
 *interface*
 
 What one call may add: its own headers (they win over the configured ones) and a signal to abort it.
 
 ```ts
-export interface IHttpCallOptions {
-    headers?: THttpHeaders;
+export interface IHTTPCallOptions {
+    headers?: THTTPHeaders;
     signal?: AbortSignal;
 }
 ```
 
 Source: `packages/connectors/src/http/common/types.ts`
 
-## `IHttpDataSourceSettings`
+## `IHTTPDataSourceSettings`
 
 *interface*
 
 Settings of the HTTP datasource: where to send, which headers and token to attach, and what to do on a 401.
 
 ```ts
-export interface IHttpDataSourceSettings {
+export interface IHTTPDataSourceSettings {
     /** An absolute URL, or a path from the page origin (`/api`). A path-relative one is refused. */
     baseUrl: string;
     /** The server's `error.rootKey`: an error envelope wrapped under it is unwrapped before it is read. */
     errorRootKey?: string;
     /** Sent on every request. `x-request-count` is refused - the connector owns it. */
-    headers?: THttpHeaders;
+    headers?: THTTPHeaders;
     /** Wins over `resolvers.authToken`, and is sent whatever the request. */
     authToken?: IAuthToken;
     /** What is decided per send: each one runs on every send, the 401 retry included, and a throw fails the request with that error. */
     resolvers?: {
         /** The token for this request; `undefined` means none. */
-        authToken?: (context: IHttpRequestContext) => IAuthToken | undefined;
+        authToken?: (context: IHTTPRequestContext) => IAuthToken | undefined;
         /**
          * Headers for this request; wins over `headers`, a call's own win over it. `x-request-count` is refused, and an
          * `authorization` stands only when no token resolves.
          */
-        headers?: (context: IHttpRequestContext) => THttpHeaders | undefined;
+        headers?: (context: IHTTPRequestContext) => THTTPHeaders | undefined;
     };
     /** Runs on a 401: `true` retries once (re-resolving the token), `false` lets the 401 stand. `context` is the object the resolvers got for this call; `info.attempt` says which send failed. */
-    onUnauthorized?: (context: IHttpRequestContext, info: IHttpUnauthorizedInfo) => Promise<boolean> | boolean;
+    onUnauthorized?: (context: IHTTPRequestContext, info: IHTTPUnauthorizedInfo) => Promise<boolean> | boolean;
     /** What sends a request: the platform `fetch` when unset. Name one to route through a test double, a proxy or an instrumented client. */
-    fetch?: THttpFetch;
+    fetch?: THTTPFetch;
 }
 ```
 
 Source: `packages/connectors/src/http/common/types.ts`
 
-## `IHttpReadResult`
+## `IHTTPReadResult`
 
 *interface*
 
 A list with no `Content-Range` has no total - `hasRange` says so rather than using the page size.
 
 ```ts
-export interface IHttpReadResult<R> {
+export interface IHTTPReadResult<R> {
     data: R;
     hasRange: boolean;
     /** Raw header: tells a present-but-unreadable one from an absent one. */
@@ -515,14 +515,14 @@ export interface IHttpReadResult<R> {
 
 Source: `packages/connectors/src/http/common/types.ts`
 
-## `IHttpRequestContext`
+## `IHTTPRequestContext`
 
 *interface*
 
 The request a hook is asked about, the SAME object for every hook and every send of one call (a session map may key on it): the repository `paths`, the method, and the final URL with its query.
 
 ```ts
-export interface IHttpRequestContext {
+export interface IHTTPRequestContext {
     paths: Array<string>;
     method: string;
     url: string;
@@ -533,14 +533,14 @@ export interface IHttpRequestContext {
 
 Source: `packages/connectors/src/http/common/types.ts`
 
-## `IHttpSearchResult`
+## `IHTTPSearchResult`
 
 *interface*
 
 What the IGNIS search route answers: the total as `found` (`isFoundExact` is false when it is an estimate) and the hits.
 
 ```ts
-export interface IHttpSearchResult<R> {
+export interface IHTTPSearchResult<R> {
     found: number;
     isFoundExact: boolean;
     hits: Array<{
@@ -554,28 +554,28 @@ export interface IHttpSearchResult<R> {
 
 Source: `packages/connectors/src/http/common/types.ts`
 
-## `IHttpUnauthorizedInfo`
+## `IHTTPUnauthorizedInfo`
 
 *interface*
 
 What `onUnauthorized` is told besides the request: `attempt` is 1 for the first 401, 2 for the retry's own.
 
 ```ts
-export interface IHttpUnauthorizedInfo {
+export interface IHTTPUnauthorizedInfo {
     attempt: number;
 }
 ```
 
 Source: `packages/connectors/src/http/common/types.ts`
 
-## `IHttpWriteResult`
+## `IHTTPWriteResult`
 
 *interface*
 
 What a write answers: the rows the server returned, and its `x-response-count`.
 
 ```ts
-export interface IHttpWriteResult<R> {
+export interface IHTTPWriteResult<R> {
     data: R;
     count: number;
     /** The status the route answered with. */
@@ -587,7 +587,7 @@ export interface IHttpWriteResult<R> {
 
 Source: `packages/connectors/src/http/common/types.ts`
 
-## `THttpBody`
+## `THTTPBody`
 
 *type*
 
@@ -596,55 +596,55 @@ A request body. A plain object or array goes out as JSON; a string, `Blob`, `For
 sends the same body twice.
 
 ```ts
-export type THttpBody = string | object;
+export type THTTPBody = string | object;
 ```
 
 Source: `packages/connectors/src/http/common/types.ts`
 
-## `THttpExtraQuery`
+## `THTTPExtraQuery`
 
 *type*
 
 Query parameters a route takes beside `filter` or `where` - a keyword, a scope. The filter and `where` win over a key of the same name.
 
 ```ts
-export type THttpExtraQuery = Record<string, unknown>;
+export type THTTPExtraQuery = Record<string, unknown>;
 ```
 
 Source: `packages/connectors/src/http/common/types.ts`
 
-## `THttpFetch`
+## `THTTPFetch`
 
 *type*
 
 What sends a request: a URL and its init, a `Response` back. The public name of the sender type.
 
 ```ts
-export type THttpFetch = TNativeFetchSender;
+export type THTTPFetch = TNativeFetchSender;
 ```
 
 Source: `packages/connectors/src/http/common/types.ts`
 
-## `THttpReadShape`
+## `THTTPReadShape`
 
 *type*
 
 Valid HTTP read shape values.
 
 ```ts
-export type THttpReadShape = TConstValue<typeof HttpReadShapes>;
+export type THTTPReadShape = TConstValue<typeof HTTPReadShapes>;
 ```
 
 Source: `packages/connectors/src/http/common/constants.ts`
 
-## `THttpRepositoryPaths`
+## `THTTPRepositoryPaths`
 
 *type*
 
 The route segments after the resource.
 
 ```ts
-export type THttpRepositoryPaths = {
+export type THTTPRepositoryPaths = {
     /** A count route, if the API has one. Absent, the total comes from `Content-Range`. */
     count?: string;
     /** The IGNIS find-one route. Absent, `findOne` asks the list route for one row. */

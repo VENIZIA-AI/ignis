@@ -43,7 +43,7 @@ Exhaustive reference for `BaseNetworkRequest` and its fetchers, the TCP/TLS clie
 - [`packages/helpers/src/modules/network/url/safety/common/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/url/safety/common) - `IUrlSafetyPolicy`, `UrlSafetyDefaults`, `UrlSchemes`, `UrlSafetyErrors`
 - [`packages/helpers/src/modules/execution/cancellation.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/execution/cancellation.ts) - `Cancellation`
 - [`packages/helpers/src/common/redact.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/redact.ts) - `Redact.secrets`, `Redact.urlCredentials`
-- [`packages/helpers/src/common/constants/http.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/http.ts) - `HTTP.Methods`, `THttpMethod`
+- [`packages/helpers/src/common/constants/http.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/http.ts) - `HTTP.Methods`, `THTTPMethod`
 
 ## Architecture
 
@@ -201,7 +201,7 @@ Every field is per call, and wins over the fetcher's `defaults`.
 | Field | Type | Meaning |
 |---|---|---|
 | `url` | `string` | Absolute url |
-| `method` | `THttpMethod` | Defaults to `get`; either case |
+| `method` | `THTTPMethod` | Defaults to `get`; either case |
 | `params` | `Record<string, unknown>` | Written into the url query |
 | `headers` | `Headers \| Record<string, string \| null \| undefined>` | Merged per header with the defaults; the call wins; `null` or `undefined` removes a default |
 | `body` | per fetcher | The request body |
@@ -209,7 +209,7 @@ Every field is per call, and wins over the fetcher's `defaults`.
 | `signal` | `AbortSignal` | The caller's own abort. It rejects with the caller's reason, apart from a timeout (`TimeoutError`) |
 | `schema` | `z.ZodType` | Parse the JSON body; a mismatch is a [`FetchSchemaError`](#fetchschemaerror) |
 | `acceptStatus` | `number[] \| (status: number) => boolean` | The one opt-out of "a status outside 2xx throws": a list adds to 2xx, a function decides alone. See [Status check](#status-check) |
-| `retry` | `IHttpRetryOptions` | Present turns retrying on. See [Retry](#retry) |
+| `retry` | `IHTTPRetryOptions` | Present turns retrying on. See [Retry](#retry) |
 | `guard` | `IUrlSafetyPolicy` | Present turns the [url guard](#url-safety) on for this call |
 | `maxBytes` | `number` | Cap on the response body |
 | `maxRedirects` | `number` | `0` returns a 3xx as a `UrlFetchError`; a positive number walks the redirects by hand |
@@ -242,7 +242,7 @@ HTTP.Methods = {
   DELETE: 'delete', HEAD: 'head', OPTIONS: 'options', QUERY: 'query',
 } as const;
 
-type THttpMethod = TValueOf<typeof HTTP.Methods> | Uppercase<TValueOf<typeof HTTP.Methods>>;
+type THTTPMethod = TValueOf<typeof HTTP.Methods> | Uppercase<TValueOf<typeof HTTP.Methods>>;
 ```
 
 > [!IMPORTANT]
@@ -311,7 +311,7 @@ An empty list is 2xx only. An accepted status is an answer, so it is never retri
 
 #### Retry
 
-`retry` is `IHttpRetryOptions`: `maxAttempts` (default 3), `maxTotalMs` (the budget across every attempt and wait), `backoff`, `shouldRetry`, `onRetry`. It runs on `Retry.run`.
+`retry` is `IHTTPRetryOptions`: `maxAttempts` (default 3), `maxTotalMs` (the budget across every attempt and wait), `backoff`, `shouldRetry`, `onRetry`. It runs on `Retry.run`.
 
 - Retried by default: a network error, a timeout, a 5xx and a 429.
 - Never retried by default: any other 4xx, a 3xx, a guard refusal, a schema mismatch, a caller abort.
@@ -1021,10 +1021,10 @@ type TFetcherWorker<T extends TFetcherVariant> =
   T extends 'axios' ? AxiosInstance : typeof fetch;
 ```
 
-### THttpMethod
+### THTTPMethod
 
 ```typescript
-type THttpMethod = TValueOf<typeof HTTP.Methods> | Uppercase<TValueOf<typeof HTTP.Methods>>;
+type THTTPMethod = TValueOf<typeof HTTP.Methods> | Uppercase<TValueOf<typeof HTTP.Methods>>;
 // 'get' | 'post' | 'put' | 'patch' | 'delete' | 'head' | 'options' | 'query'
 // | 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS' | 'QUERY'
 ```
@@ -1192,7 +1192,7 @@ An IPv6 literal is expanded to its eight 16-bit groups before it is classified, 
 
 ### UrlBuilder
 
-`UrlBuilder.join({ baseUrl, paths, scope, origin? })` returns the `URL` of a request and is the one place a base and path segments are joined: `BaseNetworkRequest.getRequestUrl` and the connectors' `HttpDataSource` both use it.
+`UrlBuilder.join({ baseUrl, paths, scope, origin? })` returns the `URL` of a request and is the one place a base and path segments are joined: `BaseNetworkRequest.getRequestUrl` and the connectors' `HTTPDataSource` both use it.
 
 | Method | Does |
 |---|---|
@@ -1203,7 +1203,7 @@ An IPv6 literal is expanded to its eight 16-bit groups before it is classified, 
 
 A `?` or `#` inside a path segment is not escaped: it starts the query or the fragment, as it always did (use `params` for a query, or `%3F` and `%23` for the characters themselves). A `%` that is not an escape (`100%`) is written `%25`; a valid escape (`%20`) is left alone. A double slash (`a//b`) is not refused: it cannot leave the base.
 
-`HttpResponseReader.readText({ response, maxBytes? })` turns a `Response` into text, the one way every reader does it: `''` for a 204, an empty body or no body, and the read fails at `maxBytes`. The fetchers' schema path uses it too.
+`HTTPResponseReader.readText({ response, maxBytes? })` turns a `Response` into text, the one way every reader does it: `''` for a 204, an empty body or no body, and the read fails at `maxBytes`. The fetchers' schema path uses it too.
 
 `UrlGuard` is also what you hand a fetcher as `guardEngine` (`createRoute`). The name `UrlIngest` is gone, with `fetchGuarded`, `readCappedBody` and `capStream`: the fetchers do that work now, and `BodyLimit` holds the body cap.
 
@@ -1310,7 +1310,7 @@ const response = await fetcher.get({ url, guard: policy, signal: controller.sign
 
 ### Telling a refusal from a retryable failure
 
-A refusal carries `core.url_safety.url_refused` (`UrlSafetyErrors.URL_REFUSED`), except a body over the cap: that one carries `core.url_safety.body_too_large` (`UrlSafetyErrors.BODY_TOO_LARGE`, status 413). `UrlPolicy.isRefusedError({ error })` is true for both; `UrlSafetyRefusals.isBodyTooLarge({ error })` tells the oversized body from a refused address.
+A refusal carries `core.url_safety.url_refused` (`UrlSafetyErrors.URL_REFUSED`), except a body over the cap: that one carries `core.url_safety.body_too_large` (`UrlSafetyErrors.BODY_TOO_LARGE`, status 413). `UrlPolicy.isRefusedError({ error })` is true for both; `UrlSafetyRefusal.isBodyTooLarge({ error })` tells the oversized body from a refused address.
 
 A refused url is refused forever. A bad scheme, a non-public address, an origin outside a strict trusted list, a malformed url, too many hops, an oversized body - retrying any of those repeats the same rejection and turns your retry loop into a repeat scanner. Drop the work instead.
 

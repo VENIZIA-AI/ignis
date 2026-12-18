@@ -554,10 +554,10 @@ Constant classes hold static readonly values and extend `ConstClass`, which adds
 
 `isValidAction(input)` / `isValidRule(input)` check membership; `ACTION_SCHEME_SET` / `RULE_SCHEME_SET` hold the sets.
 
-The `variant` column's TypeScript type (`AuthModelColumns.buildPolicyDefinition` in [`columns.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/models/entities/columns.ts)) is closed to these seven values by default - `AuthModelColumns.buildPolicyDefinition()`. An application with its own edge type stored in the same table declares it explicitly, and only that call site's column type widens:
+The `variant` column's TypeScript type (`AuthModelColumn.buildPolicyDefinition` in [`columns.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/models/entities/columns.ts)) is closed to these seven values by default - `AuthModelColumn.buildPolicyDefinition()`. An application with its own edge type stored in the same table declares it explicitly, and only that call site's column type widens:
 
 ```typescript
-AuthModelColumns.buildPolicyDefinition({ idType: 'string', extraVariants: ['merchant_role'] });
+AuthModelColumn.buildPolicyDefinition({ idType: 'string', extraVariants: ['merchant_role'] });
 ```
 
 `ScopedCasbinAdapter` never selects an undeclared variant - it is purely the application's own data alongside the seven above.

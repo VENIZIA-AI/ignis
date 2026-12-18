@@ -48,7 +48,7 @@ extend only `IBaseRepository`, which carries `dataSource`. They do not require a
 repository can be useful without a local model; a remote or raw repository has none.
 `IPersistableRepository` (and its alias `ICrudRepository`) still extends `IRepository`, so full CRUD
 repositories such as `AbstractRepository` and the relational and search repositories keep `entity`
-and `getEntity()`. `HttpRepository` implements the read, update and delete contracts and has no
+and `getEntity()`. `HTTPRepository` implements the read, update and delete contracts and has no
 `entity`; the protected `resource` field names the remote resource.
 
 ## The relational chain

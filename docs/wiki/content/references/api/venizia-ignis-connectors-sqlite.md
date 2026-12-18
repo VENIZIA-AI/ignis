@@ -536,7 +536,7 @@ Drizzle-backed handlers for the neutral QueryOperators vocabulary. The operator 
 `QueryOperators` of `@venizia/ignis-filter`, shared with every connector family.
 
 ```ts
-export declare class SqliteQueryOperators extends SqlQueryOperators {
+export declare class SqliteQueryOperators extends SqlQueryOperator {
     /**
      * Refuses where it cannot translate: approximate SQL returns the wrong rows silently,
      * and a caller cannot tell that from a right answer. The message names the operator
@@ -1051,7 +1051,7 @@ Source: `packages/connectors/src/relational/sqlite/models/enrichers/user-audit.e
 - `RecursiveTreeDirections` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `RecursiveTreeSql` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `RelationalEntity` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
-- `RelationDeclarations` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
+- `RelationDeclaration` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `TDefinedEntityClass` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `TDeletedAtColumn` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `TEntityObject` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)

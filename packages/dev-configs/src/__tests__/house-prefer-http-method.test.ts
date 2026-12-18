@@ -7,11 +7,11 @@ import tseslint from 'typescript-eslint';
 import {
   houseConfigs,
   houseEslintPlugin,
-  PreferHttpMethodRule,
+  PreferHTTPMethodRule,
   reactHouseConfigs,
 } from '../linters/house';
 
-const NAME = PreferHttpMethodRule.NAME;
+const NAME = PreferHTTPMethodRule.NAME;
 const roots: Array<string> = [];
 
 afterAll(() => {
@@ -45,7 +45,7 @@ const run = (opts: { code: string; root?: string; source?: string | null }) => {
       files: ['**/*.ts'],
       languageOptions: { parser: tseslint.parser },
       plugins: { '@venizia': houseEslintPlugin },
-      rules: { [NAME]: PreferHttpMethodRule.build({ source }) },
+      rules: { [NAME]: PreferHTTPMethodRule.build({ source }) },
     },
   ];
   const filename = join(root, 'src', 'a.ts');
@@ -170,8 +170,8 @@ describe('prefer-http-method: the fix', () => {
   for (const from of ['@venizia/ignis-connectors', '@venizia/ardor/repository']) {
     test(`a repository execute with paths is rewritten | ${from}`, () => {
       const code = [
-        `import { HttpRepository } from '${from}';`,
-        'export class Merchants extends HttpRepository {',
+        `import { HTTPRepository } from '${from}';`,
+        'export class Merchants extends HTTPRepository {',
         '  aggregate(id: string, data: IMerchant) {',
         "    return this.execute({ paths: [RestEndpoints.MERCHANT, encodeURIComponent(String(id)), 'aggregate'], method: 'PATCH', body: data, schema: z.custom<IMerchant>() });",
         '  }',

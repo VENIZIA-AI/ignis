@@ -863,9 +863,9 @@ The declarations are on 4 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers--part-4#urlguard)
 
-## `UrlSafetyRefusals`
+## `UrlSafetyRefusal`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers--part-4#urlsafetyrefusals)
+*class* - [Declaration](/references/api/venizia-ignis-helpers--part-4#urlsafetyrefusal)
 
 ## `VaultAuthMethods`
 
@@ -957,12 +957,12 @@ The declarations are on 4 pages; each export below links to its own.
 - `GRPC` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `HfQueueHelper` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `HTTP` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
-- `HttpBodies` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
-- `HttpHeaders` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
-- `HttpRedirects` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
-- `HttpResponseReader` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
-- `HttpRetry` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
-- `HttpStatus` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `HTTPBody` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `HTTPHeader` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `HTTPRedirect` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `HTTPResponseReader` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `HTTPRetry` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `HTTPStatus` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `IBuildInfo` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `IBuildOptions` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `IConfigurable` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
@@ -989,7 +989,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `IFieldMapping` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `IHeightWhereOptions` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `IHfQueueNode` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
-- `IHttpRetryOptions` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `IHTTPRetryOptions` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `IIdGeneratorOptions` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `ILeavesOptions` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `ILogger` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
@@ -1102,10 +1102,10 @@ The declarations are on 4 pages; each export below links to its own.
 - `TFileExtension` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `TGrpcMethod` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `TGrpcResultCode` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
-- `THttpHeaders` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
-- `THttpMethod` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
-- `THttpProtocol` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
-- `THttpResultCode` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
+- `THTTPHeaders` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `THTTPMethod` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
+- `THTTPProtocol` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
+- `THTTPResultCode` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `Timing` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `TInjectionGetter` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `TJsonPrimitive` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)

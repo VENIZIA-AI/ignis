@@ -1,5 +1,5 @@
 import type { IRelationalConnection, IRelationalDriver } from '@/relational/core/drivers';
-import { CommitOutcomes } from '@/relational/core/drivers';
+import { CommitOutcome } from '@/relational/core/drivers';
 import { RelationsFactory } from '@/relational/core/models/relation-factory';
 import type {
   IRelationalQueryDialect,
@@ -54,7 +54,7 @@ class ConnectionTransaction<TConnector>
     const result = await this.#connection.execute({ statement: end.statement });
 
     if (end.endedState === TransactionStates.COMMITTED) {
-      CommitOutcomes.assertCommitted({ result });
+      CommitOutcome.assertCommitted({ result });
     }
 
     return result;

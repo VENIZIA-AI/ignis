@@ -2,7 +2,7 @@ import type { Interceptor } from '@connectrpc/connect';
 import type { IConnectRpcModule, IGrpcLimits } from '@/controllers/grpc/common/types';
 import type { IGrpcNativeOptions } from '@/controllers/grpc/native/common/types';
 import type { GrpcListenerHelper } from '@/controllers/grpc/native/listener.helper';
-import { BindingKeys } from '@venizia/ignis-inversion';
+import { BindingKey } from '@venizia/ignis-inversion';
 import type { TToggle } from '@venizia/ignis-helpers/core';
 
 // Re-exported so an application can name the type without reaching into the base barrel.
@@ -24,12 +24,12 @@ export interface IGrpcComponentConfig {
 
 /** Container keys of the gRPC component. */
 export class GrpcBindingKeys {
-  static readonly GRPC_COMPONENT_OPTIONS = BindingKeys.build<IGrpcComponentConfig>({
+  static readonly GRPC_COMPONENT_OPTIONS = BindingKey.build<IGrpcComponentConfig>({
     key: '@app/grpc/options',
   });
 
   /** The listener of the native gRPC port, bound when it is on: `getAddress()` answers where it listens. */
-  static readonly GRPC_NATIVE_LISTENER = BindingKeys.build<GrpcListenerHelper>({
+  static readonly GRPC_NATIVE_LISTENER = BindingKey.build<GrpcListenerHelper>({
     key: '@app/grpc/native-listener',
   });
 }

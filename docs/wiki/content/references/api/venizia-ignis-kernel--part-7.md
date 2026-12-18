@@ -19,7 +19,7 @@ receiver - a method must call another via `RouteConfigResolver.other(...)`, neve
 
 ```ts
 export declare class RouteConfigResolver {
-    /** Path params always reach the validator as strings, so a number-typed id must be coerced before `z.number()` sees it - `OpenApiSchemas.idParams` alone rejects `/accounts/7`. */
+    /** Path params always reach the validator as strings, so a number-typed id must be coerced before `z.number()` sees it - `OpenApiSchema.idParams` alone rejects `/accounts/7`. */
     private static idPathParamsSchema;
     /**
      * The default body of a write route: the entity schema without the keys the entity stamps, and on

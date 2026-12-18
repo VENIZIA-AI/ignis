@@ -558,13 +558,13 @@ Generic route decorator. Registers route config in the metadata registry.
 
 ```typescript
 import { z } from '@hono/zod-openapi';
-import { api, BaseRestController, controller, OpenApiResponses, TRouteContext } from '@venizia/ignis';
+import { api, BaseRestController, controller, OpenApiResponse, TRouteContext } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 
 const MyRouteConfig = {
   method: 'get',
   path: '/data',
-  responses: OpenApiResponses.jsonResponse({ schema: z.object({ success: z.boolean() }) }),
+  responses: OpenApiResponse.json({ schema: z.object({ success: z.boolean() }) }),
 } as const;
 
 @controller({ path: '/my-feature' })
@@ -591,13 +591,13 @@ Each decorator calls `@api` internally with the appropriate `HTTP.Methods.*` val
 
 ```typescript
 import { z } from '@hono/zod-openapi';
-import { get, post, OpenApiResponses, Authentication, TRouteContext } from '@venizia/ignis';
+import { get, post, OpenApiResponse, Authentication, TRouteContext } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 
 const UserRoutes = {
   LIST_USERS: {
     path: '/',
-    responses: OpenApiResponses.jsonResponse({
+    responses: OpenApiResponse.json({
       description: 'A list of users',
       schema: z.array(z.object({ id: z.string(), name: z.string() })),
     }),
@@ -607,7 +607,7 @@ const UserRoutes = {
     request: {
       params: z.object({ id: z.string() }),
     },
-    responses: OpenApiResponses.jsonResponse({
+    responses: OpenApiResponse.json({
       description: 'A single user',
       schema: z.object({ id: z.string(), name: z.string() }),
     }),
@@ -616,11 +616,11 @@ const UserRoutes = {
     path: '/',
     authenticate: { strategies: [Authentication.STRATEGY_JWT] },
     request: {
-      body: OpenApiResponses.jsonContent({
+      body: OpenApiResponse.jsonContent({
         schema: z.object({ name: z.string() }),
       }),
     },
-    responses: OpenApiResponses.jsonResponse({
+    responses: OpenApiResponse.json({
       schema: z.object({ id: z.string(), name: z.string() }),
     }),
   },
@@ -667,7 +667,7 @@ this.defineRoute({
   configs: {
     method: 'get',
     path: '/status',
-    responses: OpenApiResponses.jsonResponse({ schema: z.object({ ok: z.boolean() }) }),
+    responses: OpenApiResponse.json({ schema: z.object({ ok: z.boolean() }) }),
     authenticate: { strategies: ['jwt'] },
     authorize: { action: 'read', resource: 'status' },
   },
@@ -690,9 +690,9 @@ const { configs } = this.bindRoute({
     method: 'post',
     path: '/action',
     request: {
-      body: OpenApiResponses.jsonContent({ schema: z.object({ name: z.string() }) }),
+      body: OpenApiResponse.jsonContent({ schema: z.object({ name: z.string() }) }),
     },
-    responses: OpenApiResponses.jsonResponse({ schema: z.object({ id: z.string() }) }),
+    responses: OpenApiResponse.json({ schema: z.object({ id: z.string() }) }),
   },
 }).to({
   handler: async (context) => {
@@ -742,13 +742,13 @@ The `configs` object is an `IAuthRouteConfig`, which follows an OpenAPI operatio
 
 ```typescript
 import { z } from '@hono/zod-openapi';
-import { OpenApiResponses } from '@venizia/ignis';
+import { OpenApiResponse } from '@venizia/ignis';
 
 // ...
 request: {
   params: z.object({ id: z.string() }),
   query: z.object({ format: z.string().optional() }),
-  body: OpenApiResponses.jsonContent({
+  body: OpenApiResponse.jsonContent({
     schema: z.object({ name: z.string() })
   })
 }

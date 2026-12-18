@@ -15,7 +15,7 @@ export class BunCompiler {
   /**
    * `plugins` is a parameter, never resolved here - `dev-configs` sits below every other IGNIS
    * package (see the Makefile chain) and must not import a plugin factory such as
-   * `PlatformaticKafkaPlugins.build()` from `helpers`, which would invert that chain.
+   * `PlatformaticKafkaPlugin.build()` from `helpers`, which would invert that chain.
    */
   static async compile(
     opts: {

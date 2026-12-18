@@ -69,13 +69,13 @@ To keep the key masking on whatever the switch says, pass `force: true`: `Redact
 
 ```typescript
 import { z } from '@hono/zod-openapi';
-import { OpenApiResponses } from '@venizia/ignis';
+import { OpenApiResponse } from '@venizia/ignis';
 
 const CreateUserRoute = {
   method: 'post',
   path: '/users',
   request: {
-    body: OpenApiResponses.jsonContent({
+    body: OpenApiResponse.jsonContent({
       schema: z.object({
         email: z.string().email(),           // Valid email
         age: z.number().int().min(18),       // Adult only
@@ -83,7 +83,7 @@ const CreateUserRoute = {
       }),
     }),
   },
-  responses: OpenApiResponses.jsonResponse({ /* ... */ }),
+  responses: OpenApiResponse.json({ /* ... */ }),
 } as const;
 ```
 

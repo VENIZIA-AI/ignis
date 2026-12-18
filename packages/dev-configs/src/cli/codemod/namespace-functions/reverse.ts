@@ -1,6 +1,6 @@
 import type ts from 'typescript';
 import type { INamespaceMapping } from './mapping';
-import { type INamespaceFunctionsReport, NamespaceFunctions } from './rewriter';
+import { type INamespaceFunctionsReport, NamespaceFunction } from './rewriter';
 
 type TTypeScript = typeof ts;
 
@@ -23,7 +23,7 @@ interface IBinding {
 }
 
 /**
- * The inverse of {@link NamespaceFunctions}: `ClassName.method({ first: a, second: b })` goes back to
+ * The inverse of {@link NamespaceFunction}: `ClassName.method({ first: a, second: b })` goes back to
  * `oldName(a, b)` by the same table, and the import follows. Syntactic, one file, text edits by position.
  *
  * It follows a named import of the class from a module the entry lists. It leaves, and reports, a call
@@ -488,7 +488,7 @@ export class NamespaceFunctionsReverse {
 
     for (const mapping of needed) {
       const isDeclared = declared.has(mapping.oldName);
-      const existing = NamespaceFunctions.findNamedImport({
+      const existing = NamespaceFunction.findNamedImport({
         typescript: t,
         sourceFile,
         modules: mapping.modules,
@@ -532,7 +532,7 @@ export class NamespaceFunctionsReverse {
 
     for (const declaration of changedDeclarations) {
       edits.push(
-        ...NamespaceFunctions.planImport({
+        ...NamespaceFunction.planImport({
           typescript: t,
           sourceFile,
           declaration,

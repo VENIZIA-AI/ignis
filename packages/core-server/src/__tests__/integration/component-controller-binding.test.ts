@@ -6,7 +6,7 @@ import { BaseComponent } from '@venizia/ignis-kernel';
 import { ControllerTransports } from '@venizia/ignis-kernel';
 import { BaseRestController, type TRouteContext } from '@/controllers';
 import { controller } from '@/metadata';
-import { OpenApiResponses } from '@venizia/ignis-kernel';
+import { OpenApiResponse } from '@venizia/ignis-kernel';
 import { MetadataRegistry } from '@venizia/ignis-kernel';
 import { z } from '@hono/zod-openapi';
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
@@ -17,7 +17,7 @@ const UsersRouteConfigs = {
   LIST: {
     method: HTTP.Methods.GET,
     path: '/',
-    responses: OpenApiResponses.jsonResponse({
+    responses: OpenApiResponse.json({
       schema: z.object({ users: z.array(z.string()) }),
       description: 'List users',
     }),
@@ -50,7 +50,7 @@ class OrdersController extends BaseRestController {
       configs: {
         method: HTTP.Methods.GET,
         path: '/',
-        responses: OpenApiResponses.jsonResponse({
+        responses: OpenApiResponse.json({
           schema: z.object({ orders: z.array(z.string()) }),
           description: 'List orders',
         }),
@@ -74,7 +74,7 @@ class ProductsController extends BaseRestController {
       configs: {
         method: HTTP.Methods.GET,
         path: '/',
-        responses: OpenApiResponses.jsonResponse({
+        responses: OpenApiResponse.json({
           schema: z.object({ products: z.array(z.string()) }),
           description: 'List products',
         }),
@@ -90,12 +90,12 @@ class ProductsController extends BaseRestController {
         method: HTTP.Methods.POST,
         path: '/',
         request: {
-          body: OpenApiResponses.jsonContent({
+          body: OpenApiResponse.jsonContent({
             description: 'Create product',
             schema: z.object({ name: z.string() }),
           }),
         },
-        responses: OpenApiResponses.jsonResponse({
+        responses: OpenApiResponse.json({
           schema: z.object({ id: z.string(), name: z.string() }),
           description: 'Created product',
         }),
@@ -120,7 +120,7 @@ class InvoicesController extends BaseRestController {
       configs: {
         method: HTTP.Methods.GET,
         path: '/',
-        responses: OpenApiResponses.jsonResponse({
+        responses: OpenApiResponse.json({
           schema: z.object({ invoices: z.array(z.string()) }),
           description: 'List invoices',
         }),
@@ -144,7 +144,7 @@ class StatusController extends BaseRestController {
       configs: {
         method: HTTP.Methods.GET,
         path: '/',
-        responses: OpenApiResponses.jsonResponse({
+        responses: OpenApiResponse.json({
           schema: z.object({ status: z.string() }),
           description: 'App status',
         }),
@@ -343,7 +343,7 @@ describe('Component → Controller binding integration', () => {
             configs: {
               method: HTTP.Methods.GET,
               path: '/',
-              responses: OpenApiResponses.jsonResponse({
+              responses: OpenApiResponse.json({
                 schema: z.object({ tracked: z.boolean() }),
                 description: 'Tracked',
               }),

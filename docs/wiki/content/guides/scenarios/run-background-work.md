@@ -23,7 +23,7 @@ bun add bullmq ioredis cron
 Create `src/services/jobs.service.ts`:
 
 ```ts
-import { BaseService, inject, service, BindingKeys } from '@venizia/ignis';
+import { BaseService, inject, service, BindingKey } from '@venizia/ignis';
 import { AppEnvs, BullQueueRoles, RedisSingleHelper } from '@venizia/ignis-helpers';
 import { BullMQHelper } from '@venizia/ignis-helpers/bullmq';
 import { Parser } from '@venizia/ignis-helpers/core';
@@ -42,7 +42,7 @@ export class JobsService extends BaseService {
   private schedule?: CronHelper;
 
   constructor(
-    @inject({ key: BindingKeys.build<NoteRepository>({ key: 'repositories.NoteRepository' }) })
+    @inject({ key: BindingKey.build<NoteRepository>({ key: 'repositories.NoteRepository' }) })
     private noteRepository: NoteRepository,
   ) {
     super({ scope: JobsService.name });
@@ -98,7 +98,7 @@ export class JobsService extends BaseService {
 
 ### 4. Wire it in the application
 
-In `src/application.ts`, add `BindingKeys` to the import from `@venizia/ignis`, add:
+In `src/application.ts`, add `BindingKey` to the import from `@venizia/ignis`, add:
 
 ```ts
 import type { JobsService } from '#src/services/jobs.service';
@@ -109,7 +109,7 @@ Then replace the empty `postConfigure` with:
 ```ts
   postConfigure() {
     const jobs = this.get<JobsService>({
-      key: BindingKeys.build<JobsService>({ key: 'services.JobsService' }),
+      key: BindingKey.build<JobsService>({ key: 'services.JobsService' }),
     });
     this.registerPostStartHook({ identifier: 'jobs.start', hook: () => jobs.start() });
     this.registerPostStopHook({ identifier: 'jobs.stop', hook: () => jobs.stop() });

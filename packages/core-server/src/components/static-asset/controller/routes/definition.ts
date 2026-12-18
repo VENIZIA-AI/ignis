@@ -1,6 +1,6 @@
 import type { IAuthRouteConfig } from '@venizia/ignis-kernel';
 import { z } from '@hono/zod-openapi';
-import { OpenApiResponses } from '@venizia/ignis-kernel';
+import { OpenApiResponse } from '@venizia/ignis-kernel';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { IStaticAssetRouteEnv } from './context';
 
@@ -54,7 +54,7 @@ export class StaticAssetDefinition {
     return assemble({
       ...opts,
       contentType: HTTP.HeaderValues.APPLICATION_JSON,
-      responses: OpenApiResponses.jsonResponse({
+      responses: OpenApiResponse.json({
         schema: opts.response,
         description: opts.description,
       }),
@@ -68,7 +68,7 @@ export class StaticAssetDefinition {
     return assemble({
       ...opts,
       contentType: HTTP.HeaderValues.MULTIPART_FORM_DATA,
-      responses: OpenApiResponses.jsonResponse({ schema: opts.response }),
+      responses: OpenApiResponse.json({ schema: opts.response }),
     });
   }
 
@@ -85,7 +85,7 @@ export class StaticAssetDefinition {
             },
           },
         },
-        ...OpenApiResponses.errorResponses(),
+        ...OpenApiResponse.errors(),
       },
     });
   }
@@ -103,7 +103,7 @@ const objectNameParam = () => {
 };
 
 /** Where a route sits in the URL and which path params it carries. */
-export class StaticAssetPaths {
+export class StaticAssetPath {
   /**
    * `{objectName}` is ONE segment: a folder path travels percent-encoded (`photos%2F2024%2Ff.jpg`).
    * `rawObjectPath` adds the `{.+}` catch-all, the spelling `@hono/zod-openapi` translates.

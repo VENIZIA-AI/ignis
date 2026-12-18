@@ -437,14 +437,14 @@ export declare class AuthenticateComponent extends BaseComponent {
 
 Source: `packages/core-server/src/components/auth/authenticate/component/component.ts`
 
-## `AuthModelColumns`
+## `AuthModelColumn`
 
 *class*
 
-The Drizzle column sets of the auth tables, spread into a table the application declares (`...AuthModelColumns.buildRole()`).
+The Drizzle column sets of the auth tables, spread into a table the application declares (`...AuthModelColumn.buildRole()`).
 
 ```ts
-export declare class AuthModelColumns {
+export declare class AuthModelColumn {
     /** `idType` is the type of the user id, which `parentId` holds. */
     static buildUser<T extends TIdSchemaType>(opts: {
         idType: T;
@@ -481,7 +481,7 @@ export declare class AuthModelColumns {
     /**
      * `Metadata` is a type parameter, not an `opts` field: unlike `extraVariants` there is no runtime
      * value to infer from, so supplying it means spelling `Opts` too (no partial inference):
-     * `AuthModelColumns.buildPolicyDefinition<{ idType: 'string' }, IMyMetadata>({ idType: 'string' })`.
+     * `AuthModelColumn.buildPolicyDefinition<{ idType: 'string' }, IMyMetadata>({ idType: 'string' })`.
      * Keep `ops` in a custom shape if the app also issues subset grants - `customGrant` writes it.
      */
     static buildPolicyDefinition<const Opts extends TPolicyDefinitionOptions<string> | undefined = undefined, Metadata extends object = TSubsetGrantMetadata>(opts?: Opts): TPolicyDefinitionColumnDef<Opts, Metadata>;

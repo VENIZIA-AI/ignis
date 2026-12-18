@@ -2,7 +2,7 @@
  * How a key of a `where`, or the field of an `order` entry, names a column. One reader for the query that builds the SQL and for
  * everything that must judge the same key (a request guard), so they cannot disagree about which column a key reaches.
  */
-export class FilterKeys {
+export class FilterKey {
   /** A key with a `.` or a `[` is a JSON path into a column (`meta.tags[0]`), not a column name. */
   static isJsonPath(opts: { key: string }): boolean {
     return opts.key.includes('.') || opts.key.includes('[');
@@ -18,6 +18,6 @@ export class FilterKeys {
 
   /** The column a key reaches: the first part of a JSON path, or the key itself. */
   static columnOf(opts: { key: string }): string {
-    return FilterKeys.isJsonPath(opts) ? FilterKeys.parseJsonPath(opts).columnName : opts.key;
+    return FilterKey.isJsonPath(opts) ? FilterKey.parseJsonPath(opts).columnName : opts.key;
   }
 }

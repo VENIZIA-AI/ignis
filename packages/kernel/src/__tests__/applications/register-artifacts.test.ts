@@ -10,7 +10,7 @@ import { BindingScopes } from '@/helpers/inversion';
 import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 import { ProbeDataSource, ProbeRepository } from '../support/artifact-fixtures';
-import { BindingKeys } from '@/helpers/inversion';
+import { BindingKey } from '@/helpers/inversion';
 
 class RecordingApplication extends RestApplication {
   readonly calls: string[] = [];
@@ -165,7 +165,7 @@ describe('RestApplication.registerArtifacts', () => {
         super({ scope: OptionsComponent.name });
       }
 
-      @provide({ key: BindingKeys.build<unknown>({ key: 'options.greeting' }) })
+      @provide({ key: BindingKey.build<unknown>({ key: 'options.greeting' }) })
       greeting(): { text: string } {
         OptionsComponent.built += 1;
 
@@ -173,7 +173,7 @@ describe('RestApplication.registerArtifacts', () => {
       }
 
       @provide({
-        key: BindingKeys.build<unknown>({ key: 'options.stamp' }),
+        key: BindingKey.build<unknown>({ key: 'options.stamp' }),
         scope: BindingScopes.TRANSIENT,
       })
       stamp(): { at: number } {
@@ -188,20 +188,20 @@ describe('RestApplication.registerArtifacts', () => {
 
     expect(OptionsComponent.built).toBe(0);
     expect(
-      application.get({ key: BindingKeys.build<{ text: string }>({ key: 'options.greeting' }) }),
+      application.get({ key: BindingKey.build<{ text: string }>({ key: 'options.greeting' }) }),
     ).toEqual({
       text: 'hello',
     });
     expect(
-      application.get({ key: BindingKeys.build<{ text: string }>({ key: 'options.greeting' }) }),
+      application.get({ key: BindingKey.build<{ text: string }>({ key: 'options.greeting' }) }),
     ).toBe(
-      application.get({ key: BindingKeys.build<{ text: string }>({ key: 'options.greeting' }) }),
+      application.get({ key: BindingKey.build<{ text: string }>({ key: 'options.greeting' }) }),
     );
     expect(OptionsComponent.built).toBe(1);
     expect(
-      application.get({ key: BindingKeys.build<{ at: number }>({ key: 'options.stamp' }) }),
+      application.get({ key: BindingKey.build<{ at: number }>({ key: 'options.stamp' }) }),
     ).not.toBe(
-      application.get({ key: BindingKeys.build<{ at: number }>({ key: 'options.stamp' }) }),
+      application.get({ key: BindingKey.build<{ at: number }>({ key: 'options.stamp' }) }),
     );
   });
 

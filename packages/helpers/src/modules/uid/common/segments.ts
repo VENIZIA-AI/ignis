@@ -9,7 +9,7 @@ import type { IUidSegment } from './types';
  * `TokenUidHelper` refuse the same things for the same reasons. Internal: not exported from the
  * barrel. `scope` is the calling helper's name, which is what an error message leads with.
  */
-export class UidSegments {
+export class UidSegment {
   /** An enabled prefix in the wrong case defeats the reason for choosing one: an id meant to survive a case-insensitive column stops being one the moment its prefix disagrees. */
   static resolvePrefix(opts: {
     scope: string;

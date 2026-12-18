@@ -1,34 +1,34 @@
 import type {
-  HttpRepository,
+  HTTPRepository,
   IAuthToken,
-  IHttpDataSourceSettings,
-  IHttpRequestContext,
-  THttpFetch,
+  IHTTPDataSourceSettings,
+  IHTTPRequestContext,
+  THTTPFetch,
 } from '@/http';
 import { describe, expect, test } from 'bun:test';
-import type { THttpHeaders, TNativeFetchSender } from '@venizia/ignis-helpers/core';
+import type { THTTPHeaders, TNativeFetchSender } from '@venizia/ignis-helpers/core';
 
 /** The replacements the migration of `remove-unused-network-exports` names must compile: this file is that check. */
-type TRepositoryOptions = NonNullable<Parameters<HttpRepository['existsWith']>[0]['options']>;
-type TResolvers = NonNullable<IHttpDataSourceSettings['resolvers']>;
+type TRepositoryOptions = NonNullable<Parameters<HTTPRepository['existsWith']>[0]['options']>;
+type TResolvers = NonNullable<IHTTPDataSourceSettings['resolvers']>;
 type TAuthTokenResolver = NonNullable<TResolvers['authToken']>;
 type THeadersResolver = NonNullable<TResolvers['headers']>;
 
 describe('the replacement types of the removed connectors/http names', () => {
-  test('compile, and THttpFetch is the helpers sender type', () => {
+  test('compile, and THTTPFetch is the helpers sender type', () => {
     const options: TRepositoryOptions = {};
 
     const resolveToken: TAuthTokenResolver = (
-      _context: IHttpRequestContext,
+      _context: IHTTPRequestContext,
     ): IAuthToken | undefined => {
       return undefined;
     };
 
-    const resolveHeaders: THeadersResolver = (_context): THttpHeaders | undefined => {
+    const resolveHeaders: THeadersResolver = (_context): THTTPHeaders | undefined => {
       return undefined;
     };
 
-    const sender: THttpFetch = async () => {
+    const sender: THTTPFetch = async () => {
       return new Response('ok');
     };
 

@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { BaseApplication } from '@/applications';
 import { BaseRestController, type TRouteContext } from '@/controllers';
 import { controller } from '@/metadata';
-import { OpenApiResponses } from '@venizia/ignis-kernel';
+import { OpenApiResponse } from '@venizia/ignis-kernel';
 import {
   ControllerTransports,
   MetadataRegistry,
@@ -28,7 +28,7 @@ class StatusController extends BaseRestController {
       configs: {
         method: HTTP.Methods.GET,
         path: '/',
-        responses: OpenApiResponses.jsonResponse({
+        responses: OpenApiResponse.json({
           schema: z.object({ status: z.string() }),
           description: 'Status',
         }),

@@ -1,5 +1,5 @@
 import type ts from 'typescript';
-import { ConstClasses } from './const-classes';
+import { ConstClassCodemod } from './const-classes';
 
 type TTypeScript = typeof ts;
 
@@ -27,7 +27,7 @@ export interface IConstClassSetsResult {
  * not read the set. Any other member keeps the class as it is. Callers are found through the checker, so only a receiver that is such a class (or one that
  * already extends `ConstClass`, a library class that has moved) is rewritten.
  */
-export class ConstClassSets {
+export class ConstClassSet {
   /** The key a converted class goes by across files: its file and its name. */
   static keyOf(opts: { fileName: string; name: string }): string {
     return `${opts.fileName}#${opts.name}`;
@@ -45,7 +45,7 @@ export class ConstClassSets {
         typescript.isClassDeclaration(statement) &&
         statement.name !== undefined &&
         statement.heritageClauses === undefined &&
-        ConstClassSets.isStandard({ typescript, node: statement })
+        ConstClassSet.isStandard({ typescript, node: statement })
       );
     });
   }
@@ -94,7 +94,7 @@ export class ConstClassSets {
       const { initializer } = member;
 
       if (name === 'SCHEME_SET') {
-        listed = ConstClassSets.listedMembers({ typescript, initializer });
+        listed = ConstClassSet.listedMembers({ typescript, initializer });
 
         if (listed === undefined) {
           return false;
@@ -181,7 +181,7 @@ export class ConstClassSets {
     };
 
     if (opts.convertHere) {
-      const standardClassNodes = ConstClassSets.standardClasses({ typescript, sourceFile });
+      const standardClassNodes = ConstClassSet.standardClasses({ typescript, sourceFile });
 
       for (const node of standardClassNodes) {
         if (node.name === undefined) {
@@ -245,7 +245,7 @@ export class ConstClassSets {
       // Converted in this run, or already on ConstClass (a class from a library that has moved).
       return (
         converted.has(
-          ConstClassSets.keyOf({
+          ConstClassSet.keyOf({
             fileName: declaration.getSourceFile().fileName,
             name: declaration.name.text,
           }),
@@ -317,7 +317,7 @@ export class ConstClassSets {
     walk(sourceFile);
 
     if (classes.length > 0) {
-      const importEdit = ConstClasses.planImports({
+      const importEdit = ConstClassCodemod.planImports({
         typescript,
         sourceFile,
         importFrom,

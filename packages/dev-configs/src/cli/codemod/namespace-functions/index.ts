@@ -1,11 +1,11 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { CodemodFiles } from '../files';
-import { type INamespaceMapping, NamespaceMappings } from './mapping';
+import { CodemodFile } from '../files';
+import { type INamespaceMapping, NamespaceMapping } from './mapping';
 import { ALL_MAPPINGS } from './mappings';
 import { LoggerScopeRewriter } from './logger-scope';
 import { NamespaceFunctionsReverse } from './reverse';
-import { NamespaceFunctions } from './rewriter';
+import { NamespaceFunction } from './rewriter';
 import { CliOutput } from '../../../common/cli-output';
 
 export * from './logger-scope';
@@ -127,7 +127,7 @@ export class NamespaceFunctionsCommand {
       return USAGE_ERROR_CODE;
     }
 
-    const problems = NamespaceMappings.validate({ mappings });
+    const problems = NamespaceMapping.validate({ mappings });
 
     if (problems.length > 0) {
       CliOutput.error(
@@ -179,8 +179,8 @@ export class NamespaceFunctionsCommand {
     let refusedCount = 0;
 
     for (const target of targets) {
-      const files = CodemodFiles.collect({ target });
-      const dirty = isWrite ? CodemodFiles.dirty({ target }) : undefined;
+      const files = CodemodFile.collect({ target });
+      const dirty = isWrite ? CodemodFile.dirty({ target }) : undefined;
 
       if (files.length === 0 && paths.length > 0) {
         CliOutput.warn(
@@ -201,7 +201,7 @@ export class NamespaceFunctionsCommand {
         const scoped = isReverse
           ? { output: source, changed: false, rewritten: 0, reports: [] }
           : LoggerScopeRewriter.rewrite({ typescript, fileName: file, source });
-        const tabled = (isReverse ? NamespaceFunctionsReverse : NamespaceFunctions).rewrite({
+        const tabled = (isReverse ? NamespaceFunctionsReverse : NamespaceFunction).rewrite({
           typescript,
           fileName: file,
           source: scoped.output,

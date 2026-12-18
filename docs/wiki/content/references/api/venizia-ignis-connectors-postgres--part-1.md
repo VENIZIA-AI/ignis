@@ -644,7 +644,7 @@ Source: `packages/connectors/src/relational/postgres/query/executor.ts`
 Drizzle-backed handlers for the neutral QueryOperators vocabulary (SQL branch only); the operator NAMES live in `QueryOperators` of `@venizia/ignis-filter`, shared with the Search dialects.
 
 ```ts
-export declare class PostgresQueryOperators extends SqlQueryOperators {
+export declare class PostgresQueryOperators extends SqlQueryOperator {
     static readonly FNS: {
         contains: (opts: IQueryHandlerOptions) => SQL<unknown>;
         containedBy: (opts: IQueryHandlerOptions) => SQL<unknown>;

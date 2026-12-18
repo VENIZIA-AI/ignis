@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import type ts from 'typescript';
 import type { TConstValue } from '../../linters/rules/common';
-import { CodemodFiles } from './files';
+import { CodemodFile } from './files';
 import { CliOutput } from '../../common/cli-output';
 
 type TTypeScript = typeof ts;
@@ -218,7 +218,7 @@ class TypecheckSession {
  * candidates are halved until the ones that break the typecheck are found, so the cost is a handful
  * of checks, not one per cast.
  */
-export class RedundantCasts {
+export class RedundantCast {
   /** The casts of one project: which are removed, which stay and why. */
   static run(opts: {
     typescript: TTypeScript;
@@ -228,7 +228,7 @@ export class RedundantCasts {
     includeTests?: boolean;
   }): IProjectCastResult {
     const { typescript, tsconfigPath, root, files, includeTests = false } = opts;
-    const loaded = RedundantCasts.loadProject({ typescript, tsconfigPath });
+    const loaded = RedundantCast.loadProject({ typescript, tsconfigPath });
     const session = new TypecheckSession(typescript, loaded.options, loaded.fileNames, root);
     const original = new Map<string, string>();
     const current = new Map<string, string>();
@@ -294,7 +294,7 @@ export class RedundantCasts {
 
     for (let round = 0; round < MAX_ROUNDS; round += 1) {
       session.check(current, { asReference: true });
-      const candidates = RedundantCasts.collectCandidates({
+      const candidates = RedundantCast.collectCandidates({
         typescript,
         program: session.getProgram(),
         texts: current,
@@ -306,14 +306,14 @@ export class RedundantCasts {
         break;
       }
 
-      const accepted = RedundantCasts.search({
+      const accepted = RedundantCast.search({
         candidates,
         base: [],
         newErrors: (chosen) => {
-          return newErrors(RedundantCasts.apply({ texts: current, chosen }));
+          return newErrors(RedundantCast.apply({ texts: current, chosen }));
         },
         suspectsOf: (chosen, found) => {
-          return RedundantCasts.suspectsOf({
+          return RedundantCast.suspectsOf({
             typescript,
             program: session.getProgram(),
             chosen,
@@ -333,14 +333,14 @@ export class RedundantCasts {
         removedPerFile.set(candidate.file, (removedPerFile.get(candidate.file) ?? 0) + 1);
       }
 
-      const next = RedundantCasts.apply({ texts: current, chosen: accepted });
+      const next = RedundantCast.apply({ texts: current, chosen: accepted });
 
       for (const [file, text] of next) {
         current.set(file, text);
       }
     }
 
-    const cleaned = RedundantCasts.dropUnusedImports({ typescript, original, current });
+    const cleaned = RedundantCast.dropUnusedImports({ typescript, original, current });
     const finalTexts = isBroken(cleaned.texts) ? current : cleaned.texts;
     const importsRemoved =
       finalTexts === cleaned.texts ? cleaned.removed : new Map<string, number>();
@@ -352,7 +352,7 @@ export class RedundantCasts {
       const output = finalTexts.get(file) ?? text;
       const sourceFile = program.getSourceFile(file);
       const kept = sourceFile
-        ? RedundantCasts.describeKept({
+        ? RedundantCast.describeKept({
             typescript,
             sourceFile,
             checker: program.getTypeChecker(),
@@ -435,11 +435,11 @@ export class RedundantCasts {
         continue;
       }
 
-      RedundantCasts.walkCasts({
+      RedundantCast.walkCasts({
         typescript,
         sourceFile,
         visit: (node) => {
-          if (RedundantCasts.classify({ typescript, node, checker }) !== undefined) {
+          if (RedundantCast.classify({ typescript, node, checker }) !== undefined) {
             return;
           }
 
@@ -527,7 +527,7 @@ export class RedundantCasts {
 
     const type = checker.getTypeAtLocation(node.expression);
 
-    if (RedundantCasts.holdsAny({ type, checker })) {
+    if (RedundantCast.holdsAny({ type, checker })) {
       return CastKeepReasons.ANY_EXPRESSION;
     }
 
@@ -568,7 +568,7 @@ export class RedundantCasts {
     const kept: IKeptCast[] = [];
     const isTest = TEST_FILE_PATTERN.test(sourceFile.fileName);
 
-    RedundantCasts.walkCasts({
+    RedundantCast.walkCasts({
       typescript,
       sourceFile,
       visit: (node) => {
@@ -578,7 +578,7 @@ export class RedundantCasts {
         const text = sourceFile.text.slice(node.getStart(sourceFile), node.end);
         const reason =
           (isTest && !includeTests ? CastKeepReasons.TEST_FILE : undefined) ??
-          RedundantCasts.classify({ typescript, node, checker }) ??
+          RedundantCast.classify({ typescript, node, checker }) ??
           (rejected.has(`${resolve(sourceFile.fileName)}|${text}`)
             ? CastKeepReasons.NEEDED
             : undefined);
@@ -627,7 +627,7 @@ export class RedundantCasts {
       });
     }
 
-    return RedundantCasts.halve({ candidates: remaining, base, newErrors });
+    return RedundantCast.halve({ candidates: remaining, base, newErrors });
   }
 
   private static halve(opts: {
@@ -650,12 +650,12 @@ export class RedundantCasts {
     }
 
     const middle = Math.ceil(candidates.length / 2);
-    const first = RedundantCasts.halve({
+    const first = RedundantCast.halve({
       candidates: candidates.slice(0, middle),
       base,
       newErrors,
     });
-    const second = RedundantCasts.halve({
+    const second = RedundantCast.halve({
       candidates: candidates.slice(middle),
       base: [...base, ...first],
       newErrors,
@@ -699,7 +699,7 @@ export class RedundantCasts {
 
         return { candidate, start, end: start + candidate.replacement.length };
       });
-      const statement = RedundantCasts.enclosingStatement({
+      const statement = RedundantCast.enclosingStatement({
         typescript,
         sourceFile,
         position: error.start,
@@ -814,12 +814,12 @@ export class RedundantCasts {
         continue;
       }
 
-      const usedBefore = RedundantCasts.identifiersOutsideImports({
+      const usedBefore = RedundantCast.identifiersOutsideImports({
         typescript,
         text: before,
         file,
       });
-      const usedAfter = RedundantCasts.identifiersOutsideImports({ typescript, text: after, file });
+      const usedAfter = RedundantCast.identifiersOutsideImports({ typescript, text: after, file });
       const sourceFile = typescript.createSourceFile(
         file,
         after,
@@ -1061,7 +1061,7 @@ export class DropRedundantCastsCommand {
     const isWrite = flags.includes(CastFlags.WRITE);
     const isCheck = flags.includes(CastFlags.CHECK);
 
-    const refusal = CodemodFiles.refusal({
+    const refusal = CodemodFile.refusal({
       command: 'drop-redundant-casts',
       isWrite,
       isAll: flags.includes(CastFlags.ALL),
@@ -1101,7 +1101,7 @@ export class DropRedundantCastsCommand {
     const byProject = new Map<string, string[]>();
 
     for (const target of targets) {
-      const collected = CodemodFiles.collect({ target });
+      const collected = CodemodFile.collect({ target });
 
       if (collected.length === 0 && paths.length > 0) {
         CliOutput.warn(
@@ -1116,7 +1116,7 @@ export class DropRedundantCastsCommand {
 
         const tsconfig = project
           ? resolve(root, project)
-          : RedundantCasts.findTsconfig({ file, root });
+          : RedundantCast.findTsconfig({ file, root });
 
         if (!tsconfig) {
           CliOutput.warn(
@@ -1140,7 +1140,7 @@ export class DropRedundantCastsCommand {
       let result: IProjectCastResult;
 
       try {
-        result = RedundantCasts.run({
+        result = RedundantCast.run({
           typescript,
           tsconfigPath: tsconfig,
           root,

@@ -88,7 +88,7 @@ from a kernel sub-path instead.
 | `@venizia/ignis-kernel/metadata` | The stereotypes (`controller` and `ControllerTransports` too, so a browser app can declare an IPC controller), binding and artifact constants, `MetadataRegistry` | **13.9 KB gzipped** |
 | `@venizia/ignis-kernel/repository` | The repository layer, without the OpenAPI layer | **14.7 KB gzipped** |
 
-`/metadata` holds the stereotypes (`service`, `component`, `configuration`, `injectable`, `provide`, `model`, `datasource`, `repository`, `inject`), `BindingNamespaces`, `ArtifactNamespaces`, `ArtifactTypes`, `BindingKeys` and `MetadataRegistry`.
+`/metadata` holds the stereotypes (`service`, `component`, `configuration`, `injectable`, `provide`, `model`, `datasource`, `repository`, `inject`), `BindingNamespaces`, `ArtifactNamespaces`, `ArtifactTypes`, `BindingKey` and `MetadataRegistry`.
 
 `/repository` holds `AbstractRepository`, `AbstractDataSource`, `AbstractEntity`, the CRUD contract interfaces, `DataRange`, `DEFAULT_LIMIT`, `DEFAULT_MAX_LIMIT`, `RepositoryOperationScopes`, `SearchErrorCodes`, `SchemaTypes` and the filter vocabulary.
 

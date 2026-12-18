@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import ts from 'typescript';
 import { CodemodCommand } from '../cli/codemod';
 import { BindingKeysCommand } from '../cli/codemod/binding-keys';
-import { CodemodFiles } from '../cli/codemod/files';
+import { CodemodFile } from '../cli/codemod/files';
 import { TypedRouteContext } from '../cli/codemod/typed-route-context';
 import { SatisfiesRewrite } from '../cli/codemod/typed-route-context-satisfies';
 import { CliOutput } from '../common/cli-output';
@@ -445,7 +445,7 @@ describe('devz codemod typed-route-context: a config it cannot rewrite safely', 
         ],
       },
     });
-    using _dirty = spyOn(CodemodFiles, 'dirty').mockImplementation(({ target }) => {
+    using _dirty = spyOn(CodemodFile, 'dirty').mockImplementation(({ target }) => {
       return new Set(target.endsWith('routes.ts') ? [target] : []);
     });
 

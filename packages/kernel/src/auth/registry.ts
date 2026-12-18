@@ -1,5 +1,5 @@
 import { Value } from '@venizia/ignis-helpers/common';
-import { BindingKeys, BindingScopes, type TBindingKey } from '@venizia/ignis-inversion';
+import { BindingKey, BindingScopes, type TBindingKey } from '@venizia/ignis-inversion';
 import type { Container } from '@/helpers/inversion/container';
 import type { TClass } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
@@ -26,7 +26,7 @@ export abstract class AbstractAuthRegistry<TItem> extends BaseHelper {
       throw getError({ message: `[getKey] Invalid name | name: ${opts.name}` });
     }
 
-    return BindingKeys.build<unknown>({ namespace: this.getBindingPrefix(), key: opts.name });
+    return BindingKey.build<unknown>({ namespace: this.getBindingPrefix(), key: opts.name });
   }
 
   /**

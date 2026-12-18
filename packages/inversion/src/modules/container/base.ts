@@ -52,7 +52,7 @@ export abstract class BaseContainer extends AbstractContainer {
     }
 
     throw getError({
-      message: `[${opts.caller}] A binding key is a string made by BindingKeys.build<T>({ namespace?, key }) | got: ${typeof opts.key} | a symbol and the { namespace, key } object are no longer keys`,
+      message: `[${opts.caller}] A binding key is a string made by BindingKey.build<T>({ namespace?, key }) | got: ${typeof opts.key} | a symbol and the { namespace, key } object are no longer keys`,
     });
   }
 

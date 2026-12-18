@@ -23,7 +23,7 @@ export interface IContainer {${CONTAINER_METHODS}}
 export declare class Container implements IContainer {${CONTAINER_METHODS}}
 export declare const inject: (opts: { key?: string; target?: unknown; isOptional?: boolean }) => (target: object, name: string | symbol | undefined, index?: number) => void;
 export declare const provide: (opts: { key: string; scope?: string }) => (target: object, name: string | symbol) => void;
-export declare class BindingKeys { static build<T>(opts: { namespace?: string; key: string }): string & { valueType: T }; }
+export declare class BindingKey { static build<T>(opts: { namespace?: string; key: string }): string & { valueType: T }; }
 `;
 
 const VIRTUAL_FILES = new Map<string, string>([
@@ -141,7 +141,7 @@ describe('devz codemod binding-keys: the rewrite', () => {
     const result = body(`container.bind({ key: 'services.Mailer' });\n`);
 
     expect(result.output).toBe(
-      `container.bind({ key: BindingKeys.build<unknown>({ key: 'services.Mailer' }) });\n`,
+      `container.bind({ key: BindingKey.build<unknown>({ key: 'services.Mailer' }) });\n`,
     );
     expect(result.rewritten).toBe(1);
     expect(result.unnamed).toEqual([1]);
@@ -155,8 +155,8 @@ describe('devz codemod binding-keys: the rewrite', () => {
 
     expect(result.output).toBe(
       [
-        `const a = app.get({ key: BindingKeys.build<Mailer>({ key: 'services.Mailer' }) });`,
-        `const b = app.bind({ key: BindingKeys.build<Mailer>({ key: "services.Mailer" }) });`,
+        `const a = app.get({ key: BindingKey.build<Mailer>({ key: 'services.Mailer' }) });`,
+        `const b = app.bind({ key: BindingKey.build<Mailer>({ key: "services.Mailer" }) });`,
         '',
       ].join('\n'),
     );
@@ -177,15 +177,15 @@ describe('devz codemod binding-keys: the rewrite', () => {
 
     expect(result.rewritten).toBe(5);
     expect(result.output).toContain(
-      `a.get({ key: BindingKeys.build<A>({ key: 'a.A' }), isOptional: true });`,
+      `a.get({ key: BindingKey.build<A>({ key: 'a.A' }), isOptional: true });`,
     );
-    expect(result.output).toContain(`Binding.bind({ key: BindingKeys.build<A>({ key: 'a.A' }) });`);
+    expect(result.output).toContain(`Binding.bind({ key: BindingKey.build<A>({ key: 'a.A' }) });`);
   });
 
   test('a template literal without substitutions is a string key', () => {
     const result = body('container.isBound({ key: `services.Mailer` });\n');
 
-    expect(result.output).toContain('BindingKeys.build<unknown>({ key: `services.Mailer` })');
+    expect(result.output).toContain('BindingKey.build<unknown>({ key: `services.Mailer` })');
   });
 
   test('@inject, on a parameter and on a property', () => {
@@ -200,10 +200,10 @@ describe('devz codemod binding-keys: the rewrite', () => {
     );
 
     expect(result.output).toContain(
-      `@inject({ key: BindingKeys.build<Mailer>({ key: 'services.Mailer' }) })`,
+      `@inject({ key: BindingKey.build<Mailer>({ key: 'services.Mailer' }) })`,
     );
     expect(result.output).toContain(
-      `@inject({ key: BindingKeys.build<Clock>({ key: 'services.Clock' }), isOptional: true })`,
+      `@inject({ key: BindingKey.build<Clock>({ key: 'services.Clock' }), isOptional: true })`,
     );
     expect(result.rewritten).toBe(2);
   });
@@ -214,7 +214,7 @@ describe('devz codemod binding-keys: the rewrite', () => {
     );
 
     expect(result.output).toBe(
-      `a.get({ key: BindingKeys.build<Repo>({ namespace: BindingNamespaces.REPOSITORY, key: UserRepository.name }) });\n`,
+      `a.get({ key: BindingKey.build<Repo>({ namespace: BindingNamespaces.REPOSITORY, key: UserRepository.name }) });\n`,
     );
   });
 
@@ -224,23 +224,23 @@ describe('devz codemod binding-keys: the rewrite', () => {
     );
 
     expect(result.rewritten).toBe(2);
-    expect(result.output).toContain(`{ key: BindingKeys.build<unknown>({ key: 'a.A' }) }`);
+    expect(result.output).toContain(`{ key: BindingKey.build<unknown>({ key: 'a.A' }) }`);
   });
 
   test('a build without a type argument gets build<unknown> and is listed', () => {
-    const result = body(`const key = BindingKeys.build({ namespace: 'services', key: 'X' });\n`);
+    const result = body(`const key = BindingKey.build({ namespace: 'services', key: 'X' });\n`);
 
     expect(result.output).toBe(
-      `const key = BindingKeys.build<unknown>({ namespace: 'services', key: 'X' });\n`,
+      `const key = BindingKey.build<unknown>({ namespace: 'services', key: 'X' });\n`,
     );
     expect(result.unnamed).toEqual([1]);
   });
 
   test("a build in a call's key takes the call's type argument, once", () => {
-    const result = body(`a.get<Mailer>({ key: BindingKeys.build({ key: 'services.Mailer' }) });\n`);
+    const result = body(`a.get<Mailer>({ key: BindingKey.build({ key: 'services.Mailer' }) });\n`);
 
     expect(result.output).toBe(
-      `a.get({ key: BindingKeys.build<Mailer>({ key: 'services.Mailer' }) });\n`,
+      `a.get({ key: BindingKey.build<Mailer>({ key: 'services.Mailer' }) });\n`,
     );
     expect(result.rewritten).toBe(1);
   });
@@ -270,7 +270,7 @@ describe('devz codemod binding-keys: the rewrite', () => {
   test('a call that answers a built key is not listed: a subclass build, a helper, a typed helper', () => {
     const result = body(
       [
-        `import { BindingKeys } from '@venizia/ignis'; class XKeys extends BindingKeys {}`,
+        `import { BindingKey } from '@venizia/ignis'; class XKeys extends BindingKey {}`,
         `const keyOf = (name: string) => XKeys.build<A>({ key: name });`,
         `declare const typedKeyOf: (name: string) => string & { valueType: A };`,
         `a.get({ key: XKeys.build<A>({ key: 'services.A' }) });`,
@@ -312,7 +312,7 @@ describe('devz codemod binding-keys: the rewrite', () => {
 
     expect(result.output).toBe(
       [
-        `const MAILER = BindingKeys.build<Mailer>({ key: 'services.Mailer' });`,
+        `const MAILER = BindingKey.build<Mailer>({ key: 'services.Mailer' });`,
         `a.get<Mailer>({ key: MAILER });`,
         `a.bind({ key: MAILER });`,
         '',
@@ -330,8 +330,8 @@ describe('devz codemod binding-keys: the rewrite', () => {
       ].join('\n'),
     );
 
-    expect(result.output).toContain(`const K = BindingKeys.build<A>({ key: 'a.A' });`);
-    expect(result.output).toContain(`const K = BindingKeys.build<B>({ key: 'b.B' });`);
+    expect(result.output).toContain(`const K = BindingKey.build<A>({ key: 'a.A' });`);
+    expect(result.output).toContain(`const K = BindingKey.build<B>({ key: 'b.B' });`);
   });
 
   test('a readonly class property is built where it is declared, a use site is not edited', () => {
@@ -345,7 +345,7 @@ describe('devz codemod binding-keys: the rewrite', () => {
 
     expect(result.output).toBe(
       [
-        `class Keys { static readonly MAILER = BindingKeys.build<Mailer>({ key: 'services.Mailer' }); }`,
+        `class Keys { static readonly MAILER = BindingKey.build<Mailer>({ key: 'services.Mailer' }); }`,
         `a.get<Mailer>({ key: Keys.MAILER });`,
         '',
       ].join('\n'),
@@ -366,7 +366,7 @@ describe('devz codemod binding-keys: the rewrite', () => {
     );
 
     expect(result.output).toContain(
-      `{ mailer: BindingKeys.build<Mailer>({ key: 'services.Mailer' }), clock: 'app.Clock' } as const`,
+      `{ mailer: BindingKey.build<Mailer>({ key: 'services.Mailer' }), clock: 'app.Clock' } as const`,
     );
     expect(result.output).toContain(`const LOOSE = { mailer: 'services.Mailer' };`);
     expect(
@@ -388,10 +388,10 @@ describe('devz codemod binding-keys: the rewrite', () => {
     );
 
     expect(result.output).toContain(
-      'static readonly A = BindingKeys.build<Mailer>({ key: `${NS}.Mailer` });',
+      'static readonly A = BindingKey.build<Mailer>({ key: `${NS}.Mailer` });',
     );
     expect(result.output).toContain(
-      'static readonly B = BindingKeys.build<Mailer>({ key: Mailer.name });',
+      'static readonly B = BindingKey.build<Mailer>({ key: Mailer.name });',
     );
     expect(result.rewritten).toBe(2);
   });
@@ -407,7 +407,7 @@ describe('devz codemod binding-keys: the rewrite', () => {
     );
 
     expect(result.output).toContain(
-      `static readonly K = BindingKeys.build<unknown>({ key: 'a.A' });`,
+      `static readonly K = BindingKey.build<unknown>({ key: 'a.A' });`,
     );
     expect(result.unnamed).toEqual([1]);
   });
@@ -422,7 +422,7 @@ describe('devz codemod binding-keys: the rewrite', () => {
     );
 
     expect(result.output).toContain(
-      `static readonly K = BindingKeys.build<unknown>({ key: 'a.A' });`,
+      `static readonly K = BindingKey.build<unknown>({ key: 'a.A' });`,
     );
     expect(result.unnamed).toEqual([1]);
   });
@@ -431,7 +431,7 @@ describe('devz codemod binding-keys: the rewrite', () => {
     const result = body([`class Foo {}`, `a.get<Foo>({ key: Foo.name });`, ''].join('\n'));
 
     expect(result.output).toBe(
-      [`class Foo {}`, `a.get({ key: BindingKeys.build<Foo>({ key: Foo.name }) });`, ''].join('\n'),
+      [`class Foo {}`, `a.get({ key: BindingKey.build<Foo>({ key: Foo.name }) });`, ''].join('\n'),
     );
     expect(result.manual).toEqual([]);
     expect(result.unnamed).toEqual([]);
@@ -441,7 +441,7 @@ describe('devz codemod binding-keys: the rewrite', () => {
     const result = body([`class Foo {}`, `a.bind({ key: Foo.name });`, ''].join('\n'));
 
     expect(result.output).toContain(
-      `a.bind({ key: BindingKeys.build<unknown>({ key: Foo.name }) });`,
+      `a.bind({ key: BindingKey.build<unknown>({ key: Foo.name }) });`,
     );
     expect(result.unnamed).toEqual([2]);
   });
@@ -452,7 +452,7 @@ describe('devz codemod binding-keys: the rewrite', () => {
     );
 
     expect(result.output).toContain(
-      `a.get({ key: BindingKeys.build<Foo>({ key: this.constructor.name }) })`,
+      `a.get({ key: BindingKey.build<Foo>({ key: this.constructor.name }) })`,
     );
   });
 
@@ -465,8 +465,8 @@ describe('devz codemod binding-keys: the rewrite', () => {
       ].join('\n'),
     );
 
-    expect(result.output).toContain(`a.get({ key: BindingKeys.build<Foo>({ key: this.name }) })`);
-    expect(result.output).toContain(`@inject({ key: BindingKeys.build<Foo>({ key: Foo.name }) })`);
+    expect(result.output).toContain(`a.get({ key: BindingKey.build<Foo>({ key: this.name }) })`);
+    expect(result.output).toContain(`@inject({ key: BindingKey.build<Foo>({ key: Foo.name }) })`);
   });
 
   test('a lib string other than name (err.message) is not a key: it stays manual', () => {
@@ -514,7 +514,7 @@ describe('devz codemod binding-keys: the rewrite', () => {
     );
 
     expect(result.output).toContain(
-      `static readonly K = BindingKeys.build<unknown>({ key: 'a.A' });`,
+      `static readonly K = BindingKey.build<unknown>({ key: 'a.A' });`,
     );
   });
 
@@ -529,7 +529,7 @@ describe('devz codemod binding-keys: the rewrite', () => {
       ].join('\n'),
     );
 
-    expect(result.output).toContain(`static readonly K = BindingKeys.build<A>({ key: 'a.A' });`);
+    expect(result.output).toContain(`static readonly K = BindingKey.build<A>({ key: 'a.A' });`);
     expect(result.unnamed).toEqual([]);
   });
 
@@ -564,10 +564,10 @@ describe('devz codemod binding-keys: the rewrite', () => {
     );
 
     expect(result.output).toContain(
-      "a.isBound({ key: BindingKeys.build<unknown>({ namespace: NS.SERVICE, key: 'Svc' }) });",
+      "a.isBound({ key: BindingKey.build<unknown>({ namespace: NS.SERVICE, key: 'Svc' }) });",
     );
     expect(result.output).toContain(
-      'a.get({ key: BindingKeys.build<Probe>({ namespace: NS.SERVICE, key: Probe.name }) });',
+      'a.get({ key: BindingKey.build<Probe>({ namespace: NS.SERVICE, key: Probe.name }) });',
     );
     expect(
       result.manual.map((item) => {
@@ -580,7 +580,7 @@ describe('devz codemod binding-keys: the rewrite', () => {
     const result = body(`@provide({ key: 'options.alpha', scope: 'transient' }) alpha() {}\n`);
 
     expect(result.output).toContain(
-      "@provide({ key: BindingKeys.build<unknown>({ key: 'options.alpha' }), scope: 'transient' })",
+      "@provide({ key: BindingKey.build<unknown>({ key: 'options.alpha' }), scope: 'transient' })",
     );
   });
 
@@ -612,8 +612,8 @@ describe('devz codemod binding-keys: the rewrite', () => {
       ].join('\n'),
     );
 
-    expect(result.output).toContain(`BindingKeys.build<Partial<Cfg>>({ key: 'a.Config' })`);
-    expect(result.output).toContain(`BindingKeys.build<Other | Another>({ key: 'a.Other' })`);
+    expect(result.output).toContain(`BindingKey.build<Partial<Cfg>>({ key: 'a.Config' })`);
+    expect(result.output).toContain(`BindingKey.build<Other | Another>({ key: 'a.Other' })`);
   });
 
   test('@inject takes the type the decorated parameter or property already claims', () => {
@@ -627,13 +627,13 @@ describe('devz codemod binding-keys: the rewrite', () => {
       ].join('\n'),
     );
 
-    expect(result.output).toContain(`BindingKeys.build<Mailer>({ key: 'services.Mailer' })`);
-    expect(result.output).toContain(`BindingKeys.build<Clock>({ key: 'services.Clock' })`);
+    expect(result.output).toContain(`BindingKey.build<Mailer>({ key: 'services.Mailer' })`);
+    expect(result.output).toContain(`BindingKey.build<Clock>({ key: 'services.Clock' })`);
     expect(result.unnamed).toEqual([]);
   });
 
   test('a key already built with its type is left alone, and a second run changes nothing', () => {
-    const built = body(`a.get({ key: BindingKeys.build<Mailer>({ key: 'services.Mailer' }) });\n`);
+    const built = body(`a.get({ key: BindingKey.build<Mailer>({ key: 'services.Mailer' }) });\n`);
 
     expect(built.changed).toBe(false);
 
@@ -714,16 +714,16 @@ describe('devz codemod binding-keys: only the container is rewritten', () => {
       '@venizia/ignis',
     );
 
-    expect(aliased.output).toContain(`BindingKeys.build<Clock>({ key: 'a.Clock' })`);
+    expect(aliased.output).toContain(`BindingKey.build<Clock>({ key: 'a.Clock' })`);
     expect(own.changed).toBe(false);
   });
 
   test('a string constant of another module is listed, a built key is not', () => {
     const result = rewrite(
       [
-        `import { Container, BindingKeys } from '@venizia/ignis';`,
+        `import { Container, BindingKey } from '@venizia/ignis';`,
         `declare const a: Container;`,
-        `declare const Keys: { RAW: string; BUILT: ReturnType<typeof BindingKeys.build<Mailer>> };`,
+        `declare const Keys: { RAW: string; BUILT: ReturnType<typeof BindingKey.build<Mailer>> };`,
         `a.get({ key: Keys.RAW });`,
         `a.get({ key: Keys.BUILT });`,
         '',
@@ -740,10 +740,10 @@ describe('devz codemod binding-keys: only the container is rewritten', () => {
 });
 
 describe('devz codemod binding-keys: names and comments', () => {
-  test('an aliased BindingKeys import is used under its local name', () => {
+  test('an aliased BindingKey import is used under its local name', () => {
     const result = rewrite(
       [
-        `import { Container, BindingKeys as BK } from '@venizia/ignis';`,
+        `import { Container, BindingKey as BK } from '@venizia/ignis';`,
         `declare const a: Container;`,
         `a.get<Mailer>({ key: 'services.Mailer' });`,
         '',
@@ -753,42 +753,42 @@ describe('devz codemod binding-keys: names and comments', () => {
     expect(result.output).toContain(
       `a.get({ key: BK.build<Mailer>({ key: 'services.Mailer' }) });`,
     );
-    expect(result.output).not.toContain('BindingKeys.build');
+    expect(result.output).not.toContain('BindingKey.build');
   });
 
   test('a comment inside the type argument that moves is kept', () => {
     const result = body(`a.get</* the mailer */ Mailer>({ key: 'services.Mailer' });\n`);
 
     expect(result.output).toContain('/* the mailer */');
-    expect(result.output).toContain(`BindingKeys.build<Mailer>({ key: 'services.Mailer' })`);
+    expect(result.output).toContain(`BindingKey.build<Mailer>({ key: 'services.Mailer' })`);
   });
 });
 
 const DECLARED = `declare const a: Container;\n`;
 
 describe('devz codemod binding-keys: the import', () => {
-  test('BindingKeys joins the import of inject', () => {
+  test('BindingKey joins the import of inject', () => {
     const result = rewrite(
       `import { inject, Container } from '@venizia/ignis';\n${DECLARED}a.bind({ key: 'a.A' });\n`,
     );
 
     expect(
-      result.output.startsWith(`import { inject, Container, BindingKeys } from '@venizia/ignis';`),
+      result.output.startsWith(`import { inject, Container, BindingKey } from '@venizia/ignis';`),
     ).toBe(true);
   });
 
-  test('an existing import of BindingKeys is reused, and a type-only import is not', () => {
+  test('an existing import of BindingKey is reused, and a type-only import is not', () => {
     const reused = rewrite(
-      `import { Container, BindingKeys } from '@venizia/ignis';\n${DECLARED}a.bind({ key: 'a.A' });\n`,
+      `import { Container, BindingKey } from '@venizia/ignis';\n${DECLARED}a.bind({ key: 'a.A' });\n`,
     );
 
-    expect(reused.output.match(/import .*BindingKeys/g)?.length).toBe(1);
+    expect(reused.output.match(/import .*BindingKey/g)?.length).toBe(1);
 
     const typeOnly = rewrite(
-      `import type { BindingKeys } from '@venizia/ignis';\nimport { Container } from '@venizia/ignis';\n${DECLARED}a.bind({ key: 'a.A' });\n`,
+      `import type { BindingKey } from '@venizia/ignis';\nimport { Container } from '@venizia/ignis';\n${DECLARED}a.bind({ key: 'a.A' });\n`,
     );
 
-    expect(typeOnly.output).toContain("import { Container, BindingKeys } from '@venizia/ignis';");
+    expect(typeOnly.output).toContain("import { Container, BindingKey } from '@venizia/ignis';");
   });
 
   test('a file whose framework names come from its own barrel is not rewritten and is listed, unless --import-from names a module', () => {
@@ -801,9 +801,9 @@ describe('devz codemod binding-keys: the import', () => {
     const named = rewrite(source, '@/modules/binding/common/constants');
 
     expect(named.output).toContain(
-      "import { BindingKeys } from '@/modules/binding/common/constants';",
+      "import { BindingKey } from '@/modules/binding/common/constants';",
     );
-    expect(named.output).toContain("BindingKeys.build<unknown>({ key: 'a.A' })");
+    expect(named.output).toContain("BindingKey.build<unknown>({ key: 'a.A' })");
   });
 });
 
@@ -920,7 +920,7 @@ describe('devz codemod binding-keys: the command', () => {
 
     expect(code).toBe(0);
     expect(readFileSync(join(root, 'src/a.ts'), 'utf8')).toContain(
-      "BindingKeys.build<unknown>({ key: 'a.A' })",
+      "BindingKey.build<unknown>({ key: 'a.A' })",
     );
   });
 
@@ -969,7 +969,7 @@ describe('devz codemod binding-keys: the command', () => {
 
     const result3 = await CodemodCommand.run({ root, args: ['binding-keys', 'src', '--write'] });
     expect(result3).toBe(0);
-    expect(readFileSync(file, 'utf8')).toContain("BindingKeys.build<unknown>({ key: 'a.A' })");
+    expect(readFileSync(file, 'utf8')).toContain("BindingKey.build<unknown>({ key: 'a.A' })");
     expect(warns.mock.calls.flat().join('\n')).toContain('type  ');
   });
 
@@ -1007,7 +1007,7 @@ describe('devz codemod binding-keys: the command', () => {
     });
     expect(result7).toBe(0);
     expect(readFileSync(join(root, 'src/a.ts'), 'utf8')).toContain(
-      "import { BindingKeys } from '@venizia/ignis';",
+      "import { BindingKey } from '@venizia/ignis';",
     );
   });
 
@@ -1053,10 +1053,10 @@ describe('devz codemod binding-keys: the command', () => {
 
     expect(code).toBe(0);
     expect(readFileSync(join(root, 'src/keys.ts'), 'utf8')).toContain(
-      "static readonly MAILER = BindingKeys.build<Mailer>({ key: 'services.Mailer' });",
+      "static readonly MAILER = BindingKey.build<Mailer>({ key: 'services.Mailer' });",
     );
     expect(readFileSync(join(root, 'src/keys.ts'), 'utf8')).toContain(
-      "import { BindingKeys } from '@venizia/ignis';",
+      "import { BindingKey } from '@venizia/ignis';",
     );
     expect(readFileSync(join(root, 'src/use.ts'), 'utf8')).toBe(USE_FILE);
     expect(warns).not.toHaveBeenCalled();
@@ -1075,8 +1075,8 @@ describe('devz codemod binding-keys: the command', () => {
     write(
       'src/keys.ts',
       [
-        `import { BindingKeys } from '@venizia/ignis';`,
-        `export const used = BindingKeys;`,
+        `import { BindingKey } from '@venizia/ignis';`,
+        `export const used = BindingKey;`,
         `export const MAP = { X: 'map.X' } as const;`,
         `export const LOOSE = { Y: 'map.Y' };`,
         '',
@@ -1097,7 +1097,7 @@ describe('devz codemod binding-keys: the command', () => {
     await CodemodCommand.run({ root, args: ['binding-keys', 'src', '--write'] });
     const keys = readFileSync(join(root, 'src/keys.ts'), 'utf8');
 
-    expect(keys).toContain("{ X: BindingKeys.build<number>({ key: 'map.X' }) } as const");
+    expect(keys).toContain("{ X: BindingKey.build<number>({ key: 'map.X' }) } as const");
     expect(keys).toContain("{ Y: 'map.Y' }");
   });
 
@@ -1111,7 +1111,7 @@ describe('devz codemod binding-keys: the command', () => {
     const keys = readFileSync(join(root, 'src/keys.ts'), 'utf8');
 
     expect(code).toBe(0);
-    expect(keys).toContain("BindingKeys.build<unknown>({ key: 'services.Mailer' })");
+    expect(keys).toContain("BindingKey.build<unknown>({ key: 'services.Mailer' })");
     expect(keys).not.toContain("from './mailer'");
     expect(warns.mock.calls.flat().join('\n')).toContain('src/keys.ts:2');
   });
@@ -1149,7 +1149,7 @@ describe('devz codemod binding-keys: the command', () => {
     });
 
     expect(code).toBe(1);
-    expect(readFileSync(join(root, 'src/keys.ts'), 'utf8')).not.toContain('BindingKeys.build');
+    expect(readFileSync(join(root, 'src/keys.ts'), 'utf8')).not.toContain('BindingKey.build');
     expect(readFileSync(join(root, 'src/use.ts'), 'utf8')).toBe(USE_FILE);
   });
 
@@ -1166,6 +1166,6 @@ describe('devz codemod binding-keys: the command', () => {
 
     const result8 = await CodemodCommand.run({ root, args: ['binding-keys', 'src', '--write'] });
     expect(result8).toBe(1);
-    expect(readFileSync(join(root, 'src/a.ts'), 'utf8')).not.toContain('BindingKeys');
+    expect(readFileSync(join(root, 'src/a.ts'), 'utf8')).not.toContain('BindingKey');
   });
 });

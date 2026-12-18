@@ -140,7 +140,7 @@ export interface IModelAccessSettings {
  * ```typescript
  * // A hand-written entity declares the same relation by hand.
  * import { ScopeThrough } from '@venizia/ignis';
- * import { BaseEntity, one, RelationDeclarations } from '@venizia/ignis-connectors/postgres';
+ * import { BaseEntity, one, RelationDeclaration } from '@venizia/ignis-connectors/postgres';
  * import { integer, pgTable, serial } from 'drizzle-orm/pg-core';
  * const productTable = pgTable('Product', { id: serial('id').primaryKey() });
  * const variantTable = pgTable('Variant', { id: serial('id').primaryKey(), productId: integer('product_id').references(() => productTable.id) });
@@ -148,7 +148,7 @@ export interface IModelAccessSettings {
  * class VariantBase extends BaseEntity<typeof variantTable> {
  *   static override schema = variantTable;
  *   static readonly relationDefinitions = relations;
- *   static override relations = () => RelationDeclarations.toRelationConfigs({ relations });
+ *   static override relations = () => RelationDeclaration.toConfigs({ relations });
  * }
  * const through = ScopeThrough.of({ entity: VariantBase, relation: 'product' });
  * ```

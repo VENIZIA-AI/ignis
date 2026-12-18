@@ -5,7 +5,7 @@ import {
   BaseAppErrorMiddleware,
   BaseRestController,
   controller,
-  OpenApiResponses,
+  OpenApiResponse,
   RestApplication,
 } from '@venizia/ignis-kernel';
 import type { ILogger } from '@venizia/ignis-helpers/core';
@@ -59,7 +59,7 @@ class OrderController extends BaseRestController {
   }
 
   override binding() {
-    const responses = OpenApiResponses.jsonResponse({
+    const responses = OpenApiResponse.json({
       description: 'Order',
       schema: z.object({ id: z.string() }),
     });

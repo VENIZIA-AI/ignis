@@ -6,7 +6,7 @@
 import { HTTP } from '@/common/constants';
 import { getError } from '@/modules/error';
 import { UrlSafetyDefaults, UrlSchemes } from './common/constants';
-import { UrlSafetyErrors, UrlSafetyRefusals } from './common/errors';
+import { UrlSafetyErrors, UrlSafetyRefusal } from './common/errors';
 import type { IUrlSafetyPolicy } from './common/types';
 
 /** Everything about a url that can be decided without touching the network. */
@@ -352,13 +352,13 @@ export class UrlPolicy {
       return false;
     }
 
-    const isHttp = parsed.protocol === UrlSchemes.HTTP || parsed.protocol === UrlSchemes.HTTPS;
+    const isHTTP = parsed.protocol === UrlSchemes.HTTP || parsed.protocol === UrlSchemes.HTTPS;
 
     // The parser lets `*` and other odd characters through a host; an origin names a host, never a pattern.
     const isPlainHost = /^(?:\[[0-9a-f:.]+\]|[a-z0-9][a-z0-9.-]*)$/.test(parsed.hostname);
 
     return (
-      isHttp &&
+      isHTTP &&
       isPlainHost &&
       parsed.origin === entry &&
       !UrlPolicy.UNSPECIFIED_HOSTS.has(parsed.hostname) &&
@@ -485,13 +485,13 @@ export class UrlPolicy {
   /**
    * True when the url will never be allowed, whatever happens next: a bad scheme, a non-public
    * address, an origin outside a strict trusted list, a malformed url, too many hops, or a body over the cap
-   * (`UrlSafetyRefusals.isBodyTooLarge` tells that one apart). Retrying any of those repeats the same
+   * (`UrlSafetyRefusal.isBodyTooLarge` tells that one apart). Retrying any of those repeats the same
    * rejection - drop the work instead.
    *
    * A timeout, a DNS failure or a 5xx answers `false`: those are worth another attempt.
    */
   static isRefusedError(opts: { error: unknown }): boolean {
-    return UrlSafetyRefusals.is(opts);
+    return UrlSafetyRefusal.is(opts);
   }
 }
 

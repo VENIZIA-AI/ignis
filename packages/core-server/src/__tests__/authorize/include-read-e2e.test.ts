@@ -21,7 +21,7 @@ import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { Execution, ExecutionModes } from '@venizia/ignis-helpers/core';
 import {
   Authentication,
-  BindingKeys,
+  BindingKey,
   BindingNamespaces,
   AuthorizationEnforcerRegistry,
   AuthorizationEnforcerTypes,
@@ -262,7 +262,7 @@ let authorizeOptions: IAuthorizeOptions = { defaultDecision: 'deny' };
 
 const orders = () => {
   return application.get<IncludeReadOrderRepository>({
-    key: BindingKeys.build({
+    key: BindingKey.build({
       namespace: BindingNamespaces.REPOSITORY,
       key: IncludeReadOrderRepository.name,
     }),

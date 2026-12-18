@@ -7,7 +7,7 @@ import {
   AuthorizationDecisions,
   AuthorizationPolicyVariants,
   BindingNamespaces,
-  BindingKeys,
+  BindingKey,
 } from '@venizia/ignis';
 import { AppEnvs, getError, LoggerFactory } from '@venizia/ignis-helpers';
 import { UuidV7Generator } from '@venizia/ignis-helpers/uuid';
@@ -102,7 +102,7 @@ describe('vert', async () => {
 
     const repository = <T>(opts: { name: string }) => {
       return application.get<T>({
-        key: BindingKeys.build<unknown>({
+        key: BindingKey.build<unknown>({
           namespace: BindingNamespaces.REPOSITORY,
           key: opts.name,
         }),

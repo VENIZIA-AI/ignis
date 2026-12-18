@@ -49,7 +49,7 @@ export class GrpcNativeWriter {
         ...GrpcHeader.toRefusal({ headers }),
         ':status': HTTP.ResultCodes.RS_2.Ok,
         [HTTP.Headers.CONTENT_TYPE]: 'application/grpc',
-        [GRPC.Headers.GRPC_STATUS]: String(GrpcStatus.fromHttp({ status })),
+        [GRPC.Headers.GRPC_STATUS]: String(GrpcStatus.fromHTTP({ status })),
         [GRPC.Headers.GRPC_MESSAGE]: GrpcNativeWriter.encodeMessage({ message }),
       },
       { endStream: true },

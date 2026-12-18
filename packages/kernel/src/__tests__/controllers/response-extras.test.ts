@@ -1,4 +1,4 @@
-import { ResponseExtras } from '@/controllers/rest/extras';
+import { ResponseExtra } from '@/controllers/rest/extras';
 import type { TResponseExtra } from '@/controllers/rest/extras';
 import { describe, expect, test } from 'bun:test';
 
@@ -21,29 +21,29 @@ const offered: Record<string, TResponseExtra> = {
 };
 
 const resolve = (header: string) => {
-  return ResponseExtras.resolve({ requested: ResponseExtras.parse({ header }), offered });
+  return ResponseExtra.resolve({ requested: ResponseExtra.parse({ header }), offered });
 };
 
 describe('parsing x-request-extra', () => {
   test('plain, switched-off and grouped entries, whitespace and empty entries ignored', () => {
-    expect(
-      ResponseExtras.parse({ header: ' summary , -counts,, facets( status , tag ) ' }),
-    ).toEqual([
-      { name: 'summary', isExcluded: false, keys: undefined },
-      { name: 'counts', isExcluded: true, keys: undefined },
-      { name: 'facets', isExcluded: false, keys: ['status', 'tag'] },
-    ]);
+    expect(ResponseExtra.parse({ header: ' summary , -counts,, facets( status , tag ) ' })).toEqual(
+      [
+        { name: 'summary', isExcluded: false, keys: undefined },
+        { name: 'counts', isExcluded: true, keys: undefined },
+        { name: 'facets', isExcluded: false, keys: ['status', 'tag'] },
+      ],
+    );
   });
 
   test('no header is no entry', () => {
-    expect(ResponseExtras.parse({ header: undefined })).toEqual([]);
-    expect(ResponseExtras.parse({ header: '  ' })).toEqual([]);
+    expect(ResponseExtra.parse({ header: undefined })).toEqual([]);
+    expect(ResponseExtra.parse({ header: '  ' })).toEqual([]);
   });
 
   for (const malformed of ['facets(status', 'a b', 'facets((x))', '1abc', 'facets(st atus)', '*']) {
     test(`'${malformed}' is a 400, never evaluated`, () => {
       expect(() => {
-        return ResponseExtras.parse({ header: malformed });
+        return ResponseExtra.parse({ header: malformed });
       }).toThrow(/x-request-extra/);
     });
   }
@@ -85,7 +85,7 @@ describe('computing the plan', () => {
   test('each value under its name, the group given its keys', async () => {
     const plan = resolve('facets(status),summary');
 
-    const result = await ResponseExtras.compute({ plan, offered });
+    const result = await ResponseExtra.compute({ plan, offered });
     expect(result).toEqual({
       facets: ['status'],
       summary: 'summary',
@@ -112,14 +112,14 @@ describe('computing the plan', () => {
     process.on('unhandledRejection', onUnhandled);
 
     try {
-      const plan = ResponseExtras.resolve({
-        requested: ResponseExtras.parse({ header: 'slow,fast' }),
+      const plan = ResponseExtra.resolve({
+        requested: ResponseExtra.parse({ header: 'slow,fast' }),
         offered: throwing,
       });
       let failure: string | undefined;
 
       try {
-        await ResponseExtras.compute({ plan, offered: throwing });
+        await ResponseExtra.compute({ plan, offered: throwing });
       } catch (error) {
         failure = error instanceof Error ? error.message : String(error);
       }
@@ -144,7 +144,7 @@ describe('review cases', () => {
       },
     });
 
-    expect([...ResponseExtras.resolve({ requested: [], offered: mislabelled }).keys()]).toEqual([]);
+    expect([...ResponseExtra.resolve({ requested: [], offered: mislabelled }).keys()]).toEqual([]);
   });
 
   test('switching a default off with keys is a 400', () => {

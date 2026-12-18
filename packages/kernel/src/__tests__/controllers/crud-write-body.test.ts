@@ -11,7 +11,7 @@ import {
 import { AbstractEntity } from '@/models';
 import { AuditFields } from '@/models/common/constants';
 import { BindingNamespaces } from '@/common/bindings';
-import { BindingKeys, Container } from '@/helpers/inversion';
+import { BindingKey, Container } from '@/helpers/inversion';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import { getError } from '@venizia/ignis-helpers/core';
 import { describe, expect, test } from 'bun:test';
@@ -342,7 +342,7 @@ const resolveVariantController = (opts: {
   const container = new Container();
   container
     .bind({
-      key: BindingKeys.build<unknown>({
+      key: BindingKey.build<unknown>({
         namespace: BindingNamespaces.REPOSITORY,
         key: repositoryName,
       }),

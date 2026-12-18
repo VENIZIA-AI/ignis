@@ -9,7 +9,7 @@ description: "Every export of @venizia/ignis-kernel/metadata, from the built dec
 
 33 exports, 33 with TSDoc. 2 more are re-exported from other entries (listed at the end).
 
-## `ArtifactBindingKeys`
+## `ArtifactBindingKey`
 
 *class*
 
@@ -17,7 +17,7 @@ The one place a binding key is derived for an artifact class - shared by the dec
 registration path and any framework that registers artifacts itself, so no copy drifts.
 
 ```ts
-export declare class ArtifactBindingKeys {
+export declare class ArtifactBindingKey {
     /**
      * The key a class registers under: the `binding` it pins, or `<namespace>.<ClassName>`. Only the
      * second is `isDerived` - it follows the class name, which a minified build renames.
@@ -988,5 +988,5 @@ Source: `packages/kernel/src/controllers/common/constants.ts`
 
 ## Re-exported
 
-- `BindingKeys` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
+- `BindingKey` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `TBindingScope` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)

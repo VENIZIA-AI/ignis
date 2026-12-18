@@ -29,7 +29,7 @@ whole row when the selection is empty, has no `true` entry or is not a literal (
 with no keys). `TRow<T, R, F>` is `R` when the caller named it (`find<MyRow>`), else `TSelectedRow`;
 `unknown` is the "not named" marker, which is why every read signature defaults `R = unknown`.
 `TByIdFilter<T, F>` is the by-id filter (`where` omitted, `fields` typed). The kernel contract, the
-abstract repository, the relational, soft-deletable and search repositories and `HttpRepository`
+abstract repository, the relational, soft-deletable and search repositories and `HTTPRepository`
 share the `find<R = unknown, const F extends TFields<T>>` shape, so an override with the old
 `<R = E>` shape stops compiling and a generic caller (`findById<DataObject>`) needs a cast. A field
 list kept in a constant needs `as const`. Pinned by `kernel/src/__tests__/repositories/repository-typed-fields.ts`.

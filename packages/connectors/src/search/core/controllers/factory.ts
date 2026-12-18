@@ -9,7 +9,7 @@ import type { AbstractEntity } from '@venizia/ignis-kernel';
 import {
   CrudControllerFactory,
   Injection,
-  OpenApiResponses,
+  OpenApiResponse,
   SchemaTypes,
 } from '@venizia/ignis-kernel';
 import { MetadataRegistry } from '@venizia/ignis-kernel/metadata';
@@ -278,12 +278,12 @@ export class SearchControllerFactory extends BaseHelper {
         authorize,
         request: {
           ...(opts.requestHeaders?.search ? { headers: opts.requestHeaders.search } : {}),
-          body: OpenApiResponses.jsonContent({
+          body: OpenApiResponse.jsonContent({
             description: 'Search input, discriminated by mode',
             schema: searchBodySchema,
           }),
         },
-        responses: OpenApiResponses.jsonResponse({
+        responses: OpenApiResponse.json({
           description: 'Search results',
           schema: SearchResponseSchema,
         }),
@@ -297,12 +297,12 @@ export class SearchControllerFactory extends BaseHelper {
         authorize,
         request: {
           ...(opts.requestHeaders?.multiSearch ? { headers: opts.requestHeaders.multiSearch } : {}),
-          body: OpenApiResponses.jsonContent({
+          body: OpenApiResponse.jsonContent({
             description: 'Multi-search input - one or more per-collection native search params',
             schema: MultiSearchInputSchema,
           }),
         },
-        responses: OpenApiResponses.jsonResponse({
+        responses: OpenApiResponse.json({
           description: 'Federated (or, when union is true, merged) search results',
           schema: MultiSearchResponseSchema,
         }),

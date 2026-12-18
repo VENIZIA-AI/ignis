@@ -4,7 +4,7 @@ const USAGE = `Usage: devz codemod async-context [paths...] [--write [--all] | -
 
 The application config no longer has "asyncContext": every request is an execution frame. It removes
 "asyncContext: { enable: ... }" and the comment above it from an application config: an object that has another
-config key (such as path, port or transports), stands under "config", or is typed ...ApplicationConfigs. It lists by
+config key (such as path, port or transports), stands under "config", or is typed ...ApplicationConfig. It lists by
 file and line what it leaves for you: any other "asyncContext" property (a shorthand, a quoted name, a variable), an
 override of getDefaultAsyncContextEnabled, and a read of configs.asyncContext.
 
@@ -57,7 +57,7 @@ export class AsyncContextRemoval {
       ts.isSatisfiesExpression(parent) ||
       ts.isAsExpression(parent);
 
-    return isTyped && (parent.type?.getText(file).includes('ApplicationConfigs') ?? false);
+    return isTyped && (parent.type?.getText(file).includes('ApplicationConfig') ?? false);
   }
 
   static rewrite(opts: {

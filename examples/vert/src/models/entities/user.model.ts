@@ -1,4 +1,4 @@
-import { AuthModelColumns, model } from '@venizia/ignis';
+import { AuthModelColumn, model } from '@venizia/ignis';
 import {
   PostgresIdEnricher,
   PostgresTzEnricher,
@@ -10,7 +10,7 @@ import { pgTable, text } from 'drizzle-orm/pg-core';
 export const userTable = pgTable('User', {
   ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
   ...PostgresTzEnricher.generateColumnDefs(),
-  ...AuthModelColumns.buildUser({ idType: 'string' }),
+  ...AuthModelColumn.buildUser({ idType: 'string' }),
   username: text('username').notNull().unique(),
   email: text('email').notNull().unique(),
   password: text('password'),

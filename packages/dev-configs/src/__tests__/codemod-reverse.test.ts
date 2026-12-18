@@ -4,11 +4,11 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path';
 import ts from 'typescript';
 import { CodemodCommand } from '../cli/codemod';
-import { ConnectorImports } from '../cli/codemod/connector-imports';
+import { ConnectorImport } from '../cli/codemod/connector-imports';
 import {
   ALL_MAPPINGS,
   type INamespaceMapping,
-  NamespaceFunctions,
+  NamespaceFunction,
   NamespaceFunctionsCommand,
   NamespaceFunctionsReverse,
 } from '../cli/codemod/namespace-functions';
@@ -56,7 +56,7 @@ const lines = (...rows: string[]) => {
 };
 
 const forward = (source: string) => {
-  return NamespaceFunctions.rewrite({
+  return NamespaceFunction.rewrite({
     typescript: ts,
     fileName: 'a.ts',
     source,
@@ -133,7 +133,7 @@ describe('namespace-functions --reverse: the round trip', () => {
         `import { ${mapping.oldName} } from '${module}';`,
         `export const result = ${mapping.oldName}(${[...params, ...rest].join(', ')});`,
       );
-      const moved = NamespaceFunctions.rewrite({
+      const moved = NamespaceFunction.rewrite({
         typescript: ts,
         fileName: 'a.ts',
         source: original,
@@ -255,8 +255,8 @@ describe('connector-imports --reverse', () => {
       `const B = await import('@venizia/ignis/sqlite/libsql');`,
       '',
     ].join('\n');
-    const moved = ConnectorImports.rewrite({ typescript: ts, fileName: 'a.ts', source: original });
-    const back = ConnectorImports.rewrite({
+    const moved = ConnectorImport.rewrite({ typescript: ts, fileName: 'a.ts', source: original });
+    const back = ConnectorImport.rewrite({
       typescript: ts,
       fileName: 'a.ts',
       source: moved.output,
@@ -271,7 +271,7 @@ describe('connector-imports --reverse', () => {
     const source = `import { X } from '@venizia/ignis-connectors/other';\n`;
 
     expect(
-      ConnectorImports.rewrite({ typescript: ts, fileName: 'a.ts', source, reverse: true }).output,
+      ConnectorImport.rewrite({ typescript: ts, fileName: 'a.ts', source, reverse: true }).output,
     ).toBe(source);
   });
 });

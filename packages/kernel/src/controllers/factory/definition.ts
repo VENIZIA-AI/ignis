@@ -1,7 +1,7 @@
 import type { TAuthMode, TAuthStrategy } from '@/auth/authenticate/common/constants';
 import type { IAuthorizationSpec } from '@/auth/authorize/common/types';
 import type { TIdSchemaType } from '@/models/common';
-import { OpenApiResponses, OpenApiSchemas } from '@/models/common';
+import { OpenApiResponse, OpenApiSchema } from '@/models/common';
 import { CountSchema } from '@/repositories/common';
 import { FilterQuerySchema, WhereSchema } from '@/repositories/query-schemas';
 import type { TAnyObjectSchema } from '@/controllers/common/schema-builders';
@@ -37,12 +37,12 @@ type TResolvedResponseSchema<C, D extends z.ZodType> = C extends {
  * `this.other(...)`, or `this` is `undefined` at the call site.
  */
 export class RouteConfigResolver {
-  /** Path params always reach the validator as strings, so a number-typed id must be coerced before `z.number()` sees it - `OpenApiSchemas.idParams` alone rejects `/accounts/7`. */
+  /** Path params always reach the validator as strings, so a number-typed id must be coerced before `z.number()` sees it - `OpenApiSchema.idParams` alone rejects `/accounts/7`. */
   private static idPathParamsSchema(opts: { idType: TIdSchemaType }) {
     const { idType } = opts;
 
     if (idType !== 'number') {
-      return OpenApiSchemas.idParams({ idType });
+      return OpenApiSchema.idParams({ idType });
     }
 
     return z.object({
@@ -599,7 +599,7 @@ export class RouteConfigResolver {
           authenticate: resolveRouteAuth('count'),
           authorize: resolveRouteAuthorize('count'),
           request: count.request,
-          responses: OpenApiResponses.jsonResponse(count.response),
+          responses: OpenApiResponse.json(count.response),
         },
       }),
 
@@ -611,7 +611,7 @@ export class RouteConfigResolver {
           authenticate: resolveRouteAuth('find'),
           authorize: resolveRouteAuthorize('find'),
           request: find.request,
-          responses: OpenApiResponses.jsonResponse(find.response),
+          responses: OpenApiResponse.json(find.response),
         },
       }),
 
@@ -623,7 +623,7 @@ export class RouteConfigResolver {
           authenticate: resolveRouteAuth('findById'),
           authorize: resolveRouteAuthorize('findById'),
           request: findById.request,
-          responses: OpenApiResponses.jsonResponse(findById.response),
+          responses: OpenApiResponse.json(findById.response),
         },
       }),
 
@@ -635,7 +635,7 @@ export class RouteConfigResolver {
           authenticate: resolveRouteAuth('findOne'),
           authorize: resolveRouteAuthorize('findOne'),
           request: findOne.request,
-          responses: OpenApiResponses.jsonResponse(findOne.response),
+          responses: OpenApiResponse.json(findOne.response),
         },
       }),
 
@@ -647,7 +647,7 @@ export class RouteConfigResolver {
           authenticate: resolveRouteAuth('create'),
           authorize: resolveRouteAuthorize('create'),
           request: {
-            body: OpenApiResponses.jsonContent({
+            body: OpenApiResponse.jsonContent({
               description: 'Record data (required fields must be provided)',
               schema: create.request.body,
             }),
@@ -655,10 +655,10 @@ export class RouteConfigResolver {
           },
           responses: {
             [HTTP.ResultCodes.RS_2.Created]: {
-              ...OpenApiResponses.jsonContent(create.response),
+              ...OpenApiResponse.jsonContent(create.response),
               headers: create.response.headers,
             },
-            ...OpenApiResponses.errorResponses(),
+            ...OpenApiResponse.errors(),
           },
         },
       }),
@@ -672,13 +672,13 @@ export class RouteConfigResolver {
           authorize: resolveRouteAuthorize('updateById'),
           request: {
             params: updateById.request.params,
-            body: OpenApiResponses.jsonContent({
+            body: OpenApiResponse.jsonContent({
               description: 'Partial data (only changed fields)',
               schema: updateById.request.body,
             }),
             headers: updateById.request.headers,
           },
-          responses: OpenApiResponses.jsonResponse(updateById.response),
+          responses: OpenApiResponse.json(updateById.response),
         },
       }),
 
@@ -691,13 +691,13 @@ export class RouteConfigResolver {
           authorize: resolveRouteAuthorize('updateBy'),
           request: {
             query: updateBy.request.query,
-            body: OpenApiResponses.jsonContent({
+            body: OpenApiResponse.jsonContent({
               description: 'Partial data to apply to all matches',
               schema: updateBy.request.body,
             }),
             headers: updateBy.request.headers,
           },
-          responses: OpenApiResponses.jsonResponse(updateBy.response),
+          responses: OpenApiResponse.json(updateBy.response),
         },
       }),
 
@@ -709,7 +709,7 @@ export class RouteConfigResolver {
           authenticate: resolveRouteAuth('deleteById'),
           authorize: resolveRouteAuthorize('deleteById'),
           request: deleteById.request,
-          responses: OpenApiResponses.jsonResponse(deleteById.response),
+          responses: OpenApiResponse.json(deleteById.response),
         },
       }),
 
@@ -724,7 +724,7 @@ export class RouteConfigResolver {
             query: deleteBy.request.query,
             ...(deleteBy.request.body
               ? {
-                  body: OpenApiResponses.jsonContent({
+                  body: OpenApiResponse.jsonContent({
                     description: 'Where condition, when it does not fit in the query',
                     schema: deleteBy.request.body,
                     required: false,
@@ -733,7 +733,7 @@ export class RouteConfigResolver {
               : {}),
             headers: deleteBy.request.headers,
           },
-          responses: OpenApiResponses.jsonResponse(deleteBy.response),
+          responses: OpenApiResponse.json(deleteBy.response),
         },
       }),
 
@@ -745,7 +745,7 @@ export class RouteConfigResolver {
           authenticate: resolveRouteAuth('restoreById'),
           authorize: resolveRouteAuthorize('restoreById'),
           request: restoreById.request,
-          responses: OpenApiResponses.jsonResponse(restoreById.response),
+          responses: OpenApiResponse.json(restoreById.response),
         },
       }),
 
@@ -757,7 +757,7 @@ export class RouteConfigResolver {
           authenticate: resolveRouteAuth('restoreBy'),
           authorize: resolveRouteAuthorize('restoreBy'),
           request: restoreBy.request,
-          responses: OpenApiResponses.jsonResponse(restoreBy.response),
+          responses: OpenApiResponse.json(restoreBy.response),
         },
       }),
     } as const;

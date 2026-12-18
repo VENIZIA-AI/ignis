@@ -5,13 +5,13 @@ import { join } from 'node:path';
 import ts from 'typescript';
 import { CodemodCommand } from '../cli/codemod';
 import { EnvGet } from '../cli/codemod/env-get';
-import { NamespaceFunctions } from '../cli/codemod/namespace-functions/rewriter';
+import { NamespaceFunction } from '../cli/codemod/namespace-functions/rewriter';
 import { GUARD_MAPPINGS } from '../cli/codemod/namespace-functions/mappings/guards';
-import { PublicNames, PublicNamesTable } from '../cli/codemod/public-names';
+import { PublicName, PublicNamesTable } from '../cli/codemod/public-names';
 import { CliOutput } from '../common/cli-output';
 
 const rewrite = (...lines: string[]) => {
-  return PublicNames.rewrite({ typescript: ts, fileName: 'file.ts', source: lines.join('\n') });
+  return PublicName.rewrite({ typescript: ts, fileName: 'file.ts', source: lines.join('\n') });
 };
 
 const lines = (...text: string[]) => {
@@ -392,7 +392,7 @@ describe('devz codemod public-names: type guards', () => {
         ? `export type TUse = ignis.${use};`
         : `export const use = (value: unknown) => ignis.${use};`,
     );
-    const result = PublicNames.rewrite({ typescript: ts, fileName: 'file.cts', source });
+    const result = PublicName.rewrite({ typescript: ts, fileName: 'file.cts', source });
 
     expect(result.output).toBe(source);
     expect(
@@ -409,9 +409,7 @@ describe('devz codemod public-names: type guards', () => {
       `export type TUse = other.ValueOf<ignis.TNullable<string>>;`,
     );
 
-    expect(PublicNames.rewrite({ typescript: ts, fileName: 'file.cts', source }).manual).toEqual(
-      [],
-    );
+    expect(PublicName.rewrite({ typescript: ts, fileName: 'file.cts', source }).manual).toEqual([]);
   });
 
   test('types and guards of one file are rewritten in one run', () => {
@@ -438,7 +436,7 @@ describe('devz codemod public-names: type guards', () => {
   });
 
   test('the namespace-functions command carries the same guard rows', () => {
-    const result = NamespaceFunctions.rewrite({
+    const result = NamespaceFunction.rewrite({
       typescript: ts,
       fileName: 'file.ts',
       source: lines(`import { isClass } from '@venizia/ignis';`, `isClass(1);`),
@@ -1041,7 +1039,7 @@ describe('devz codemod public-names: members that moved to Parser', () => {
       `import helpers = require('@venizia/ignis-helpers');`,
       `export const a = helpers.ParseUtility.toNumber({ input });`,
     );
-    const result = PublicNames.rewrite({ typescript: ts, fileName: 'file.cts', source });
+    const result = PublicName.rewrite({ typescript: ts, fileName: 'file.cts', source });
 
     expect(result.output).toBe(source);
     expect(
@@ -1052,7 +1050,7 @@ describe('devz codemod public-names: members that moved to Parser', () => {
   });
 
   test('a .tsx file is read as one', () => {
-    const result = PublicNames.rewrite({
+    const result = PublicName.rewrite({
       typescript: ts,
       fileName: 'file.tsx',
       source: lines(
@@ -1248,7 +1246,7 @@ describe('devz codemod public-names: members, further shapes', () => {
     ['an import = require', `import ignis = require('@venizia/ignis');`, 'file.cts'],
   ])('EntityId.from through %s is not listed as removed', (_title, first, fileName) => {
     const source = lines(first, `export const a = ignis.EntityId.from({ id });`);
-    const result = PublicNames.rewrite({ typescript: ts, fileName, source });
+    const result = PublicName.rewrite({ typescript: ts, fileName, source });
 
     expect(result.output).toBe(source);
     expect(

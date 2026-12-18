@@ -25,7 +25,7 @@ Details on a few terms:
 ```typescript
 // Decorators mark the classes; the config registers them all
 import AutoArtifacts from '@venizia/ignis-boot/auto';
-import { BindingKeys } from '@venizia/ignis';
+import { BindingKey } from '@venizia/ignis';
 
 export const appConfigs: IApplicationConfigs = {
   path: { base: '/api', isStrict: true },
@@ -37,14 +37,14 @@ const TodoRoutes = {
   GET_ALL: {
     method: HTTP.Methods.GET,
     path: '/',
-    responses: OpenApiResponses.jsonResponse({ schema: z.array(z.object({ id: z.string() })) }),
+    responses: OpenApiResponse.json({ schema: z.array(z.object({ id: z.string() })) }),
   },
 } as const;
 
 @controller({ path: '/todos' })
 export class TodoController extends BaseRestController {
   constructor(
-    @inject({ key: BindingKeys.build<TodoRepository>({ key: 'repositories.TodoRepository' }) })
+    @inject({ key: BindingKey.build<TodoRepository>({ key: 'repositories.TodoRepository' }) })
     private repository: TodoRepository,
   ) {
     super({ scope: TodoController.name });
@@ -91,7 +91,7 @@ class TodoController {
 // ✅ With DI - receives from container
 class TodoController {
   constructor(
-    @inject({ key: BindingKeys.build<TodoRepository>({ key: 'repositories.TodoRepository' }) })
+    @inject({ key: BindingKey.build<TodoRepository>({ key: 'repositories.TodoRepository' }) })
     private repository: TodoRepository
   ) {}
 }
@@ -103,10 +103,10 @@ Container stores all dependencies. Binding registers classes/values under keys.
 ```typescript
 // Register in Application
 this.repository(TodoRepository);  // Key: 'repositories.TodoRepository'
-this.bind({ key: BindingKeys.build<unknown>({ key: 'config.apiKey' }) }).toValue('sk_live_xxx');
+this.bind({ key: BindingKey.build<unknown>({ key: 'config.apiKey' }) }).toValue('sk_live_xxx');
 
 // Resolve via @inject
-@inject({ key: BindingKeys.build<unknown>({ key: 'repositories.TodoRepository' }) }) private repository: TodoRepository;
+@inject({ key: BindingKey.build<unknown>({ key: 'repositories.TodoRepository' }) }) private repository: TodoRepository;
 ```
 
 ### Generic Types
@@ -201,9 +201,9 @@ await repository.find({
 
 ```typescript
 const TodoRoutes = {
-  GET_ALL: { method: HTTP.Methods.GET, path: '/', responses: OpenApiResponses.jsonResponse({ schema: z.array(z.any()) }) },
-  GET_BY_ID: { method: HTTP.Methods.GET, path: '/{id}', request: { params: z.object({ id: z.string() }) }, responses: OpenApiResponses.jsonResponse({ schema: z.any() }) },
-  CREATE: { method: HTTP.Methods.POST, path: '/', request: { body: OpenApiResponses.jsonContent({ description: 'Todo to create', schema: z.any() }) }, responses: OpenApiResponses.jsonResponse({ schema: z.any() }) },
+  GET_ALL: { method: HTTP.Methods.GET, path: '/', responses: OpenApiResponse.json({ schema: z.array(z.any()) }) },
+  GET_BY_ID: { method: HTTP.Methods.GET, path: '/{id}', request: { params: z.object({ id: z.string() }) }, responses: OpenApiResponse.json({ schema: z.any() }) },
+  CREATE: { method: HTTP.Methods.POST, path: '/', request: { body: OpenApiResponse.jsonContent({ description: 'Todo to create', schema: z.any() }) }, responses: OpenApiResponse.json({ schema: z.any() }) },
 } as const;
 
 @controller({ path: '/todos' })

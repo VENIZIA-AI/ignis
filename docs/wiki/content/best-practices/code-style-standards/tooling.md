@@ -364,7 +364,7 @@ Every codemod below is a dry run unless you pass `--write`, and `--check` exits 
 
 **`devz codemod async-context [paths...] [--write [--all] \| --check]`**
 
-- Removes `asyncContext: { enable }` and the comment above it from an application config (an object with another config key, under `config`, or typed `...ApplicationConfigs`).
+- Removes `asyncContext: { enable }` and the comment above it from an application config (an object with another config key, under `config`, or typed `...ApplicationConfig`).
 - Lists, and leaves to you, any other `asyncContext` property, an override of `getDefaultAsyncContextEnabled` and a read of `configs.asyncContext`. `--check` exits 1 while one remains.
 
 **`devz codemod class-renames [paths...] [--write [--all] \| --check] [--reverse]`**
@@ -475,7 +475,7 @@ The presets so far target a backend. Code that runs in a browser swaps them for 
 
 | File | Backend | Browser | React |
 |---|---|---|---|
-| `.configs/lints/oxlint.config.mts` | `oxlintConfigs` | `BrowserOxlintConfigs.create()` | `ReactOxlintConfigs.create()` |
+| `.configs/lints/oxlint.config.mts` | `oxlintConfigs` | `BrowserOxlintConfig.create()` | `ReactOxlintConfig.create()` |
 | `.configs/lints/eslint.config.mjs` | `houseConfigs` | `houseConfigs` | `reactHouseConfigs` |
 | `tsconfig.json` extends | `tsconfig.common.json` | `tsconfig.browser.json` | `tsconfig.react.json` |
 
@@ -484,9 +484,9 @@ A React app's lint files look like this. oxlint runs the React, hooks and access
 ```typescript
 // .configs/lints/oxlint.config.mts
 import { defineConfig } from 'oxlint';
-import { ReactOxlintConfigs } from '@venizia/dev-configs/linters/oxlint';
+import { ReactOxlintConfig } from '@venizia/dev-configs/linters/oxlint';
 
-export default defineConfig(ReactOxlintConfigs.create());
+export default defineConfig(ReactOxlintConfig.create());
 ```
 
 ```typescript
@@ -517,7 +517,7 @@ The React tier adds these on top of the browser tier:
 Frontend code is held to the backend's standard: nothing in the base is relaxed, so a floating promise, a `void`, a use before declaration or a shadowed name fails the lint. An app that wants less overrides the rule after the preset:
 
 ```typescript
-const base = ReactOxlintConfigs.create();
+const base = ReactOxlintConfig.create();
 
 export default defineConfig({
   ...base,
@@ -525,7 +525,7 @@ export default defineConfig({
 });
 ```
 
-Generated or vendored paths go in `.configs/lints/.ignore` (see [Skipping paths](#skipping-paths-ignore)). The older in-config route still works for the linters: `ReactOxlintConfigs.create({ ignore })` turns every oxlint rule off for those paths, and `LintIgnore.eslint({ patterns })` is the ESLint entry; neither reaches `bun fmt`.
+Generated or vendored paths go in `.configs/lints/.ignore` (see [Skipping paths](#skipping-paths-ignore)). The older in-config route still works for the linters: `ReactOxlintConfig.create({ ignore })` turns every oxlint rule off for those paths, and `LintIgnore.eslint({ patterns })` is the ESLint entry; neither reaches `bun fmt`.
 
 The full tables are in the [package README](https://github.com/VENIZIA-AI/ignis/blob/main/packages/dev-configs/README.md).
 

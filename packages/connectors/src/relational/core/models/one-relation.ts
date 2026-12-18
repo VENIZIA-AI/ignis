@@ -23,7 +23,7 @@ import type {
  * there too. A `one` to its own table reads the self key only when it is the entity's sole fieldless
  * `one` to itself.
  */
-export class OneRelations {
+export class OneRelation {
   private readonly source: Table;
 
   /** Every fieldless `one` this entity declares to its own table. */
@@ -50,7 +50,7 @@ export class OneRelations {
         this.writtenFields.push(def.metadata.fields);
       } else if (
         def.schema === opts.source &&
-        OneRelations.isFieldless({ metadata: def.metadata })
+        OneRelation.isFieldless({ metadata: def.metadata })
       ) {
         this.selfReferences.push(def.name);
       }
@@ -109,12 +109,12 @@ export class OneRelations {
       });
     }
 
-    const owned = OneRelations.foreignKeysBetween({ from: source, to: target });
+    const owned = OneRelation.foreignKeysBetween({ from: source, to: target });
     const candidates =
       owned.length > 1
         ? owned.filter((link) => {
             return !writtenFields.some((columns) => {
-              return OneRelations.startsAt({ link, columns });
+              return OneRelation.startsAt({ link, columns });
             });
           })
         : owned;
@@ -123,7 +123,7 @@ export class OneRelations {
     if (target === source && selfReferences.length > 1) {
       const example =
         candidates.length === 1
-          ? ` (the one that walks the key back: ${OneRelations.reversedConfig({ link: candidates[0], source, target })})`
+          ? ` (the one that walks the key back: ${OneRelation.reversedConfig({ link: candidates[0], source, target })})`
           : '';
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
@@ -139,7 +139,7 @@ export class OneRelations {
       const listed = candidates.length > 0 ? candidates : owned;
       const columns = listed
         .map((link) => {
-          return OneRelations.columnNames({ columns: link.columns });
+          return OneRelation.columnNames({ columns: link.columns });
         })
         .join(', ');
       const reason =
@@ -152,18 +152,18 @@ export class OneRelations {
       });
     }
 
-    const inverse = OneRelations.foreignKeysBetween({ from: target, to: source });
+    const inverse = OneRelation.foreignKeysBetween({ from: target, to: source });
 
     if (inverse.length > 1) {
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
         message: `[createRelations] relation '${name}': ${inverse.length} foreign keys on ${targetName} reference ${sourceName} (${inverse
           .map((link) => {
-            return OneRelations.columnNames({ columns: link.columns });
+            return OneRelation.columnNames({ columns: link.columns });
           })
           .join(
             ', ',
-          )}), so drizzle cannot tell which one this side pairs with | Pick one: write fields and references on this side, reversed - e.g. ${OneRelations.reversedConfig({ link: inverse[0], source, target })}`,
+          )}), so drizzle cannot tell which one this side pairs with | Pick one: write fields and references on this side, reversed - e.g. ${OneRelation.reversedConfig({ link: inverse[0], source, target })}`,
       });
     }
 
@@ -171,7 +171,7 @@ export class OneRelations {
       if (metadata?.relationName) {
         throw getError({
           statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-          message: `[createRelations] relation '${name}' is the inverse side of a one-to-one - the foreign key (${OneRelations.columnNames({ columns: inverse[0].columns })}) is on ${targetName} | drizzle pairs an inverse one() by table, never by relationName. Remove relationName, or write fields and references on this side, reversed: ${OneRelations.reversedConfig({ link: inverse[0], source, target })}`,
+          message: `[createRelations] relation '${name}' is the inverse side of a one-to-one - the foreign key (${OneRelation.columnNames({ columns: inverse[0].columns })}) is on ${targetName} | drizzle pairs an inverse one() by table, never by relationName. Remove relationName, or write fields and references on this side, reversed: ${OneRelation.reversedConfig({ link: inverse[0], source, target })}`,
         });
       }
 
@@ -216,8 +216,8 @@ export class OneRelations {
 
       if (
         foreignTable === to &&
-        OneRelations.isNonEmpty(columns) &&
-        OneRelations.isNonEmpty(foreignColumns)
+        OneRelation.isNonEmpty(columns) &&
+        OneRelation.isNonEmpty(foreignColumns)
       ) {
         links.push({ columns, foreignColumns });
       }
@@ -249,8 +249,8 @@ export class OneRelations {
     target: Table;
   }): string {
     const { link, source, target } = opts;
-    const fields = OneRelations.qualifiedNames({ table: source, columns: link.foreignColumns });
-    const references = OneRelations.qualifiedNames({ table: target, columns: link.columns });
+    const fields = OneRelation.qualifiedNames({ table: source, columns: link.foreignColumns });
+    const references = OneRelation.qualifiedNames({ table: target, columns: link.columns });
 
     return `fields [${fields}] references [${references}]`;
   }

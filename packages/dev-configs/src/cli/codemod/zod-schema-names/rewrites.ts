@@ -2,7 +2,7 @@ import { ZodNameRoles } from './syntax';
 import type { IZodNameLocation, IZodPlannedUnit } from './types';
 
 /** What a rename writes at each place. */
-export class ZodNameRewrites {
+export class ZodNameRewrite {
   /**
    * The names written at `location`. A place of a name a const and a type share takes its side's name; an import takes
    * the names its file uses, and a re-export takes both.
@@ -54,7 +54,7 @@ export class ZodNameRewrites {
     const { unit, location } = opts;
     const { isTypeOnlyClause, isTypeOnlySpecifier, role, prefix, suffix } = location;
     const isSpecifier = role === ZodNameRoles.IMPORT || role === ZodNameRoles.EXPORT;
-    const parts = ZodNameRewrites.partsOf({ unit, location }).map((part, index) => {
+    const parts = ZodNameRewrite.partsOf({ unit, location }).map((part, index) => {
       // A `type` written before the specifier stays with the first name only.
       const isMarked =
         unit.isShared &&
@@ -80,7 +80,7 @@ export class ZodNameRewrites {
     for (const unit of opts.units) {
       for (const location of unit.locations) {
         const { file, start, length } = location;
-        const text = ZodNameRewrites.textAt({ unit, location });
+        const text = ZodNameRewrite.textAt({ unit, location });
         const known = edits.get(file) ?? [];
         known.push({ start, length, text });
         edits.set(file, known);

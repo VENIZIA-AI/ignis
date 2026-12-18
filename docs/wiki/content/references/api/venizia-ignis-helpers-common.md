@@ -1018,38 +1018,38 @@ export declare class GRPC {
 
 Source: `packages/helpers/src/common/constants/grpc.ts`
 
-## `THttpMethod`
+## `THTTPMethod`
 
 *type*
 
 An HTTP method from `HTTP.Methods`, in lowercase or uppercase.
 
 ```ts
-export type THttpMethod = TValueOf<typeof HTTP.Methods> | Uppercase<TValueOf<typeof HTTP.Methods>>;
+export type THTTPMethod = TValueOf<typeof HTTP.Methods> | Uppercase<TValueOf<typeof HTTP.Methods>>;
 ```
 
 Source: `packages/helpers/src/common/constants/http.ts`
 
-## `THttpProtocol`
+## `THTTPProtocol`
 
 *type*
 
 An HTTP protocol from `HTTP.Protocols`, in lowercase or uppercase.
 
 ```ts
-export type THttpProtocol = TValueOf<typeof HTTP.Protocols> | Uppercase<TValueOf<typeof HTTP.Protocols>>;
+export type THTTPProtocol = TValueOf<typeof HTTP.Protocols> | Uppercase<TValueOf<typeof HTTP.Protocols>>;
 ```
 
 Source: `packages/helpers/src/common/constants/http.ts`
 
-## `THttpResultCode`
+## `THTTPResultCode`
 
 *type*
 
 A numeric HTTP status code from any class in `HTTP.ResultCodes`.
 
 ```ts
-export type THttpResultCode = TValueOf<typeof HTTP.ResultCodes>;
+export type THTTPResultCode = TValueOf<typeof HTTP.ResultCodes>;
 ```
 
 Source: `packages/helpers/src/common/constants/http.ts`

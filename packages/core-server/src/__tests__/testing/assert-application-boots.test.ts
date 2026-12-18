@@ -21,14 +21,14 @@ import {
   BindingNamespaces,
   CoreBindings,
   type IApplicationInfo,
-  OpenApiResponses,
-  BindingKeys,
+  OpenApiResponse,
+  BindingKey,
 } from '@venizia/ignis-kernel';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 import type { Context } from 'hono';
 import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
 
-const okResponse = OpenApiResponses.jsonResponse({
+const okResponse = OpenApiResponse.json({
   schema: z.object({ hit: z.string() }),
   description: 'ok',
 });
@@ -96,7 +96,7 @@ class AccountRepository extends DefaultCRUDRepository<typeof Account.schema> {}
 @service()
 class AccountService {
   constructor(
-    @inject({ key: BindingKeys.build<unknown>({ key: 'repositories.AccountRepository' }) })
+    @inject({ key: BindingKey.build<unknown>({ key: 'repositories.AccountRepository' }) })
     readonly accountRepository: AccountRepository,
   ) {}
 }
@@ -104,7 +104,7 @@ class AccountService {
 @controller({ path: '/accounts' })
 class AccountController extends BaseRestController {
   constructor(
-    @inject({ key: BindingKeys.build<unknown>({ key: 'services.AccountService' }) })
+    @inject({ key: BindingKey.build<unknown>({ key: 'services.AccountService' }) })
     readonly accounts: AccountService,
   ) {
     super({ scope: AccountController.name });
@@ -124,7 +124,7 @@ class DetachedService {}
 @controller({ path: '/broken' })
 class BrokenController extends BaseRestController {
   constructor(
-    @inject({ key: BindingKeys.build<unknown>({ key: 'services.DetachedService' }) })
+    @inject({ key: BindingKey.build<unknown>({ key: 'services.DetachedService' }) })
     readonly detached: DetachedService,
   ) {
     super({ scope: BrokenController.name });
@@ -137,7 +137,7 @@ class BrokenController extends BaseRestController {
 @service()
 class OrphanService {
   constructor(
-    @inject({ key: BindingKeys.build<unknown>({ key: 'services.NeverRegistered' }) })
+    @inject({ key: BindingKey.build<unknown>({ key: 'services.NeverRegistered' }) })
     readonly missing: unknown,
   ) {}
 }
@@ -606,12 +606,12 @@ describe('ApplicationBootAssertion.assert - datasources and components', () => {
     expect(calls.failing).toBe(0);
     expect(
       application.isBound({
-        key: BindingKeys.build<unknown>({ key: 'repositories.AccountRepository' }),
+        key: BindingKey.build<unknown>({ key: 'repositories.AccountRepository' }),
       }),
     ).toBe(true);
     expect(
       application.get({
-        key: BindingKeys.build<unknown>({ key: 'controllers.AccountController' }),
+        key: BindingKey.build<unknown>({ key: 'controllers.AccountController' }),
       }),
     ).toBeInstanceOf(AccountController);
   });
@@ -967,7 +967,7 @@ describe('ApplicationBootAssertion.assert - guards', () => {
 
     expect(FailingDataSource.prototype.configure).toBe(configureBefore);
     const dataSource = passed.get({
-      key: BindingKeys.build<FailingDataSource>({ key: 'datasources.FailingDataSource' }),
+      key: BindingKey.build<FailingDataSource>({ key: 'datasources.FailingDataSource' }),
     });
     expect(Object.hasOwn(dataSource, 'configure')).toBe(false);
   });

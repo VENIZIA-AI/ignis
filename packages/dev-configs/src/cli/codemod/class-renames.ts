@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { CodemodFiles } from './files';
+import { CodemodFile } from './files';
 import { CliOutput } from '../../common/cli-output';
 
 const USAGE = `Usage: devz codemod class-renames [paths...] [--write [--all] | --check] [--reverse]
@@ -65,6 +65,7 @@ export interface IClassRename {
 /** `@venizia/ignis` re-exports the helpers as types only, so a value import of these classes comes from `@venizia/ignis-helpers`. */
 const HELPERS = ['@venizia/ignis-helpers', '@venizia/ignis'];
 const TESTING = ['@venizia/dev-configs/testing'];
+const DEV_CONFIGS = ['@venizia/dev-configs'];
 const KERNEL = ['@venizia/ignis-kernel', '@venizia/ignis'];
 const INVERSION = ['@venizia/ignis-inversion', ...HELPERS];
 const CONNECTORS = ['@venizia/ignis-connectors'];
@@ -148,6 +149,70 @@ export class ClassRenameTable {
     },
     { oldName: 'SpawnUtility', newName: 'Spawn', packages: TESTING, members: SPAWN_MEMBERS },
     { oldName: 'SpawnHelper', newName: 'Spawn', packages: TESTING, members: SPAWN_MEMBERS },
+    // The classes of static functions that had a plural name: a plural is for a constants list only. The Oxlint trio is the one a consumer lint config imports.
+    { oldName: 'OxlintConfigs', newName: 'BaseOxlintConfig', packages: DEV_CONFIGS },
+    { oldName: 'BrowserOxlintConfigs', newName: 'BrowserOxlintConfig', packages: DEV_CONFIGS },
+    { oldName: 'ReactOxlintConfigs', newName: 'ReactOxlintConfig', packages: DEV_CONFIGS },
+    { oldName: 'BindingKeys', newName: 'BindingKey', packages: [...INVERSION, ...KERNEL] },
+    { oldName: 'ArtifactBindingKeys', newName: 'ArtifactBindingKey', packages: KERNEL },
+    { oldName: 'FilterKeys', newName: 'FilterKey', packages: ['@venizia/ignis-filter', ...KERNEL] },
+    { oldName: 'OpenApiSchemas', newName: 'OpenApiSchema', packages: KERNEL },
+    {
+      oldName: 'OpenApiResponses',
+      newName: 'OpenApiResponse',
+      packages: KERNEL,
+      members: { htmlResponse: 'html', jsonResponse: 'json', errorResponses: 'errors' },
+    },
+    { oldName: 'ResponseExtras', newName: 'ResponseExtra', packages: KERNEL },
+    { oldName: 'HttpBodies', newName: 'HTTPBody', packages: HELPERS },
+    { oldName: 'HttpHeaders', newName: 'HTTPHeader', packages: HELPERS },
+    { oldName: 'UrlSafetyRefusals', newName: 'UrlSafetyRefusal', packages: HELPERS },
+    {
+      oldName: 'PlatformaticKafkaPlugins',
+      newName: 'PlatformaticKafkaPlugin',
+      packages: HELPERS,
+      members: { buildRequirePlugin: 'buildRequire', buildWasmPlugin: 'buildWasm' },
+    },
+    // HTTP is uppercase in an identifier: the names that start with Http.
+    { oldName: 'HttpRedirects', newName: 'HTTPRedirect', packages: HELPERS },
+    { oldName: 'HttpResponseReader', newName: 'HTTPResponseReader', packages: HELPERS },
+    { oldName: 'HttpRetry', newName: 'HTTPRetry', packages: HELPERS },
+    { oldName: 'HttpStatus', newName: 'HTTPStatus', packages: HELPERS },
+    { oldName: 'IHttpRetryOptions', newName: 'IHTTPRetryOptions', packages: HELPERS },
+    { oldName: 'THttpHeaders', newName: 'THTTPHeaders', packages: HELPERS },
+    { oldName: 'THttpMethod', newName: 'THTTPMethod', packages: HELPERS },
+    { oldName: 'THttpProtocol', newName: 'THTTPProtocol', packages: HELPERS },
+    { oldName: 'THttpResultCode', newName: 'THTTPResultCode', packages: HELPERS },
+    { oldName: 'HttpExtraRequest', newName: 'HTTPExtraRequest', packages: KERNEL },
+    { oldName: 'PreferHttpMethodRule', newName: 'PreferHTTPMethodRule', packages: DEV_CONFIGS },
+    { oldName: 'HttpDataSource', newName: 'HTTPDataSource', packages: CONNECTORS },
+    { oldName: 'HttpReadShapes', newName: 'HTTPReadShapes', packages: CONNECTORS },
+    { oldName: 'HttpRepository', newName: 'HTTPRepository', packages: CONNECTORS },
+    { oldName: 'IHttpCallOptions', newName: 'IHTTPCallOptions', packages: CONNECTORS },
+    {
+      oldName: 'IHttpDataSourceSettings',
+      newName: 'IHTTPDataSourceSettings',
+      packages: CONNECTORS,
+    },
+    { oldName: 'IHttpReadResult', newName: 'IHTTPReadResult', packages: CONNECTORS },
+    { oldName: 'IHttpRequestContext', newName: 'IHTTPRequestContext', packages: CONNECTORS },
+    { oldName: 'IHttpSearchResult', newName: 'IHTTPSearchResult', packages: CONNECTORS },
+    { oldName: 'IHttpUnauthorizedInfo', newName: 'IHTTPUnauthorizedInfo', packages: CONNECTORS },
+    { oldName: 'IHttpWriteResult', newName: 'IHTTPWriteResult', packages: CONNECTORS },
+    { oldName: 'THttpBody', newName: 'THTTPBody', packages: CONNECTORS },
+    { oldName: 'THttpExtraQuery', newName: 'THTTPExtraQuery', packages: CONNECTORS },
+    { oldName: 'THttpFetch', newName: 'THTTPFetch', packages: CONNECTORS },
+    { oldName: 'THttpReadShape', newName: 'THTTPReadShape', packages: CONNECTORS },
+    { oldName: 'THttpRepositoryPaths', newName: 'THTTPRepositoryPaths', packages: CONNECTORS },
+    { oldName: 'CommitOutcomes', newName: 'CommitOutcome', packages: CONNECTORS },
+    { oldName: 'UniqueKeys', newName: 'UniqueKey', packages: CONNECTORS },
+    {
+      oldName: 'RelationDeclarations',
+      newName: 'RelationDeclaration',
+      packages: [...CONNECTORS, ...IGNIS],
+      members: { toRelationConfigs: 'toConfigs' },
+    },
+    { oldName: 'AuthModelColumns', newName: 'AuthModelColumn', packages: IGNIS },
     { oldName: 'trackableHeaders', newName: 'TrackableHeadersSchema', packages: KERNEL },
     { oldName: 'countableHeaders', newName: 'CountableHeadersSchema', packages: KERNEL },
     { oldName: 'defaultRequestHeaders', newName: 'DefaultRequestHeadersSchema', packages: KERNEL },
@@ -331,7 +396,7 @@ export interface IFileCodemod {
 export const ALIAS_PREFIX = 'Ignis';
 
 /** Renames the classes of `ClassRenameTable` where a file imports them. */
-export class ClassRenames {
+export class ClassRename {
   private static reversed(opts: { row: IClassRename }): IClassRename {
     const { row } = opts;
     const members = Object.fromEntries(
@@ -433,7 +498,7 @@ export class ClassRenames {
       if (
         !ts.isImportDeclaration(statement) ||
         !ts.isStringLiteralLike(statement.moduleSpecifier) ||
-        !ClassRenames.owns({ row, specifier: statement.moduleSpecifier.text })
+        !ClassRename.owns({ row, specifier: statement.moduleSpecifier.text })
       ) {
         return false;
       }
@@ -504,7 +569,7 @@ export class ClassRenames {
   }): IClassRenamesResult {
     const { typescript: ts, fileName, source, reverse = false } = opts;
     const rows = (opts.rows ?? ClassRenameTable.ROWS).map((row) => {
-      return reverse ? ClassRenames.reversed({ row }) : row;
+      return reverse ? ClassRename.reversed({ row }) : row;
     });
     const scriptKind = fileName.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
     const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, scriptKind);
@@ -512,7 +577,7 @@ export class ClassRenames {
 
     const rowsOf = (specifier: string): ReadonlyArray<IClassRename> => {
       return rows.filter((row) => {
-        return ClassRenames.owns({ row, specifier });
+        return ClassRename.owns({ row, specifier });
       });
     };
 
@@ -567,7 +632,7 @@ export class ClassRenames {
           continue;
         }
 
-        const shadow = ClassRenames.findDeclaration({
+        const shadow = ClassRename.findDeclaration({
           typescript: ts,
           file,
           name: row.oldName,
@@ -584,21 +649,21 @@ export class ClassRenames {
           continue;
         }
 
-        if (ClassRenames.importsNewName({ typescript: ts, file, row })) {
+        if (ClassRename.importsNewName({ typescript: ts, file, row })) {
           removed.add(element);
           locals.set(element.name.text, row);
           continue;
         }
 
         const isTaken =
-          ClassRenames.findDeclaration({ typescript: ts, file, name: row.newName }) !== undefined;
+          ClassRename.findDeclaration({ typescript: ts, file, name: row.newName }) !== undefined;
         const local = isTaken ? `${ALIAS_PREFIX}${row.newName}` : row.newName;
         rename(imported, row, isTaken ? `${row.newName} as ${local}` : row.newName);
         locals.set(element.name.text, { ...row, newName: local });
       }
 
       for (const element of removed) {
-        const edit = ClassRenames.planRemoval({
+        const edit = ClassRename.planRemoval({
           file,
           declaration: statement,
           elements: bindings.elements,
@@ -707,7 +772,7 @@ export class ClassRenames {
         const owned = ts.isIdentifier(expression) ? namespaces.get(expression.text) : undefined;
         const holder = ts.isIdentifier(expression)
           ? owners.get(expression.text)
-          : ClassRenames.namespaceOwner({ typescript: ts, node: expression, namespaces });
+          : ClassRename.namespaceOwner({ typescript: ts, node: expression, namespaces });
         const row =
           owned?.find((entry) => {
             return entry.oldName === name;
@@ -736,7 +801,7 @@ export class ClassRenames {
         // A static member of the class: through its local name, or through a namespace import.
         const holder = ts.isIdentifier(scope)
           ? owners.get(scope.text)
-          : ClassRenames.namespaceOwner({ typescript: ts, node: scope, namespaces });
+          : ClassRename.namespaceOwner({ typescript: ts, node: scope, namespaces });
         const renamed = holder?.members?.[member.text];
 
         if (holder && renamed) {
@@ -789,7 +854,7 @@ export class ClassRenamesCommand {
         });
       },
       rewrite: (input) => {
-        return ClassRenames.rewrite({ ...input, rows });
+        return ClassRename.rewrite({ ...input, rows });
       },
     };
   }
@@ -857,7 +922,7 @@ export class ClassRenamesCommand {
       return USAGE_ERROR_CODE;
     }
 
-    const refusal = CodemodFiles.refusal({
+    const refusal = CodemodFile.refusal({
       command: codemod.name,
       isWrite,
       isAll: flags.includes(ClassRenameFlags.ALL),
@@ -895,8 +960,8 @@ export class ClassRenamesCommand {
     };
 
     for (const target of targets) {
-      const files = CodemodFiles.collect({ target });
-      const dirty = isWrite ? CodemodFiles.dirty({ target }) : undefined;
+      const files = CodemodFile.collect({ target });
+      const dirty = isWrite ? CodemodFile.dirty({ target }) : undefined;
 
       if (files.length === 0 && paths.length > 0) {
         CliOutput.warn(

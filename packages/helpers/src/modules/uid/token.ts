@@ -11,7 +11,7 @@ import {
 import type { TUidTokenEncoding } from './common/constants';
 import { Crc32 } from './common/crc32';
 import { UidRandom } from './common/random';
-import { UidSegments } from './common/segments';
+import { UidSegment } from './common/segments';
 import type { INextTokenUidOptions, ITokenUidOptions } from './common/types';
 
 const BASE64URL_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
@@ -92,12 +92,12 @@ export class TokenUidHelper extends BaseHelper {
       });
     }
 
-    this.prefix = UidSegments.resolvePrefix({
+    this.prefix = UidSegment.resolvePrefix({
       scope: TokenUidHelper.name,
       prefix: opts?.prefix,
       caseForm: UidCaseForms.MIXED,
     });
-    this.delimiter = UidSegments.resolveDelimiter({
+    this.delimiter = UidSegment.resolveDelimiter({
       scope: TokenUidHelper.name,
       delimiter: opts?.delimiter,
       hasPrefix: this.prefix.length > 0,
@@ -108,7 +108,7 @@ export class TokenUidHelper extends BaseHelper {
 
   /** `prefix` replaces the configured value for this call and turns the prefix on for it; the delimiter follows its own switch. */
   nextId(opts?: INextTokenUidOptions): string {
-    const head = UidSegments.resolveHead({
+    const head = UidSegment.resolveHead({
       scope: TokenUidHelper.name,
       override: opts?.prefix,
       prefix: this.prefix,
@@ -140,7 +140,7 @@ export class TokenUidHelper extends BaseHelper {
       return false;
     }
 
-    const head = UidSegments.resolveHead({
+    const head = UidSegment.resolveHead({
       scope: TokenUidHelper.name,
       prefix: this.prefix,
       delimiter: this.delimiter,

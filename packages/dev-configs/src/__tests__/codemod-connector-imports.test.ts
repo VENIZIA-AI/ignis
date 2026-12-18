@@ -4,11 +4,11 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path';
 import ts from 'typescript';
 import { CodemodCommand } from '../cli/codemod';
-import { ConnectorImports, ConnectorSpecifiers } from '../cli/codemod/connector-imports';
+import { ConnectorImport, ConnectorSpecifiers } from '../cli/codemod/connector-imports';
 import { CliOutput } from '../common/cli-output';
 
 const rewrite = (source: string, fileName = 'file.ts') => {
-  return ConnectorImports.rewrite({ typescript: ts, fileName, source });
+  return ConnectorImport.rewrite({ typescript: ts, fileName, source });
 };
 
 describe('devz codemod connector-imports: the rewrite', () => {

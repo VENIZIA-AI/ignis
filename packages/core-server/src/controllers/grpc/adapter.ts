@@ -9,7 +9,7 @@ import { cloneRawRequest } from 'hono/request';
 import { BodyLimits, type TRouteContext } from '@venizia/ignis-kernel';
 import { AppErrorMiddleware } from '@/middlewares/app-error/app-error.middleware';
 import type { AbstractGrpcController } from './abstract';
-import { GrpcErrors } from './errors';
+import { GrpcError } from './errors';
 import { GrpcTimeoutGuard } from './timeout.guard';
 import { GrpcNativeCallStore } from './native/call.store';
 import type { IConnectNodeModule } from './native/common/types';
@@ -213,7 +213,7 @@ export class GrpcRequestAdapter<
   }
 
   private toAbortError(opts: { rpc: HandlerContext }) {
-    return GrpcErrors.aborted({ connect: this.peers.connect, reason: opts.rpc.signal.reason });
+    return GrpcError.aborted({ connect: this.peers.connect, reason: opts.rpc.signal.reason });
   }
 
   /** Returns a handler's answer that is no longer read, without waiting for it: its `finally` runs once it is free. */
@@ -269,7 +269,7 @@ export class GrpcRequestAdapter<
   }
 
   private async toAnswer(opts: { error: unknown; rpc: HandlerContext }) {
-    const answer = await GrpcErrors.toAnswer({
+    const answer = await GrpcError.toAnswer({
       error: opts.error,
       context: this.readContext({ rpc: opts.rpc }),
       connect: this.peers.connect,
@@ -296,11 +296,11 @@ export class GrpcRequestAdapter<
       });
 
       if (answer instanceof Response) {
-        throw GrpcErrors.endedByMiddleware({ status: answer.status });
+        throw GrpcError.endedByMiddleware({ status: answer.status });
       }
 
       if (!isPassed) {
-        throw GrpcErrors.notPassed();
+        throw GrpcError.notPassed();
       }
     }
   }
@@ -374,7 +374,7 @@ export class GrpcRequestAdapter<
   private toShutdownSignal(opts: { signal: AbortSignal }) {
     const shutdown = new AbortController();
     opts.signal.addEventListener('abort', () => {
-      shutdown.abort(GrpcErrors.shuttingDown({ connect: this.peers.connect }));
+      shutdown.abort(GrpcError.shuttingDown({ connect: this.peers.connect }));
     });
 
     return shutdown.signal;

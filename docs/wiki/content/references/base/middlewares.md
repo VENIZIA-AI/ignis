@@ -692,14 +692,14 @@ The middleware class is not exported from `@venizia/ignis`, but the key is: impo
 or read the context variable by its literal value `'requestId'`.
 
 ```typescript
-import { get, OpenApiResponses, TRouteContext } from '@venizia/ignis';
+import { get, OpenApiResponse, TRouteContext } from '@venizia/ignis';
 import { z } from '@hono/zod-openapi';
 import { HTTP } from '@venizia/ignis-helpers';
 
 const ExampleConfig = {
   method: HTTP.Methods.GET,
   path: '/example',
-  responses: OpenApiResponses.jsonResponse({
+  responses: OpenApiResponse.json({
     schema: z.object({ requestId: z.string() }),
   }),
 } as const;
@@ -868,13 +868,13 @@ Register it with `.toProvider()` (the same pattern `RequestTrackerComponent` use
 ```typescript
 export class MyApplication extends BaseApplication {
   preConfigure() {
-    this.bind({ key: BindingKeys.build<unknown>({ key: 'middlewares.MyMiddleware' }) })
+    this.bind({ key: BindingKey.build<unknown>({ key: 'middlewares.MyMiddleware' }) })
       .toProvider(MyMiddleware)
       .setScope(BindingScopes.SINGLETON);
   }
 
   async setupMiddlewares() {
-    const myMiddleware = this.get({ key: BindingKeys.build<MiddlewareHandler>({ key: 'middlewares.MyMiddleware' }) });
+    const myMiddleware = this.get({ key: BindingKey.build<MiddlewareHandler>({ key: 'middlewares.MyMiddleware' }) });
     this.getServer().use(myMiddleware);
   }
 }

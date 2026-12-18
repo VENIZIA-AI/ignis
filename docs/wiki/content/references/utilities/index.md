@@ -10,14 +10,14 @@ The helpers utilities used to be bare functions (`int`, `sleep`, `executePromise
 |---------|---------|---------|---------------|
 | **Duration** | `ignis-helpers` | Duration units and conversion | `DurationUnits`, `DurationMultipliers.toMilliseconds()`, `.parseToMilliseconds()` |
 | **Echo** | `ignis-helpers` | A caller's value made safe for a log line | `Echo.safe()`, `.text()` |
-| **JSX** | `ignis` | HTML/JSX responses | `OpenApiResponses.htmlContent()`, `OpenApiResponses.htmlResponse()` |
+| **JSX** | `ignis` | HTML/JSX responses | `OpenApiResponse.htmlContent()`, `OpenApiResponse.html()` |
 | **Modular** | `ignis-helpers` | Optional peer loading | `Modular.load()`, `.loadSync()` |
 | **Parser** | `ignis-helpers` | Reading and rewriting untyped values | `Parser.toInteger()`, `.toFloat()`, `.toBoolean()`, `.toCamelCase()` |
 | **Timing** | `ignis-helpers` | Execution timing | `Timing.measure()`, `.seconds()` |
 | **Promise** | `ignis-helpers` | Promise helpers | `Execution.withLimit()`, `.withTimeout()`, `Execution.isPromiseLike()`, `Parser.toError()` |
 | **Request** | `ignis-helpers` | HTTP utilities | `Multipart.read()`, `.sanitizeFilename()`, `.contentDisposition()` |
 | **Retry** | `ignis-helpers` | Backoff-driven retries | `Retry` |
-| **Schema** | `ignis` | Zod schema helpers | `OpenApiResponses.jsonContent()`, `.jsonResponse()`; `OpenApiSchemas.requiredString()`, `.idParams()` |
+| **Schema** | `ignis` | Zod schema helpers | `OpenApiResponse.jsonContent()`, `.jsonResponse()`; `OpenApiSchema.requiredString()`, `.idParams()` |
 | **Statuses** | `ignis` | Status code constants | `Statuses`, `CommonStatuses`, `UserStatuses`, `RoleStatuses` |
 | **Timing** | `ignis-helpers` | Pause and measure | `Execution.sleep()`, `.withTimeout()`, `Timing.seconds()` |
 
@@ -53,7 +53,7 @@ Calendar dates - parsing, formatting, adding a month in a time zone - live in [`
 Utilities are imported from `@venizia/ignis` (schema, JSX, and status helpers) or `@venizia/ignis-helpers` (runtime utilities):
 
 ```typescript
-import { OpenApiResponses, OpenApiSchemas, Statuses } from '@venizia/ignis';
+import { OpenApiResponse, OpenApiSchema, Statuses } from '@venizia/ignis';
 import { Execution, Parser, Timing } from '@venizia/ignis-helpers';
 
 // Timing
@@ -65,13 +65,13 @@ const myFloat = Parser.toFloat({ input: '1234.567', digits: 2 }); // 1234.57
 const myBool = Parser.toBoolean({ input: 'true' }); // true
 
 // Schema (for OpenAPI JSON routes)
-const responseSchema = OpenApiResponses.jsonResponse({
+const responseSchema = OpenApiResponse.json({
   description: 'User data',
   schema: z.object({ id: z.string(), name: z.string() }),
 });
 
 // JSX (for HTML routes)
-const htmlResponseSchema = OpenApiResponses.htmlResponse({
+const htmlResponseSchema = OpenApiResponse.html({
   description: 'Dashboard page',
 });
 

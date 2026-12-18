@@ -694,14 +694,14 @@ export type TFetcherWorker<T extends TFetcherVariant> = T extends 'axios' ? Axio
 
 Source: `packages/helpers/src/modules/network/http-request/fetcher/common/types.ts`
 
-## `THttpHeaders`
+## `THTTPHeaders`
 
 *type*
 
 A header map as a call or a default writes it: a `Headers`, `[name, value]` pairs or a record. In a record a `null` or `undefined` value removes that header (a default included); a number is sent as text.
 
 ```ts
-export type THttpHeaders = Headers | Array<[string, string]> | Record<string, TNullable<string | number>>;
+export type THTTPHeaders = Headers | Array<[string, string]> | Record<string, TNullable<string | number>>;
 ```
 
 Source: `packages/helpers/src/modules/network/http-request/fetcher/common/types.ts`

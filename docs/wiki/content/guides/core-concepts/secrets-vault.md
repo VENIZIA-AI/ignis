@@ -118,12 +118,12 @@ Inject the provider bound at `@app/config`.
 
 ```typescript
 import type { ISecretHelper } from '@venizia/ignis-helpers';
-import { BindingKeys } from '@venizia/ignis';
+import { BindingKey } from '@venizia/ignis';
 
 @service()
 export class BillingService {
   constructor(
-    @inject({ key: BindingKeys.build<ISecretHelper>({ key: '@app/config' }) }) private secrets: ISecretHelper,
+    @inject({ key: BindingKey.build<ISecretHelper>({ key: '@app/config' }) }) private secrets: ISecretHelper,
   ) {}
 
   async run() {

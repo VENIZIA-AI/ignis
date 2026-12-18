@@ -9,7 +9,7 @@ REST controllers handle incoming HTTP requests and return JSON responses -- they
 Extend `BaseRestController` and use decorators to define routes:
 
 ```typescript
-import { BaseRestController, controller, get, OpenApiResponses, TRouteContext } from '@venizia/ignis';
+import { BaseRestController, controller, get, OpenApiResponse, TRouteContext } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 import { z } from '@hono/zod-openapi';
 
@@ -26,7 +26,7 @@ export class UserController extends BaseRestController {
   @get({
     configs: {
       path: '/',
-      responses: OpenApiResponses.jsonResponse({
+      responses: OpenApiResponse.json({
         description: 'A list of users',
         schema: z.array(z.object({ id: z.string(), name: z.string() })),
       }),
@@ -79,7 +79,7 @@ The `opts` object contains a `configs` property that defines the route's path, r
 For optimal organization and type safety, define your route configurations in a constant with `as const`. This allows TypeScript to precisely infer the types for your request data and expected responses within your handler methods.
 
 ```typescript
-import { BaseRestController, controller, get, post, OpenApiResponses, TRouteContext } from '@venizia/ignis';
+import { BaseRestController, controller, get, post, OpenApiResponse, TRouteContext } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 import { z } from '@hono/zod-openapi';
 
@@ -87,7 +87,7 @@ import { z } from '@hono/zod-openapi';
 const TestRoutes = {
   GET_DATA: {
     path: '/',
-    responses: OpenApiResponses.jsonResponse({
+    responses: OpenApiResponse.json({
       description: 'A simple message',
       schema: z.object({ message: z.string(), method: z.string() }),
     }),
@@ -95,12 +95,12 @@ const TestRoutes = {
   CREATE_ITEM: {
     path: '/',
     request: {
-      body: OpenApiResponses.jsonContent({
+      body: OpenApiResponse.jsonContent({
         description: 'Request body for creating an item',
         schema: z.object({ name: z.string(), value: z.number().int().positive() }),
       }),
     },
-    responses: OpenApiResponses.jsonResponse({
+    responses: OpenApiResponse.json({
       description: 'Created item',
       schema: z.object({ id: z.string(), name: z.string(), value: z.number() }),
     }),
@@ -168,7 +168,7 @@ When using this method, you will override the `binding()` method in your control
 Use this method for defining a single API endpoint with all its configurations and handler. Leave the handler's parameter unannotated: `context.req.valid()` is typed from `configs`.
 
 ```typescript
-import { Authentication, OpenApiResponses } from '@venizia/ignis';
+import { Authentication, OpenApiResponse } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 import { z } from '@hono/zod-openapi';
 
@@ -178,7 +178,7 @@ const GetUsersRoute = {
   path: '/',
   method: 'get',
   authenticate: { strategies: [Authentication.STRATEGY_JWT] },
-  responses: OpenApiResponses.jsonResponse({
+  responses: OpenApiResponse.json({
     description: 'List of all users',
     schema: z.array(z.object({ id: z.number(), name: z.string() })),
   }),
@@ -197,7 +197,7 @@ this.defineRoute({
 This method offers a fluent API for defining routes, similar to `defineRoute`, but structured for chaining. Its handler is typed from `configs` in the same way.
 
 ```typescript
-import { OpenApiResponses } from '@venizia/ignis';
+import { OpenApiResponse } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 import { z } from '@hono/zod-openapi';
 
@@ -207,7 +207,7 @@ const GetUserByIdRoute = {
   path: '/{id}',
   method: 'get',
   request: { params: z.object({ id: z.string() }) },
-  responses: OpenApiResponses.jsonResponse({
+  responses: OpenApiResponse.json({
     description: 'A single user',
     schema: z.object({ id: z.string(), name: z.string() }),
   }),
@@ -279,7 +279,7 @@ For a full list of customization options, see the [**Deep Dive: `CrudControllerF
 Use this method for routes that render HTML pages using JSX components. This is perfect for building server-side rendered web applications.
 
 ```typescript
-import { OpenApiResponses } from '@venizia/ignis';
+import { OpenApiResponse } from '@venizia/ignis';
 
 // ... inside the binding() method
 
@@ -288,7 +288,7 @@ this.defineJSXRoute({
     path: '/',
     method: 'get',
     description: 'Home page',
-    responses: OpenApiResponses.htmlResponse({
+    responses: OpenApiResponse.html({
       description: 'HTML home page',
     }),
   },
@@ -369,7 +369,7 @@ When you define Zod schemas in your route's `request` configuration (whether wit
 
 ```typescript
 import { z } from '@hono/zod-openapi';
-import { type IAuthRouteConfig, OpenApiResponses, put, type TContextOf } from '@venizia/ignis';
+import { type IAuthRouteConfig, OpenApiResponse, put, type TContextOf } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 
 const UpdateUserSchema = z.object({ name: z.string(), email: z.string().email() });
@@ -379,9 +379,9 @@ const UpdateUserRoute = {
   request: {
     params: z.object({ id: z.string() }),
     query: z.object({ notify: z.string().optional() }),
-    body: OpenApiResponses.jsonContent({ description: 'User fields to update', schema: UpdateUserSchema }),
+    body: OpenApiResponse.jsonContent({ description: 'User fields to update', schema: UpdateUserSchema }),
   },
-  responses: OpenApiResponses.jsonResponse({
+  responses: OpenApiResponse.json({
     description: 'The updated user',
     schema: UpdateUserSchema.extend({ id: z.string() }),
   }),

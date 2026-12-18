@@ -8,7 +8,7 @@ import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { RelationsFactory } from '@/relational/core/models/relation-factory';
 import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { many, ModelFactory, one, RelationDeclarations } from '@/relational/postgres/models';
+import { many, ModelFactory, one, RelationDeclaration } from '@/relational/postgres/models';
 import type { TRelationDefinitions, TTableSchemaWithId } from '@/relational/core/models';
 import { PGliteDefaultRepository } from '../conformance/pglite-repositories';
 import { EmptyPGlite } from '../fixtures/empty-pglite';
@@ -67,7 +67,7 @@ const relationsOf = (
 ) => {
   return RelationsFactory.create({
     source,
-    relations: RelationDeclarations.toRelationConfigs({
+    relations: RelationDeclaration.toConfigs({
       relations: entity.relationDefinitions ?? {},
     }),
   }).relations;

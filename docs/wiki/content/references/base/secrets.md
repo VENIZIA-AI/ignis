@@ -248,12 +248,12 @@ Any provider-fed code injects the singleton at `@app/config`.
 
 ```typescript
 import type { ISecretHelper } from '@venizia/ignis-helpers';
-import { BindingKeys } from '@venizia/ignis';
+import { BindingKey } from '@venizia/ignis';
 
 @service()
 export class PaymentService {
   constructor(
-    @inject({ key: BindingKeys.build<ISecretHelper>({ key: '@app/config' }) }) private secrets: ISecretHelper,
+    @inject({ key: BindingKey.build<ISecretHelper>({ key: '@app/config' }) }) private secrets: ISecretHelper,
   ) {}
 
   async charge() {

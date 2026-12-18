@@ -8,7 +8,7 @@ import type { Env } from 'hono';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   AuthenticationStrategyRegistry,
-  BindingKeys,
+  BindingKey,
   BindingNamespaces,
   ChangePasswordRequestSchema,
   ControllerTransports,
@@ -32,7 +32,7 @@ const CONFIGS: IApplicationConfigs = {
   transports: [ControllerTransports.REST],
 };
 
-const SERVICE_KEY = BindingKeys.build<unknown>({
+const SERVICE_KEY = BindingKey.build<unknown>({
   namespace: BindingNamespaces.SERVICE,
   key: 'RecordingAuthService',
 });

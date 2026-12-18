@@ -292,7 +292,7 @@ try {
 
 ```typescript
 import { z } from '@hono/zod-openapi';
-import { BindingKeys } from '@venizia/ignis';
+import { BindingKey } from '@venizia/ignis';
 
 const templateSchema = z.object({
   content: z.string(),
@@ -306,7 +306,7 @@ async syncTemplatesFromDatabase() {
   });
 
   const configRepository = this.application.get({
-    key: BindingKeys.build<ConfigurationRepository>({ key: 'repositories.ConfigurationRepository' }),
+    key: BindingKey.build<ConfigurationRepository>({ key: 'repositories.ConfigurationRepository' }),
   });
 
   const templateConfigs = await configRepository.find({

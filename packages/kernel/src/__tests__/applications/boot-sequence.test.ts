@@ -9,7 +9,7 @@ import { describe, expect, test } from 'bun:test';
 import { BootSequence, BootSteps } from '@/applications/boot-sequence';
 import type { IBootSequenceStep } from '@/applications/boot-sequence';
 import { RecordingLogger } from '../support/recording-logger';
-import { BindingKeys } from '@/helpers/inversion';
+import { BindingKey } from '@/helpers/inversion';
 
 const buildConfigs = (): IApplicationConfigs => {
   return {
@@ -169,7 +169,7 @@ describe('RestApplication boot sequence', () => {
 
       override preConfigure(): void {
         this.sawServiceInPreConfigure = this.isBound({
-          key: BindingKeys.build<unknown>({ namespace: BindingNamespaces.SERVICE, key: 'Svc' }),
+          key: BindingKey.build<unknown>({ namespace: BindingNamespaces.SERVICE, key: 'Svc' }),
         });
         super.preConfigure();
       }
@@ -268,7 +268,7 @@ describe('component nesting - arbitrary depth', () => {
     override binding(): TValueOrPromise<void> {
       currentApp
         .bind({
-          key: BindingKeys.build<unknown>({
+          key: BindingKey.build<unknown>({
             namespace: BindingNamespaces.DATASOURCE,
             key: 'LeafDataSource',
           }),

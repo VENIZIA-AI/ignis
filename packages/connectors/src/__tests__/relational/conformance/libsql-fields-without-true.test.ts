@@ -6,7 +6,7 @@ import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { RelationsFactory } from '@/relational/core/models/relation-factory';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
 import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
-import { many, ModelFactory, one, RelationDeclarations } from '@/relational/sqlite/models';
+import { many, ModelFactory, one, RelationDeclaration } from '@/relational/sqlite/models';
 import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
 
 /** A `fields` selection with no `true` entry selects nothing in particular: the whole row is read. */
@@ -64,13 +64,13 @@ class FieldsDataSource extends BaseSqliteDataSource<
         [BOOK_TABLE]: bookTable,
         authorRelations: RelationsFactory.create({
           source: authorTable,
-          relations: RelationDeclarations.toRelationConfigs({
+          relations: RelationDeclaration.toConfigs({
             relations: AuthorBase.relationDefinitions ?? {},
           }),
         }).relations,
         bookRelations: RelationsFactory.create({
           source: bookTable,
-          relations: RelationDeclarations.toRelationConfigs({
+          relations: RelationDeclaration.toConfigs({
             relations: BookBase.relationDefinitions ?? {},
           }),
         }).relations,

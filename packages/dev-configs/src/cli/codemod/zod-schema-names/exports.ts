@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, extname, join } from 'node:path';
 import type TypeScript from 'typescript';
-import { CodemodFiles } from '../files';
+import { CodemodFile } from '../files';
 import { ZodNameLocator } from './locator';
 import type { ZodNamesProject } from './project';
 import type { IZodPlannedUnit, TTypeScript } from './types';
@@ -462,7 +462,7 @@ export class ZodNameExports {
 
   /** The JavaScript and template files under the root. */
   private otherFiles(): string[] {
-    this.others ??= CodemodFiles.collect({ target: this.opts.root, pattern: OTHER_PATTERN });
+    this.others ??= CodemodFile.collect({ target: this.opts.root, pattern: OTHER_PATTERN });
 
     return this.others;
   }

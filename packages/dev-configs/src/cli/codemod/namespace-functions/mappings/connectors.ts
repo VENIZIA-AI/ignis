@@ -180,7 +180,7 @@ export const CONNECTORS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   passthrough({
     modules: RELATIONAL_AND_DIALECT_MODULES,
     oldName: 'toRelationConfigs',
-    className: 'RelationDeclarations',
+    className: 'RelationDeclaration',
     method: 'toRelationConfigs',
   }),
   passthrough({

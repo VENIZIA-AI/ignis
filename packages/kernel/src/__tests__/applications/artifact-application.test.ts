@@ -4,7 +4,7 @@ import { BaseComponent } from '@/components/base';
 import { BaseConfiguration } from '@/configurations/base';
 import { configuration, provide, service } from '@/decorators';
 import type { Binding, TBindingScope } from '@/helpers/inversion';
-import { BindingKeys, BindingScopes, MetadataRegistry } from '@/helpers/inversion';
+import { BindingKey, BindingScopes, MetadataRegistry } from '@/helpers/inversion';
 import type { TBindingNamespace } from '@/common/bindings';
 import type { TMixinOpts } from '@/mixins/common/options';
 import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
@@ -55,7 +55,7 @@ const scopeOf = (opts: {
   key: string;
 }): TBindingScope | undefined => {
   return opts.application
-    .getBinding({ key: BindingKeys.build<unknown>({ key: opts.key }) })
+    .getBinding({ key: BindingKey.build<unknown>({ key: opts.key }) })
     ?.getScope();
 };
 
@@ -187,7 +187,7 @@ describe('ArtifactApplication - the registration guards', () => {
     expect(seen).toEqual(['service']);
     expect(
       application.isBound({
-        key: BindingKeys.build<unknown>({
+        key: BindingKey.build<unknown>({
           key: `${BindingNamespaces.SERVICE}.${ProbeService.name}`,
         }),
       }),
@@ -304,7 +304,7 @@ describe('ArtifactApplication - the sweeps that configure what was registered', 
     const key = `${BindingNamespaces.DATASOURCE}.${SweptDataSource.name}`;
     application.dataSource(SweptDataSource, { options: { pool: 2 } });
     const instance = application.get<SweptDataSource>({
-      key: BindingKeys.build<SweptDataSource>({ key }),
+      key: BindingKey.build<SweptDataSource>({ key }),
     });
     instance.deferred = true;
 
@@ -319,7 +319,7 @@ describe('ArtifactApplication - the sweeps that configure what was registered', 
     const key = `${BindingNamespaces.DATASOURCE}.${SweptDataSource.name}`;
     application.dataSource(SweptDataSource);
     const instance = application.get<SweptDataSource>({
-      key: BindingKeys.build<SweptDataSource>({ key }),
+      key: BindingKey.build<SweptDataSource>({ key }),
     });
     await application.registerDataSources();
 
@@ -333,7 +333,7 @@ describe('ArtifactApplication - the sweeps that configure what was registered', 
 
 @configuration()
 class ProvidingConfiguration extends BaseConfiguration {
-  @provide({ key: BindingKeys.build<string>({ key: 'configurations.region' }) })
+  @provide({ key: BindingKey.build<string>({ key: 'configurations.region' }) })
   region(): string {
     return 'eu';
   }
@@ -346,11 +346,11 @@ describe('ArtifactApplication - registration by index, with no router', () => {
     await application.registerArtifacts({ configurations: [ProvidingConfiguration] });
 
     expect(
-      application.get<string>({ key: BindingKeys.build<string>({ key: 'configurations.region' }) }),
+      application.get<string>({ key: BindingKey.build<string>({ key: 'configurations.region' }) }),
     ).toBe('eu');
     expect(
       application.isBound({
-        key: BindingKeys.build<unknown>({
+        key: BindingKey.build<unknown>({
           key: `${BindingNamespaces.CONFIGURATION}.${ProvidingConfiguration.name}`,
         }),
       }),
@@ -364,7 +364,7 @@ describe('ArtifactApplication - registration by index, with no router', () => {
     await listed.readConfiguredArtifacts();
 
     const key = (name: string) => {
-      return BindingKeys.build<unknown>({ key: `${BindingNamespaces.SERVICE}.${name}` });
+      return BindingKey.build<unknown>({ key: `${BindingNamespaces.SERVICE}.${name}` });
     };
 
     expect(discovering.isBound({ key: key(SingletonService.name) })).toBe(true);
@@ -486,7 +486,7 @@ describe('ArtifactApplication - bootChecks.allowHotReload', () => {
     class Parent {}
     class Child extends Parent {}
     const application = hotReload();
-    const sharedKey = BindingKeys.build<unknown>({ key: `${BindingNamespaces.SERVICE}.Shared` });
+    const sharedKey = BindingKey.build<unknown>({ key: `${BindingNamespaces.SERVICE}.Shared` });
     application.service(Child, pin('Shared'));
     application.service(Parent, pin('Shared'));
 
@@ -520,7 +520,7 @@ describe('ArtifactApplication - bootChecks.allowHotReload', () => {
 
     expect(
       application.isBound({
-        key: BindingKeys.build<unknown>({
+        key: BindingKey.build<unknown>({
           key: `${BindingNamespaces.SERVICE}.${ChildService.name}`,
         }),
       }),
@@ -536,7 +536,7 @@ describe('ArtifactApplication - bootChecks.allowHotReload', () => {
 
     expect(
       repositories.isBound({
-        key: BindingKeys.build<unknown>({
+        key: BindingKey.build<unknown>({
           key: `${BindingNamespaces.REPOSITORY}.${ChildRepository.name}`,
         }),
       }),

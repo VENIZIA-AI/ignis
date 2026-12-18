@@ -9,7 +9,7 @@ import { BaseRestController } from '@/controllers';
 import { RouteConfigResolver } from '@venizia/ignis-kernel';
 import type { IAuthRouteConfig, TCrudRoutes } from '@venizia/ignis-kernel';
 import { model } from '@/metadata';
-import { OpenApiResponses } from '@venizia/ignis-kernel';
+import { OpenApiResponse } from '@venizia/ignis-kernel';
 import { SchemaTypes } from '@venizia/ignis-kernel';
 import { AuthenticateStrategy, AuthenticationModes } from '@venizia/ignis-kernel';
 import { AuthorizationActions } from '@venizia/ignis-kernel';
@@ -19,7 +19,7 @@ import { z } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { HTTP } from '@venizia/ignis-helpers/common';
 
-const okResponse = OpenApiResponses.jsonResponse({
+const okResponse = OpenApiResponse.json({
   schema: z.object({ hit: z.string() }),
   description: 'ok',
 });

@@ -1,5 +1,5 @@
 import { z } from '@hono/zod-openapi';
-import { AuthenticateStrategy, type IAuthRouteConfig, OpenApiResponses } from '@venizia/ignis';
+import { AuthenticateStrategy, type IAuthRouteConfig, OpenApiResponse } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 
 export const RouteConfigs = {
@@ -8,7 +8,7 @@ export const RouteConfigs = {
     path: '/public',
     method: HTTP.Methods.GET,
     responses: {
-      [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponses.jsonContent({
+      [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponse.jsonContent({
         description: 'Public endpoint - no auth required',
         schema: z.object({ message: z.string() }),
       }),
@@ -21,7 +21,7 @@ export const RouteConfigs = {
     method: HTTP.Methods.GET,
     authenticate: { strategies: [AuthenticateStrategy.JWT] },
     responses: {
-      [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponses.jsonContent({
+      [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponse.jsonContent({
         description: 'User profile - JWT authentication only',
         schema: z.object({ message: z.string(), userId: z.string() }),
       }),
@@ -35,7 +35,7 @@ export const RouteConfigs = {
     authenticate: { strategies: [AuthenticateStrategy.JWT] },
     authorize: { action: 'read', resource: 'configuration' },
     responses: {
-      [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponses.jsonContent({
+      [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponse.jsonContent({
         description: 'Configurations - requires authorization (read:configuration)',
         schema: z.object({ message: z.string(), data: z.array(z.string()) }),
       }),
@@ -49,7 +49,7 @@ export const RouteConfigs = {
     authenticate: { strategies: [AuthenticateStrategy.JWT] },
     authorize: { action: 'create', resource: 'user' },
     responses: {
-      [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponses.jsonContent({
+      [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponse.jsonContent({
         description: 'Create user - requires authorization (create:user)',
         schema: z.object({ message: z.string() }),
       }),
@@ -67,7 +67,7 @@ export const RouteConfigs = {
       allowedRoles: ['999_super-admin', '900_admin'],
     },
     responses: {
-      [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponses.jsonContent({
+      [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponse.jsonContent({
         description: 'Admin dashboard - requires admin role',
         schema: z.object({ message: z.string(), stats: z.object({}) }),
       }),

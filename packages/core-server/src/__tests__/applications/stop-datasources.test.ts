@@ -8,7 +8,7 @@ import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import {
   AbstractDataSource,
-  BindingKeys,
+  BindingKey,
   BindingNamespaces,
   datasource,
   type IApplicationConfigs,
@@ -54,7 +54,7 @@ class StopApplication extends BaseApplication {
 
   getProbeClient(): PGlite {
     return this.get({
-      key: BindingKeys.build<StopProbeDataSource>({
+      key: BindingKey.build<StopProbeDataSource>({
         namespace: BindingNamespaces.DATASOURCE,
         key: StopProbeDataSource.name,
       }),

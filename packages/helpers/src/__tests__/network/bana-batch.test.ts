@@ -4,8 +4,8 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { z } from 'zod';
 import { BodyLimit } from '@/modules/network/http-request/fetcher/common/body-limit';
-import { HttpBodies, HttpHeaders } from '@/modules/network/http-request/fetcher/common/utilities';
-import { HttpResponseReader } from '@/modules/network/http-request/fetcher/common/response-reader';
+import { HTTPBody, HTTPHeader } from '@/modules/network/http-request/fetcher/common/utilities';
+import { HTTPResponseReader } from '@/modules/network/http-request/fetcher/common/response-reader';
 import {
   AxiosFetcher,
   AxiosNetworkRequest,
@@ -15,7 +15,7 @@ import {
   NativeFetcher,
   NativeFetchNetworkRequest,
 } from '@/modules/network/http-request/fetcher/native-fetcher';
-import { UrlSafetyErrors, UrlSafetyRefusals } from '@/modules/network/url/safety/common/errors';
+import { UrlSafetyErrors, UrlSafetyRefusal } from '@/modules/network/url/safety/common/errors';
 import { getError } from '@/modules/error';
 import { UrlBuilder } from '@/modules/network/url/url-builder';
 
@@ -46,8 +46,8 @@ describe('a body over the cap has a code of its own', () => {
   test('BodyLimit.refuse answers body_too_large, which is not the refused-address code', () => {
     const error = BodyLimit.refuse({ detail: 'received: 9 | max: 5' });
 
-    expect(UrlSafetyRefusals.isBodyTooLarge({ error })).toBe(true);
-    expect(UrlSafetyRefusals.is({ error })).toBe(true);
+    expect(UrlSafetyRefusal.isBodyTooLarge({ error })).toBe(true);
+    expect(UrlSafetyRefusal.is({ error })).toBe(true);
     expect(error.normalized.code).toBe(UrlSafetyErrors.BODY_TOO_LARGE.message.code);
     expect(error.normalized.code).not.toBe(UrlSafetyErrors.URL_REFUSED.message.code);
   });
@@ -55,8 +55,8 @@ describe('a body over the cap has a code of its own', () => {
   test('a refused address is not a body over the cap', () => {
     const error = getError({ error: UrlSafetyErrors.URL_REFUSED, message: '[fetch] refused' });
 
-    expect(UrlSafetyRefusals.isBodyTooLarge({ error })).toBe(false);
-    expect(UrlSafetyRefusals.is({ error })).toBe(true);
+    expect(UrlSafetyRefusal.isBodyTooLarge({ error })).toBe(false);
+    expect(UrlSafetyRefusal.is({ error })).toBe(true);
   });
 
   test('both fetchers refuse an oversized answer with it', async () => {
@@ -70,8 +70,8 @@ describe('a body over the cap has a code of its own', () => {
       task: native.get({ url: `${origin}/big`, maxBytes: 100 }),
     });
 
-    expect(UrlSafetyRefusals.isBodyTooLarge({ error: fromAxios })).toBe(true);
-    expect(UrlSafetyRefusals.isBodyTooLarge({ error: fromNative })).toBe(true);
+    expect(UrlSafetyRefusal.isBodyTooLarge({ error: fromAxios })).toBe(true);
+    expect(UrlSafetyRefusal.isBodyTooLarge({ error: fromNative })).toBe(true);
   });
 });
 
@@ -145,7 +145,7 @@ describe('a native call with data is refused, as an axios one is', () => {
   });
 });
 
-describe('HttpResponseReader.parseContentDisposition', () => {
+describe('HTTPResponseReader.parseContentDisposition', () => {
   test('an empty name is no name, in every form', () => {
     for (const header of [
       "attachment; filename*=UTF-8''",
@@ -153,12 +153,12 @@ describe('HttpResponseReader.parseContentDisposition', () => {
       'attachment; filename=',
       'attachment; filename=;',
     ]) {
-      expect(HttpResponseReader.parseContentDisposition({ header }).filename).toBeUndefined();
+      expect(HTTPResponseReader.parseContentDisposition({ header }).filename).toBeUndefined();
     }
   });
 
   test('an empty filename* reads as absent: the plain filename is the answer', () => {
-    const { filename } = HttpResponseReader.parseContentDisposition({
+    const { filename } = HTTPResponseReader.parseContentDisposition({
       header: 'attachment; filename="plain.txt"; filename*=UTF-8\'\'',
     });
 
@@ -166,7 +166,7 @@ describe('HttpResponseReader.parseContentDisposition', () => {
   });
 
   test('ISO-8859-1 is decoded as latin1', () => {
-    const { filename } = HttpResponseReader.parseContentDisposition({
+    const { filename } = HTTPResponseReader.parseContentDisposition({
       header: "attachment; filename*=ISO-8859-1''caf%E9.txt",
     });
 
@@ -174,10 +174,10 @@ describe('HttpResponseReader.parseContentDisposition', () => {
   });
 
   test('UTF-8 still decodes, and another charset falls through to the plain filename', () => {
-    const utf8 = HttpResponseReader.parseContentDisposition({
+    const utf8 = HTTPResponseReader.parseContentDisposition({
       header: "attachment; filename*=UTF-8''Ki%E1%BB%83m.txt",
     });
-    const other = HttpResponseReader.parseContentDisposition({
+    const other = HTTPResponseReader.parseContentDisposition({
       header: 'attachment; filename="plain.txt"; filename*=windows-1252\'\'caf%E9.txt',
     });
 
@@ -186,20 +186,20 @@ describe('HttpResponseReader.parseContentDisposition', () => {
   });
 });
 
-describe('HttpBodies.isAnyOf', () => {
+describe('HTTPBody.isAnyOf', () => {
   test('a body of another realm or a polyfill is found by its tag', () => {
     const foreign = { [Symbol.toStringTag]: 'FormData' };
 
-    expect(HttpBodies.isAnyOf({ body: foreign, names: ['FormData'] })).toBe(true);
-    expect(HttpBodies.isAnyOf({ body: foreign, names: ['Blob'] })).toBe(false);
-    expect(HttpBodies.isAnyOf({ body: 'text', names: ['Blob'] })).toBe(false);
-    expect(HttpBodies.isAnyOf({ body: new FormData(), names: ['FormData'] })).toBe(true);
+    expect(HTTPBody.isAnyOf({ body: foreign, names: ['FormData'] })).toBe(true);
+    expect(HTTPBody.isAnyOf({ body: foreign, names: ['Blob'] })).toBe(false);
+    expect(HTTPBody.isAnyOf({ body: 'text', names: ['Blob'] })).toBe(false);
+    expect(HTTPBody.isAnyOf({ body: new FormData(), names: ['FormData'] })).toBe(true);
   });
 });
 
-describe('HttpHeaders.merge', () => {
+describe('HTTPHeader.merge', () => {
   test('a null or undefined layer is skipped, as it was before', () => {
-    const merged = HttpHeaders.merge({ layers: [null, { a: '1' }, undefined, null, { b: '2' }] });
+    const merged = HTTPHeader.merge({ layers: [null, { a: '1' }, undefined, null, { b: '2' }] });
 
     expect(Object.fromEntries(merged)).toEqual({ a: '1', b: '2' });
   });
@@ -289,10 +289,10 @@ describe('LOW fixes: a bare % in a path, a quoted-pair in a filename', () => {
   });
 
   test('a quoted-pair is unescaped: \\" is a quote and \\\\ is a backslash', () => {
-    const quote = HttpResponseReader.parseContentDisposition({
+    const quote = HTTPResponseReader.parseContentDisposition({
       header: 'attachment; filename="a\\"b.pdf"',
     });
-    const backslash = HttpResponseReader.parseContentDisposition({
+    const backslash = HTTPResponseReader.parseContentDisposition({
       header: 'attachment; filename="a\\\\b.pdf"',
     });
 

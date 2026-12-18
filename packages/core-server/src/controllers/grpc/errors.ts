@@ -31,7 +31,7 @@ const DATABASE_ERROR_CODES = new Set<string>([
  * What a thrown error becomes for a gRPC client. The status and the message are the ones the server's error handler
  * answers a REST request with, so one policy decides what a client may read.
  */
-export class GrpcErrors {
+export class GrpcError {
   /** The reason `rpc.signal` gets when the native port stops: a client reads `unavailable`, and may try again. */
   static shuttingDown(opts: { connect: object }): unknown {
     const ConnectError: unknown = Reflect.get(opts.connect, 'ConnectError');
@@ -115,7 +115,7 @@ export class GrpcErrors {
     }
 
     const body: unknown = await response.json();
-    const messageCode = GrpcErrors.readMessageCode({ body });
+    const messageCode = GrpcError.readMessageCode({ body });
 
     // Only the framework's own errors and the database errors it classifies: another library's `statusCode` and text
     // were not written for this caller.

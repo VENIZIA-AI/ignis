@@ -19,7 +19,7 @@ import {
 import { Subquery } from './subquery';
 
 /** The Drizzle handlers every SQL engine shares; an engine adds or replaces the few it differs on. */
-export class SqlQueryOperators extends QueryOperators {
+export class SqlQueryOperator extends QueryOperators {
   /** The `between` operand: exactly two elements, or a refusal that names the engine's scope and the operator. */
   private static pair(opts: { scope: string; operator: string; value: unknown }) {
     const { scope, operator, value } = opts;
@@ -79,10 +79,10 @@ export class SqlQueryOperators extends QueryOperators {
       },
 
       [this.IN]: (opts: IQueryHandlerOptions) => {
-        return SqlQueryOperators.within(opts);
+        return SqlQueryOperator.within(opts);
       },
       [this.INQ]: (opts: IQueryHandlerOptions) => {
-        return SqlQueryOperators.within(opts);
+        return SqlQueryOperator.within(opts);
       },
       [this.IN_SQL]: (opts: IQueryHandlerOptions) => {
         return Subquery.build({
@@ -106,7 +106,7 @@ export class SqlQueryOperators extends QueryOperators {
         return opts.value.length === 0 ? sql`true` : notInArray(opts.column, opts.value);
       },
       [this.BETWEEN]: (opts: IQueryHandlerOptions) => {
-        const [low, high] = SqlQueryOperators.pair({
+        const [low, high] = SqlQueryOperator.pair({
           scope,
           operator: 'BETWEEN',
           value: opts.value,
@@ -115,7 +115,7 @@ export class SqlQueryOperators extends QueryOperators {
         return between(opts.column, low, high);
       },
       [this.NOT_BETWEEN]: (opts: IQueryHandlerOptions) => {
-        const [low, high] = SqlQueryOperators.pair({
+        const [low, high] = SqlQueryOperator.pair({
           scope,
           operator: 'NOT_BETWEEN',
           value: opts.value,

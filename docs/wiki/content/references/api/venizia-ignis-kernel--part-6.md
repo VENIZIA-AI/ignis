@@ -433,14 +433,14 @@ export declare class RequestFilterGuard {
 
 Source: `packages/kernel/src/repositories/common/request-filter-guard.ts`
 
-## `ResponseExtras`
+## `ResponseExtra`
 
 *class*
 
 Parses `x-request-extra` and resolves it against what a route offers.
 
 ```ts
-export declare class ResponseExtras {
+export declare class ResponseExtra {
     /** The entries of the header, in the order written. Malformed input is a 400 naming it. */
     static parse(opts: {
         header?: string | null;

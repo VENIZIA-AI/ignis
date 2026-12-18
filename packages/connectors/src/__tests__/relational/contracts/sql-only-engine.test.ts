@@ -1,6 +1,6 @@
 import { describe, expect, spyOn, test } from 'bun:test';
 import {
-  BindingKeys,
+  BindingKey,
   MetadataRegistry,
   repository,
   RepositoryTypes,
@@ -129,12 +129,12 @@ describe('an engine that only runs SQL extends AbstractRelationalDataSource', ()
     await application.registerDataSources();
 
     const dataSource = application.get({
-      key: BindingKeys.build<GizmoDataSource>({ key: 'datasources.GizmoDataSource' }),
+      key: BindingKey.build<GizmoDataSource>({ key: 'datasources.GizmoDataSource' }),
     });
     // @ts-expect-error a SQL-only datasource has no connection string, dialect or executor
     const relational: IRelationalDataSource = dataSource;
     const revenue = application.get({
-      key: BindingKeys.build<RevenueService>({ key: 'services.RevenueService' }),
+      key: BindingKey.build<RevenueService>({ key: 'services.RevenueService' }),
     });
     const rows = await revenue.readDaily();
     const close = spyOn(dataSource.getClient(), 'close');
@@ -187,7 +187,7 @@ describe(`a ${RepositoryTypes.RAW} repository over a SQL-only datasource`, () =>
   const readThrough = async (application: GizmoApplication) => {
     await application.registerDataSources();
     const revenue = application.get({
-      key: BindingKeys.build<RevenueRepository>({ key: 'repositories.RevenueRepository' }),
+      key: BindingKey.build<RevenueRepository>({ key: 'repositories.RevenueRepository' }),
     });
     const rows = await revenue.readDaily();
     await application.stop();

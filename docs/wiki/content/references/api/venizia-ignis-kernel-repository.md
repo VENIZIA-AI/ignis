@@ -496,14 +496,14 @@ export declare const DEFAULT_MAX_LIMIT = 1000;
 
 Source: `packages/kernel/src/repositories/common/constants.ts`
 
-## `HttpExtraRequest`
+## `HTTPExtraRequest`
 
 *class*
 
 The client half of the list-extras contract: what goes in `x-request-extra`.
 
 ```ts
-export declare class HttpExtraRequest {
+export declare class HTTPExtraRequest {
     /**
      * The header value for what a call asks for - `name`, `-name`, `name(key,key)` - led by `-*` when
      * the call wants the rows alone, every default off. `undefined` when it asks for nothing.

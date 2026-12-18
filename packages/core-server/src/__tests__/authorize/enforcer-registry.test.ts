@@ -2,7 +2,7 @@ import { describe, test, expect } from 'bun:test';
 import {
   AuthorizationEnforcerTypes,
   AuthorizeBindingKeys,
-  BindingKeys,
+  BindingKey,
 } from '@venizia/ignis-kernel';
 import { AuthorizationEnforcerRegistry } from '@venizia/ignis-kernel';
 import type { IAuthorizeOptions } from '@venizia/ignis-kernel';
@@ -49,7 +49,7 @@ describe('AuthorizationEnforcerRegistry', () => {
       });
 
       const isBound = container.isBound({
-        key: BindingKeys.build<unknown>({ key: 'authorization.enforcer.test' }),
+        key: BindingKey.build<unknown>({ key: 'authorization.enforcer.test' }),
       });
       expect(isBound).toBe(true);
     });
@@ -107,10 +107,10 @@ describe('AuthorizationEnforcerRegistry', () => {
       });
 
       const isBoundTest = container.isBound({
-        key: BindingKeys.build<unknown>({ key: 'authorization.enforcer.test' }),
+        key: BindingKey.build<unknown>({ key: 'authorization.enforcer.test' }),
       });
       const isBoundCustom = container.isBound({
-        key: BindingKeys.build<unknown>({ key: 'authorization.enforcer.custom' }),
+        key: BindingKey.build<unknown>({ key: 'authorization.enforcer.custom' }),
       });
       expect(isBoundTest).toBe(true);
       expect(isBoundCustom).toBe(true);

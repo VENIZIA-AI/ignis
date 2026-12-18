@@ -17,7 +17,7 @@ interface IDeclaredKey {
 
 /**
  * Reads unique keys off a Drizzle table. Internal: the `models` barrel does not export this file; the public entry is
- * `UniqueKeys.of`, and the repository reads the primary key through `primaryOf`.
+ * `UniqueKey.of`, and the repository reads the primary key through `primaryOf`.
  */
 export class UniqueKeyReader {
   /** The unique index, unique constraint or unique column named `index`; throws for a missing, non-unique or expression one. */
@@ -30,7 +30,7 @@ export class UniqueKeyReader {
 
     const refuse = (detail: string) => {
       return getError({
-        message: `[UniqueKeys][of] Table: ${getTableName(table)} | ${detail} | index: '${Echo.text({ value: String(index) })}'`,
+        message: `[UniqueKey][of] Table: ${getTableName(table)} | ${detail} | index: '${Echo.text({ value: String(index) })}'`,
       });
     };
 
@@ -87,7 +87,7 @@ export class UniqueKeyReader {
 
     if (columns.length === 0 || columns.length !== entries.length) {
       throw getError({
-        message: `[UniqueKeys][primaryOf] Table: ${getTableName(table)} | the table declares no primary key`,
+        message: `[UniqueKey][primaryOf] Table: ${getTableName(table)} | the table declares no primary key`,
       });
     }
 
@@ -153,7 +153,7 @@ export class UniqueKeyReader {
     }
 
     throw getError({
-      message: `[UniqueKeys] Table: ${getTableName(table)} | the table is neither a Postgres nor a SQLite table`,
+      message: `[UniqueKey] Table: ${getTableName(table)} | the table is neither a Postgres nor a SQLite table`,
     });
   }
 

@@ -1,4 +1,4 @@
-import { FilterKeys } from '@venizia/ignis-filter';
+import { FilterKey } from '@venizia/ignis-filter';
 import { getError, Parser } from '@venizia/ignis-helpers/core';
 import {
   QueryOperators,
@@ -246,7 +246,7 @@ export class ScopeWriteGuard {
   private static constraintKey(opts: { key: string }): { constraint: string } | { reason: string } {
     const { key } = opts;
 
-    if (!FilterKeys.isJsonPath({ key })) {
+    if (!FilterKey.isJsonPath({ key })) {
       return { constraint: key };
     }
 

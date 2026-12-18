@@ -595,7 +595,7 @@ export class Variant extends VariantBase {}
 ```typescript
 // src/models/variant.model.ts
 import { model, ScopeThrough } from '@venizia/ignis';
-import { BaseEntity, one, RelationDeclarations } from '@venizia/ignis-connectors/postgres';
+import { BaseEntity, one, RelationDeclaration } from '@venizia/ignis-connectors/postgres';
 import { productTable } from './product.table';
 import { variantTable } from './variant.table';
 
@@ -604,7 +604,7 @@ const relations = { product: one(productTable) };
 class VariantBase extends BaseEntity<typeof variantTable> {
   static override schema = variantTable;
   static readonly relationDefinitions = relations;
-  static override relations = () => RelationDeclarations.toRelationConfigs({ relations });
+  static override relations = () => RelationDeclaration.toConfigs({ relations });
 }
 
 @model({
@@ -713,17 +713,17 @@ The service reads the product through the scoped `ProductRepository`, so a produ
 
 ```typescript
 // src/services/variant.service.ts
-import { BaseService, inject, service, BindingKeys } from '@venizia/ignis';
+import { BaseService, inject, service, BindingKey } from '@venizia/ignis';
 import { getError, HTTP } from '@venizia/ignis-helpers';
 import { ProductRepository, VariantRepository } from '../repositories';
 
 @service()
 export class VariantService extends BaseService {
   constructor(
-    @inject({ key: BindingKeys.build<ProductRepository>({ key: 'repositories.ProductRepository' }) })
+    @inject({ key: BindingKey.build<ProductRepository>({ key: 'repositories.ProductRepository' }) })
     private productRepository: ProductRepository,
 
-    @inject({ key: BindingKeys.build<VariantRepository>({ key: 'repositories.VariantRepository' }) })
+    @inject({ key: BindingKey.build<VariantRepository>({ key: 'repositories.VariantRepository' }) })
     private variantRepository: VariantRepository,
   ) {
     super({ scope: VariantService.name });

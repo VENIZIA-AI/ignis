@@ -8,7 +8,7 @@ import { getError } from '@venizia/ignis-helpers/core';
 import { AbstractLogger } from '@venizia/ignis-helpers';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
-import { BindingKeys } from '@/helpers/inversion';
+import { BindingKey } from '@/helpers/inversion';
 
 /**
  * `@datasource({ open: { on: 'first-use' } })`: the application starts without opening the datasource, the first
@@ -187,7 +187,7 @@ const boot = async (...classes: Array<new () => DataSourceRoot>) => {
 
 const lazyOf = (application: TestApplication) => {
   return application.get({
-    key: BindingKeys.build<LazyDataSource>({ key: 'datasources.LazyDataSource' }),
+    key: BindingKey.build<LazyDataSource>({ key: 'datasources.LazyDataSource' }),
   });
 };
 
@@ -215,7 +215,7 @@ describe('the application starts without opening a datasource that opens on firs
   test('ensureOpen() of a datasource that opens at start resolves at once and opens nothing more', async () => {
     const application = await boot(EagerDataSource);
     const eager = application.get({
-      key: BindingKeys.build<EagerDataSource>({ key: 'datasources.EagerDataSource' }),
+      key: BindingKey.build<EagerDataSource>({ key: 'datasources.EagerDataSource' }),
     });
 
     await eager.ensureOpen();
@@ -373,7 +373,7 @@ describe('a failed open', () => {
     OpenControl.failures = 1;
 
     const dataSource = application.get({
-      key: BindingKeys.build<BrokenCleanupDataSource>({
+      key: BindingKey.build<BrokenCleanupDataSource>({
         key: 'datasources.BrokenCleanupDataSource',
       }),
     });
@@ -584,7 +584,7 @@ describe('isOpen() and the order of the checks', () => {
   test('a datasource that opens at start is open until it is closed', async () => {
     const application = await boot(EagerDataSource);
     const eager = application.get({
-      key: BindingKeys.build<EagerDataSource>({ key: 'datasources.EagerDataSource' }),
+      key: BindingKey.build<EagerDataSource>({ key: 'datasources.EagerDataSource' }),
     });
 
     expect(eager.isOpen()).toBe(true);
@@ -632,7 +632,7 @@ describe('the timeout of the open', () => {
     await application.registerDataSources();
 
     const dataSource = application.get({
-      key: BindingKeys.build<ShortTimeoutDataSource>({ key: 'datasources.ShortTimeoutDataSource' }),
+      key: BindingKey.build<ShortTimeoutDataSource>({ key: 'datasources.ShortTimeoutDataSource' }),
     });
     OpenControl.hold = gate();
 
@@ -664,7 +664,7 @@ describe('the timeout of the open', () => {
     await application.registerDataSources();
 
     const dataSource = application.get({
-      key: BindingKeys.build<ShortTimeoutDataSource>({ key: 'datasources.ShortTimeoutDataSource' }),
+      key: BindingKey.build<ShortTimeoutDataSource>({ key: 'datasources.ShortTimeoutDataSource' }),
     });
     const hold = gate();
     OpenControl.hold = hold;
@@ -705,7 +705,7 @@ describe('the timeout of the open', () => {
     await application.registerDataSources();
 
     const dataSource = application.get({
-      key: BindingKeys.build<ShortTimeoutDataSource>({ key: 'datasources.ShortTimeoutDataSource' }),
+      key: BindingKey.build<ShortTimeoutDataSource>({ key: 'datasources.ShortTimeoutDataSource' }),
     });
     OpenControl.hold = gate();
 
@@ -752,7 +752,7 @@ describe('a configure() that settles after its open timed out', () => {
   const abandon = async (opts: { logger: WarnRecorder; failsLate: boolean }) => {
     const application = await boot(ShortTimeoutDataSource);
     const dataSource = application.get({
-      key: BindingKeys.build<ShortTimeoutDataSource>({ key: 'datasources.ShortTimeoutDataSource' }),
+      key: BindingKey.build<ShortTimeoutDataSource>({ key: 'datasources.ShortTimeoutDataSource' }),
     });
     dataSource.logger = opts.logger;
 
@@ -822,7 +822,7 @@ describe('a configure() that settles after its open timed out', () => {
     ['before its timeout', ShortTimeoutDataSource, 'datasources.ShortTimeoutDataSource'],
   ])('an open that fails %s goes to its caller and is not warned', async (_label, type, key) => {
     const application = await boot(type);
-    const dataSource = application.get({ key: BindingKeys.build<DataSourceRoot>({ key }) });
+    const dataSource = application.get({ key: BindingKey.build<DataSourceRoot>({ key }) });
     const logger = new WarnRecorder();
     dataSource.logger = logger;
     OpenControl.failures = 1;

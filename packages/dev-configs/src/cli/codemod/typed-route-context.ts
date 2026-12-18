@@ -2,10 +2,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import type TypeScript from 'typescript';
 import { BindingKeysCommand } from './binding-keys';
-import { CodemodFiles } from './files';
+import { CodemodFile } from './files';
 import {
   SatisfiesRewrite,
-  TextEdits,
+  TextEdit,
   type ILeftConfig,
   type ISatisfiesCandidate,
 } from './typed-route-context-satisfies';
@@ -1263,7 +1263,7 @@ export class TypedRouteContextCommand {
         roundLimit = limit;
       },
     });
-    const { contents } = TextEdits.writeAll({ sources, candidates: proof.accepted });
+    const { contents } = TextEdit.writeAll({ sources, candidates: proof.accepted });
     const files = new Map(
       [...contents].map(([file, output]) => {
         const rewritten = proof.accepted.filter((candidate) => {
@@ -1341,7 +1341,7 @@ export class TypedRouteContextCommand {
       return USAGE_ERROR_CODE;
     }
 
-    const refusal = CodemodFiles.refusal({
+    const refusal = CodemodFile.refusal({
       command: 'typed-route-context',
       isWrite,
       isAll: flags.includes(TypedRouteContextFlags.ALL),
@@ -1372,8 +1372,8 @@ export class TypedRouteContextCommand {
     const dirtyFiles = new Set<string>();
 
     for (const target of targets) {
-      const files = CodemodFiles.collect({ target });
-      const dirty = isWrite ? CodemodFiles.dirty({ target }) : undefined;
+      const files = CodemodFile.collect({ target });
+      const dirty = isWrite ? CodemodFile.dirty({ target }) : undefined;
 
       if (files.length === 0 && paths.length > 0) {
         CliOutput.warn(

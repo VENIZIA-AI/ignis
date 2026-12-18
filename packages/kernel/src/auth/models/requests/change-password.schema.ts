@@ -1,12 +1,12 @@
-import { OpenApiSchemas } from '@/models/common';
+import { OpenApiSchema } from '@/models/common';
 import { z } from '@hono/zod-openapi';
 
 /** Validates a change-password body: `scheme`, `oldCredential` and `newCredential` (each at least 8 characters) and the `userId`. */
 export const ChangePasswordRequestSchema = z
   .object({
     scheme: z.string(),
-    oldCredential: OpenApiSchemas.requiredString({ min: 8 }),
-    newCredential: OpenApiSchemas.requiredString({ min: 8 }),
+    oldCredential: OpenApiSchema.requiredString({ min: 8 }),
+    newCredential: OpenApiSchema.requiredString({ min: 8 }),
     userId: z.string().or(z.number()),
   })
   .openapi({

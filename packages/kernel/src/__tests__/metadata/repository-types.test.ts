@@ -5,7 +5,7 @@ import { RepositoryTypes } from '@/repositories';
 import { BindingNamespaces } from '@/common/bindings';
 import {
   ArtifactTypes,
-  BindingKeys,
+  BindingKey,
   Container,
   MetadataKeys,
   MetadataRegistry,
@@ -31,7 +31,7 @@ class TypesProbeDataSource extends AbstractDataSource {
 
 const registry = MetadataRegistry.getInstance();
 
-const dataSourceKey = BindingKeys.build<unknown>({
+const dataSourceKey = BindingKey.build<unknown>({
   namespace: BindingNamespaces.DATASOURCE,
   key: TypesProbeDataSource.name,
 });

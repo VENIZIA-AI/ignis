@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 
 import { describe, expect, test } from 'bun:test';
-import { BindingKeys } from '@/modules/binding/common/constants';
+import { BindingKey } from '@/modules/binding/common/constants';
 import { Container } from '@/modules/container/container';
 import { metadataRegistry } from '@/modules/registry/registry';
 
@@ -15,7 +15,7 @@ class OrphanMailService {}
 
 const containerWithMail = () => {
   const container = new Container({ scope: 'get-by-target-test' });
-  const key = BindingKeys.build<MailService>({ key: 'services.MailService' });
+  const key = BindingKey.build<MailService>({ key: 'services.MailService' });
   metadataRegistry.setBindingKey({ target: MailService, key });
   container.bind({ key }).toClass(MailService);
 
@@ -31,7 +31,7 @@ describe('Container.get({ target })', () => {
 
   test('builds what get({ key }) builds for the same artifact', () => {
     const container = containerWithMail();
-    const key = BindingKeys.build<MailService>({ key: 'services.MailService' });
+    const key = BindingKey.build<MailService>({ key: 'services.MailService' });
 
     const byTarget = container.get({ target: MailService });
     const byKey = container.get({ key });
@@ -61,7 +61,7 @@ describe('Container.get({ target })', () => {
     class LibraryMailService {}
     metadataRegistry.setBindingKey({
       target: LibraryMailService,
-      key: BindingKeys.build<unknown>({ key: 'services.MailService' }),
+      key: BindingKey.build<unknown>({ key: 'services.MailService' }),
     });
 
     expect(registered).toBeInstanceOf(MailService);
@@ -72,7 +72,7 @@ describe('Container.get({ target })', () => {
 
   test('a key and a target together do not compile', () => {
     const container = containerWithMail();
-    const key = BindingKeys.build<MailService>({ key: 'services.MailService' });
+    const key = BindingKey.build<MailService>({ key: 'services.MailService' });
 
     expect(() => {
       // @ts-expect-error - a call names a key or a target, never both

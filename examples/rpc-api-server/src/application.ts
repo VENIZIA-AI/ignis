@@ -6,7 +6,7 @@ import {
   Authentication,
   AuthenticationStrategyRegistry,
   BaseApplication,
-  BindingKeys,
+  BindingKey,
   BindingNamespaces,
   ChangePasswordRequestSchema,
   HealthCheckComponent,
@@ -57,7 +57,7 @@ export class Application extends BaseApplication {
     this.bind({ key: AuthenticateBindingKeys.REST_OPTIONS }).toValue({
       useAuthController: true,
       controllerOpts: {
-        serviceKey: BindingKeys.build<AuthenticationService>({
+        serviceKey: BindingKey.build<AuthenticationService>({
           namespace: BindingNamespaces.SERVICE,
           key: AuthenticationService.name,
         }),

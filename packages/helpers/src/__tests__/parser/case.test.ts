@@ -3,7 +3,7 @@ import { describe, expect, expectTypeOf, test } from 'bun:test';
 
 /** camel, pascal, snake, kebab of one name. */
 const ROWS: ReadonlyArray<[string, string, string, string, string]> = [
-  ['HTTPServerURL', 'httpServerUrl', 'HttpServerUrl', 'http_server_url', 'http-server-url'],
+  ['HTTPServerURL', 'httpServerUrl', 'HTTPServerUrl', 'http_server_url', 'http-server-url'],
   ['userID', 'userId', 'UserId', 'user_id', 'user-id'],
   ['OAuth2Token', 'oAuth2Token', 'OAuth2Token', 'o_auth2_token', 'o-auth2-token'],
   ['ORDER_ITEM_ID', 'orderItemId', 'OrderItemId', 'order_item_id', 'order-item-id'],

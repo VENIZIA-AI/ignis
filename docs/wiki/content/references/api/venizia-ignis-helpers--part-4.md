@@ -1071,14 +1071,14 @@ export declare class UrlGuard {
 
 Source: `packages/helpers/src/modules/network/url/safety/guard.ts`
 
-## `UrlSafetyRefusals`
+## `UrlSafetyRefusal`
 
 *class*
 
 Telling a url-guard refusal from a failure worth another attempt.
 
 ```ts
-export declare class UrlSafetyRefusals {
+export declare class UrlSafetyRefusal {
     /** Whether `error` is a refusal that repeats: the guard's `URL_REFUSED` (an address, a scheme, a hop count) or a `BODY_TOO_LARGE`. A caller that retries must drop it. */
     static is(opts: {
         error: unknown;

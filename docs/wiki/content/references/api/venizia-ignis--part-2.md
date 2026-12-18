@@ -459,7 +459,7 @@ export declare class GrpcStatus {
      * The gRPC code of an HTTP answer a call got before it reached ConnectRPC: the table of the gRPC specification, which
      * a client of the HTTP port applies too.
      */
-    static fromHttp(opts: {
+    static fromHTTP(opts: {
         status: number;
     }): TGrpcResultCode;
 }

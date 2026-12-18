@@ -5,7 +5,7 @@ import {
   controller,
   CoreBindings,
   inject,
-  OpenApiResponses,
+  OpenApiResponse,
 } from '@venizia/ignis';
 import { WebSocketBindingKeys } from '@venizia/ignis/websocket';
 import {
@@ -23,12 +23,12 @@ const RouteConfigs = {
     method: HTTP.Methods.POST,
     path: '/messages',
     request: {
-      body: OpenApiResponses.jsonContent({
+      body: OpenApiResponse.jsonContent({
         schema: MessageRequestSchema,
         description: 'A chat message',
       }),
     },
-    responses: OpenApiResponses.jsonResponse({
+    responses: OpenApiResponse.json({
       schema: MessageResponseSchema,
       description: 'The message was pushed to the room every authenticated client joins',
     }),

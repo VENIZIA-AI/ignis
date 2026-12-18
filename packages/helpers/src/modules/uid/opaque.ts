@@ -12,7 +12,7 @@ import {
 } from './common/constants';
 import type { TUidCaseForm } from './common/constants';
 import { UidRandom } from './common/random';
-import { UidSegments } from './common/segments';
+import { UidSegment } from './common/segments';
 import type { INextOpaqueUidOptions, IOpaqueUidOptions } from './common/types';
 
 /**
@@ -56,12 +56,12 @@ export class OpaqueUidHelper extends BaseHelper {
       });
     }
 
-    this.prefix = UidSegments.resolvePrefix({
+    this.prefix = UidSegment.resolvePrefix({
       scope: OpaqueUidHelper.name,
       prefix: opts?.prefix,
       caseForm,
     });
-    this.delimiter = UidSegments.resolveDelimiter({
+    this.delimiter = UidSegment.resolveDelimiter({
       scope: OpaqueUidHelper.name,
       delimiter: opts?.delimiter,
       hasPrefix: this.prefix.length > 0,
@@ -150,7 +150,7 @@ export class OpaqueUidHelper extends BaseHelper {
   }
 
   private resolveHead(opts: { prefix?: string }): string {
-    return UidSegments.resolveHead({
+    return UidSegment.resolveHead({
       scope: OpaqueUidHelper.name,
       override: opts.prefix,
       prefix: this.prefix,

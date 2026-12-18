@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import type { Linter } from 'eslint';
-import { CodemodFiles } from './files';
+import { CodemodFile } from './files';
 import { CliOutput } from '../../common/cli-output';
 
 const USAGE = `Usage: devz codemod async-style [paths...] [--write | --check]
@@ -289,7 +289,7 @@ export class AsyncStyleCommand {
       return USAGE_ERROR_CODE;
     }
 
-    const refusal = CodemodFiles.refusal({
+    const refusal = CodemodFile.refusal({
       command: 'async-style',
       isWrite,
       isAll: flags.includes(AsyncStyleFlags.ALL),
@@ -326,8 +326,8 @@ export class AsyncStyleCommand {
     let refusedCount = 0;
 
     for (const target of targets) {
-      const files = CodemodFiles.collect({ target });
-      const dirty = isWrite ? CodemodFiles.dirty({ target }) : undefined;
+      const files = CodemodFile.collect({ target });
+      const dirty = isWrite ? CodemodFile.dirty({ target }) : undefined;
 
       if (files.length === 0 && paths.length > 0) {
         CliOutput.warn(

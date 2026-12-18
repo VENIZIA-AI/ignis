@@ -1,7 +1,7 @@
 import { type TaskRepository } from '@/repositories/task.repository';
 import {
   BaseService,
-  BindingKeys,
+  BindingKey,
   Execution,
   ExecutionModes,
   inject,
@@ -12,7 +12,7 @@ import {
 @service()
 export class TaskService extends BaseService {
   constructor(
-    @inject({ key: BindingKeys.build<TaskRepository>({ key: 'repositories.TaskRepository' }) })
+    @inject({ key: BindingKey.build<TaskRepository>({ key: 'repositories.TaskRepository' }) })
     private taskRepository: TaskRepository,
   ) {
     super({ scope: TaskService.name });

@@ -45,7 +45,7 @@ This prints all registered routes on startup.
 | Cause | Example Error | Fix |
 |-------|--------------|-----|
 | Resource not registered | `Binding 'services.MyService' not found` | Check the `@service()` decorator and `artifacts: AutoArtifacts` |
-| Wrong injection key | Key mismatch or typo | Use `BindingKeys.build()` helper |
+| Wrong injection key | Key mismatch or typo | Use `BindingKey.build()` helper |
 | Wrong namespace | Using `repository` instead of `service` | Check correct namespace in `@inject` |
 
 **Debug bindings:**

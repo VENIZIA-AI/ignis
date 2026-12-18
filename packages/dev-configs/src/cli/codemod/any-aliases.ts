@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { CodemodFiles } from './files';
+import { CodemodFile } from './files';
 import { CliOutput } from '../../common/cli-output';
 
 const USAGE = `Usage: devz codemod any-aliases [paths...] [--strict] [--write [--all] | --check]
@@ -119,7 +119,7 @@ export interface IAnyAliasesResult {
 }
 
 /** Replaces the deleted `AnyType` and `AnyObject` aliases by what they stood for (`any`), or with `isStrict` by the tighter types. */
-export class AnyAliases {
+export class AnyAlias {
   static rewrite(opts: {
     typescript: typeof import('typescript');
     fileName: string;
@@ -658,7 +658,7 @@ export class AnyAliasesCommand {
       return USAGE_ERROR_CODE;
     }
 
-    const refusal = CodemodFiles.refusal({
+    const refusal = CodemodFile.refusal({
       command: 'any-aliases',
       isWrite,
       isAll: flags.includes(AnyAliasesFlags.ALL),
@@ -692,8 +692,8 @@ export class AnyAliasesCommand {
     let refusedCount = 0;
 
     for (const target of targets) {
-      const files = CodemodFiles.collect({ target });
-      const dirty = isWrite ? CodemodFiles.dirty({ target }) : undefined;
+      const files = CodemodFile.collect({ target });
+      const dirty = isWrite ? CodemodFile.dirty({ target }) : undefined;
 
       if (files.length === 0 && paths.length > 0) {
         CliOutput.warn(
@@ -708,7 +708,7 @@ export class AnyAliasesCommand {
           continue;
         }
 
-        const result = AnyAliases.rewrite({ typescript, fileName: file, source, isStrict });
+        const result = AnyAlias.rewrite({ typescript, fileName: file, source, isStrict });
         const shown = relative(root, file).split('\\').join('/') || file;
 
         for (const item of result.manual) {

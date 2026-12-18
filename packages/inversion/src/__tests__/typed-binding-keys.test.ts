@@ -1,11 +1,11 @@
 /**
- * A key is made by `BindingKeys.build<T>` and names the type of the value bound under it. The runtime half is plain: a
+ * A key is made by `BindingKey.build<T>` and names the type of the value bound under it. The runtime half is plain: a
  * key is still a string. The type half is pinned by `@ts-expect-error` lines, which `make typecheck` fails when the
  * error they expect stops happening.
  */
 
 import { describe, expect, test } from 'bun:test';
-import { BindingKeys } from '@/modules/binding/common/constants';
+import { BindingKey } from '@/modules/binding/common/constants';
 import { Binding } from '@/modules/binding/binding';
 import { Container } from '@/modules/container';
 import { inject } from '@/modules/metadata/injectors';
@@ -20,26 +20,26 @@ interface IFancyMailer extends IMailer {
   theme: string;
 }
 
-const MAILER = BindingKeys.build<IMailer>({ namespace: 'services', key: 'Mailer' });
-const LABEL = BindingKeys.build<string | null>({ key: 'label' });
-const ANYTHING = BindingKeys.build<unknown>({ namespace: 'services', key: 'Anything' });
+const MAILER = BindingKey.build<IMailer>({ namespace: 'services', key: 'Mailer' });
+const LABEL = BindingKey.build<string | null>({ key: 'label' });
+const ANYTHING = BindingKey.build<unknown>({ namespace: 'services', key: 'Anything' });
 const mailer: IMailer = {
   send: ({ to }) => {
     return `sent:${to}`;
   },
 };
 
-describe('BindingKeys.build', () => {
+describe('BindingKey.build', () => {
   test('joins namespace and key, and keeps a key without a namespace exactly as written', () => {
     expect(String(MAILER)).toBe('services.Mailer');
     expect(String(LABEL)).toBe('label');
-    expect(String(BindingKeys.build<unknown>({ namespace: '', key: 'bare' }))).toBe('bare');
-    expect(String(BindingKeys.build<unknown>({ key: '@app/x/options' }))).toBe('@app/x/options');
+    expect(String(BindingKey.build<unknown>({ namespace: '', key: 'bare' }))).toBe('bare');
+    expect(String(BindingKey.build<unknown>({ key: '@app/x/options' }))).toBe('@app/x/options');
   });
 
   test('refuses an empty key, as it always did', () => {
     expect(() => {
-      return BindingKeys.build<unknown>({ namespace: 'services', key: '' });
+      return BindingKey.build<unknown>({ namespace: 'services', key: '' });
     }).toThrow('Invalid key to build');
   });
 
@@ -50,7 +50,7 @@ describe('BindingKeys.build', () => {
 
   test('the type argument is required: build<unknown> is the explicit form', () => {
     // @ts-expect-error build needs a type argument: build<T>
-    const bare = BindingKeys.build({ key: 'bare' });
+    const bare = BindingKey.build({ key: 'bare' });
 
     expect(String(bare)).toBe('bare');
   });
@@ -91,7 +91,7 @@ describe('only a key made by build is a key', () => {
 
   test('the { namespace, key } object is not a key; build takes it', () => {
     compileOnly(() => {
-      // @ts-expect-error the object form is gone: BindingKeys.build({ namespace, key })
+      // @ts-expect-error the object form is gone: BindingKey.build({ namespace, key })
       container.get({ key: { namespace: 'services', key: 'Mailer' }, isOptional: true });
       // @ts-expect-error the object form is gone
       container.getBinding({ key: { namespace: 'services', key: 'Mailer' } });
@@ -99,7 +99,7 @@ describe('only a key made by build is a key', () => {
 
     expect(
       container.getBinding({
-        key: BindingKeys.build<unknown>({ namespace: 'services', key: 'Mailer' }),
+        key: BindingKey.build<unknown>({ namespace: 'services', key: 'Mailer' }),
       }),
     ).toBeUndefined();
   });
@@ -136,7 +136,7 @@ describe('a JavaScript caller that passes a removed key form', () => {
   ])('%s says what replaced a symbol or the object form', (method, args) => {
     expect(() => {
       return Reflect.apply(Reflect.get(container, method), container, args);
-    }).toThrow(/A binding key is a string made by BindingKeys\.build/);
+    }).toThrow(/A binding key is a string made by BindingKey\.build/);
   });
 });
 

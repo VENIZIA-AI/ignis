@@ -31,7 +31,7 @@ const SECURE_ROUTE_CONFIG = {
   path: '/secure-data',
   method: HTTP.Methods.GET,
   authenticate: { strategies: [Authentication.STRATEGY_JWT] },
-  responses: OpenApiResponses.jsonResponse({ description: 'Protected data', schema: z.object({ message: z.string() }) }),
+  responses: OpenApiResponse.json({ description: 'Protected data', schema: z.object({ message: z.string() }) }),
 } as const;
 ```
 
@@ -42,7 +42,7 @@ const FALLBACK_AUTH_CONFIG = {
   path: '/api/data',
   method: HTTP.Methods.GET,
   authenticate: { strategies: [Authentication.STRATEGY_JWT, Authentication.STRATEGY_BASIC], mode: AuthenticationModes.ANY },
-  responses: OpenApiResponses.jsonResponse({ description: 'Data via JWT or Basic', schema: z.object({ data: z.any() }) }),
+  responses: OpenApiResponse.json({ description: 'Data via JWT or Basic', schema: z.object({ data: z.any() }) }),
 } as const;
 ```
 
@@ -52,7 +52,7 @@ const FALLBACK_AUTH_CONFIG = {
 const PUBLIC_ROUTE_CONFIG = {
   path: '/public',
   method: HTTP.Methods.GET,
-  responses: OpenApiResponses.jsonResponse({ description: 'Public endpoint', schema: z.object({ message: z.string() }) }),
+  responses: OpenApiResponse.json({ description: 'Public endpoint', schema: z.object({ message: z.string() }) }),
 } as const;
 ```
 
@@ -121,14 +121,14 @@ The built-in auth controller (`useAuthController: true`) delegates every route t
 ```typescript
 import {
   BaseService, inject, IAuthService, IJWTTokenPayload, JWSTokenService,
-  BindingKeys, BindingNamespaces, TSignInRequest, TSignUpRequest, TChangePasswordRequest, TContext,
+  BindingKey, BindingNamespaces, TSignInRequest, TSignUpRequest, TChangePasswordRequest, TContext,
 } from '@venizia/ignis';
 import { getError } from '@venizia/ignis-helpers';
 import { Env } from 'hono';
 
 export class AuthenticationService extends BaseService implements IAuthService {
   constructor(
-    @inject({ key: BindingKeys.build<JWSTokenService>({ namespace: BindingNamespaces.SERVICE, key: JWSTokenService.name }) })
+    @inject({ key: BindingKey.build<JWSTokenService>({ namespace: BindingNamespaces.SERVICE, key: JWSTokenService.name }) })
     private _tokenService: JWSTokenService,
   ) {
     super({ scope: AuthenticationService.name });
@@ -156,7 +156,7 @@ export class AuthenticationService extends BaseService implements IAuthService {
 
 ```typescript
 constructor(
-  @inject({ key: BindingKeys.build<unknown>({ namespace: BindingNamespaces.SERVICE, key: JWKSIssuerTokenService.name }) })
+  @inject({ key: BindingKey.build<unknown>({ namespace: BindingNamespaces.SERVICE, key: JWKSIssuerTokenService.name }) })
   private _tokenService: JWKSIssuerTokenService,
 ) { super({ scope: AuthenticationService.name }); }
 ```
@@ -487,7 +487,7 @@ Column helper functions return pre-configured Drizzle columns for auth-related t
 ```typescript
 import { pgTable, text } from 'drizzle-orm/pg-core';
 import {
-  AuthModelColumns,
+  AuthModelColumn,
   PostgresIdEnricher,
   PostgresTzEnricher,
 } from '@venizia/ignis';
@@ -495,19 +495,19 @@ import {
 export const users = pgTable('users', {
   ...PostgresIdEnricher.generateColumnDefs(),
   ...PostgresTzEnricher.generateColumnDefs(),
-  ...AuthModelColumns.buildUser({ idType: 'number' }),
+  ...AuthModelColumn.buildUser({ idType: 'number' }),
   username: text('username').unique().notNull(),
   passwordHash: text('password_hash').notNull(),
 });
 
-export const roles = pgTable('roles', { ...PostgresIdEnricher.generateColumnDefs(), ...PostgresTzEnricher.generateColumnDefs(), ...AuthModelColumns.buildRole() });
-export const permissions = pgTable('permissions', { ...PostgresIdEnricher.generateColumnDefs(), ...PostgresTzEnricher.generateColumnDefs(), ...AuthModelColumns.buildPermission() });
-export const policyDefinitions = pgTable('policy_definitions', { ...PostgresIdEnricher.generateColumnDefs(), ...PostgresTzEnricher.generateColumnDefs(), ...AuthModelColumns.buildPolicyDefinition() });
+export const roles = pgTable('roles', { ...PostgresIdEnricher.generateColumnDefs(), ...PostgresTzEnricher.generateColumnDefs(), ...AuthModelColumn.buildRole() });
+export const permissions = pgTable('permissions', { ...PostgresIdEnricher.generateColumnDefs(), ...PostgresTzEnricher.generateColumnDefs(), ...AuthModelColumn.buildPermission() });
+export const policyDefinitions = pgTable('policy_definitions', { ...PostgresIdEnricher.generateColumnDefs(), ...PostgresTzEnricher.generateColumnDefs(), ...AuthModelColumn.buildPolicyDefinition() });
 ```
 
 The old function names of these methods are removed. `bun run devz codemod namespace-functions` moves a call written with one to the class form.
 
-**`AuthModelColumns.buildUser(opts: { idType })`** - `idType` is required: `'number'` or `'string'`, the type of the user id.
+**`AuthModelColumn.buildUser(opts: { idType })`** - `idType` is required: `'number'` or `'string'`, the type of the user id.
 
 | Column | DB column | Type | Default | Description |
 |--------|-----------|------|---------|-------------|
@@ -518,7 +518,7 @@ The old function names of these methods are removed. `bun run devz codemod names
 | `lastLoginAt` | `last_login_at` | `timestamp (tz)` | `null` | Last login timestamp |
 | `parentId` | `parent_id` | `integer` or `text` | `null` | `integer` for `idType: 'number'`, `text` for `'string'` |
 
-**`AuthModelColumns.buildRole()`** - no options.
+**`AuthModelColumn.buildRole()`** - no options.
 
 | Column | DB column | Type | Default | Description |
 |--------|-----------|------|---------|-------------|
@@ -528,7 +528,7 @@ The old function names of these methods are removed. `bun run devz codemod names
 | `priority` | `priority` | `integer` | -- | Lower = higher priority |
 | `status` | `status` | `text` | `RoleStatuses.ACTIVATED` | Role lifecycle status |
 
-**`AuthModelColumns.buildPermission(opts?: { idType })`**
+**`AuthModelColumn.buildPermission(opts?: { idType })`**
 
 | Column | DB column | Type | Default | Description |
 |--------|-----------|------|---------|-------------|
@@ -541,7 +541,7 @@ The old function names of these methods are removed. `bun run devz codemod names
 | `description` | `description` | `text` | `null` | Optional |
 | `parentId` | `parent_id` | `text` or `integer` | `null` | Depends on `idType` |
 
-**`AuthModelColumns.buildPolicyDefinition(opts?: { idType })`** - Casbin-style policies mapping subjects to targets.
+**`AuthModelColumn.buildPolicyDefinition(opts?: { idType })`** - Casbin-style policies mapping subjects to targets.
 
 | Column | DB column | Type | Nullable | Description |
 |--------|-----------|------|----------|-------------|
@@ -560,7 +560,7 @@ The seven `variant` values: `grant`, `assign_role`, `role_inherits`, `join_domai
 
 All `idType` options default to `'number'` (`integer` columns). Pass `'string'` for `text` columns - UUID primary keys, for example.
 
-The domain is two columns, never one. Only three pairs are legal: both `null` (every domain the subject belongs to), `'SYSTEM_WIDE'` with a `null` id, or a real type paired with a real id. `AuthModelColumns.buildPolicyDefinitionDomainShapeCheck()` returns exactly that as CHECK predicate text for your migration. The casbin `<Type>_<id>` token is not stored - `ScopedCasbinAdapter` assembles it in SQL at read time.
+The domain is two columns, never one. Only three pairs are legal: both `null` (every domain the subject belongs to), `'SYSTEM_WIDE'` with a `null` id, or a real type paired with a real id. `AuthModelColumn.buildPolicyDefinitionDomainShapeCheck()` returns exactly that as CHECK predicate text for your migration. The casbin `<Type>_<id>` token is not stored - `ScopedCasbinAdapter` assembles it in SQL at read time.
 
 `'p'` and `'g'` are Casbin rule prefixes, not `variant` values - each `variant` maps to one of them internally. See the [Authorization component](../authorization/) to build these tables end to end. Its [Usage guide](../authorization/usage) covers policy definitions, domain scoping, and the adapter that reads this table.
 

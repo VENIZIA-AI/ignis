@@ -33,7 +33,7 @@ const ENTRY = /^(-?)([^()\s]+)(?:\(([^()]*)\))?$/;
 const ALL_DEFAULTS = '*';
 
 /** Parses `x-request-extra` and resolves it against what a route offers. */
-export class ResponseExtras {
+export class ResponseExtra {
   /** The entries of the header, in the order written. Malformed input is a 400 naming it. */
   static parse(opts: { header?: string | null }): Array<IRequestedExtra> {
     const header = opts.header?.trim() ?? '';
@@ -44,7 +44,7 @@ export class ResponseExtras {
 
     const entries: Array<IRequestedExtra> = [];
 
-    const rawEntries = ResponseExtras.splitTopLevel({ header });
+    const rawEntries = ResponseExtra.splitTopLevel({ header });
 
     for (const raw of rawEntries) {
       const match = raw.trim().match(ENTRY);
@@ -54,7 +54,7 @@ export class ResponseExtras {
         match?.[1] === '-' && name === ALL_DEFAULTS && match[3] === undefined;
 
       if (!match || !name || (!isAllDefaultsOff && !IDENTIFIER.test(name))) {
-        throw ResponseExtras.badRequest({ message: `Malformed extra '${raw.trim()}'` });
+        throw ResponseExtra.badRequest({ message: `Malformed extra '${raw.trim()}'` });
       }
 
       const keys =
@@ -74,7 +74,7 @@ export class ResponseExtras {
           return !IDENTIFIER.test(key);
         })
       ) {
-        throw ResponseExtras.badRequest({ message: `Malformed key in extra '${raw.trim()}'` });
+        throw ResponseExtra.badRequest({ message: `Malformed key in extra '${raw.trim()}'` });
       }
 
       entries.push({ name, isExcluded: match[1] === '-', keys });
@@ -105,14 +105,14 @@ export class ResponseExtras {
       }
 
       if (!Object.hasOwn(offered, entry.name)) {
-        throw ResponseExtras.badRequest({
+        throw ResponseExtra.badRequest({
           message: `Unknown extra requested: ${entry.name} | This route offers: ${offeredNames}`,
         });
       }
 
       if (entry.isExcluded) {
         if (entry.keys !== undefined) {
-          throw ResponseExtras.badRequest({
+          throw ResponseExtra.badRequest({
             message: `Switching '${entry.name}' off takes no keys`,
           });
         }
@@ -126,7 +126,7 @@ export class ResponseExtras {
 
       if (!isGroup) {
         if (entry.keys !== undefined) {
-          throw ResponseExtras.badRequest({ message: `Extra '${entry.name}' takes no keys` });
+          throw ResponseExtra.badRequest({ message: `Extra '${entry.name}' takes no keys` });
         }
 
         plan.set(entry.name, undefined);
@@ -134,7 +134,7 @@ export class ResponseExtras {
       }
 
       if (!entry.keys?.length) {
-        throw ResponseExtras.badRequest({
+        throw ResponseExtra.badRequest({
           message: `Extra '${entry.name}' needs keys: ${definition.keys.join(', ')} | Name them as ${entry.name}(key,key)`,
         });
       }
@@ -144,7 +144,7 @@ export class ResponseExtras {
       });
 
       if (unknown.length > 0) {
-        throw ResponseExtras.badRequest({
+        throw ResponseExtra.badRequest({
           message: `Unknown key for extra '${entry.name}': ${unknown.join(', ')} | It offers: ${definition.keys.join(', ')}`,
         });
       }

@@ -1,4 +1,4 @@
-import { HttpResponseReader } from '@/modules/network/http-request/fetcher/common/response-reader';
+import { HTTPResponseReader } from '@/modules/network/http-request/fetcher/common/response-reader';
 import { NativeFetcher } from '@/modules/network/http-request/fetcher/native-fetcher';
 import { UrlFetchError } from '@/modules/network/url/safety/common/errors';
 import { Rejection } from '@venizia/dev-configs/testing';
@@ -19,7 +19,7 @@ afterAll(async () => {
   await server.stop(true);
 });
 
-describe('HttpResponseReader.fromFetchError', () => {
+describe('HTTPResponseReader.fromFetchError', () => {
   test("reads the server's envelope from the body a fetcher's refused answer kept", async () => {
     const failure = await Rejection.of({
       task: new NativeFetcher({ name: 'n' }).get({ url: `http://127.0.0.1:${server.port}/` }),
@@ -29,7 +29,7 @@ describe('HttpResponseReader.fromFetchError', () => {
       throw new Error('expected a UrlFetchError');
     }
 
-    const error = await HttpResponseReader.fromFetchError({
+    const error = await HTTPResponseReader.fromFetchError({
       error: failure,
       context: '[Client][write] 422 | /tickets',
     });
@@ -48,7 +48,7 @@ describe('HttpResponseReader.fromFetchError', () => {
       throw new Error('expected a UrlFetchError');
     }
 
-    const error = await HttpResponseReader.fromFetchError({
+    const error = await HTTPResponseReader.fromFetchError({
       error: failure,
     });
 
@@ -56,7 +56,7 @@ describe('HttpResponseReader.fromFetchError', () => {
   });
 
   test('an error that kept no body is described by its status alone', async () => {
-    const error = await HttpResponseReader.fromFetchError({
+    const error = await HTTPResponseReader.fromFetchError({
       error: new UrlFetchError({ message: 'x', status: 503, url: 'http://x' }),
       context: '[Client][read] 503 | /tickets',
     });
@@ -66,7 +66,7 @@ describe('HttpResponseReader.fromFetchError', () => {
   });
 
   test('a hand-built error with a status no Response takes (0) is a bad gateway, not a RangeError', async () => {
-    const error = await HttpResponseReader.fromFetchError({
+    const error = await HTTPResponseReader.fromFetchError({
       error: new UrlFetchError({ message: 'x', status: 0, url: 'http://x' }),
       context: '[Client][read] 0 | /tickets',
     });

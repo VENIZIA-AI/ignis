@@ -8,7 +8,7 @@ import { BindingScopes, BindingValueTypes } from '@/helpers/inversion';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 import { ProbeDataSource, ProbeRepository } from '../support/artifact-fixtures';
-import { BindingKeys } from '@/helpers/inversion';
+import { BindingKey } from '@/helpers/inversion';
 
 class ConcreteRestApplication extends RestApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
@@ -144,7 +144,7 @@ describe('registration collision guard - allowOverride, on every registration me
 describe('controller() binds one instance per application', () => {
   test('two resolutions of a registered controller are the same instance', () => {
     const application = buildApplication();
-    const key = BindingKeys.build<unknown>({
+    const key = BindingKey.build<unknown>({
       namespace: BindingNamespaces.CONTROLLER,
       key: Probe.name,
     });
@@ -160,7 +160,7 @@ describe('controller() binds one instance per application', () => {
 describe('registration override - the second registration replaces the first', () => {
   test('service(): the key resolves to the later class, on a fresh binding with default scope', () => {
     const application = buildApplication();
-    const key = BindingKeys.build<unknown>({
+    const key = BindingKey.build<unknown>({
       namespace: BindingNamespaces.SERVICE,
       key: Probe.name,
     });
@@ -179,7 +179,7 @@ describe('registration override - the second registration replaces the first', (
 
   test('component(): the key points at the later class', () => {
     const application = buildApplication();
-    const key = BindingKeys.build<unknown>({
+    const key = BindingKey.build<unknown>({
       namespace: BindingNamespaces.COMPONENT,
       key: ProbeComponent.name,
     });
@@ -203,7 +203,7 @@ describe('registration reads the class decorator as its defaults', () => {
 
     application.service(Cached);
 
-    const key = BindingKeys.build<unknown>({
+    const key = BindingKey.build<unknown>({
       namespace: BindingNamespaces.SERVICE,
       key: Cached.name,
     });
@@ -219,7 +219,7 @@ describe('registration reads the class decorator as its defaults', () => {
     application.service(Named);
     expect(
       application.isBound({
-        key: BindingKeys.build<unknown>({ namespace: BindingNamespaces.SERVICE, key: 'Aliased' }),
+        key: BindingKey.build<unknown>({ namespace: BindingNamespaces.SERVICE, key: 'Aliased' }),
       }),
     ).toBe(true);
 
@@ -228,7 +228,7 @@ describe('registration reads the class decorator as its defaults', () => {
     });
     expect(
       application.isBound({
-        key: BindingKeys.build<unknown>({ namespace: BindingNamespaces.SERVICE, key: 'Explicit' }),
+        key: BindingKey.build<unknown>({ namespace: BindingNamespaces.SERVICE, key: 'Explicit' }),
       }),
     ).toBe(true);
   });
@@ -263,7 +263,7 @@ describe('registration reads the class decorator as its defaults', () => {
 
     expect(
       application.isBound({
-        key: BindingKeys.build<unknown>({
+        key: BindingKey.build<unknown>({
           namespace: BindingNamespaces.SERVICE,
           key: Conditional.name,
         }),
@@ -279,7 +279,7 @@ describe('registration reads the class decorator as its defaults', () => {
     expect(
       application
         .getBinding({
-          key: BindingKeys.build<unknown>({
+          key: BindingKey.build<unknown>({
             namespace: BindingNamespaces.SERVICE,
             key: Probe.name,
           }),

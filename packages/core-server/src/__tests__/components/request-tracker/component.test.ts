@@ -5,7 +5,7 @@ import type { TRouteContext } from '@/controllers';
 import { BaseRestController } from '@/controllers';
 import { ControllerTransports } from '@venizia/ignis-kernel';
 import { controller } from '@/metadata';
-import { OpenApiResponses } from '@venizia/ignis-kernel';
+import { OpenApiResponse } from '@venizia/ignis-kernel';
 import { RequestTrackerComponent } from '@/components/request-tracker';
 import { z } from '@hono/zod-openapi';
 import type { OpenAPIHono } from '@hono/zod-openapi';
@@ -32,7 +32,7 @@ class EchoController extends BaseRestController {
       configs: {
         method: HTTP.Methods.GET,
         path: '/',
-        responses: OpenApiResponses.jsonResponse({
+        responses: OpenApiResponse.json({
           schema: z.object({ requestId: z.string() }),
           description: 'Echo request id',
         }),
@@ -48,12 +48,12 @@ class EchoController extends BaseRestController {
         method: HTTP.Methods.POST,
         path: '/',
         request: {
-          body: OpenApiResponses.jsonContent({
+          body: OpenApiResponse.jsonContent({
             description: 'Echo body',
             schema: z.object({ name: z.string() }),
           }),
         },
-        responses: OpenApiResponses.jsonResponse({
+        responses: OpenApiResponse.json({
           schema: z.object({ name: z.string() }),
           description: 'Echo body back',
         }),
@@ -70,7 +70,7 @@ class EchoController extends BaseRestController {
       configs: {
         method: HTTP.Methods.POST,
         path: '/upload',
-        responses: OpenApiResponses.jsonResponse({
+        responses: OpenApiResponse.json({
           schema: z.object({ names: z.array(z.string()) }),
           description: 'Echo uploaded file names',
         }),

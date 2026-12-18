@@ -1,5 +1,5 @@
 import type { IQueryHandlerOptions } from '@venizia/ignis-kernel';
-import { SqlQueryOperators } from '@/relational/core/query/operators';
+import { SqlQueryOperator } from '@/relational/core/query/operators';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { sql } from 'drizzle-orm';
 
@@ -7,7 +7,7 @@ import { sql } from 'drizzle-orm';
  * Drizzle-backed handlers for the neutral QueryOperators vocabulary. The operator NAMES live in
  * `QueryOperators` of `@venizia/ignis-filter`, shared with every connector family.
  */
-export class SqliteQueryOperators extends SqlQueryOperators {
+export class SqliteQueryOperators extends SqlQueryOperator {
   /**
    * Refuses where it cannot translate: approximate SQL returns the wrong rows silently,
    * and a caller cannot tell that from a right answer. The message names the operator
@@ -23,7 +23,7 @@ export class SqliteQueryOperators extends SqlQueryOperators {
   }
 
   static readonly FNS = {
-    ...SqlQueryOperators.common({ scope: 'SqliteQueryOperators' }),
+    ...SqlQueryOperator.common({ scope: 'SqliteQueryOperators' }),
 
     // No array storage class, so `@>` / `<@` / `&&` have no operand. A `json_each` emulation would
     // answer a different question - containment inside one row's JSON, not array-column algebra.

@@ -3,7 +3,7 @@
  * engine. It is a `NativeFetcher` with a `guard`, so these tests exercise the real pipeline.
  */
 
-import type { THttpMethod } from '@/common/constants/http';
+import type { THTTPMethod } from '@/common/constants/http';
 import type { IFetchGuard } from '@/modules/network/http-request/fetcher/common/guard';
 import { NativeFetcher } from '@/modules/network/http-request/fetcher/native-fetcher';
 import type { IUrlSafetyPolicy } from '@/modules/network/url/safety/common/types';
@@ -12,7 +12,7 @@ export const createFetchGuarded = (opts: { engine: IFetchGuard }) => {
   return (call: {
     url: string;
     policy?: IUrlSafetyPolicy;
-    method?: THttpMethod;
+    method?: THTTPMethod;
     headers?: Record<string, string>;
     body?: string | Uint8Array;
     signal?: AbortSignal;

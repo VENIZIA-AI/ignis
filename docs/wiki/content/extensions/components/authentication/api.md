@@ -68,7 +68,7 @@ import {
   authenticate,
 
   // Entity column helpers
-  AuthModelColumns,
+  AuthModelColumn,
   UserStatuses,
   UserTypes,
   RoleStatuses,
@@ -682,7 +682,7 @@ type TPolicyDefinitionCommonColumns<
 
 Both are generic. `extraVariants` declares app-owned edge kinds that live in the same table, and `Metadata` types the `metadata` column - it defaults to `TSubsetGrantMetadata` (`{ ops: string[] }`), what subset grants write.
 
-`subjectId`, `targetId` and `domainId` are not in the common shape. `AuthModelColumns.buildPolicyDefinition` adds all three per `idType`, as `text` or `integer`. The domain lives in two columns, `domainType` and `domainId`, never one - see [Usage & Examples](./usage#entity-column-helpers).
+`subjectId`, `targetId` and `domainId` are not in the common shape. `AuthModelColumn.buildPolicyDefinition` adds all three per `idType`, as `text` or `integer`. The domain lives in two columns, `domainType` and `domainId`, never one - see [Usage & Examples](./usage#entity-column-helpers).
 
 ## File structure
 
@@ -724,7 +724,7 @@ packages/core-server/src/components/auth/
 │   ├── strategies/                      # JWSAuthenticationStrategy, JWKS*, BasicAuthenticationStrategy, ServiceAuthenticationStrategy
 │   └── component.ts                     # AuthenticateComponent
 └── models/
-    └── entities/                        # columns.ts (AuthModelColumns) + the model types
+    └── entities/                        # columns.ts (AuthModelColumn) + the model types
 ```
 
 ## See also

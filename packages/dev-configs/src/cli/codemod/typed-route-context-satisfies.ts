@@ -87,7 +87,7 @@ export interface IScannedFile {
 }
 
 /** Applies edits to a text, and moves positions between the text before and after them. */
-export class TextEdits {
+export class TextEdit {
   /** The text of each file once the candidates are written, and the edits that make it. */
   static writeAll(opts: {
     sources: ReadonlyMap<string, string>;
@@ -101,7 +101,7 @@ export class TextEdits {
 
     const contents = new Map(
       [...edits].map(([file, own]) => {
-        return [file, TextEdits.apply({ source: opts.sources.get(file) ?? '', edits: own })];
+        return [file, TextEdit.apply({ source: opts.sources.get(file) ?? '', edits: own })];
       }),
     );
 
@@ -769,7 +769,7 @@ class SatisfiesProof {
       }
 
       const file = declaration.getSourceFile().fileName;
-      const position = TextEdits.toSource({
+      const position = TextEdit.toSource({
         edits: edits.get(file) ?? [],
         position: declaration.name.getStart(),
       });
@@ -973,7 +973,7 @@ class SatisfiesProof {
           .map((item) => {
             const position = item.start ?? 0;
             const own = edits.get(file.fileName) ?? [];
-            const before = TextEdits.toSource({ edits: own, position });
+            const before = TextEdit.toSource({ edits: own, position });
             const source = sources.get(file.fileName) ?? file.text;
             const line = source.slice(0, before).split('\n').length;
 
@@ -1002,7 +1002,7 @@ class SatisfiesProof {
     const { typescript: ts } = this.options;
     const { programs, error, edits } = opts;
     const own = edits.get(error.file) ?? [];
-    const position = TextEdits.toSource({ edits: own, position: error.position });
+    const position = TextEdit.toSource({ edits: own, position: error.position });
     const around = [...this.accepted].filter((candidate) => {
       return (
         candidate.file === error.file && candidate.start <= position && position <= candidate.end
@@ -1210,7 +1210,7 @@ class SatisfiesProof {
     const { candidates, baseline, inDoubt } = opts;
     this.rounds += 1;
     this.options.onRound?.({ round: this.rounds, limit: this.roundLimit, inDoubt });
-    const { edits, contents } = TextEdits.writeAll({ sources: this.options.sources, candidates });
+    const { edits, contents } = TextEdit.writeAll({ sources: this.options.sources, candidates });
     const programs = this.holding(this.options.programs(contents));
     const added = this.errorsOf(programs, edits).filter((error) => {
       return !baseline.has(error.key);

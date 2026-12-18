@@ -13,18 +13,18 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path';
 import ts from 'typescript';
 import { CodemodCommand } from '../cli/codemod';
-import { AnyAliases } from '../cli/codemod/any-aliases';
+import { AnyAlias } from '../cli/codemod/any-aliases';
 import { CliOutput } from '../common/cli-output';
 
 // The tests of this file run a compiler or a linter: over bun's 5 s default in a parallel run on a small CI runner.
 setDefaultTimeout(30_000);
 
 const rewrite = (source: string, fileName = 'file.ts') => {
-  return AnyAliases.rewrite({ typescript: ts, fileName, source });
+  return AnyAlias.rewrite({ typescript: ts, fileName, source });
 };
 
 const rewriteStrict = (source: string, fileName = 'file.ts') => {
-  return AnyAliases.rewrite({ typescript: ts, fileName, source, isStrict: true });
+  return AnyAlias.rewrite({ typescript: ts, fileName, source, isStrict: true });
 };
 
 const HERITAGE_REASON =

@@ -5,7 +5,7 @@ import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kerne
 import {
   BaseRestController,
   controller,
-  OpenApiResponses,
+  OpenApiResponse,
   RestApplication,
 } from '@venizia/ignis-kernel';
 import { HTTP } from '@venizia/ignis-helpers/common';
@@ -34,7 +34,7 @@ class HelloController extends BaseRestController {
       configs: {
         method: HTTP.Methods.GET,
         path: '/',
-        responses: OpenApiResponses.jsonResponse({
+        responses: OpenApiResponse.json({
           description: 'Greeting',
           schema: z.object({ message: z.string() }),
         }),

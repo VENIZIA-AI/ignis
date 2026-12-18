@@ -33,7 +33,7 @@ Create `src/services/authentication.service.ts` with this content.
 ```ts
 import {
   BaseService,
-  BindingKeys,
+  BindingKey,
   BindingNamespaces,
   inject,
   JWSTokenService,
@@ -49,7 +49,7 @@ import type { Env } from 'hono';
 export class AuthenticationService extends BaseService implements IAuthService {
   constructor(
     @inject({
-      key: BindingKeys.build<JWSTokenService>({
+      key: BindingKey.build<JWSTokenService>({
         namespace: BindingNamespaces.SERVICE,
         key: JWSTokenService.name,
       }),
@@ -105,7 +105,7 @@ import {
   AuthenticateComponent,
   Authentication,
   AuthenticationStrategyRegistry,
-  BindingKeys,
+  BindingKey,
   BindingNamespaces,
   JOSEStandards,
   JWSAuthenticationStrategy,
@@ -131,7 +131,7 @@ this.bind<TAuthenticationRestOptions>({ key: AuthenticateBindingKeys.REST_OPTION
   useAuthController: true,
   controllerOpts: {
     restPath: '/auth',
-    serviceKey: BindingKeys.build<AuthenticationService>({
+    serviceKey: BindingKey.build<AuthenticationService>({
       namespace: BindingNamespaces.SERVICE,
       key: AuthenticationService.name,
     }),

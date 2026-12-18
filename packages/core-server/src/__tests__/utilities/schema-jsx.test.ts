@@ -1,17 +1,17 @@
 import { describe, expect, test } from 'bun:test';
-import { AnyObjectSchema, OpenApiResponses, OpenApiSchemas } from '@venizia/ignis-kernel';
+import { AnyObjectSchema, OpenApiResponse, OpenApiSchema } from '@venizia/ignis-kernel';
 import { HTTP } from '@venizia/ignis-helpers/common';
 
-describe('OpenApiSchemas.requiredString', () => {
+describe('OpenApiSchema.requiredString', () => {
   test('rejects an empty string with no options at all', () => {
-    const schema = OpenApiSchemas.requiredString();
+    const schema = OpenApiSchema.requiredString();
 
     expect(schema.safeParse('').success).toBe(false);
     expect(schema.safeParse('a').success).toBe(true);
   });
 
   test('min and max are enforced', () => {
-    const schema = OpenApiSchemas.requiredString({ min: 3, max: 5 });
+    const schema = OpenApiSchema.requiredString({ min: 3, max: 5 });
 
     expect(schema.safeParse('ab').success).toBe(false);
     expect(schema.safeParse('abc').success).toBe(true);
@@ -19,7 +19,7 @@ describe('OpenApiSchemas.requiredString', () => {
   });
 
   test('fixed pins an exact length', () => {
-    const schema = OpenApiSchemas.requiredString({ fixed: 6 });
+    const schema = OpenApiSchema.requiredString({ fixed: 6 });
 
     expect(schema.safeParse('123456').success).toBe(true);
     expect(schema.safeParse('12345').success).toBe(false);
@@ -27,7 +27,7 @@ describe('OpenApiSchemas.requiredString', () => {
   });
 
   test('a non-string is rejected', () => {
-    expect(OpenApiSchemas.requiredString().safeParse(42).success).toBe(false);
+    expect(OpenApiSchema.requiredString().safeParse(42).success).toBe(false);
   });
 });
 
@@ -38,23 +38,23 @@ describe('AnyObjectSchema', () => {
   });
 });
 
-describe('OpenApiResponses.htmlContent / htmlResponse', () => {
-  test('OpenApiResponses.htmlContent declares text/html and defaults required to false', () => {
-    const content = OpenApiResponses.htmlContent({ description: 'A page' });
+describe('OpenApiResponse.htmlContent / htmlResponse', () => {
+  test('OpenApiResponse.htmlContent declares text/html and defaults required to false', () => {
+    const content = OpenApiResponse.htmlContent({ description: 'A page' });
 
     expect(content.description).toBe('A page');
     expect(content.required).toBe(false);
     expect(content.content['text/html'].schema.safeParse('<p>x</p>').success).toBe(true);
   });
 
-  test('OpenApiResponses.htmlContent honours an explicit required flag', () => {
-    expect(OpenApiResponses.htmlContent({ description: 'A page', required: true }).required).toBe(
+  test('OpenApiResponse.htmlContent honours an explicit required flag', () => {
+    expect(OpenApiResponse.htmlContent({ description: 'A page', required: true }).required).toBe(
       true,
     );
   });
 
-  test('OpenApiResponses.htmlResponse pairs the OK html body with a json error body', () => {
-    const response = OpenApiResponses.htmlResponse({ description: 'A page' });
+  test('OpenApiResponse.html pairs the OK html body with a json error body', () => {
+    const response = OpenApiResponse.html({ description: 'A page' });
 
     const okResponse = response[HTTP.ResultCodes.RS_2.Ok];
     expect(okResponse.description).toBe('A page');

@@ -2,7 +2,7 @@ import { type BaseApplication } from '@/applications';
 import { BaseComponent } from '@venizia/ignis-kernel';
 import { inject } from '@/metadata';
 import { RequestSpyMiddleware } from '@/middlewares';
-import { BindingKeys, BindingNamespaces, CoreBindings } from '@venizia/ignis-kernel';
+import { BindingKey, BindingNamespaces, CoreBindings } from '@venizia/ignis-kernel';
 import { Binding, BindingScopes } from '@venizia/ignis-kernel';
 import { getError } from '@venizia/ignis-helpers/core';
 import { type TValueOrPromise } from '@venizia/ignis-helpers/common';
@@ -10,7 +10,7 @@ import { type MiddlewareHandler } from 'hono/types';
 
 /** Installs the request spy middleware on the application server, which tracks each request. */
 export class RequestTrackerComponent extends BaseComponent {
-  static readonly REQUEST_TRACKER_MW_BINDING_KEY = BindingKeys.build<MiddlewareHandler>({
+  static readonly REQUEST_TRACKER_MW_BINDING_KEY = BindingKey.build<MiddlewareHandler>({
     namespace: BindingNamespaces.MIDDLEWARE,
     key: RequestSpyMiddleware.name,
   });

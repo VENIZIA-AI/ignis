@@ -2,7 +2,7 @@ import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError, Parser } from '@venizia/ignis-helpers/core';
 
 /** Reads the `{ use }` switches of a search controller, for a caller whose types do not hold (plain JavaScript, a config file). */
-export class SearchToggles {
+export class SearchToggle {
   /**
    * Whether a toggle is on: only `{ use: true }`. An absent toggle is off. Anything but a plain object with its own boolean `use`
    * (`{ use: 'false' }` from a config file, `null`, `true`) throws, because a truthy string must never open a route or raw mode.

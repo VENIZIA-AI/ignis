@@ -841,14 +841,14 @@ export declare class HfQueueHelper<T> extends BaseHelper {
 
 Source: `packages/helpers/src/modules/queue/internal/hf/helper.ts`
 
-## `HttpBodies`
+## `HTTPBody`
 
 *class*
 
 Tests a body against runtime classes by name.
 
 ```ts
-export declare class HttpBodies {
+export declare class HTTPBody {
     /**
      * Whether `body` is an instance of one of the global classes `names`. A constructor is looked up on `globalThis` so a
      * runtime without one (no `FormData`) never matches it, and the `Object.prototype.toString` tag catches the same kind of
@@ -863,21 +863,21 @@ export declare class HttpBodies {
 
 Source: `packages/helpers/src/modules/network/http-request/fetcher/common/utilities.ts`
 
-## `HttpHeaders`
+## `HTTPHeader`
 
 *class*
 
 Header maps: merged per header, the call winning, a `null` or `undefined` value removing a header.
 
 ```ts
-export declare class HttpHeaders {
+export declare class HTTPHeader {
     /** The headers of `layers` in order, later layers over earlier ones, as one `Headers`. */
     static merge(opts: {
-        layers: ReadonlyArray<TNullable<THttpHeaders>>;
+        layers: ReadonlyArray<TNullable<THTTPHeaders>>;
     }): Headers;
     /** `merge` under a JSON content type: the layers may replace it (any case) or remove it with `null`. */
     static withJsonDefault(opts: {
-        layers: ReadonlyArray<TNullable<THttpHeaders>>;
+        layers: ReadonlyArray<TNullable<THTTPHeaders>>;
     }): Headers;
     /**
      * `headers` for a call with `body`: the JSON default content type is dropped when the runtime describes the body itself,
@@ -885,7 +885,7 @@ export declare class HttpHeaders {
      */
     static forBody(opts: {
         headers: Headers;
-        call: THttpHeaders | undefined;
+        call: THTTPHeaders | undefined;
         body: unknown;
     }): Headers;
     /** A copy of `headers` keeping only the names in `names`. */
@@ -903,14 +903,14 @@ export declare class HttpHeaders {
 
 Source: `packages/helpers/src/modules/network/http-request/fetcher/common/utilities.ts`
 
-## `HttpRedirects`
+## `HTTPRedirect`
 
 *class*
 
 The redirect rules of a fetcher that walks redirects by hand.
 
 ```ts
-export declare class HttpRedirects {
+export declare class HTTPRedirect {
     /** Request headers that name the body; they go when a redirect turns the request into a GET. */
     static readonly BODY_HEADERS: ReadonlyArray<string>;
     /**
@@ -931,7 +931,7 @@ export declare class HttpRedirects {
 
 Source: `packages/helpers/src/modules/network/http-request/fetcher/common/utilities.ts`
 
-## `HttpResponseReader`
+## `HTTPResponseReader`
 
 *class*
 
@@ -939,7 +939,7 @@ What an IGNIS server answers - `Content-Range`, the error envelope - read once, 
 client of that server: the http connector, and a client that reads it without the connector.
 
 ```ts
-export declare class HttpResponseReader {
+export declare class HTTPResponseReader {
     /** A content type that names JSON: `application/json`, `application/problem+json`, `application/ld+json`. */
     static readonly JSON_CONTENT_TYPE_PATTERN: RegExp;
     /** An empty string reads as absent, so a fallback still applies. */
@@ -985,7 +985,7 @@ export declare class HttpResponseReader {
      */
     static toApplicationError(opts: {
         response: Response;
-        /** Where it failed, for logs - e.g. `[HttpDataSource][read] 404 | /tickets`. Left out, `message` is the server's text. */
+        /** Where it failed, for logs - e.g. `[HTTPDataSource][read] 404 | /tickets`. Left out, `message` is the server's text. */
         context?: string;
         rootKey?: string;
     }): Promise<ApplicationError>;
@@ -1068,14 +1068,14 @@ export declare class HttpResponseReader {
 
 Source: `packages/helpers/src/modules/network/http-request/fetcher/common/response-reader.ts`
 
-## `HttpRetry`
+## `HTTPRetry`
 
 *class*
 
 What a retried call retries, and for how long a server asks it to wait.
 
 ```ts
-export declare class HttpRetry {
+export declare class HTTPRetry {
     /** The longest wait a call takes between two attempts unless `backoff.maxDelayMs` says otherwise; the retry helper's own default. */
     static readonly DEFAULT_MAX_DELAY_MS = 30000;
     /**
@@ -1096,14 +1096,14 @@ export declare class HttpRetry {
 
 Source: `packages/helpers/src/modules/network/http-request/fetcher/common/utilities.ts`
 
-## `HttpStatus`
+## `HTTPStatus`
 
 *class*
 
 Which statuses a fetcher takes as an answer.
 
 ```ts
-export declare class HttpStatus {
+export declare class HTTPStatus {
     /** Whether `status` is 2xx. */
     private static isSuccess;
     /** The one place `acceptStatus` becomes a decision: a list adds to 2xx, a function replaces it, unset is 2xx. */

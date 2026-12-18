@@ -56,7 +56,7 @@ const SECURE_ROUTE = {
   path: '/data',
   method: HTTP.Methods.GET,
   authenticate: { strategies: [Authentication.STRATEGY_JWT] },
-  responses: OpenApiResponses.jsonResponse({ description: 'Protected', schema: z.object({ data: z.any() }) }),
+  responses: OpenApiResponse.json({ description: 'Protected', schema: z.object({ data: z.any() }) }),
 } as const;
 ```
 
@@ -145,7 +145,7 @@ this.bind<TAuthenticationRestOptions>({ key: AuthenticateBindingKeys.REST_OPTION
   useAuthController: true,
   controllerOpts: {
     restPath: '/auth',
-    serviceKey: BindingKeys.build<unknown>({ namespace: BindingNamespaces.SERVICE, key: AuthenticationService.name }),
+    serviceKey: BindingKey.build<unknown>({ namespace: BindingNamespaces.SERVICE, key: AuthenticationService.name }),
   },
 });
 ```
@@ -157,19 +157,19 @@ const FALLBACK_AUTH_CONFIG = {
   path: '/api/data',
   method: HTTP.Methods.GET,
   authenticate: { strategies: [Authentication.STRATEGY_JWT, Authentication.STRATEGY_BASIC], mode: AuthenticationModes.ANY },
-  responses: OpenApiResponses.jsonResponse({ description: 'Data', schema: z.object({ data: z.any() }) }),
+  responses: OpenApiResponse.json({ description: 'Data', schema: z.object({ data: z.any() }) }),
 } as const;
 ```
 
 **Add auth entity columns to a Drizzle table.** Spread helper functions into `pgTable()` for User/Role/Permission/PolicyDefinition columns.
 
 ```typescript
-import { AuthModelColumns, PostgresIdEnricher, PostgresTzEnricher } from '@venizia/ignis';
+import { AuthModelColumn, PostgresIdEnricher, PostgresTzEnricher } from '@venizia/ignis';
 
 export const users = pgTable('users', {
   ...PostgresIdEnricher.generateColumnDefs(),
   ...PostgresTzEnricher.generateColumnDefs(),
-  ...AuthModelColumns.buildUser({ idType: 'number' }),
+  ...AuthModelColumn.buildUser({ idType: 'number' }),
   username: text('username').unique().notNull(),
 });
 ```
@@ -189,4 +189,4 @@ export const users = pgTable('users', {
 - [`packages/kernel/src/auth/authenticate/common/types/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authenticate/common/types/index.ts) - all option interfaces
 - [`packages/kernel/src/auth/authenticate/common/keys.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authenticate/common/keys.ts) - `AuthenticateBindingKeys`
 - [`packages/kernel/src/auth/authenticate/common/constants/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authenticate/common/constants/index.ts) - `Authentication`, `JOSEStandards`, `JWKSModes`, `JWKSKeyDrivers`, `JWKSKeyFormats`
-- [`packages/core-server/src/components/auth/models/entities`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/models/entities) - `AuthModelColumns.buildUser`, `AuthModelColumns.buildRole`, `AuthModelColumns.buildPermission`, `AuthModelColumns.buildPolicyDefinition`
+- [`packages/core-server/src/components/auth/models/entities`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/models/entities) - `AuthModelColumn.buildUser`, `AuthModelColumn.buildRole`, `AuthModelColumn.buildPermission`, `AuthModelColumn.buildPolicyDefinition`

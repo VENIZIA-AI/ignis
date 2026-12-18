@@ -15,7 +15,7 @@ import { NoNewErrorRule } from './no-new-error.rule';
 import { NoTypedRequestJsonRule } from './no-typed-request-json.rule';
 import { NoShadowFrameworkTypeRule } from './no-shadow-framework-type.rule';
 import { PreferFrameworkApiRule } from './prefer-framework-api.rule';
-import { PreferHttpMethodRule } from './prefer-http-method.rule';
+import { PreferHTTPMethodRule } from './prefer-http-method.rule';
 import { PreferExecutionSleepRule } from './prefer-execution-sleep.rule';
 import { PreferTNullableRule } from './prefer-tnullable.rule';
 import { StaticExecutionReasonRule } from './static-execution-reason.rule';
@@ -57,7 +57,7 @@ const houseRuleConfigs: Linter.Config[] = [
       [PreferTNullableRule.NAME]: PreferTNullableRule.build(),
       [PreferExecutionSleepRule.NAME]: PreferExecutionSleepRule.build(),
       [StaticExecutionReasonRule.NAME]: StaticExecutionReasonRule.build(),
-      [PreferHttpMethodRule.NAME]: PreferHttpMethodRule.build(),
+      [PreferHTTPMethodRule.NAME]: PreferHTTPMethodRule.build(),
       [PreferFrameworkApiRule.NAME]: PreferFrameworkApiRule.build({ hooks: false }),
       [ConstClassValuesRule.NAME]: ConstClassValuesRule.build({ severity: 'warn' }),
       [ZodSchemaConventionRule.NAME]: ZodSchemaConventionRule.build(),
@@ -72,7 +72,7 @@ const houseRuleConfigs: Linter.Config[] = [
       [NoShadowFrameworkTypeRule.NAME]: 'off',
       [PreferExecutionSleepRule.NAME]: 'off',
       [StaticExecutionReasonRule.NAME]: 'off',
-      [PreferHttpMethodRule.NAME]: 'off',
+      [PreferHTTPMethodRule.NAME]: 'off',
       [PreferFrameworkApiRule.NAME]: 'off',
       [ConstClassValuesRule.NAME]: 'off',
       [NO_CAST_RULE]: 'off',

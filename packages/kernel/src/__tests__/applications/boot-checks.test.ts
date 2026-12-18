@@ -4,7 +4,7 @@ import { inject, service } from '@/decorators';
 import { BindingNamespaces } from '@/common/bindings';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
-import { BindingKeys } from '@/helpers/inversion';
+import { BindingKey } from '@/helpers/inversion';
 
 /** Runs the real boot sequence; only the server-only hooks are stubbed. */
 class CheckedApplication extends RestApplication {
@@ -25,7 +25,7 @@ class HealthyService {}
 @service()
 class BrokenService {
   constructor(
-    @inject({ key: BindingKeys.build<unknown>({ key: 'services.Missing' }) })
+    @inject({ key: BindingKey.build<unknown>({ key: 'services.Missing' }) })
     readonly missing: unknown,
   ) {}
 }
@@ -133,7 +133,7 @@ describe('bootChecks.binding.doVerify', () => {
     await application.initialize();
     expect(
       application.get({
-        key: BindingKeys.build<HealthyService>({ key: 'services.HealthyService' }),
+        key: BindingKey.build<HealthyService>({ key: 'services.HealthyService' }),
       }),
     ).toBeInstanceOf(HealthyService);
   });
@@ -296,7 +296,7 @@ describe('bootChecks.binding.allowOverride', () => {
     await application.initialize();
     expect(
       application.get({
-        key: BindingKeys.build<ClickHouseRunModeService>({ key: 'services.RunModeService' }),
+        key: BindingKey.build<ClickHouseRunModeService>({ key: 'services.RunModeService' }),
       }),
     ).toBeInstanceOf(ClickHouseRunModeService);
   });

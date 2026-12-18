@@ -8,7 +8,7 @@ import type { TRouteContext } from '@/controllers';
 import { BaseRestController } from '@/controllers';
 import { CrudControllerFactory, CrudRoutes } from '@venizia/ignis-kernel';
 import { api, controller, del, get, model, patch, post, put, repository } from '@/metadata';
-import { OpenApiResponses } from '@venizia/ignis-kernel';
+import { OpenApiResponse } from '@venizia/ignis-kernel';
 import {
   BasePostgresDataSource,
   BasePostgresEntity,
@@ -20,7 +20,7 @@ import { HTTP } from '@venizia/ignis-helpers/common';
 import { getDroppedRouteDecorators } from '@venizia/ignis-kernel';
 import { applyMethodDecorator, fakeCrudRepository } from './fixtures';
 
-const okResponse = OpenApiResponses.jsonResponse({
+const okResponse = OpenApiResponse.json({
   schema: z.object({ hit: z.string() }),
   description: 'ok',
 });
@@ -114,7 +114,7 @@ class MixedRoutesController extends BaseRestController {
         method: HTTP.Methods.POST,
         path: '/fluent',
         request: {
-          body: OpenApiResponses.jsonContent({
+          body: OpenApiResponse.jsonContent({
             description: 'body',
             schema: z.object({ id: z.string() }),
           }),

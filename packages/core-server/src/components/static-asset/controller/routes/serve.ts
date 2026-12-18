@@ -14,7 +14,7 @@ import {
   StaticAssetFeatures,
   StaticAssetRoute,
 } from './context';
-import { StaticAssetDefinition, StaticAssetPaths } from './definition';
+import { StaticAssetDefinition, StaticAssetPath } from './definition';
 
 /** The serve side of an entry's controller, public so a route of your own makes the same decisions: the served content type and the `ETag` and `304` answers. */
 export class StaticAssetServe {
@@ -211,8 +211,8 @@ const streamRoute = (opts: {
       return {
         config: StaticAssetDefinition.stream({
           method: HTTP.Methods.GET,
-          path: `/${opts.segment}/${StaticAssetPaths.object({ env })}`,
-          params: StaticAssetPaths.objectParams(),
+          path: `/${opts.segment}/${StaticAssetPath.object({ env })}`,
+          params: StaticAssetPath.objectParams(),
         }),
         handler: (ctx) => {
           return serve({ ctx, env, attach: opts.attach });

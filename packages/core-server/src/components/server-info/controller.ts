@@ -1,5 +1,5 @@
 import { BaseRestController } from '@/controllers';
-import { OpenApiResponses } from '@venizia/ignis-kernel';
+import { OpenApiResponse } from '@venizia/ignis-kernel';
 import { z } from '@hono/zod-openapi';
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { ServerInfoCacheControls, ServerInfoRestPaths } from './common';
@@ -9,7 +9,7 @@ const RouteConfigs = {
   TIME: {
     method: HTTP.Methods.GET,
     path: ServerInfoRestPaths.TIME,
-    responses: OpenApiResponses.jsonResponse({
+    responses: OpenApiResponse.json({
       schema: z
         .object({
           server: z.object({

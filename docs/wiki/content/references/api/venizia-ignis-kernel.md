@@ -795,13 +795,13 @@ The declarations are on 9 pages; each export below links to its own.
 
 *const* - [Declaration](/references/api/venizia-ignis-kernel--part-5#offsetschema)
 
-## `OpenApiResponses`
+## `OpenApiResponse`
 
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#openapiresponses)
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#openapiresponse)
 
-## `OpenApiSchemas`
+## `OpenApiSchema`
 
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#openapischemas)
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#openapischema)
 
 ## `OrderBySchema`
 
@@ -875,9 +875,9 @@ The declarations are on 9 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#requestfilterguard)
 
-## `ResponseExtras`
+## `ResponseExtra`
 
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#responseextras)
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#responseextra)
 
 ## `ResponseFormats`
 
@@ -1486,7 +1486,7 @@ The declarations are on 9 pages; each export below links to its own.
 - `BaseProvider` from [`@venizia/ignis-kernel/provider`](/references/api/venizia-ignis-kernel-provider)
 - `BaseService` from [`@venizia/ignis-kernel/service`](/references/api/venizia-ignis-kernel-service)
 - `Binding` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
-- `BindingKeys` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
+- `BindingKey` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `BindingNamespaces` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `BindingScopes` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `BindingValueTypes` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
@@ -1502,7 +1502,7 @@ The declarations are on 9 pages; each export below links to its own.
 - `DataSourceRoot` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `DEFAULT_LIMIT` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `DEFAULT_MAX_LIMIT` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
-- `FilterKeys` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
+- `FilterKey` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `GrpcControllerRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `IArtifactApplicationConfigs` from [`@venizia/ignis-kernel/application`](/references/api/venizia-ignis-kernel-application)
 - `IArtifactGroup` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)

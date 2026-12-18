@@ -13,14 +13,14 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path';
 import ts from 'typescript';
 import { CodemodCommand } from '../cli/codemod';
-import { ConstClasses, ConstClassesCommand } from '../cli/codemod/const-classes';
+import { ConstClassCodemod, ConstClassesCommand } from '../cli/codemod/const-classes';
 import { CliOutput } from '../common/cli-output';
 
 // The tests of this file run a compiler or a linter: over bun's 5 s default in a parallel run on a small CI runner.
 setDefaultTimeout(30_000);
 
 const convert = (source: string, overrides = {}) => {
-  return ConstClasses.convert({
+  return ConstClassCodemod.convert({
     typescript: ts,
     fileName: 'a.ts',
     source,
@@ -31,7 +31,7 @@ const convert = (source: string, overrides = {}) => {
 
 const IMPORT = "import { ConstClass, type TConstValue } from '@venizia/ignis-helpers/common';";
 
-describe('ConstClasses.convert - an exported type alias', () => {
+describe('ConstClassCodemod.convert - an exported type alias', () => {
   test('becomes a const class and TConstValue, in the shape the repository uses', () => {
     const result = convert("export type TMode = 'read' | 'write';\n");
 
@@ -124,7 +124,7 @@ describe('ConstClasses.convert - an exported type alias', () => {
   });
 });
 
-describe('ConstClasses.convert - a property of an exported interface or object type', () => {
+describe('ConstClassCodemod.convert - a property of an exported interface or object type', () => {
   test('gets a class and a type above the container, and the property uses the type', () => {
     const result = convert("export interface IOptions {\n  storage?: 'memory' | 'disk';\n}\n");
 
@@ -159,7 +159,7 @@ describe('ConstClasses.convert - a property of an exported interface or object t
   });
 });
 
-describe('ConstClasses.convert - what it leaves alone', () => {
+describe('ConstClassCodemod.convert - what it leaves alone', () => {
   test('a declaration that is not exported, a union with a non-literal member, and a single literal', () => {
     const result = convert(
       [
@@ -230,7 +230,7 @@ describe('ConstClasses.convert - what it leaves alone', () => {
   });
 });
 
-describe('ConstClasses.convert - the mapping file and the import', () => {
+describe('ConstClassCodemod.convert - the mapping file and the import', () => {
   test('an override renames the class and a member', () => {
     const result = convert("export type TMode = 'read-only' | 'write';\n", {
       'src/a.ts#TMode': { class: 'FileModes', members: { 'read-only': 'READONLY' } },
@@ -655,7 +655,7 @@ const decoratorsByClass = (source: string): Record<string, string[]> => {
   return byClass;
 };
 
-describe('ConstClasses.convert - a decorated class keeps its decorators', () => {
+describe('ConstClassCodemod.convert - a decorated class keeps its decorators', () => {
   // A new top-level declaration goes before the anchor's own comment, never between a decorator and
   // the class it decorates: that would hand `@service()` to the new const class, and the service
   // would no longer be registered.

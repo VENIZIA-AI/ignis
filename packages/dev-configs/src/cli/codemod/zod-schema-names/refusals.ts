@@ -1,7 +1,7 @@
 import type TypeScript from 'typescript';
 import { ZodNameLocator } from './locator';
 import type { ZodNamesProject } from './project';
-import { ZodNameRewrites } from './rewrites';
+import { ZodNameRewrite } from './rewrites';
 import { ZodNameRoles, ZodNameSyntax } from './syntax';
 import type { IZodNameLocation, IZodPlannedUnit, TTypeScript } from './types';
 
@@ -17,7 +17,7 @@ export interface IZodNameCollision {
 }
 
 /** Why a unit may not be renamed. */
-export class ZodNameRefusals {
+export class ZodNameRefusal {
   /** What the unit's own places say, whatever the other units do. */
   static ofPlaces(opts: {
     unit: IZodPlannedUnit;
@@ -74,7 +74,7 @@ export class ZodNameRefusals {
             })
             .flatMap((location) => {
               return project.holding(location.file).flatMap(({ entry, source }) => {
-                return ZodNameRefusals.at({
+                return ZodNameRefusal.at({
                   ...opts,
                   unit,
                   location,
@@ -87,7 +87,7 @@ export class ZodNameRefusals {
         ];
       }),
     );
-    ZodNameRefusals.giveToLater({ found, shown: opts.shown });
+    ZodNameRefusal.giveToLater({ found, shown: opts.shown });
 
     return found;
   }
@@ -107,13 +107,13 @@ export class ZodNameRefusals {
           return true;
         }
 
-        if (ZodNameRefusals.isBefore({ unit: rival, other: unit })) {
+        if (ZodNameRefusal.isBefore({ unit: rival, other: unit })) {
           return true;
         }
 
         found.get(rival)?.push({
           ...collision,
-          reason: ZodNameRefusals.wantedBy({ name: collision.name, winner: unit, shown }),
+          reason: ZodNameRefusal.wantedBy({ name: collision.name, winner: unit, shown }),
           while: unit,
         });
 
@@ -152,7 +152,7 @@ export class ZodNameRefusals {
     owners: ReadonlyMap<string, IZodPlannedUnit>;
   }): IZodNameCollision[] {
     const { typescript: ts, units, unit, location, source, checker, owners } = opts;
-    const names = ZodNameRewrites.partsOf({ unit, location })
+    const names = ZodNameRewrite.partsOf({ unit, location })
       .map(({ name }) => {
         return name;
       })
@@ -239,7 +239,7 @@ export class ZodNameRefusals {
 
         if (isSeen) {
           found.push({
-            reason: ZodNameRefusals.wantedBy({ name, winner: other, shown: opts.shown }),
+            reason: ZodNameRefusal.wantedBy({ name, winner: other, shown: opts.shown }),
             name,
             isSibling: unit.typeSchema !== undefined && other.typeSchema === unit.typeSchema,
             unless: [],

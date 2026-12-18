@@ -204,7 +204,7 @@ Both share one shape. Registration order is the only difference, and Hono matche
 
 ```ts
 import { z } from '@hono/zod-openapi';
-import { OpenApiResponses } from '@venizia/ignis';
+import { OpenApiResponse } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TStaticAssetEntry } from '@venizia/ignis/static-asset';
 
@@ -214,7 +214,7 @@ export const extend: TStaticAssetEntry['extend'] = {
       configs: {
         method: 'get',
         path: '/health',
-        responses: OpenApiResponses.jsonResponse({ schema: z.object({ isReady: z.boolean() }) }),
+        responses: OpenApiResponse.json({ schema: z.object({ isReady: z.boolean() }) }),
       },
       handler: async (context) => {
         const isReady = await helper.hasBucket({ bucket: { name: 'assets' } });

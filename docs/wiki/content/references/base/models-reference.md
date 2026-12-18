@@ -1010,14 +1010,14 @@ Used for `relations` on `BaseEntity` - store a function that returns the relatio
 
 `Source ->` [`packages/kernel/src/models/common/schemas.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/models/common/schemas.ts)
 
-These are static methods of `OpenApiSchemas`, `OpenApiResponses` and `EntityId`. The old function names are no longer exported; `bun run devz codemod namespace-functions --write` moves a call of an old name to the class form.
+These are static methods of `OpenApiSchema`, `OpenApiResponse` and `EntityId`. The old function names are no longer exported; `bun run devz codemod namespace-functions --write` moves a call of an old name to the class form.
 
-### `OpenApiSchemas.idParams`
+### `OpenApiSchema.idParams`
 
 Generates a Zod schema for path parameters containing an `id` field, suitable for OpenAPI route definitions.
 
 ```typescript
-OpenApiSchemas.idParams<T extends TIdSchemaType>(opts: { idType: T })
+OpenApiSchema.idParams<T extends TIdSchemaType>(opts: { idType: T })
 ```
 
 | `idType` | Zod type | `id` of `context.req.valid('param')` | Examples |
@@ -1027,40 +1027,40 @@ OpenApiSchemas.idParams<T extends TIdSchemaType>(opts: { idType: T })
 
 `idType` is required. An `idType` known only as `TIdSchemaType` types `id` as `string | number`. Any other value throws.
 
-### `OpenApiResponses.jsonContent`
+### `OpenApiResponse.jsonContent`
 
 Creates an OpenAPI JSON content specification:
 
 ```typescript
-OpenApiResponses.jsonContent<T extends z.ZodType>(opts: {
+OpenApiResponse.jsonContent<T extends z.ZodType>(opts: {
   schema: T;
   description: string;
   required?: boolean;
 }): { description, content: { 'application/json': { schema } }, required? }
 ```
 
-### `OpenApiResponses.jsonResponse`
+### `OpenApiResponse.json`
 
 Creates a complete OpenAPI response specification with success and error responses:
 
 ```typescript
-OpenApiResponses.jsonResponse<ContentSchema, HeaderSchema>(opts: {
+OpenApiResponse.json<ContentSchema, HeaderSchema>(opts: {
   schema: ContentSchema;
   description?: string;  // Default: 'Success Response'
   required?: boolean;
   headers?: HeaderSchema;
 }): {
   200: { description, content, headers? },
-  ...OpenApiResponses.errorResponses()
+  ...OpenApiResponse.errors()
 }
 ```
 
-### `OpenApiResponses.errorResponses`
+### `OpenApiResponse.errors`
 
-The JSON error body of a route, under the two range keys OpenAPI accepts. `OpenApiResponses.jsonResponse()`, `OpenApiResponses.htmlResponse()` and the static-asset routes spread it, and so can a route of your own:
+The JSON error body of a route, under the two range keys OpenAPI accepts. `OpenApiResponse.json()`, `OpenApiResponse.html()` and the static-asset routes spread it, and so can a route of your own:
 
 ```typescript
-OpenApiResponses.errorResponses(): {
+OpenApiResponse.errors(): {
   '4XX': { description: 'Error Response', content: { 'application/json': { schema: ErrorSchema } } },
   '5XX': { description: 'Error Response', content: { 'application/json': { schema: ErrorSchema } } }
 }
@@ -1078,7 +1078,7 @@ There are two distinct `getIdType`s in the framework - do not confuse them.
 | Signature | `getIdType(): TIdSchemaType` | `getIdType<T extends TTableSchemaWithId>(opts: { entity: T }): string` |
 | Returns | `'string'` \| `'number'` | The id column's `dataType`, or `'unknown'` |
 
-- **Neutral instance method.** Declared in [`base/models/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/models/base.ts). Every engine's entity has it at the entity level, and `OpenApiSchemas.idParams` uses it to build the right Zod schema for path parameters.
+- **Neutral instance method.** Declared in [`base/models/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/models/base.ts). Every engine's entity has it at the entity level, and `OpenApiSchema.idParams` uses it to build the right Zod schema for path parameters.
 - **Relational utility function.** Declared in [`connectors/relational/core/models/relational-entity.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/relational-entity.ts). It works for every relational engine: it inspects a Drizzle table schema's `id` column and returns its `dataType`, or `'unknown'` if not determinable.
 
 ```typescript

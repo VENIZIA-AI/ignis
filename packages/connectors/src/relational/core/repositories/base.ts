@@ -43,7 +43,7 @@ import type {
   TTableObject,
   TTableSchemaWithId,
 } from '@/relational/core/models';
-import { FilterKeys } from '@venizia/ignis-filter';
+import { FilterKey } from '@venizia/ignis-filter';
 import type { TClass, TNullable } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { and, getTableColumns, inArray, type AnyColumn } from 'drizzle-orm';
@@ -181,7 +181,7 @@ export abstract class RelationalBaseRepository<
 
     return {
       isHidden: ({ key }) => {
-        return hidden.has(FilterKeys.columnOf({ key }));
+        return hidden.has(FilterKey.columnOf({ key }));
       },
       refuse: (refusal) => {
         return dialect.columnNotFoundError(refusal);

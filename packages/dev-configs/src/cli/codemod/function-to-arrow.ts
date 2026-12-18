@@ -3,7 +3,7 @@ import { relative, resolve } from 'node:path';
 import type ts from 'typescript';
 import { CliOutput } from '../../common/cli-output';
 import type { TConstValue } from '../../linters/rules/common';
-import { CodemodFiles } from './files';
+import { CodemodFile } from './files';
 
 type TTypeScript = typeof ts;
 
@@ -465,7 +465,7 @@ export class FunctionToArrowCommand {
       return USAGE_ERROR_CODE;
     }
 
-    const refusal = CodemodFiles.refusal({
+    const refusal = CodemodFile.refusal({
       command: 'function-to-arrow',
       isWrite,
       isAll: flags.includes(FunctionToArrowFlags.ALL),
@@ -498,8 +498,8 @@ export class FunctionToArrowCommand {
     const skips: Array<string> = [];
 
     for (const target of targets) {
-      const files = CodemodFiles.collect({ target });
-      const dirty = isWrite ? CodemodFiles.dirty({ target }) : undefined;
+      const files = CodemodFile.collect({ target });
+      const dirty = isWrite ? CodemodFile.dirty({ target }) : undefined;
 
       if (files.length === 0 && paths.length > 0) {
         CliOutput.warn(

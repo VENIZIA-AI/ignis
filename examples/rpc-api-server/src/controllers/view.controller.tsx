@@ -1,6 +1,6 @@
 import { AboutPage } from '@/views/pages/about.page';
 import { HomePage } from '@/views/pages/home.page';
-import { BaseRestController, controller, OpenApiResponses } from '@venizia/ignis';
+import { BaseRestController, controller, OpenApiResponse } from '@venizia/ignis';
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers';
 
 /** Server-rendered pages: each handler returns `context.html(<Page />)`. */
@@ -15,7 +15,7 @@ export class ViewController extends BaseRestController {
       configs: {
         path: '/',
         method: HTTP.Methods.GET,
-        responses: OpenApiResponses.htmlResponse({ description: 'Home page' }),
+        responses: OpenApiResponse.html({ description: 'Home page' }),
       },
       handler: (context) => {
         return context.html(<HomePage />);
@@ -26,7 +26,7 @@ export class ViewController extends BaseRestController {
       configs: {
         path: '/about',
         method: HTTP.Methods.GET,
-        responses: OpenApiResponses.htmlResponse({ description: 'About page' }),
+        responses: OpenApiResponse.html({ description: 'About page' }),
       },
       handler: (context) => {
         return context.html(<AboutPage />);

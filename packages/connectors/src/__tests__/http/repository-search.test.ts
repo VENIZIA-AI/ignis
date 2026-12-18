@@ -1,6 +1,6 @@
 import { Rejection } from '@venizia/dev-configs/testing';
-import { HttpDataSource } from '@/http/datasource';
-import { HttpRepository } from '@/http/repository';
+import { HTTPDataSource } from '@/http/datasource';
+import { HTTPRepository } from '@/http/repository';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 const originalFetch = globalThis.fetch;
@@ -27,8 +27,8 @@ const stubFetch = (spec: { body?: unknown; status?: number }) => {
 type TRow = { id: string; name: string };
 
 const build = (opts?: { paths?: { search?: string } }) => {
-  return new HttpRepository<TRow>({
-    dataSource: new HttpDataSource({ baseUrl: 'https://api.example.com' }),
+  return new HTTPRepository<TRow>({
+    dataSource: new HTTPDataSource({ baseUrl: 'https://api.example.com' }),
     resource: 'tickets',
     ...opts,
   });
@@ -98,7 +98,7 @@ describe('search maps onto the IGNIS search route', () => {
   });
 
   test('a subclass moves the route in getSearchPaths', async () => {
-    class ScopedRepository extends HttpRepository<TRow> {
+    class ScopedRepository extends HTTPRepository<TRow> {
       protected override getSearchPaths(): Array<string> {
         return ['search', this.resource];
       }
@@ -106,7 +106,7 @@ describe('search maps onto the IGNIS search route', () => {
 
     const calls = stubFetch({ body: ANSWER });
     const repository = new ScopedRepository({
-      dataSource: new HttpDataSource({ baseUrl: 'https://api.example.com' }),
+      dataSource: new HTTPDataSource({ baseUrl: 'https://api.example.com' }),
       resource: 'tickets',
     });
     await repository.search({ input: { mode: 'keyword', query: 'a' } });

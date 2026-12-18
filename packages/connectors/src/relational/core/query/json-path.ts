@@ -1,4 +1,4 @@
-import { FilterKeys } from '@venizia/ignis-filter';
+import { FilterKey } from '@venizia/ignis-filter';
 import { Echo, getError } from '@venizia/ignis-helpers/core';
 
 /** Regex for validating JSON path components (identifiers, kebab-case, array indices). */
@@ -6,13 +6,13 @@ export const JSON_PATH_PATTERN = /^[a-zA-Z_][a-zA-Z0-9_-]*$|^\d+$/;
 
 /** Parses and validates JSON-path keys such as `meta.tags[0]` used in update data and filters. */
 export class JsonPath {
-  // The one reader of a key, shared with the request guard: see `FilterKeys`.
+  // The one reader of a key, shared with the request guard: see `FilterKey`.
   static is(opts: { key: string }): boolean {
-    return FilterKeys.isJsonPath(opts);
+    return FilterKey.isJsonPath(opts);
   }
 
   static parse(opts: { key: string }): { columnName: string; path: string[] } {
-    return FilterKeys.parseJsonPath(opts);
+    return FilterKey.parseJsonPath(opts);
   }
 
   /** @throws Error if any path component is invalid. */

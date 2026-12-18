@@ -8,7 +8,7 @@ export * from './enrichers';
 export { RelationalEntity } from '@/relational/core/models/relational-entity';
 export { ModelFactory } from '@/relational/core/models/factory';
 export type { TDefinedEntityClass } from '@/relational/core/models/factory';
-export { many, one, RelationDeclarations } from '@/relational/core/models/relations';
+export { many, one, RelationDeclaration } from '@/relational/core/models/relations';
 export type {
   IDefinedEntity,
   IManyRelation,

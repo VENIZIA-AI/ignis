@@ -1,9 +1,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { CodemodFiles } from './files';
-import { ImportNames } from './import-names';
+import { CodemodFile } from './files';
+import { ImportName } from './import-names';
 import { MemberMoveTable } from './member-moves';
-import { NamespaceFunctions } from './namespace-functions/rewriter';
+import { NamespaceFunction } from './namespace-functions/rewriter';
 import { CliOutput } from '../../common/cli-output';
 
 const USAGE = `Usage: devz codemod env-get [paths...] [--write [--all] | --check]
@@ -294,7 +294,7 @@ export class EnvGet {
     const skipped: Array<{ line: number; receiver: string }> = [];
     const numbered: number[] = [];
     let rewrittenCalls = 0;
-    const parser = ImportNames.resolve({
+    const parser = ImportName.resolve({
       typescript: ts,
       sourceFile: file,
       name: 'Parser',
@@ -438,8 +438,8 @@ export class EnvGet {
 
       const declaration = storeImport.parent.parent.parent;
       const named = storeImport.parent;
-      const specifier = ImportNames.specifierOf({ name: 'Parser', local: parser.local });
-      const module = NamespaceFunctions.moduleOf({ declaration });
+      const specifier = ImportName.specifierOf({ name: 'Parser', local: parser.local });
+      const module = NamespaceFunction.moduleOf({ declaration });
       const isExported = MemberMoveTable.VALUE_MODULES.includes(module);
 
       if (declaration.importClause?.phaseModifier === ts.SyntaxKind.TypeKeyword || !isExported) {
@@ -719,7 +719,7 @@ export class EnvGetCommand {
       return USAGE_ERROR_CODE;
     }
 
-    const refusal = CodemodFiles.refusal({
+    const refusal = CodemodFile.refusal({
       command: 'env-get',
       isWrite,
       isAll: flags.includes(EnvGetFlags.ALL),
@@ -755,8 +755,8 @@ export class EnvGetCommand {
     let refusedCount = 0;
 
     for (const target of targets) {
-      const files = CodemodFiles.collect({ target });
-      const dirty = isWrite ? CodemodFiles.dirty({ target }) : undefined;
+      const files = CodemodFile.collect({ target });
+      const dirty = isWrite ? CodemodFile.dirty({ target }) : undefined;
 
       if (files.length === 0 && paths.length > 0) {
         CliOutput.warn(

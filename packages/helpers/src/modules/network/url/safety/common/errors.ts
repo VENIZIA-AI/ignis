@@ -71,7 +71,7 @@ declare module '@venizia/ignis-inversion' {
 }
 
 /** Telling a url-guard refusal from a failure worth another attempt. */
-export class UrlSafetyRefusals {
+export class UrlSafetyRefusal {
   /** Whether `error` is a refusal that repeats: the guard's `URL_REFUSED` (an address, a scheme, a hop count) or a `BODY_TOO_LARGE`. A caller that retries must drop it. */
   static is(opts: { error: unknown }): boolean {
     const { error } = opts;

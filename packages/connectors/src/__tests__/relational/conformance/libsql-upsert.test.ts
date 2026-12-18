@@ -12,7 +12,7 @@ import {
 import { afterAll, beforeAll } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
-import { UniqueKeys, type TTableSchemaWithId } from '@/relational/core/models';
+import { UniqueKey, type TTableSchemaWithId } from '@/relational/core/models';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
 import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
 import { BaseSqliteEntity } from '@/relational/sqlite/models';
@@ -185,15 +185,15 @@ defineUpsertCases(() => {
   return {
     items,
     assignItems,
-    codeKey: UniqueKeys.of<TTableSchemaWithId>({
+    codeKey: UniqueKey.of<TTableSchemaWithId>({
       table: itemTable,
       index: 'upsert_lite_item_code',
     }),
-    slugKey: UniqueKeys.of<TTableSchemaWithId>({
+    slugKey: UniqueKey.of<TTableSchemaWithId>({
       table: itemTable,
       index: 'upsert_lite_item_merchant_slug',
     }),
-    foreignKey: UniqueKeys.of<TTableSchemaWithId>({
+    foreignKey: UniqueKey.of<TTableSchemaWithId>({
       table: twinTable,
       index: 'upsert_lite_twin_code',
     }),

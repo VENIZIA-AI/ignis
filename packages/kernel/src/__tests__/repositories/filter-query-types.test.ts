@@ -1,6 +1,6 @@
 // The parsed filter of `FilterQuerySchema` goes to a repository as it is. The typecheck is the test of the types.
 import type { IAuthRouteConfig, TContextOf } from '@/controllers';
-import { OpenApiResponses } from '@/models';
+import { OpenApiResponse } from '@/models';
 import { FieldsSchema, FilterQuerySchema, FilterSchema } from '@/repositories/query-schemas';
 import type { IReadableRepository } from '@/repository';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
@@ -17,7 +17,7 @@ const check = <Holds extends true>(): Holds | undefined => {
   return undefined;
 };
 
-const responses = OpenApiResponses.jsonResponse({ schema: z.object({ name: z.string() }) });
+const responses = OpenApiResponse.json({ schema: z.object({ name: z.string() }) });
 
 const FIND = {
   method: 'get',

@@ -1,5 +1,5 @@
-import { HttpDataSource } from '@/http/datasource';
-import { HttpRepository } from '@/http/repository';
+import { HTTPDataSource } from '@/http/datasource';
+import { HTTPRepository } from '@/http/repository';
 import { FetchSchemaError } from '@venizia/ignis-helpers/core';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { afterEach, describe, expect, test } from 'bun:test';
@@ -39,10 +39,10 @@ const stubFetch = (spec: { status?: number; body?: unknown }) => {
 const SignUpAnswer = z.object({ id: z.string(), email: z.string() });
 
 /** A repository the way an app writes one: its routes beside the CRUD ones call `execute`. */
-class AuthRepository extends HttpRepository {
+class AuthRepository extends HTTPRepository {
   constructor() {
     super({
-      dataSource: new HttpDataSource({ baseUrl: 'https://api.example.com' }),
+      dataSource: new HTTPDataSource({ baseUrl: 'https://api.example.com' }),
       resource: 'auth',
     });
   }
@@ -92,7 +92,7 @@ const repository = () => {
   return new AuthRepository();
 };
 
-describe('HttpRepository.execute', () => {
+describe('HTTPRepository.execute', () => {
   test('a call with a schema returns the parsed data, typed by the schema', async () => {
     const calls = stubFetch({ body: { id: 'u1', email: 'a@b.com' } });
     const answer = await repository().signUp({ email: 'a@b.com' });

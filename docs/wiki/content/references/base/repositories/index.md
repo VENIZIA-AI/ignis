@@ -171,20 +171,20 @@ The datasource is injected at constructor parameter 0 by its class. No model bin
 Data behind another service has no local model, so `@repository` would have nothing to put in `model`. Declare the repository `RepositoryTypes.REMOTE` and give it the datasource only:
 
 ```typescript
-import { HttpDataSource, HttpRepository } from '@venizia/ignis-connectors/http';
+import { HTTPDataSource, HTTPRepository } from '@venizia/ignis-connectors/http';
 import { datasource, repository, RepositoryTypes } from '@venizia/ignis';
 
 type TProduct = { id: string; name: string };
 
 @datasource()
-export class CatalogDataSource extends HttpDataSource {
+export class CatalogDataSource extends HTTPDataSource {
   constructor() {
     super({ name: 'catalog', baseUrl: 'https://catalog.internal/api' });
   }
 }
 
 @repository({ type: RepositoryTypes.REMOTE, dataSource: CatalogDataSource })
-export class ProductRepository extends HttpRepository<TProduct> {
+export class ProductRepository extends HTTPRepository<TProduct> {
   constructor(dataSource: CatalogDataSource) {
     super({ dataSource, resource: 'products' });
   }
@@ -219,7 +219,7 @@ await productRepository.updateById({ id: product.id, data: { name: 'Desk lamp' }
 await productRepository.deleteBy({ where: { id: { inq: staleIds } } });
 ```
 
-- A write sends a partial row by default (`HttpRepository<TRow, TWrite = Partial<TRow>>`), since the server fills ids and defaults.
+- A write sends a partial row by default (`HTTPRepository<TRow, TWrite = Partial<TRow>>`), since the server fills ids and defaults.
 - A list read takes a bare array or a `{ count, data }` answer whose `data` is an array; anything else is a `500`. `dataSource.read()` reads a list unless you pass `shape: 'one'`, which returns the whole body.
 - The id is URL-encoded. A bulk `where` travels in the body, so a long id list does not hit the URL limit.
 - A **read** filter travels in the GET query string, so a long `inq` does hit it: about 170 UUIDs fit behind an 8 KB proxy buffer and about 400 behind 16 KB, after which the server or proxy answers 414 or 431, and the error says the URL is too long. The generated routes take no body filter. Split the id list into reads that fit (a split read has no single `total`), or call a `POST` route the other service wrote by hand through `dataSource.read({ paths, method: 'POST', body: { filter } })`.
@@ -238,7 +238,7 @@ import { z } from 'zod';
 const SignUpAnswer = z.object({ id: z.string(), email: z.string() });
 
 @repository({ type: RepositoryTypes.REMOTE, dataSource: AuthDataSource })
-export class AuthRepository extends HttpRepository {
+export class AuthRepository extends HTTPRepository {
   constructor(dataSource: AuthDataSource) {
     super({ dataSource, resource: 'auth' });
   }
@@ -287,7 +287,7 @@ const response = await catalogDataSource.request({
 A browser app's headers and token change while it runs. Give the datasource hooks, not values. `resolvers.headers` and `resolvers.authToken` run on every send, the 401 retry included; `onUnauthorized` runs on a 401. All three are told which request they serve (`{ paths, method, url, signal }`):
 
 ```typescript
-new HttpDataSource({
+new HTTPDataSource({
   baseUrl: '/api',
   errorRootKey: 'error',
   resolvers: {
@@ -334,17 +334,17 @@ const { data, range, extra } = await productRepository.find({
 extra.facets.status; // keys typed from what was asked for
 ```
 
-Without `shouldQueryRange`, `find` with `extra` answers `{ data, extra }`; asked for, `extra` is always present, and each entry is optional. `read({ extra })` and `write({ extra })` take the same request. The connector unwraps `{ data, extra }` only when the response carries `x-response-extra`. `count`, `existsWith` and `findOne` ask for the rows alone (`-*`), so no default is computed for them. A client without the connector builds the header with `HttpExtraRequest.toHeader` from `@venizia/ignis-kernel/repository` and reads the body with `HttpResponseReader.readExtra` from `@venizia/ignis-helpers`.
+Without `shouldQueryRange`, `find` with `extra` answers `{ data, extra }`; asked for, `extra` is always present, and each entry is optional. `read({ extra })` and `write({ extra })` take the same request. The connector unwraps `{ data, extra }` only when the response carries `x-response-extra`. `count`, `existsWith` and `findOne` ask for the rows alone (`-*`), so no default is computed for them. A client without the connector builds the header with `HTTPExtraRequest.toHeader` from `@venizia/ignis-kernel/repository` and reads the body with `HTTPResponseReader.readExtra` from `@venizia/ignis-helpers`.
 
-The connector's readers are exported for a client that talks to the same server, from `@venizia/ignis-helpers`, so that client needs no connector: `HttpResponseReader.parseContentRange({ header })`, `HttpResponseReader.readErrorEnvelope({ body, rootKey })`, `HttpResponseReader.readError({ response, rootKey })` and `HttpResponseReader.toApplicationError({ response, context, rootKey })`. The last one is the connector's own error mapping: the status, the normalized code, args and text (`HTTP <status>` when the server sent none), `extra` with `requestId` and the relayed `upstreamRequestIds`, and `details.cause` as `cause`. `context` is your log prefix, for example `[Client][read] 404 | /tickets`; it leads `message` (`context | server text`). Leave `context` out and `message` is the server's own text alone (`HTTP <status>` when it sent none), for a client that shows `message` to users.
+The connector's readers are exported for a client that talks to the same server, from `@venizia/ignis-helpers`, so that client needs no connector: `HTTPResponseReader.parseContentRange({ header })`, `HTTPResponseReader.readErrorEnvelope({ body, rootKey })`, `HTTPResponseReader.readError({ response, rootKey })` and `HTTPResponseReader.toApplicationError({ response, context, rootKey })`. The last one is the connector's own error mapping: the status, the normalized code, args and text (`HTTP <status>` when the server sent none), `extra` with `requestId` and the relayed `upstreamRequestIds`, and `details.cause` as `cause`. `context` is your log prefix, for example `[Client][read] 404 | /tickets`; it leads `message` (`context | server text`). Leave `context` out and `message` is the server's own text alone (`HTTP <status>` when it sent none), for a client that shows `message` to users.
 
 The same class reads a success body (`readBody` and `readJson` answer a `TJsonValue`, never `any`):
 
-- `HttpResponseReader.readText({ response, maxBytes? })`: the text, `''` for a 204, an empty body or no body; the read fails at `maxBytes` (the one reader the fetchers use too).
-- `HttpResponseReader.fromFetchError({ error, context?, rootKey })`: `toApplicationError` for a fetcher's refused answer; it reads the body the `UrlFetchError` kept.
-- `HttpResponseReader.readBody({ response, context })`: reads by content type. `null` for a 204 or an empty body; the parsed value when the type names JSON (`application/json`, `application/problem+json`); the text for any other type (`text/plain`, `text/csv`).
-- `HttpResponseReader.readFile({ response })`: a download as `{ blob, filename?, contentType? }`, the filename from `Content-Disposition` (`filename*` first). A non-2xx answer throws the server's `ApplicationError` (message = its own text), so an error page is never saved as a file: `HttpResponseReader.readFile({ response: await dataSource.request({ paths }) })`.
-- `HttpResponseReader.readJson({ response, context })`: `null` for a 204 or an empty body, else the parsed value whatever the content type says. `HttpDataSource` reads through it.
+- `HTTPResponseReader.readText({ response, maxBytes? })`: the text, `''` for a 204, an empty body or no body; the read fails at `maxBytes` (the one reader the fetchers use too).
+- `HTTPResponseReader.fromFetchError({ error, context?, rootKey })`: `toApplicationError` for a fetcher's refused answer; it reads the body the `UrlFetchError` kept.
+- `HTTPResponseReader.readBody({ response, context })`: reads by content type. `null` for a 204 or an empty body; the parsed value when the type names JSON (`application/json`, `application/problem+json`); the text for any other type (`text/plain`, `text/csv`).
+- `HTTPResponseReader.readFile({ response })`: a download as `{ blob, filename?, contentType? }`, the filename from `Content-Disposition` (`filename*` first). A non-2xx answer throws the server's `ApplicationError` (message = its own text), so an error page is never saved as a file: `HTTPResponseReader.readFile({ response: await dataSource.request({ paths }) })`.
+- `HTTPResponseReader.readJson({ response, context })`: `null` for a 204 or an empty body, else the parsed value whatever the content type says. `HTTPDataSource` reads through it.
 
 A body that claims JSON and is not is a `502` whose message is `context`, the size of the body and its content type, never its content (a relaying server may pass the message on). `context` is where it happened, as for `toApplicationError`. Turning `null` into `[]` for a list stays with the client.
 

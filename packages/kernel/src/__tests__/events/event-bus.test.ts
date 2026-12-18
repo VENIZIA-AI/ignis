@@ -4,7 +4,7 @@ import { Container } from '@/helpers/inversion/container';
 import { getError } from '@venizia/ignis-helpers/core';
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test';
 import { RecordingLogger } from '../support/recording-logger';
-import { BindingKeys } from '@/helpers/inversion';
+import { BindingKey } from '@/helpers/inversion';
 
 /** A stand-in handler: records every `handle` call, and throws `getError` for the first `failuresBeforeSuccess` calls. */
 class RecordingHandler implements IEventHandler {
@@ -57,7 +57,7 @@ interface ITestEventPayloadMap {
   otherEvent: { flag: boolean };
 }
 
-const HANDLER_KEY = BindingKeys.build<unknown>({ key: 'events.test-handler' });
+const HANDLER_KEY = BindingKey.build<unknown>({ key: 'events.test-handler' });
 
 // The retry backoffs sleep with the global setTimeout. The clock is faked for every test of this file and
 // `flush` moves it, so a case that waits out an 8 s backoff costs milliseconds, not 8 s.
@@ -225,8 +225,8 @@ describe('EventBus - handlers resolve through DI by binding key, not by referenc
 describe('EventBus - multiple handlers per event name', () => {
   test('register appends - a second registration does not drop the first', async () => {
     const { bus, container } = buildBus();
-    const firstKey = BindingKeys.build<unknown>({ key: 'events.first-handler' });
-    const secondKey = BindingKeys.build<unknown>({ key: 'events.second-handler' });
+    const firstKey = BindingKey.build<unknown>({ key: 'events.first-handler' });
+    const secondKey = BindingKey.build<unknown>({ key: 'events.second-handler' });
     const first = new RecordingHandler({ identifier: 'first' });
     const second = new RecordingHandler({ identifier: 'second' });
 
@@ -329,8 +329,8 @@ describe('EventBus - per-registration retry override', () => {
 
   test('two registrations on the same event name each honour their own retry settings', async () => {
     const { bus, container } = buildBus();
-    const defaultKey = BindingKeys.build<unknown>({ key: 'events.default-retry-handler' });
-    const customKey = BindingKeys.build<unknown>({ key: 'events.custom-retry-handler' });
+    const defaultKey = BindingKey.build<unknown>({ key: 'events.default-retry-handler' });
+    const customKey = BindingKey.build<unknown>({ key: 'events.custom-retry-handler' });
     // Fails one more time than the default 3-attempt budget allows - proves it is NOT
     // borrowing the other registration's 5-attempt budget.
     const defaultHandler = new RecordingHandler({
@@ -544,7 +544,7 @@ describe('EventBus - handler shapes: binding key vs function', () => {
     const { bus, container } = buildBus();
     const originalHandlerCalls: Array<{ event: IDomainEvent }> = [];
     const reboundHandler = new RecordingHandler({ identifier: 'rebound' });
-    const rebindKey = BindingKeys.build<unknown>({ key: 'events.rebind-between-attempts' });
+    const rebindKey = BindingKey.build<unknown>({ key: 'events.rebind-between-attempts' });
 
     container.bind({ key: rebindKey }).toValue({
       async handle(handleOpts: { event: IDomainEvent }): Promise<void> {
@@ -632,7 +632,7 @@ describe('EventBus - invalid handler shapes throw at register()', () => {
 
   test('an empty handler.key cannot be built: the key builder refuses it before the bus is asked', () => {
     expect(() => {
-      return BindingKeys.build<IEventHandler>({ key: '' });
+      return BindingKey.build<IEventHandler>({ key: '' });
     }).toThrow('Invalid key to build');
   });
 

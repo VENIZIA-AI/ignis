@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-import { CodemodFiles } from './files';
+import { CodemodFile } from './files';
 import { CliOutput } from '../../common/cli-output';
 
 const USAGE = `Usage: devz codemod connector-imports [paths...] [--write | --check] [--reverse]
@@ -105,7 +105,7 @@ export interface IConnectorImportsResult {
 }
 
 /** Rewrites the module specifiers of the removed connector sub-paths. */
-export class ConnectorImports {
+export class ConnectorImport {
   static rewrite(opts: {
     typescript: typeof import('typescript');
     fileName: string;
@@ -325,8 +325,8 @@ export class ConnectorImportsCommand {
     let refusedCount = 0;
 
     for (const target of targets) {
-      const files = CodemodFiles.collect({ target });
-      const dirty = isWrite ? CodemodFiles.dirty({ target }) : undefined;
+      const files = CodemodFile.collect({ target });
+      const dirty = isWrite ? CodemodFile.dirty({ target }) : undefined;
 
       if (files.length === 0 && paths.length > 0) {
         CliOutput.warn(
@@ -341,7 +341,7 @@ export class ConnectorImportsCommand {
           continue;
         }
 
-        const result = ConnectorImports.rewrite({
+        const result = ConnectorImport.rewrite({
           typescript,
           fileName: file,
           source,
@@ -368,7 +368,7 @@ export class ConnectorImportsCommand {
           `${isWrite ? 'changed' : 'would change'}  ${shown}  (${result.rewritten} specifier(s))`,
         );
 
-        const manifest = ConnectorImports.findManifest({ file, root });
+        const manifest = ConnectorImport.findManifest({ file, root });
 
         if (!isReverse && manifest && !manifest.hasConnectors) {
           missing.add(relative(root, manifest.path).split('\\').join('/') || manifest.path);

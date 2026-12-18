@@ -2,7 +2,7 @@ import { BaseRestController } from '@venizia/ignis-kernel';
 import { inject } from '@venizia/ignis-kernel';
 import { BindingNamespaces } from '@venizia/ignis-kernel';
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { BindingKeys } from '@venizia/ignis-inversion';
+import { BindingKey } from '@venizia/ignis-inversion';
 import { JWKSIssuerTokenService } from '../../services';
 import { RouteConfigs } from './definitions';
 
@@ -10,7 +10,7 @@ import { RouteConfigs } from './definitions';
 export class JWKSController extends BaseRestController {
   constructor(
     @inject({
-      key: BindingKeys.build<JWKSIssuerTokenService>({
+      key: BindingKey.build<JWKSIssuerTokenService>({
         namespace: BindingNamespaces.SERVICE,
         key: JWKSIssuerTokenService.name,
       }),

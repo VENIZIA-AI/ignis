@@ -1,4 +1,4 @@
-import { HTTP, type THttpMethod } from '@/common/constants/http';
+import { HTTP, type THTTPMethod } from '@/common/constants/http';
 import { getError } from '@/modules/error';
 // The leaf file, never the logger BARREL: that barrel reaches `node:module` and would drag this
 // browser-pure fetcher contract with it.
@@ -17,12 +17,12 @@ import type { IFetchGuard, IFetchGuardHop, IFetchGuardRoute } from './common/gua
 import { FetchRequestContext } from './common/request-context';
 import type {
   IFetchParsed,
-  IHttpRetryOptions,
+  IHTTPRetryOptions,
   IFetcherDefaults,
   IFetcherHooks,
-  THttpHeaders,
+  THTTPHeaders,
 } from './common/types';
-import { HttpHeaders, HttpRedirects, HttpRetry, HttpStatus } from './common/utilities';
+import { HTTPHeader, HTTPRedirect, HTTPRetry, HTTPStatus } from './common/utilities';
 
 /** The attempts a call makes when its `retry` names no `maxAttempts` (the retry helper's own default). */
 const DEFAULT_MAX_ATTEMPTS = 3;
@@ -33,15 +33,15 @@ export type TFetcherLogger = Pick<ILogger, 'debug' | 'info'>;
 /** Options every fetcher accepts. `timeout` is in milliseconds and counts per attempt; other keys pass through to the underlying client. */
 export interface IRequestOptions {
   url: string;
-  method?: THttpMethod | (string & Record<never, never>);
+  method?: THTTPMethod | (string & Record<never, never>);
   params?: Record<string, unknown>;
   /** Merged over the fetcher's default headers, header by header; a `null` or `undefined` value removes a default. */
-  headers?: THttpHeaders;
+  headers?: THTTPHeaders;
   body?: unknown;
   signal?: AbortSignal;
   timeout?: number;
   /** Presence turns retrying on; replaces the fetcher's default retry whole. `{ maxAttempts: 1 }` stops it. */
-  retry?: IHttpRetryOptions;
+  retry?: IHTTPRetryOptions;
   /** Presence turns the url guard on (`{}` is the default policy). A fetcher default guard can be replaced here, never removed. */
   guard?: IUrlSafetyPolicy;
   /** The body is cut off, and the call fails, once it crosses this many bytes. */
@@ -160,7 +160,7 @@ interface IResolvedCall {
   /** The call's own `timeout`. When unset, each attempt takes the guard policy's, then `defaultTimeout`, then (guarded) the 10 s default. */
   timeout?: number;
   defaultTimeout?: number;
-  retry?: IHttpRetryOptions;
+  retry?: IHTTPRetryOptions;
   guard?: IUrlSafetyPolicy;
   maxBytes?: number;
   maxRedirects?: number;
@@ -318,8 +318,8 @@ export abstract class AbstractNetworkFetchableHelper<
             : UrlBuilder.resolve({ baseUrl: this.baseUrl, url: request.url, scope: this.name }),
         params: request.params,
       }),
-      headers: HttpHeaders.forBody({
-        headers: HttpHeaders.merge({ layers: [this.defaults.headers, request.headers] }),
+      headers: HTTPHeader.forBody({
+        headers: HTTPHeader.merge({ layers: [this.defaults.headers, request.headers] }),
         call: request.headers,
         body: request.body,
       }),
@@ -336,7 +336,7 @@ export abstract class AbstractNetworkFetchableHelper<
         this.defaults.maxBytes ??
         (guard === undefined ? undefined : UrlSafetyDefaults.MAX_BYTES),
       maxRedirects: request.maxRedirects ?? guard?.maxRedirects,
-      acceptStatus: HttpStatus.toPredicate({ accept: request.acceptStatus }),
+      acceptStatus: HTTPStatus.toPredicate({ accept: request.acceptStatus }),
       schema: request.schema,
       extra,
     };
@@ -467,7 +467,7 @@ export abstract class AbstractNetworkFetchableHelper<
 
         exchange = sent;
 
-        if (!isManual || !HttpRedirects.isRedirect({ status: exchange.status })) {
+        if (!isManual || !HTTPRedirect.isRedirect({ status: exchange.status })) {
           break;
         }
 
@@ -518,10 +518,10 @@ export abstract class AbstractNetworkFetchableHelper<
         });
         const isSameOrigin = next.origin === target.origin;
 
-        if (HttpRedirects.becomesGet({ status: exchange.status, method })) {
+        if (HTTPRedirect.becomesGet({ status: exchange.status, method })) {
           method = HTTP.Methods.GET.toUpperCase();
           body = undefined;
-          headers = HttpHeaders.without({ headers, names: HttpRedirects.BODY_HEADERS });
+          headers = HTTPHeader.without({ headers, names: HTTPRedirect.BODY_HEADERS });
         } else if (body !== undefined && !isSameOrigin) {
           throw getError({
             error: UrlSafetyErrors.URL_REFUSED,
@@ -535,7 +535,7 @@ export abstract class AbstractNetworkFetchableHelper<
         }
 
         if (!isSameOrigin) {
-          headers = HttpHeaders.only({ headers, names: HttpRedirects.CROSS_ORIGIN_HEADERS });
+          headers = HTTPHeader.only({ headers, names: HTTPRedirect.CROSS_ORIGIN_HEADERS });
         }
 
         target = next;
@@ -737,11 +737,11 @@ export abstract class AbstractNetworkFetchableHelper<
         backoff,
         shouldRetry: async (context) => {
           // A server that asks for a longer wait than the backoff allows ends the retries: the last error is the answer.
-          const asked = HttpRetry.readRetryAfterMs({ error: context.error });
+          const asked = HTTPRetry.readRetryAfterMs({ error: context.error });
 
           if (
             asked !== undefined &&
-            asked > (backoff?.maxDelayMs ?? HttpRetry.DEFAULT_MAX_DELAY_MS)
+            asked > (backoff?.maxDelayMs ?? HTTPRetry.DEFAULT_MAX_DELAY_MS)
           ) {
             return false;
           }
@@ -752,10 +752,10 @@ export abstract class AbstractNetworkFetchableHelper<
             return isAllowed;
           }
 
-          return HttpRetry.isRetryable({ error: context.error, signal: call.signal });
+          return HTTPRetry.isRetryable({ error: context.error, signal: call.signal });
         },
         getDelayMs: ({ error }) => {
-          return HttpRetry.readRetryAfterMs({ error });
+          return HTTPRetry.readRetryAfterMs({ error });
         },
         onRetry,
         execution: ({ attempt }) => {

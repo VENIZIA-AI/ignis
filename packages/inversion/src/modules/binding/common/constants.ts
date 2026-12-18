@@ -19,14 +19,14 @@ export class BindingValueTypes {
 export type TBindingValueType = TConstValue<typeof BindingValueTypes>;
 
 /** Helpers for building binding keys. */
-export class BindingKeys {
+export class BindingKey {
   /**
    * Builds a binding key: `<namespace>.<key>`, or `key` alone without a namespace. The type argument names the value
    * bound under it and is required; `build<unknown>` is the explicit form for a key with no common value type.
    * In generic code, where `T` is not yet known, build `unknown` and return it as `TBindingKey<T>` (the brand is bivariant).
    *
    * ```ts
-   * const MAILER = BindingKeys.build<IMailer>({ namespace: 'services', key: 'Mailer' });
+   * const MAILER = BindingKey.build<IMailer>({ namespace: 'services', key: 'Mailer' });
    * container.get({ key: MAILER }); // IMailer
    * ```
    */
@@ -44,7 +44,7 @@ export class BindingKeys {
 
     if (!key) {
       throw getError({
-        message: `[BindingKeys][build] Invalid key to build | key: ${key}`,
+        message: `[BindingKey][build] Invalid key to build | key: ${key}`,
       });
     }
 

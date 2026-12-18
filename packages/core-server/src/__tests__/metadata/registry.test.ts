@@ -6,13 +6,13 @@ import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 
 import { ControllerTransports } from '@venizia/ignis-kernel';
 import { controller, get, model, post, repository, unary } from '@/metadata';
-import { OpenApiResponses } from '@venizia/ignis-kernel';
+import { OpenApiResponse } from '@venizia/ignis-kernel';
 import { BasePostgresDataSource, BasePostgresEntity } from '@venizia/ignis-connectors/postgres';
 import { MetadataRegistry } from '@venizia/ignis-kernel';
 import { z } from '@hono/zod-openapi';
 import { applyMethodDecorator } from '../controllers/fixtures';
 
-const okResponse = OpenApiResponses.jsonResponse({
+const okResponse = OpenApiResponse.json({
   schema: z.object({ hit: z.string() }),
   description: 'ok',
 });

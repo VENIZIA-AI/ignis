@@ -1,7 +1,7 @@
 // Execution frames over a model with `access`: boots the real application with an in-memory database.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
-import { BindingKeys, Execution, ExecutionModes, RepositoryErrorCodes } from '@venizia/ignis';
+import { BindingKey, Execution, ExecutionModes, RepositoryErrorCodes } from '@venizia/ignis';
 import { AppEnvs } from '@venizia/ignis-helpers';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { Application } from '../application';
@@ -40,10 +40,10 @@ describe('sqlite-quickstart: execution frames', () => {
     await application.start();
 
     repository = application.get({
-      key: BindingKeys.build<TaskRepository>({ key: 'repositories.TaskRepository' }),
+      key: BindingKey.build<TaskRepository>({ key: 'repositories.TaskRepository' }),
     });
     service = application.get({
-      key: BindingKeys.build<TaskService>({ key: 'services.TaskService' }),
+      key: BindingKey.build<TaskService>({ key: 'services.TaskService' }),
     });
 
     await Execution.run({

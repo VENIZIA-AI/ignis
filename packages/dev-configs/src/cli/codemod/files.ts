@@ -11,7 +11,7 @@ const SOURCE_PATTERN = /\.(?:ts|tsx|mts|cts)$/;
  * no ignore file to read, so the walk skips every dot-directory as well as `node_modules`, `dist`,
  * `build` and `.git`.
  */
-export class CodemodFiles {
+export class CodemodFile {
   /** Every `.ts`, `.tsx`, `.mts` or `.cts` file (declaration files excluded) the codemod may touch under `target`, or every file `pattern` matches; a file target is returned as it is. */
   static collect(opts: { target: string; pattern?: RegExp }): string[] {
     const { target, pattern } = opts;
@@ -20,7 +20,7 @@ export class CodemodFiles {
       return [target];
     }
 
-    return CodemodFiles.fromGit({ target, pattern }) ?? CodemodFiles.fromWalk({ target, pattern });
+    return CodemodFile.fromGit({ target, pattern }) ?? CodemodFile.fromWalk({ target, pattern });
   }
 
   /**
@@ -72,7 +72,7 @@ export class CodemodFiles {
     return output
       .split('\0')
       .filter((path) => {
-        return path !== '' && CodemodFiles.isSource({ name: path, pattern });
+        return path !== '' && CodemodFile.isSource({ name: path, pattern });
       })
       .filter((path) => {
         return !path.split('/').some((segment) => {
@@ -136,13 +136,13 @@ export class CodemodFiles {
     for (const entry of directoryEntries) {
       if (entry.isDirectory()) {
         if (!SKIPPED_DIRECTORIES.has(entry.name) && !entry.name.startsWith('.')) {
-          files.push(...CodemodFiles.fromWalk({ target: join(target, entry.name), pattern }));
+          files.push(...CodemodFile.fromWalk({ target: join(target, entry.name), pattern }));
         }
 
         continue;
       }
 
-      if (CodemodFiles.isSource({ name: entry.name, pattern })) {
+      if (CodemodFile.isSource({ name: entry.name, pattern })) {
         files.push(join(target, entry.name));
       }
     }

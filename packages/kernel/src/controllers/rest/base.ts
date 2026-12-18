@@ -16,7 +16,7 @@ import type {
 } from '../common/types';
 import { AbstractRestController } from './abstract';
 import type { IRequestedExtra, TResponseExtra } from './extras';
-import { ResponseExtras } from './extras';
+import { ResponseExtra } from './extras';
 
 /** How `x-request-count` is read. */
 class RequestCountData {
@@ -93,7 +93,7 @@ export abstract class BaseRestController<
 
   /** `x-request-extra`, parsed: `name`, `-name` (a default switched off) and `name(key,key)`. */
   getRequestedExtras(opts: { context: TRouteContext<RouteEnv> }): Array<IRequestedExtra> {
-    return ResponseExtras.parse({ header: opts.context.req.header(HTTP.Headers.REQUEST_EXTRA) });
+    return ResponseExtra.parse({ header: opts.context.req.header(HTTP.Headers.REQUEST_EXTRA) });
   }
 
   /**
@@ -172,7 +172,7 @@ export abstract class BaseRestController<
     extra: Record<string, TResponseExtra>;
   }) {
     const { context, payload, extra } = opts;
-    const plan = ResponseExtras.resolve({
+    const plan = ResponseExtra.resolve({
       requested: this.getRequestedExtras({ context }),
       offered: extra,
     });
@@ -181,7 +181,7 @@ export abstract class BaseRestController<
       return this.normalizeCountData<R>({ context, payload });
     }
 
-    const computed = await ResponseExtras.compute({ plan, offered: extra });
+    const computed = await ResponseExtra.compute({ plan, offered: extra });
 
     // Rows still counted in the header; the body is an object, since an array cannot carry extras.
     // `x-response-extra` marks it, so a client unwraps `{ data, extra }` only when the server says so.

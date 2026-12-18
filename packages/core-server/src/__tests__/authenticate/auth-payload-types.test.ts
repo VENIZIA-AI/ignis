@@ -5,7 +5,7 @@ import { z } from '@hono/zod-openapi';
 import {
   AnyObjectSchema,
   AuthenticateBindingKeys,
-  BindingKeys,
+  BindingKey,
   Container,
   BindingNamespaces,
   type TAuthenticationRestOptions,
@@ -16,7 +16,7 @@ import {
 } from '@venizia/ignis-kernel';
 import { describe, expect, expectTypeOf, test } from 'bun:test';
 
-const SERVICE_KEY = BindingKeys.build<unknown>({
+const SERVICE_KEY = BindingKey.build<unknown>({
   namespace: BindingNamespaces.SERVICE,
   key: 'PayloadTypesAuthService',
 });

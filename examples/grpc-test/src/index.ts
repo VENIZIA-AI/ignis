@@ -1,5 +1,5 @@
 import { Application } from '@/application';
-import { ApplicationConfigs } from '@/common/application-configs';
+import { ApplicationConfig } from '@/common/application-configs';
 import { EnvKeys } from '@/common/env-keys';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
 import { BuildInfoStamp } from '@venizia/ignis-boot/build-info';
@@ -17,7 +17,7 @@ const application = new Application({
   scope: 'Application',
   // Loopback by default. Set APP_ENV_SERVER_HOST to serve other machines, behind a TLS proxy.
   config: {
-    ...ApplicationConfigs.build({ port }),
+    ...ApplicationConfig.build({ port }),
     host: AppEnvs.get(EnvKeys.APP_ENV_SERVER_HOST, { defaultValue: '127.0.0.1' }),
     artifacts: AutoArtifacts,
   },

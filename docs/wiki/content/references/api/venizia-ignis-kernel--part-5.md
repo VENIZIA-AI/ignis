@@ -1160,14 +1160,14 @@ export declare const OffsetSchema: z.ZodOptional<z.ZodNumber>;
 
 Source: `packages/kernel/src/repositories/query-schemas/index.ts`
 
-## `OpenApiResponses`
+## `OpenApiResponse`
 
 *class*
 
 OpenAPI response builders: the JSON and HTML bodies of a route, and the error bodies every route shares.
 
 ```ts
-export declare class OpenApiResponses {
+export declare class OpenApiResponse {
     /** Creates HTML content configuration for OpenAPI documentation. */
     static htmlContent(opts: {
         description: string;
@@ -1182,7 +1182,7 @@ export declare class OpenApiResponses {
         required: boolean;
     };
     /** Creates HTML response configuration for OpenAPI documentation. */
-    static htmlResponse(opts: {
+    static html(opts: {
         description: string;
         required?: boolean;
     }): {
@@ -1250,7 +1250,7 @@ export declare class OpenApiResponses {
         required: boolean | undefined;
     };
     /** The JSON error body of a route, under `4XX` and `5XX` - the range keys OpenAPI accepts. */
-    static errorResponses(): {
+    static errors(): {
         '4XX': {
             description: string;
             content: {
@@ -1292,7 +1292,7 @@ export declare class OpenApiResponses {
             required: boolean | undefined;
         };
     };
-    static jsonResponse<ContentSchema extends z.ZodType, HeaderSchema extends TResponseHeaders | undefined = undefined>(opts: TJsonResponseOpts<ContentSchema, HeaderSchema>): {
+    static json<ContentSchema extends z.ZodType, HeaderSchema extends TResponseHeaders | undefined = undefined>(opts: TJsonResponseOpts<ContentSchema, HeaderSchema>): {
         '4XX': {
             description: string;
             content: {
@@ -1376,14 +1376,14 @@ type TJsonResponseOpts<T extends z.ZodType, H extends TResponseHeaders | undefin
 
 Source: `packages/kernel/src/models/common/schemas.ts`
 
-## `OpenApiSchemas`
+## `OpenApiSchema`
 
 *class*
 
 OpenAPI schema builders for the parts of a route that every controller repeats.
 
 ```ts
-export declare class OpenApiSchemas {
+export declare class OpenApiSchema {
     /** The path params `{ id }` of a route; `idType` types `id`. */
     static idParams<T extends keyof typeof ID_SCHEMAS>(opts: {
         idType: T;

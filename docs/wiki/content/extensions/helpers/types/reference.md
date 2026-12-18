@@ -115,9 +115,9 @@ import type {
   TContentType,
   TDurationUnit,
   IDuration,
-  THttpMethod,
-  THttpProtocol,
-  THttpResultCode,
+  THTTPMethod,
+  THTTPProtocol,
+  THTTPResultCode,
   TGrpcMethod,
   TGrpcResultCode,
 } from '@venizia/ignis-helpers';
@@ -752,13 +752,13 @@ Status codes are grouped by class under `HTTP.ResultCodes.RS_1` through `HTTP.Re
 #### Derived types
 
 ```typescript
-type THttpMethod = TValueOf<typeof HTTP.Methods> | Uppercase<TValueOf<typeof HTTP.Methods>>;
+type THTTPMethod = TValueOf<typeof HTTP.Methods> | Uppercase<TValueOf<typeof HTTP.Methods>>;
 // 'get' | 'post' | ... | 'query' | 'GET' | 'POST' | ... | 'QUERY'
 
-type THttpProtocol = TValueOf<typeof HTTP.Protocols> | Uppercase<TValueOf<typeof HTTP.Protocols>>;
+type THTTPProtocol = TValueOf<typeof HTTP.Protocols> | Uppercase<TValueOf<typeof HTTP.Protocols>>;
 // 'http' | 'https' | 'HTTP' | 'HTTPS'
 
-type THttpResultCode = TValueOf<typeof HTTP.ResultCodes>;
+type THTTPResultCode = TValueOf<typeof HTTP.ResultCodes>;
 // union of the RS_1..RS_5 group objects (not a flat number union)
 ```
 

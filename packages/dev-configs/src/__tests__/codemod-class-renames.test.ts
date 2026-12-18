@@ -4,11 +4,11 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync }
 import { join } from 'node:path';
 import ts from 'typescript';
 import { CodemodCommand } from '../cli/codemod';
-import { ClassRenameTable, ClassRenames } from '../cli/codemod/class-renames';
+import { ClassRenameTable, ClassRename } from '../cli/codemod/class-renames';
 import { CliOutput } from '../common/cli-output';
 
 const rewrite = (source: string, reverse = false) => {
-  return ClassRenames.rewrite({
+  return ClassRename.rewrite({
     typescript: ts,
     fileName: source.includes('<div') ? 'file.tsx' : 'file.ts',
     source,
@@ -386,7 +386,7 @@ const UTILITY_RENAMES: ReadonlyArray<[string, string, string, string, string]> =
     'resolve',
   ],
   ['SearchResponseUtility', 'SearchResponse', '@venizia/ignis-connectors', 'isResponse', 'is'],
-  ['GrpcStatusUtility', 'GrpcStatus', '@venizia/ignis', 'fromHttp', 'fromHttp'],
+  ['GrpcStatusUtility', 'GrpcStatus', '@venizia/ignis', 'fromHTTP', 'fromHTTP'],
   ['GrpcHeaderUtility', 'GrpcHeader', '@venizia/ignis', 'fromNode', 'fromNode'],
   ['RejectionHelper', 'Rejection', '@venizia/dev-configs/testing', 'rejectionOf', 'of'],
   ['RejectionUtility', 'Rejection', '@venizia/dev-configs/testing', 'expectRejection', 'expect'],

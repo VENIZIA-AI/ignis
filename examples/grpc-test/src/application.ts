@@ -1,5 +1,5 @@
 import { EnvKeys } from '@/common/env-keys';
-import { GrpcNativeSettings } from '@/common/grpc-native-settings';
+import { GrpcNativeSetting } from '@/common/grpc-native-settings';
 import { RpcLogInterceptor } from '@/interceptors/rpc-log.interceptor';
 import { RolePolicyEnforcer } from '@/security/role-policy.enforcer';
 import { SeedService } from '@/services/seed.service';
@@ -15,7 +15,7 @@ import {
   AuthorizeBindingKeys,
   AuthorizeComponent,
   BaseApplication,
-  BindingKeys,
+  BindingKey,
   BindingNamespaces,
   HealthCheckComponent,
   JOSEStandards,
@@ -46,7 +46,7 @@ export class Application extends BaseApplication {
     this.bind({ key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
       interceptors: [RpcLogInterceptor.create()],
       limits: { messageSize: MAX_MESSAGE_BYTES },
-      native: GrpcNativeSettings.read(),
+      native: GrpcNativeSetting.read(),
     });
 
     this.component(HealthCheckComponent);
@@ -54,7 +54,7 @@ export class Application extends BaseApplication {
 
   override async postConfigure(): Promise<void> {
     const seedService = this.get({
-      key: BindingKeys.build<SeedService>({
+      key: BindingKey.build<SeedService>({
         namespace: BindingNamespaces.SERVICE,
         key: SeedService.name,
       }),

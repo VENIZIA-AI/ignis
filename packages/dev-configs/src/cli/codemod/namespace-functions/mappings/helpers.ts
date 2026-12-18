@@ -98,7 +98,7 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [ROOT],
     oldName: 'parseContentDisposition',
-    className: 'HttpResponseReader',
+    className: 'HTTPResponseReader',
     method: 'parseContentDisposition',
     params: [],
     keepsOptions: true,
@@ -458,21 +458,21 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [KAFKA],
     oldName: 'platformaticRequirePlugin',
-    className: 'PlatformaticKafkaPlugins',
+    className: 'PlatformaticKafkaPlugin',
     method: 'buildRequirePlugin',
     params: [],
   },
   {
     modules: [KAFKA],
     oldName: 'platformaticWasmPlugin',
-    className: 'PlatformaticKafkaPlugins',
+    className: 'PlatformaticKafkaPlugin',
     method: 'buildWasmPlugin',
     params: [],
   },
   {
     modules: [KAFKA],
     oldName: 'platformaticKafkaPlugins',
-    className: 'PlatformaticKafkaPlugins',
+    className: 'PlatformaticKafkaPlugin',
     method: 'build',
     params: [],
   },

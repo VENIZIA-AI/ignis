@@ -9,24 +9,46 @@ description: "Every export of @venizia/dev-configs/linters/oxlint, from the buil
 
 30 exports, 30 with TSDoc.
 
-## `BrowserOxlintConfigs`
+## `BaseOxlintConfig`
+
+*class*
+
+Builds `oxlintConfigs` with options. Without any it returns the base preset unchanged.
+
+```ts
+// .configs/lints/oxlint.config.mts
+import { defineConfig } from 'oxlint';
+import { BaseOxlintConfig } from '@venizia/dev-configs/linters/oxlint';
+
+export default defineConfig(BaseOxlintConfig.create({ lenientFallback: true }));
+```
+
+```ts
+export declare class BaseOxlintConfig {
+    static create(opts?: IOxlintPresetOptions): OxlintConfig;
+}
+```
+
+Source: `packages/dev-configs/src/linters/oxlint.ts`
+
+## `BrowserOxlintConfig`
 
 *class*
 
 `oxlintConfigs` for code that runs in a browser, React or not: the base rules plus the
 secure-context ban (`crypto.randomUUID` is `undefined` on a plain-http origin). Nothing in the base
-is relaxed. `ReactOxlintConfigs` builds on this preset. Takes the same options as `OxlintConfigs`.
+is relaxed. `ReactOxlintConfig` builds on this preset. Takes the same options as `BaseOxlintConfig`.
 
 ```ts
 // .configs/lints/oxlint.config.mts
 import { defineConfig } from 'oxlint';
-import { BrowserOxlintConfigs } from '@venizia/dev-configs/linters/oxlint';
+import { BrowserOxlintConfig } from '@venizia/dev-configs/linters/oxlint';
 
-export default defineConfig(BrowserOxlintConfigs.create());
+export default defineConfig(BrowserOxlintConfig.create());
 ```
 
 ```ts
-export declare class BrowserOxlintConfigs {
+export declare class BrowserOxlintConfig {
     static create(opts?: IOxlintPresetOptions): OxlintConfig;
 }
 ```
@@ -72,7 +94,7 @@ Source: `packages/dev-configs/src/linters/rules/eqeqeq.rule.ts`
 
 *interface*
 
-Options of `OxlintConfigs.create`.
+Options of `BaseOxlintConfig.create`.
 
 ```ts
 export interface IOxlintPresetOptions {
@@ -161,7 +183,7 @@ tools, because each reads it differently.
 
 ```ts
 const LINT_IGNORE = ['src/components/shadcn/**', 'dev-dist/**'];
-defineConfig(ReactOxlintConfigs.create({ ignore: LINT_IGNORE })); // oxlint.config.mts
+defineConfig(ReactOxlintConfig.create({ ignore: LINT_IGNORE })); // oxlint.config.mts
 export default [LintIgnore.eslint({ patterns: LINT_IGNORE }), ...reactHouseConfigs]; // eslint.config.mjs
 ```
 
@@ -311,33 +333,11 @@ export default defineConfig(oxlintConfigs);
 ```
 
 `prefer-nullish-coalescing` allows `||` on a string (`name?.trim() || 'guest'`) and reports it on
-every other nullable type. `OxlintConfigs.create({ lenientFallback: true })` is the same preset
+every other nullable type. `BaseOxlintConfig.create({ lenientFallback: true })` is the same preset
 with `||` allowed on number operands too.
 
 ```ts
 export declare const oxlintConfigs: OxlintConfig;
-```
-
-Source: `packages/dev-configs/src/linters/oxlint.ts`
-
-## `OxlintConfigs`
-
-*class*
-
-Builds `oxlintConfigs` with options. Without any it returns the base preset unchanged.
-
-```ts
-// .configs/lints/oxlint.config.mts
-import { defineConfig } from 'oxlint';
-import { OxlintConfigs } from '@venizia/dev-configs/linters/oxlint';
-
-export default defineConfig(OxlintConfigs.create({ lenientFallback: true }));
-```
-
-```ts
-export declare class OxlintConfigs {
-    static create(opts?: IOxlintPresetOptions): OxlintConfig;
-}
 ```
 
 Source: `packages/dev-configs/src/linters/oxlint.ts`
@@ -389,27 +389,27 @@ export declare class PreferNullishCoalescingRule {
 
 Source: `packages/dev-configs/src/linters/rules/prefer-nullish-coalescing.rule.ts`
 
-## `ReactOxlintConfigs`
+## `ReactOxlintConfig`
 
 *class*
 
-The React preset: `BrowserOxlintConfigs` (the base rules plus the secure-context ban) plus the React,
+The React preset: `BrowserOxlintConfig` (the base rules plus the secure-context ban) plus the React,
 hooks and accessibility rules and `consistent-type-imports`. oxlint runs these plugins natively,
 so nothing is passed in. `react/no-deprecated` has no oxlint port and is left out.
 
 Nothing in the base is relaxed - frontend code meets the backend's standard - and
-`exhaustive-deps` is an error. Takes the same options as `OxlintConfigs`.
+`exhaustive-deps` is an error. Takes the same options as `BaseOxlintConfig`.
 
 ```ts
 // .configs/lints/oxlint.config.mts
 import { defineConfig } from 'oxlint';
-import { ReactOxlintConfigs } from '@venizia/dev-configs/linters/oxlint';
+import { ReactOxlintConfig } from '@venizia/dev-configs/linters/oxlint';
 
-export default defineConfig(ReactOxlintConfigs.create());
+export default defineConfig(ReactOxlintConfig.create());
 ```
 
 ```ts
-export declare class ReactOxlintConfigs {
+export declare class ReactOxlintConfig {
     static create(opts?: IOxlintPresetOptions): OxlintConfig;
 }
 ```
