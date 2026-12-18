@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { ClassRenamesCommand, type ICodemodRewrite } from './class-renames';
-import { CliOutput } from '../../common/cli-output';
+import { CLIOutput } from '../../common/cli-output';
 
 const USAGE = `Usage: devz codemod execution-scope --map <file.json> [paths...] [--write [--all] | --check] [--rewrite-nested]
 
@@ -1013,7 +1013,7 @@ export class ExecutionScopeCommand {
   static readonly USAGE = USAGE;
 
   private static refuse(message: string): number {
-    CliOutput.error(`devz codemod execution-scope: ${message}\n${USAGE}`);
+    CLIOutput.error(`devz codemod execution-scope: ${message}\n${USAGE}`);
 
     return USAGE_ERROR_CODE;
   }

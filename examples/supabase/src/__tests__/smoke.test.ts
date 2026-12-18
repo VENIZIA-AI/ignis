@@ -6,7 +6,7 @@
 // example).
 import AutoArtifacts from '@venizia/ignis-boot/auto';
 import { AppEnvs, LoggerFactory } from '@venizia/ignis-helpers';
-import { UuidV4Generator } from '@venizia/ignis-helpers/uuid';
+import { UUIDV4Generator } from '@venizia/ignis-helpers/uuid';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import postgres from 'postgres';
 import { z } from '@hono/zod-openapi';
@@ -49,8 +49,8 @@ describe('supabase-example', async () => {
     let application: Application;
     let baseUrl = '';
 
-    const userAId = UuidV4Generator.generate();
-    const userBId = UuidV4Generator.generate();
+    const userAId = UUIDV4Generator.generate();
+    const userBId = UUIDV4Generator.generate();
     let tokenA = '';
     let tokenB = '';
     let noteAId = '';

@@ -13,9 +13,9 @@ import {
 import { NativeFetcher } from '@/modules/network/http-request/fetcher/native-fetcher';
 import { HTTPRetry } from '@/modules/network/http-request/fetcher/common/utilities';
 import type { IFetchGuard } from '@/modules/network/http-request/fetcher/common/guard';
-import { UrlFetchError } from '@/modules/network/url/safety/common/errors';
+import { URLFetchError } from '@/modules/network/url/safety/common/errors';
 import { HTTP } from '@/common/constants/http';
-import { UrlPolicy } from '@/modules/network/url/safety/policy';
+import { URLPolicy } from '@/modules/network/url/safety/policy';
 
 const FAST = { initialDelayMs: 1, maxDelayMs: 2 };
 const hits: Array<{ path: string; method: string; body: string }> = [];
@@ -321,13 +321,13 @@ describe('Retry-After', () => {
       }),
     });
 
-    expect(UrlFetchError.is(error)).toBe(true);
-    expect((error as UrlFetchError).status).toBe(429);
+    expect(URLFetchError.is(error)).toBe(true);
+    expect((error as URLFetchError).status).toBe(429);
     expect(hits.length - before).toBe(1);
   });
 
   test("the default ceiling is the retry helper's 30 seconds", () => {
-    const error = new UrlFetchError({
+    const error = new URLFetchError({
       message: 'x',
       status: 429,
       url: 'http://x',
@@ -341,7 +341,7 @@ describe('Retry-After', () => {
 
   test('an HTTP date is read, and a negative, a fractional or a garbled value is ignored', () => {
     const make = (value: string) => {
-      return new UrlFetchError({
+      return new URLFetchError({
         message: 'x',
         status: 503,
         url: 'http://x',
@@ -408,7 +408,7 @@ describe('axios: the size cap is a refusal, not a transport error', () => {
       }),
     });
 
-    expect(UrlPolicy.isRefusedError({ error })).toBe(true);
+    expect(URLPolicy.isRefusedError({ error })).toBe(true);
     expect(hits.length - before).toBe(1);
   });
 });
@@ -534,7 +534,7 @@ describe('acceptStatus as a list', () => {
 
     expect(missing.status).toBe(NOT_FOUND);
     expect(plain.status).toBe(HTTP.ResultCodes.RS_2.Ok);
-    expect((error as UrlFetchError).status).toBe(UNAVAILABLE);
+    expect((error as URLFetchError).status).toBe(UNAVAILABLE);
   });
 
   test('a function decides alone: it can refuse a 2xx', async () => {
@@ -547,7 +547,7 @@ describe('acceptStatus as a list', () => {
       }),
     });
 
-    expect(UrlFetchError.is(error)).toBe(true);
+    expect(URLFetchError.is(error)).toBe(true);
   });
 
   test('an empty list is 2xx only', async () => {
@@ -555,7 +555,7 @@ describe('acceptStatus as a list', () => {
       task: new NativeFetcher({ name: 'n' }).get({ url: `${base}/missing`, acceptStatus: [] }),
     });
 
-    expect((error as UrlFetchError).status).toBe(NOT_FOUND);
+    expect((error as URLFetchError).status).toBe(NOT_FOUND);
   });
 
   test('an accepted status is never retried', async () => {

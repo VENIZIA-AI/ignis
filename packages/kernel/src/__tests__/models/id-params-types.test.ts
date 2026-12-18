@@ -1,6 +1,6 @@
-// The id type `OpenApiSchema.idParams` gives a typed route. The typecheck is the test of the types.
+// The id type `OpenAPISchema.idParams` gives a typed route. The typecheck is the test of the types.
 import type { IAuthRouteConfig, TContextOf } from '@/controllers';
-import { OpenApiResponse, OpenApiSchema, type TIdSchemaType } from '@/models';
+import { OpenAPIResponse, OpenAPISchema, type TIdSchemaType } from '@/models';
 import { z } from '@hono/zod-openapi';
 import { describe, expect, test } from 'bun:test';
 import { untyped } from '../support/untyped';
@@ -16,27 +16,27 @@ const check = <Holds extends true>(): Holds | undefined => {
 
 declare const wideIdType: TIdSchemaType;
 
-const responses = OpenApiResponse.json({ schema: z.object({ name: z.string() }) });
+const responses = OpenAPIResponse.json({ schema: z.object({ name: z.string() }) });
 
 const buildRoutes = () => {
   const byString = {
     method: 'get',
     path: '/{id}',
-    request: { params: OpenApiSchema.idParams({ idType: 'string' }) },
+    request: { params: OpenAPISchema.idParams({ idType: 'string' }) },
     responses,
   } satisfies IAuthRouteConfig;
 
   const byNumber = {
     method: 'get',
     path: '/{id}',
-    request: { params: OpenApiSchema.idParams({ idType: 'number' }) },
+    request: { params: OpenAPISchema.idParams({ idType: 'number' }) },
     responses,
   } satisfies IAuthRouteConfig;
 
   const byWide = {
     method: 'get',
     path: '/{id}',
-    request: { params: OpenApiSchema.idParams({ idType: wideIdType }) },
+    request: { params: OpenAPISchema.idParams({ idType: wideIdType }) },
     responses,
   } satisfies IAuthRouteConfig;
 
@@ -66,36 +66,36 @@ const ids = (
 
 const refused = () => {
   // @ts-expect-error `idType` is required
-  OpenApiSchema.idParams();
+  OpenAPISchema.idParams();
   // @ts-expect-error `idType` is required
-  OpenApiSchema.idParams({});
+  OpenAPISchema.idParams({});
   // @ts-expect-error a type argument does not stand in for the option
-  OpenApiSchema.idParams<'string'>();
+  OpenAPISchema.idParams<'string'>();
   // @ts-expect-error the option and the type argument agree
-  OpenApiSchema.idParams<'string'>({ idType: 'number' });
+  OpenAPISchema.idParams<'string'>({ idType: 'number' });
   // @ts-expect-error not an id type
-  OpenApiSchema.idParams({ idType: 'uuid' });
+  OpenAPISchema.idParams({ idType: 'uuid' });
 };
 
-describe('OpenApiSchema.idParams types', () => {
+describe('OpenAPISchema.idParams types', () => {
   test('are checked by the typecheck', () => {
     expect([buildRoutes, ids, refused]).toHaveLength(3);
   });
 });
 
-describe('OpenApiSchema.idParams from untyped code', () => {
+describe('OpenAPISchema.idParams from untyped code', () => {
   test('an id type it does not know is refused', () => {
     expect(() => {
-      return OpenApiSchema.idParams(untyped({ idType: 'uuid' }));
-    }).toThrow('[OpenApiSchema.idParams] Invalid input idType');
+      return OpenAPISchema.idParams(untyped({ idType: 'uuid' }));
+    }).toThrow('[OpenAPISchema.idParams] Invalid input idType');
     expect(() => {
-      return OpenApiSchema.idParams(untyped({ idType: 'toString' }));
-    }).toThrow('[OpenApiSchema.idParams] Invalid input idType');
+      return OpenAPISchema.idParams(untyped({ idType: 'toString' }));
+    }).toThrow('[OpenAPISchema.idParams] Invalid input idType');
   });
 
   test('a call without options is refused', () => {
     expect(() => {
-      return OpenApiSchema.idParams(untyped(undefined));
-    }).toThrow('[OpenApiSchema.idParams] Invalid input idType');
+      return OpenAPISchema.idParams(untyped(undefined));
+    }).toThrow('[OpenAPISchema.idParams] Invalid input idType');
   });
 });

@@ -6,13 +6,13 @@ import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 
 import { ControllerTransports } from '@venizia/ignis-kernel';
 import { controller, get, model, post, repository, unary } from '@/metadata';
-import { OpenApiResponse } from '@venizia/ignis-kernel';
+import { OpenAPIResponse } from '@venizia/ignis-kernel';
 import { BasePostgresDataSource, BasePostgresEntity } from '@venizia/ignis-connectors/postgres';
 import { MetadataRegistry } from '@venizia/ignis-kernel';
 import { z } from '@hono/zod-openapi';
 import { applyMethodDecorator } from '../controllers/fixtures';
 
-const okResponse = OpenApiResponse.json({
+const okResponse = OpenAPIResponse.json({
   schema: z.object({ hit: z.string() }),
   description: 'ok',
 });
@@ -49,22 +49,22 @@ applyMethodDecorator({
 });
 
 // Same shape, gRPC branch.
-class RegistryBaseRpcController {
+class RegistryBaseRPCController {
   baseRpc() {}
 }
 
-class RegistryChildRpcController extends RegistryBaseRpcController {
+class RegistryChildRPCController extends RegistryBaseRPCController {
   childRpc() {}
 }
 
 applyMethodDecorator({
   decorator: unary({ configs: { name: 'BaseRpc' } }),
-  target: RegistryBaseRpcController.prototype,
+  target: RegistryBaseRPCController.prototype,
   methodName: 'baseRpc',
 });
 applyMethodDecorator({
   decorator: unary({ configs: { name: 'ChildRpc' } }),
-  target: RegistryChildRpcController.prototype,
+  target: RegistryChildRPCController.prototype,
   methodName: 'childRpc',
 });
 
@@ -139,10 +139,10 @@ describe('MetadataRegistry - routes', () => {
 
   test('a subclass rpc does NOT leak back onto its base class', () => {
     const baseRpcs = registry.controllers.grpc.rpcs({
-      target: RegistryBaseRpcController.prototype,
+      target: RegistryBaseRPCController.prototype,
     });
     const childRpcs = registry.controllers.grpc.rpcs({
-      target: RegistryChildRpcController.prototype,
+      target: RegistryChildRPCController.prototype,
     });
 
     expect(Array.from(baseRpcs?.keys() ?? [])).toEqual(['baseRpc']);

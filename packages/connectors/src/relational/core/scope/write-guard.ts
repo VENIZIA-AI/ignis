@@ -16,8 +16,8 @@ import type {
 } from '@venizia/ignis-kernel';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { ScopeFilterDenial, ScopeResolution } from './resolution';
-import { ScopeJsonKey } from './write-json';
-import type { TScopeJsonRead } from './write-json';
+import { ScopeJSONKey } from './write-json';
+import type { TScopeJSONRead } from './write-json';
 
 type TScalar = string | number | bigint | boolean | Date | null;
 
@@ -250,9 +250,9 @@ export class ScopeWriteGuard {
       return { constraint: key };
     }
 
-    const parsed = ScopeJsonKey.parse({ key });
+    const parsed = ScopeJSONKey.parse({ key });
 
-    return 'reason' in parsed ? parsed : { constraint: ScopeJsonKey.canonical(parsed) };
+    return 'reason' in parsed ? parsed : { constraint: ScopeJSONKey.canonical(parsed) };
   }
 
   /** The values one column's condition allows, or a string naming why it cannot be checked. */
@@ -542,14 +542,14 @@ export class ScopeWriteGuard {
     if (declared) {
       // A member of a JSON column is declared by its column.
       const undeclared = [...constraints.keys()].find((constraint) => {
-        return !declared.includes(ScopeJsonKey.split({ constraint })?.column ?? constraint);
+        return !declared.includes(ScopeJSONKey.split({ constraint })?.column ?? constraint);
       });
 
       if (undeclared !== undefined) {
         throw ScopeWriteGuard.denied({
           model,
           operation,
-          detail: `the resolved scope constrains column '${ScopeJsonKey.split({ constraint: undeclared })?.column ?? undeclared}', which access.columns does not declare`,
+          detail: `the resolved scope constrains column '${ScopeJSONKey.split({ constraint: undeclared })?.column ?? undeclared}', which access.columns does not declare`,
         });
       }
     }
@@ -608,7 +608,7 @@ export class ScopeWriteGuard {
   }): Row {
     const { row, constraint, allowed, model, operation, isAssign, sharedRows } = opts;
     let { result } = opts;
-    const json = ScopeJsonKey.split({ constraint });
+    const json = ScopeJSONKey.split({ constraint });
     const column = json?.column ?? constraint;
     const reads = ScopeWriteGuard.readConstraint({ row, constraint, operation });
 
@@ -670,12 +670,12 @@ export class ScopeWriteGuard {
     row: Record<string, unknown>;
     constraint: string;
     operation: TScopeOperation;
-  }): Array<TScopeJsonRead> {
+  }): Array<TScopeJSONRead> {
     const { row, constraint, operation } = opts;
-    const json = ScopeJsonKey.split({ constraint });
+    const json = ScopeJSONKey.split({ constraint });
 
     if (json) {
-      return ScopeJsonKey.reads({ row, ...json, operation });
+      return ScopeJSONKey.reads({ row, ...json, operation });
     }
 
     switch (operation) {
@@ -701,7 +701,7 @@ export class ScopeWriteGuard {
     value: TScalar;
   }): Row {
     const { row, constraint, value } = opts;
-    const json = ScopeJsonKey.split({ constraint });
+    const json = ScopeJSONKey.split({ constraint });
 
     if (!json) {
       return { ...row, [constraint]: value };

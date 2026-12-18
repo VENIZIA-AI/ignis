@@ -6,7 +6,7 @@ import { LoggerFactory } from '@venizia/ignis-helpers';
  * Logs each RPC with its outcome, duration and request id. Messages and error texts are not logged: they may hold what
  * a user typed.
  */
-export class RpcLogInterceptor {
+export class RPCLogInterceptor {
   static create(): Interceptor {
     return (next) => {
       return async (request) => {
@@ -30,7 +30,7 @@ export class RpcLogInterceptor {
           if (response.stream) {
             return {
               ...response,
-              message: RpcLogInterceptor.observe({ source: response.message, done }),
+              message: RPCLogInterceptor.observe({ source: response.message, done }),
             };
           }
 
@@ -38,7 +38,7 @@ export class RpcLogInterceptor {
 
           return response;
         } catch (error) {
-          done({ outcome: RpcLogInterceptor.outcomeOf({ error }) });
+          done({ outcome: RPCLogInterceptor.outcomeOf({ error }) });
           throw error;
         }
       };
@@ -56,7 +56,7 @@ export class RpcLogInterceptor {
       yield* opts.source;
       outcome = 'ok';
     } catch (error) {
-      outcome = RpcLogInterceptor.outcomeOf({ error });
+      outcome = RPCLogInterceptor.outcomeOf({ error });
       throw error;
     } finally {
       opts.done({ outcome });

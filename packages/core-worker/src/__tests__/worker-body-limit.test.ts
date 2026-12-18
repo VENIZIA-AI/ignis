@@ -3,8 +3,8 @@ import { describe, expect, test } from 'bun:test';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { WorkerApplication } from '@/applications/worker';
-import { BffEnvelope } from '@/envelope/encode';
-import type { IBffResponseEnvelope } from '@/envelope/common';
+import { BFFEnvelope } from '@/envelope/encode';
+import type { IBFFResponseEnvelope } from '@/envelope/common';
 
 /** The real boot sequence, not an overridden `initialize()`: the check lives in its steps. */
 class BodyLimitWorkerApplication extends WorkerApplication {
@@ -51,13 +51,13 @@ describe('WorkerApplication - configs.middlewares.bodyLimit', () => {
     const { port1, port2 } = new MessageChannel();
     await application.listen({ scope: port1 });
 
-    const received = new Promise<IBffResponseEnvelope>((resolve) => {
+    const received = new Promise<IBFFResponseEnvelope>((resolve) => {
       port2.addEventListener('message', (event) => {
         resolve(event.data);
       });
       port2.start();
     });
-    const result = await BffEnvelope.encodeRequest({
+    const result = await BFFEnvelope.encodeRequest({
       id: 'body-limit-1',
       request: new Request('http://ignis.internal/echo', {
         method: 'POST',

@@ -210,7 +210,7 @@ The middleware that executes strategies in the configured mode.
 ```typescript
 this.service(AuthenticationService);
 
-this.bind<TAuthenticationRestOptions>({ key: AuthenticateBindingKeys.REST_OPTIONS }).toValue({
+this.bind<TAuthenticationRESTOptions>({ key: AuthenticateBindingKeys.REST_OPTIONS }).toValue({
   useAuthController: true,
   controllerOpts: { restPath: '/auth', serviceKey: 'services.AuthenticationService' },
 });

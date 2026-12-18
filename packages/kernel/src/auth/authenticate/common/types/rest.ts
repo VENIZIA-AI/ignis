@@ -43,7 +43,7 @@ export type TDefineAuthControllerOpts<
 };
 
 /** REST options of the authenticate component: `controllerOpts` is required when `useAuthController` is `true`. */
-export type TAuthenticationRestOptions<
+export type TAuthenticationRESTOptions<
   SIRQ = TSignInRequest,
   SURQ = TSignUpRequest,
   CPRQ = TChangePasswordRequest,

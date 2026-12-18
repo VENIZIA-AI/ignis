@@ -5,7 +5,7 @@ import type { IRouteContext } from './context.internal';
 import type { IAuthRouteConfig } from './route';
 
 /** A Hono JSON `Response` typed with its body and status code. */
-export type TJsonResponse<
+export type TJSONResponse<
   ResponseBody = unknown,
   ResponseStatusCode extends StatusCode = StatusCode,
 > = Response & TypedResponse<ResponseBody, ResponseStatusCode, 'json'>;
@@ -23,7 +23,7 @@ export type TContext<
   json<TStatusCode extends ContentfulStatusCode = 200>(
     body: ResponseBody,
     status?: TStatusCode,
-  ): TJsonResponse<ResponseBody, TStatusCode>;
+  ): TJSONResponse<ResponseBody, TStatusCode>;
 };
 
 /**

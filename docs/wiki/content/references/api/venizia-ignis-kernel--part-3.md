@@ -9,14 +9,14 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 Part 3 of 9 of [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel).
 
-## `CrudControllerFactory`
+## `CRUDControllerFactory`
 
 *class*
 
 Factory for generating typed CRUD controllers from entity definitions.
 
 ```ts
-export declare class CrudControllerFactory extends BaseHelper {
+export declare class CRUDControllerFactory extends BaseHelper {
     /** The generated routes that change data: the ones that must never be answered by a `read` permission. */
     private static readonly WRITE_VERBS;
     constructor();
@@ -31,7 +31,7 @@ export declare class CrudControllerFactory extends BaseHelper {
         factoryName: string;
         repositoryName: string;
     }): void;
-    static build<Repository extends TCrudRepositoryClass, RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, TDataObject extends object = TRepositoryDataObject<InstanceType<Repository>>, TPersistObject extends object = TRepositoryPersistObject<InstanceType<Repository>>>(opts: ICrudControllerOptions<Repository>): {
+    static build<Repository extends TCRUDRepositoryClass, RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, TDataObject extends object = TRepositoryDataObject<InstanceType<Repository>>, TPersistObject extends object = TRepositoryPersistObject<InstanceType<Repository>>>(opts: ICRUDControllerOptions<Repository>): {
         new (repositoryInstance: AbstractRepository<TDataObject, TPersistObject>): {
             /** The routes of a generated controller come from `routes`; a subclass adds its own here. */
             binding(): TValueOrPromise<void>;
@@ -39,26 +39,26 @@ export declare class CrudControllerFactory extends BaseHelper {
             bindDefaultRoutes(): TValueOrPromise<void>;
             create(opts: {
                 context: import("../index.js").TRouteContext<RouteEnv>;
-            }): Promise<import("../index.js").TJsonResponse<unknown, 201>>;
+            }): Promise<import("../index.js").TJSONResponse<unknown, 201>>;
             assertNonEmptyUpdate(opts: {
                 scope: string;
                 data: object;
             }): void;
             updateById(opts: {
                 context: import("../index.js").TRouteContext<RouteEnv>;
-            }): Promise<import("../index.js").TJsonResponse<unknown, 200>>;
+            }): Promise<import("../index.js").TJSONResponse<unknown, 200>>;
             updateBy(opts: {
                 context: import("../index.js").TRouteContext<RouteEnv>;
             }): Promise<Response>;
             deleteById(opts: {
                 context: import("../index.js").TRouteContext<RouteEnv>;
-            }): Promise<import("../index.js").TJsonResponse<unknown, 200>>;
+            }): Promise<import("../index.js").TJSONResponse<unknown, 200>>;
             deleteBy(opts: {
                 context: import("../index.js").TRouteContext<RouteEnv>;
             }): Promise<Response>;
             restoreById(opts: {
                 context: import("../index.js").TRouteContext<RouteEnv>;
-            }): Promise<import("../index.js").TJsonResponse<unknown, 200>>;
+            }): Promise<import("../index.js").TJSONResponse<unknown, 200>>;
             restoreBy(opts: {
                 context: import("../index.js").TRouteContext<RouteEnv>;
             }): Promise<Response>;
@@ -67,16 +67,16 @@ export declare class CrudControllerFactory extends BaseHelper {
             }): Promise<import("@venizia/ignis-filter").TWhere<TDataObject> | undefined>;
             count(opts: {
                 context: import("../index.js").TRouteContext<RouteEnv>;
-            }): Promise<import("../index.js").TJsonResponse<unknown, 200>>;
+            }): Promise<import("../index.js").TJSONResponse<unknown, 200>>;
             find(opts: {
                 context: import("../index.js").TRouteContext<RouteEnv>;
-            }): Promise<import("../index.js").TJsonResponse<unknown, 200>>;
+            }): Promise<import("../index.js").TJSONResponse<unknown, 200>>;
             findById(opts: {
                 context: import("../index.js").TRouteContext<RouteEnv>;
-            }): Promise<import("../index.js").TJsonResponse<unknown, 200>>;
+            }): Promise<import("../index.js").TJSONResponse<unknown, 200>>;
             findOne(opts: {
                 context: import("../index.js").TRouteContext<RouteEnv>;
-            }): Promise<import("../index.js").TJsonResponse<unknown, 200>>;
+            }): Promise<import("../index.js").TJSONResponse<unknown, 200>>;
             repository: AbstractRepository<TDataObject, TPersistObject, import("../../repositories/index.js").IExtraOptions>;
             assertRequestFilter(opts: {
                 filter?: {
@@ -88,7 +88,7 @@ export declare class CrudControllerFactory extends BaseHelper {
             bulkWhereError(opts: {
                 context: import("../index.js").TRouteContext<RouteEnv>;
                 where?: object;
-            }): import("../index.js").TJsonResponse<unknown, 400> | undefined;
+            }): import("../index.js").TJSONResponse<unknown, 400> | undefined;
             resolveBulkWhere<WhereType extends object>(opts: {
                 context: import("../index.js").TRouteContext<RouteEnv>;
                 where?: {
@@ -256,21 +256,21 @@ export declare class CrudControllerFactory extends BaseHelper {
     static assertWriteVerbsDeclareAuthorize(opts: {
         repositoryName: string;
         authorize: IAuthorizationSpec | IAuthorizationSpec[] | undefined;
-        routes: TCrudRoutes | undefined;
+        routes: TCRUDRoutes | undefined;
     }): void;
 }
 ```
 
 Source: `packages/kernel/src/controllers/factory/controller.ts`
 
-## `CrudRoutes`
+## `CRUDRoutes`
 
 *class*
 
 Route groups to spread into the `routes` of a CRUD controller.
 
 ```ts
-export declare class CrudRoutes {
+export declare class CRUDRoutes {
     /** The four read routes: `count`, `find`, `findById` and `findOne`. */
     static readonly READ: {
         count: true;
@@ -949,7 +949,7 @@ The only file in this folder allowed more than one sibling import - it is their 
 
 ```ts
 export interface IAuthenticateOptions {
-    restOptions?: TAuthenticationRestOptions;
+    restOptions?: TAuthenticationRESTOptions;
     jwtOptions?: TJWTTokenServiceOptions;
     basicOptions?: TBasicTokenServiceOptions;
     serviceOptions?: IServiceAuthOptions;

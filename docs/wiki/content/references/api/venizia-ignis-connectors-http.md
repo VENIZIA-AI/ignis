@@ -77,7 +77,7 @@ export declare class HTTPDataSource extends DataSourceRoot<IHTTPDataSourceSettin
         response: Response;
         url: string;
         verb: string;
-    }): Promise<import("@venizia/ignis-helpers").TJsonValue>;
+    }): Promise<import("@venizia/ignis-helpers").TJSONValue>;
     /**
      * A failed response as the error the server threw: its status, code, args and text, and its
      * `extra` with the `requestId` added. `message` adds where it failed, for logs; `normalized.text`

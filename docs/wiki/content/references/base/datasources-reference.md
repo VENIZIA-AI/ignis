@@ -232,7 +232,7 @@ Concrete method details:
 - `drainClient()`: `end()` on `pg.Pool` and postgres-js, `close()` on PGlite and libsql. It probes for the verb rather than type-testing, so this tier names no engine.
 
 > [!NOTE] Driver seam
-> - **Class, not a string.** `@datasource({ driver })` names the driver **class** (`NodePostgresDriver`, `PostgresJsDriver`, `PGliteDriver`, `LibSqlDriver`). A driver-name string cannot carry the client package into the app's bundle - only a real class reference can.
+> - **Class, not a string.** `@datasource({ driver })` names the driver **class** (`NodePostgresDriver`, `PostgresJsDriver`, `PGliteDriver`, `LibSQLDriver`). A driver-name string cannot carry the client package into the app's bundle - only a real class reference can.
 > - **`configure()` only assigns `this.client`.** The protected `wireDriverFromMetadata()` (called internally by `getConnector()`/`resolveDriver()`) instantiates the named class over it and builds `this.connector`, lazily and idempotently.
 > - **Where the drivers live.** Every client package is an optional peer dependency. The concrete drivers live at `@venizia/ignis-connectors/postgres/node-postgres`, `@venizia/ignis-connectors/postgres/postgres-js`, `@venizia/ignis-connectors/postgres/pglite` and `@venizia/ignis-connectors/sqlite/libsql`, with Supabase support at `@venizia/ignis-connectors/postgres/supabase`. See [Postgres Drivers & Supabase](/guides/core-concepts/persistent/postgres-drivers).
 
@@ -479,7 +479,7 @@ export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfig
 | `driver` | `TDataSourceDriverClass` | - | The driver **class**, imported from its own subpath. Omit it for a search datasource |
 | `autoDiscovery` | `boolean` | `true` | Enable/disable schema auto-discovery |
 
-The driver class is `NodePostgresDriver`, `PostgresJsDriver`, `PGliteDriver` or `LibSqlDriver`. A relational datasource never takes a driver-name string: a class reference is the only thing that carries the client package into the app's bundle. A search datasource omits it, because `extends TypesenseDataSource` already names the engine and carries `typesense` into the bundle.
+The driver class is `NodePostgresDriver`, `PostgresJsDriver`, `PGliteDriver` or `LibSQLDriver`. A relational datasource never takes a driver-name string: a class reference is the only thing that carries the client package into the app's bundle. A search datasource omits it, because `extends TypesenseDataSource` already names the engine and carries `typesense` into the bundle.
 
 `autoDiscovery: false` makes `discoverSchema()`/`discoverDefinitions()` return an empty object instead of querying `MetadataRegistry`.
 
@@ -561,9 +561,9 @@ Four concrete drivers ship today, all satisfying `IRelationalDriver` and all pro
 | `NodePostgresDriver` | `@venizia/ignis-connectors/postgres/node-postgres` | `pg` | Rejects a client without `connect()` **and** `totalCount` (pool accounting) - catches a bare `pg.Client` |
 | `PostgresJsDriver` | `@venizia/ignis-connectors/postgres/postgres-js` | `postgres` | Rejects a client without `reserve()` **and** `unsafe()` - catches a `pg.Pool` passed to the wrong driver |
 | `PGliteDriver` | `@venizia/ignis-connectors/postgres/pglite` | `@electric-sql/pglite` | Postgres compiled to WASM, in-process; reports PostgreSQL 18.x |
-| `LibSqlDriver` | `@venizia/ignis-connectors/sqlite/libsql` | `@libsql/client` | `:memory:`, a local file, remote Turso and embedded replicas; one-slot pool |
+| `LibSQLDriver` | `@venizia/ignis-connectors/sqlite/libsql` | `@libsql/client` | `:memory:`, a local file, remote Turso and embedded replicas; one-slot pool |
 
-`PGliteDriver` reports PostgreSQL 18.x, so the dialect works unchanged. It has one session, so `acquire()` hands out a one-slot pool. `LibSqlDriver` has an async result kind, so it never blocks the event loop.
+`PGliteDriver` reports PostgreSQL 18.x, so the dialect works unchanged. It has one session, so `acquire()` hands out a one-slot pool. `LibSQLDriver` has an async result kind, so it never blocks the event loop.
 
 - **PGlite and libsql hold one session.** A `createConnector()` write runs **inside** any open transaction and dies with its `ROLLBACK`. Under concurrency, write through `acquire()`. Both drivers time an unreleased slot out after 30 seconds, turning a leaked transaction into a named error instead of a hung process.
 - **Driver asymmetry, deliberate.** After a failed `COMMIT`, `pg` can destroy the poisoned connection (`release(err)`). postgres-js has no destroy semantics - `ReservedSql.release()` takes no argument - so it returns the connection to the pool regardless.

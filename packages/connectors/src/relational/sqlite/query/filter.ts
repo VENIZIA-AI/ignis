@@ -6,7 +6,7 @@ import type { TConstValue } from '@venizia/ignis-helpers/common';
 import type { SQL } from 'drizzle-orm';
 import type { IOrderRecord } from '@/relational/core/query/order-records';
 import { sql, StringChunk } from 'drizzle-orm';
-import { SqliteJsonPath } from './json-path';
+import { SqliteJSONPath } from './json-path';
 import { SqliteQueryOperators } from './operators';
 
 const SORT_DIRECTIONS: Record<TConstValue<typeof Sorts>, StringChunk> = {
@@ -36,7 +36,7 @@ export class SqliteFilterBuilder extends FilterBuilder {
 
     const validated = super.validateJsonColumn(opts);
 
-    SqliteJsonPath.assertNotBlob({
+    SqliteJSONPath.assertNotBlob({
       column: validated.column,
       tableName,
       scope: `[${SqliteFilterBuilder.name}][${methodName}]`,
@@ -69,7 +69,7 @@ export class SqliteFilterBuilder extends FilterBuilder {
       methodName: 'buildJsonWhereCondition',
     });
 
-    const extraction = sql.join(SqliteJsonPath.toExtractionChunks({ column, path }));
+    const extraction = sql.join(SqliteJSONPath.toExtractionChunks({ column, path }));
 
     const operators = this.toOperatorObject({ value });
 
@@ -101,7 +101,7 @@ export class SqliteFilterBuilder extends FilterBuilder {
       methodName: 'buildJsonOrderBy',
     });
 
-    const chunks = SqliteJsonPath.toExtractionChunks({ column, path });
+    const chunks = SqliteJSONPath.toExtractionChunks({ column, path });
     chunks.push(SORT_DIRECTIONS[direction]);
 
     return sql.join(chunks);
@@ -116,7 +116,7 @@ export class SqliteFilterBuilder extends FilterBuilder {
 
     return {
       column,
-      expression: sql.join(SqliteJsonPath.toExtractionChunks({ column, path })),
+      expression: sql.join(SqliteJSONPath.toExtractionChunks({ column, path })),
     };
   }
 }

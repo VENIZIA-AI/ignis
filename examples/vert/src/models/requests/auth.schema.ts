@@ -1,5 +1,5 @@
 import { z } from '@hono/zod-openapi';
-import { OpenApiSchema } from '@venizia/ignis';
+import { OpenAPISchema } from '@venizia/ignis';
 
 // ================================================================================
 export const SignInRequestSchema = z.object({
@@ -14,8 +14,8 @@ export const SignInRequestSchema = z.object({
     }),
   credential: z
     .object({
-      scheme: OpenApiSchema.requiredString(),
-      value: OpenApiSchema.requiredString({ min: 8 }),
+      scheme: OpenAPISchema.requiredString(),
+      value: OpenAPISchema.requiredString({ min: 8 }),
     })
     .openapi({
       required: ['scheme', 'value'],

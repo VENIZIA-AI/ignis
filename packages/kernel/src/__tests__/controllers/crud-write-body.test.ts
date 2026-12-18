@@ -1,7 +1,7 @@
-import { CrudRoutes } from '@/controllers/common';
-import type { TCrudRoutes } from '@/controllers/common';
+import { CRUDRoutes } from '@/controllers/common';
+import type { TCRUDRoutes } from '@/controllers/common';
 import type { TAnyObjectSchema } from '@/controllers/common/schema-builders';
-import { CrudControllerFactory } from '@/controllers/factory/controller';
+import { CRUDControllerFactory } from '@/controllers/factory/controller';
 import { RouteConfigResolver } from '@/controllers/factory/definition';
 import {
   controller as controllerDecorator,
@@ -68,7 +68,7 @@ const buildRoutes = (opts: {
   create: TAnyObjectSchema;
   update?: TAnyObjectSchema;
   serverStampedKeys?: string[];
-  routes?: TCrudRoutes;
+  routes?: TCRUDRoutes;
 }) => {
   return RouteConfigResolver.defineControllerRouteConfigs({
     isStrict: true,
@@ -330,9 +330,9 @@ const resolveVariantController = (opts: {
   const { entity, controllerName } = opts;
   const repositoryName = `${controllerName}Repository`;
   const VariantRepository = repositoryClassOf({ entity, name: repositoryName });
-  const VariantCrudController = CrudControllerFactory.build({
+  const VariantCrudController = CRUDControllerFactory.build({
     repository: VariantRepository,
-    routes: { ...CrudRoutes.READ, create: true, updateById: true },
+    routes: { ...CRUDRoutes.READ, create: true, updateById: true },
   });
 
   @controllerDecorator({ path: '/variants' })
@@ -368,7 +368,7 @@ const toRouteBodySchemas = async (opts: {
   };
 };
 
-describe('CrudControllerFactory.build reads which keys the model stamps', () => {
+describe('CRUDControllerFactory.build reads which keys the model stamps', () => {
   test('the default stamped list is the audit keys and deletedAt', () => {
     expect(AuditFields.values()).toEqual([
       'createdBy',

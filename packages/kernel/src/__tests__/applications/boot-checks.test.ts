@@ -1,4 +1,4 @@
-import { RestApplication } from '@/applications/rest';
+import { RESTApplication } from '@/applications/rest';
 import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
 import { inject, service } from '@/decorators';
 import { BindingNamespaces } from '@/common/bindings';
@@ -7,7 +7,7 @@ import { describe, expect, test } from 'bun:test';
 import { BindingKey } from '@/helpers/inversion';
 
 /** Runs the real boot sequence; only the server-only hooks are stubbed. */
-class CheckedApplication extends RestApplication {
+class CheckedApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'boot-checks-app', version: '0.0.0', description: '' };
   }

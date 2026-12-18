@@ -8,10 +8,10 @@ import { injectable, InjectableConfig } from '../injectable';
  *
  * @example
  * ```typescript
- * import { BaseRestController, controller } from '@venizia/ignis';
+ * import { BaseRESTController, controller } from '@venizia/ignis';
  *
  * export @controller({ path: '/orders', tags: ['Order'] })
- * class OrderController extends BaseRestController {
+ * class OrderController extends BaseRESTController {
  *   constructor() {
  *     super({ scope: OrderController.name, path: '/orders' });
  *   }

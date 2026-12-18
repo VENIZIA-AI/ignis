@@ -319,14 +319,14 @@ export declare const JSON_PATH_PATTERN: RegExp;
 
 Source: `packages/connectors/src/relational/core/query/json-path.ts`
 
-## `JsonPath`
+## `JSONPath`
 
 *class*
 
 Parses and validates JSON-path keys such as `meta.tags[0]` used in update data and filters.
 
 ```ts
-export declare class JsonPath {
+export declare class JSONPath {
     static is(opts: {
         key: string;
     }): boolean;
@@ -1044,7 +1044,7 @@ export declare class RecursiveTreeDirections extends ConstClass {
 
 Source: `packages/connectors/src/relational/core/query/recursive-tree.ts`
 
-## `RecursiveTreeSql`
+## `RecursiveTreeSQL`
 
 *class*
 
@@ -1055,16 +1055,16 @@ which this class does not reject. Identifiers cannot be parameterized, so `name`
 `parentColumn`/`columns` are allowlist-checked before reaching a template.
 
 ```ts
-export declare class RecursiveTreeSql {
+export declare class RecursiveTreeSQL {
     private static assertValidIdentifier;
     static walk(opts: IRecursiveTreeOptions): SQL;
     /** The anchor's root match: one id keeps the SQL it always had; several ids are an IN list; none is every row without a parent; `start: 'all'` is every row. */
     private static compileRootCondition;
-    /** See {@link RecursiveTreeSql} for why there is no separate `engine` option. */
+    /** See {@link RecursiveTreeSQL} for why there is no separate `engine` option. */
     private static detectEngine;
     /** Postgres needs an explicit cast so the base and recursive terms agree on the `depth` column's type; SQLite's looser typing does not, but casts anyway for parity and to fail loudly on a non-numeric `startDepth`. */
     private static compileDepthCast;
-    /** See {@link RecursiveTreeSql} for why Postgres and SQLite need different `path`/`is_cycle` shapes. */
+    /** See {@link RecursiveTreeSQL} for why Postgres and SQLite need different `path`/`is_cycle` shapes. */
     private static compileCycleGuardFragments;
 }
 ```

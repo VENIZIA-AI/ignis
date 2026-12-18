@@ -1,7 +1,7 @@
 // Smoke test: starts the real Worker entry in a Bun Worker with an in-memory database and calls its
 // controllers through the same transport the page uses.
 import { z } from '@hono/zod-openapi';
-import { WorkerBffTransport } from '@venizia/ignis-worker';
+import { WorkerBFFTransport } from '@venizia/ignis-worker';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
 // The page never reaches this origin: the transport rewrites every request onto its own.
@@ -22,7 +22,7 @@ const NoteListResponse = z.object({
 
 describe('browser-bff', () => {
   let worker: Worker;
-  let transport: WorkerBffTransport;
+  let transport: WorkerBFFTransport;
   let noteId = '';
 
   const call = (opts: { path: string; method?: string; body?: object }) => {
@@ -40,7 +40,7 @@ describe('browser-bff', () => {
     delete process.env.APP_ENV_PGLITE_DATA_DIR;
 
     worker = new Worker(new URL('../src/worker/index.ts', import.meta.url), { type: 'module' });
-    transport = new WorkerBffTransport({ worker });
+    transport = new WorkerBFFTransport({ worker });
   });
 
   afterAll(() => {

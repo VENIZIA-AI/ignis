@@ -1,4 +1,4 @@
-import { RestApplication } from '@/applications/rest';
+import { RESTApplication } from '@/applications/rest';
 import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
 import { BaseComponent } from '@/components';
 import type { IDataSource } from '@/datasources';
@@ -12,7 +12,7 @@ import { describe, expect, test } from 'bun:test';
 import { ProbeDataSource, ProbeRepository } from '../support/artifact-fixtures';
 import { BindingKey } from '@/helpers/inversion';
 
-class RecordingApplication extends RestApplication {
+class RecordingApplication extends RESTApplication {
   readonly calls: string[] = [];
   runMode = 'startup';
 
@@ -79,7 +79,7 @@ class Cmp extends BaseComponent {
 class Svc {}
 class Ctl {}
 
-describe('RestApplication.registerArtifacts', () => {
+describe('RESTApplication.registerArtifacts', () => {
   test('registers every kind in dependency order regardless of the order the index lists them', async () => {
     const application = buildApplication();
 

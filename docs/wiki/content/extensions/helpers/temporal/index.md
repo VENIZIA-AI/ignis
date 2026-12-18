@@ -486,7 +486,7 @@ interface ITemporalAdapter {
 
 ## See also
 
-- [UID](/extensions/helpers/uid/) - `UuidHelper.inspect()` reads the creation time out of a v7 id
+- [UID](/extensions/helpers/uid/) - `UUIDHelper.inspect()` reads the creation time out of a v7 id
 - [Duration](/references/utilities/duration) - fixed units for sizing a window, not calendar dates
 - [Helpers Overview](/extensions/helpers/) - all available helpers
 - [Temporal proposal](https://tc39.es/proposal-temporal/docs/) - the API the default adapter drives

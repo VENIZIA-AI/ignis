@@ -17,7 +17,7 @@ Narrow structural view of the Meilisearch client the connector needs, so a test 
 
 ```ts
 export interface IMeilisearchClientLike {
-    index(uid: string): IMeilisearchIndexApi;
+    index(uid: string): IMeilisearchIndexAPI;
     createIndex(uid: string, options?: {
         primaryKey?: string;
     }): Promise<IMeilisearchTask>;
@@ -107,14 +107,14 @@ export interface IMeilisearchDocumentsPage {
 
 Source: `packages/connectors/src/search/meilisearch/common/types.ts`
 
-## `IMeilisearchIndexApi`
+## `IMeilisearchIndexAPI`
 
 *interface*
 
 Narrow structural view of the client surface this connector needs - the real client and the in-test fake both satisfy it.
 
 ```ts
-export interface IMeilisearchIndexApi {
+export interface IMeilisearchIndexAPI {
     addDocuments(documents: unknown[], options?: unknown): Promise<IMeilisearchTask>;
     updateDocuments(documents: unknown[], options?: unknown): Promise<IMeilisearchTask>;
     getDocument(id: string, options?: unknown): Promise<unknown>;

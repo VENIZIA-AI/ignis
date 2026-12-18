@@ -5,12 +5,12 @@
 
 import { HTTP } from '@/common/constants';
 import { getError } from '@/modules/error';
-import { UrlSafetyDefaults, UrlSchemes } from './common/constants';
-import { UrlSafetyErrors, UrlSafetyRefusal } from './common/errors';
-import type { IUrlSafetyPolicy } from './common/types';
+import { URLSafetyDefaults, URLSchemes } from './common/constants';
+import { UrlSafetyErrors, URLSafetyRefusal } from './common/errors';
+import type { IURLSafetyPolicy } from './common/types';
 
 /** Everything about a url that can be decided without touching the network. */
-export class UrlPolicy {
+export class URLPolicy {
   /** A dotted-quad that is not routable on the public internet. An unparseable input counts as non-public. */
   private static isNonPublicIPv4(opts: { address: string }): boolean {
     const texts = opts.address.split('.');
@@ -88,7 +88,7 @@ export class UrlPolicy {
     const dotted = /(\d+\.\d+\.\d+\.\d+)$/.exec(text)?.[1];
 
     if (dotted) {
-      const groups = UrlPolicy.dottedToGroups({ dotted });
+      const groups = URLPolicy.dottedToGroups({ dotted });
 
       if (!groups) {
         return null;
@@ -130,7 +130,7 @@ export class UrlPolicy {
   private static isNonPublicEmbedded(opts: { high: number; low: number }): boolean {
     const { high, low } = opts;
 
-    return UrlPolicy.isNonPublicIPv4({
+    return URLPolicy.isNonPublicIPv4({
       address: [high >> 8, high & 0xff, low >> 8, low & 0xff].join('.'),
     });
   }
@@ -152,7 +152,7 @@ export class UrlPolicy {
     const normalized = opts.address.toLowerCase().split('%')[0];
 
     if (!normalized.includes(':')) {
-      return UrlPolicy.isNonPublicIPv4({ address: normalized });
+      return URLPolicy.isNonPublicIPv4({ address: normalized });
     }
 
     // The longest IPv6 text is 45 characters; a longer string is not an address, and the cap bounds the work below.
@@ -160,7 +160,7 @@ export class UrlPolicy {
       return true;
     }
 
-    const groups = UrlPolicy.expandIPv6({ address: normalized });
+    const groups = URLPolicy.expandIPv6({ address: normalized });
 
     if (!groups) {
       return true;
@@ -174,19 +174,19 @@ export class UrlPolicy {
     // The v4-mapped `::ffff:a.b.c.d` (new URL writes it as `::ffff:a9fe:a9fe`) and the v4-compatible `::a.b.c.d`
     // start with five zero groups. `::` and `::1` are the same shape, and their IPv4 reading (0.0.0.0, 0.0.0.1) is non-public.
     if (leadingZeros && (g5 === 0xffff || g5 === 0)) {
-      return UrlPolicy.isNonPublicEmbedded({ high: g6, low: g7 });
+      return URLPolicy.isNonPublicEmbedded({ high: g6, low: g7 });
     }
 
     // NAT64: the well-known /96 carries an IPv4 address; the rest of 64:ff9b::/32 (local-use /48 included) is not a
     // translation prefix a public host sits behind.
     if (g0 === 0x64 && g1 === 0xff9b) {
       return g2 === 0 && g3 === 0 && g4 === 0 && g5 === 0
-        ? UrlPolicy.isNonPublicEmbedded({ high: g6, low: g7 })
+        ? URLPolicy.isNonPublicEmbedded({ high: g6, low: g7 })
         : true;
     }
 
     return g0 === 0x2002 // 6to4: the IPv4 address is groups 1 and 2
-      ? UrlPolicy.isNonPublicEmbedded({ high: g1, low: g2 })
+      ? URLPolicy.isNonPublicEmbedded({ high: g1, low: g2 })
       : (g0 & 0xff00) === 0 || // 0000::/8, reserved by IETF: nothing a public host sits on
           (g0 === 0x100 && g1 === 0 && g2 === 0 && g3 === 0) || // discard-only 100::/64
           (g0 & 0xfe00) === 0xfc00 || // unique local
@@ -210,12 +210,12 @@ export class UrlPolicy {
   static isLoopbackHost(opts: { hostname: string }): boolean {
     const { hostname } = opts;
 
-    return UrlPolicy.LOOPBACK_HOSTS.has(hostname) || UrlPolicy.LOOPBACK_IPV4_PATTERN.test(hostname);
+    return URLPolicy.LOOPBACK_HOSTS.has(hostname) || URLPolicy.LOOPBACK_IPV4_PATTERN.test(hostname);
   }
 
   /** Whether the URL parser's hostname is an IP literal (a dotted quad or a bracketed IPv6), not a name. */
   static isLiteralHost(opts: { hostname: string }): boolean {
-    const address = UrlPolicy.readHostAddress(opts);
+    const address = URLPolicy.readHostAddress(opts);
 
     return /^[\d.]+$/.test(address) || address.includes(':');
   }
@@ -239,11 +239,11 @@ export class UrlPolicy {
     if (!normalized.includes(':')) {
       return (
         !/^\d{1,3}(?:\.\d{1,3}){3}$/.test(normalized) ||
-        UrlPolicy.isMetadataIPv4({ address: normalized })
+        URLPolicy.isMetadataIPv4({ address: normalized })
       );
     }
 
-    const groups = normalized.length > 45 ? null : UrlPolicy.expandIPv6({ address: normalized });
+    const groups = normalized.length > 45 ? null : URLPolicy.expandIPv6({ address: normalized });
 
     if (!groups) {
       return true;
@@ -252,7 +252,7 @@ export class UrlPolicy {
     const [g0, g1, g2, g3, g4, g5, g6, g7] = groups;
 
     const embedded = (high: number, low: number) => {
-      return UrlPolicy.isMetadataIPv4({
+      return URLPolicy.isMetadataIPv4({
         address: [high >> 8, high & 0xff, low >> 8, low & 0xff].join('.'),
       });
     };
@@ -326,7 +326,7 @@ export class UrlPolicy {
     const resolved = new Set<string>();
 
     for (const entry of trusted) {
-      if (typeof entry !== 'string' || !UrlPolicy.isOriginText({ entry })) {
+      if (typeof entry !== 'string' || !URLPolicy.isOriginText({ entry })) {
         throw getError({
           statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
           message: `[${scope}] ${label} holds ${JSON.stringify(entry)} | list exact origins only, written as the URL parser writes them: 'https://cdn.example.com', 'http://10.0.0.5:8080' or 'http://[fd00::1]' - no path, query, credentials, trailing slash, upper case, default port or wildcard`,
@@ -352,7 +352,7 @@ export class UrlPolicy {
       return false;
     }
 
-    const isHTTP = parsed.protocol === UrlSchemes.HTTP || parsed.protocol === UrlSchemes.HTTPS;
+    const isHTTP = parsed.protocol === URLSchemes.HTTP || parsed.protocol === URLSchemes.HTTPS;
 
     // The parser lets `*` and other odd characters through a host; an origin names a host, never a pattern.
     const isPlainHost = /^(?:\[[0-9a-f:.]+\]|[a-z0-9][a-z0-9.-]*)$/.test(parsed.hostname);
@@ -361,7 +361,7 @@ export class UrlPolicy {
       isHTTP &&
       isPlainHost &&
       parsed.origin === entry &&
-      !UrlPolicy.UNSPECIFIED_HOSTS.has(parsed.hostname) &&
+      !URLPolicy.UNSPECIFIED_HOSTS.has(parsed.hostname) &&
       parsed.port !== '0'
     );
   }
@@ -370,7 +370,7 @@ export class UrlPolicy {
    * Reads `policy.hosts`: its trusted origins, validated, and `strict`. A policy still carrying `allowedHosts` is refused:
    * ignoring it would widen "only these hosts" to "any public host".
    */
-  private static readHosts(opts: { policy?: IUrlSafetyPolicy; scope?: string }): {
+  private static readHosts(opts: { policy?: IURLSafetyPolicy; scope?: string }): {
     trusted: ReadonlySet<string>;
     strict: boolean;
   } {
@@ -385,7 +385,7 @@ export class UrlPolicy {
     }
 
     const hosts = policy?.hosts;
-    const trusted = UrlPolicy.resolveTrustedOrigins({ scope, trusted: hosts?.trusted });
+    const trusted = URLPolicy.resolveTrustedOrigins({ scope, trusted: hosts?.trusted });
     const strict = hosts?.strict ?? false;
 
     if (strict && trusted.size === 0) {
@@ -399,8 +399,8 @@ export class UrlPolicy {
   }
 
   /** Whether `origin` (as `new URL(...).origin` writes it) is one the policy trusts. */
-  static isTrustedOrigin(opts: { origin: string; policy?: IUrlSafetyPolicy }): boolean {
-    return UrlPolicy.readHosts({ policy: opts.policy }).trusted.has(opts.origin);
+  static isTrustedOrigin(opts: { origin: string; policy?: IURLSafetyPolicy }): boolean {
+    return URLPolicy.readHosts({ policy: opts.policy }).trusted.has(opts.origin);
   }
 
   /** A bracketed IPv6 literal arrives as `[::1]`; the brackets are not part of the address. */
@@ -411,19 +411,19 @@ export class UrlPolicy {
   }
 
   /**
-   * A hostname that RESOLVES to a private address passes here on purpose - `UrlGuard` catches that,
+   * A hostname that RESOLVES to a private address passes here on purpose - `URLGuard` catches that,
    * and this half runs where `node:dns` does not exist.
    */
   static assertSafeUrl(opts: {
     url: string;
-    policy?: IUrlSafetyPolicy;
+    policy?: IURLSafetyPolicy;
     /** `false` judges a trusted origin like any other (a guarded fetcher call passes it once a hop of the chain was untrusted). @default true */
     isTrustedAllowed?: boolean;
   }): URL {
     const { url, policy } = opts;
-    const allowedSchemes = policy?.allowedSchemes ?? UrlSafetyDefaults.ALLOWED_SCHEMES;
+    const allowedSchemes = policy?.allowedSchemes ?? URLSafetyDefaults.ALLOWED_SCHEMES;
     const allowPrivateAddress =
-      policy?.allowPrivateAddress ?? UrlSafetyDefaults.ALLOW_PRIVATE_ADDRESS;
+      policy?.allowPrivateAddress ?? URLSafetyDefaults.ALLOW_PRIVATE_ADDRESS;
 
     let parsed: URL;
 
@@ -445,7 +445,7 @@ export class UrlPolicy {
       });
     }
 
-    const { trusted, strict } = UrlPolicy.readHosts({ policy, scope: 'assertSafeUrl' });
+    const { trusted, strict } = URLPolicy.readHosts({ policy, scope: 'assertSafeUrl' });
 
     // A trusted origin carries its own scheme and may be private: it skips the scheme and address checks below.
     if (trusted.has(parsed.origin)) {
@@ -466,12 +466,12 @@ export class UrlPolicy {
       });
     }
 
-    const address = UrlPolicy.readHostAddress({ hostname: parsed.hostname });
+    const address = URLPolicy.readHostAddress({ hostname: parsed.hostname });
 
     if (
       !allowPrivateAddress &&
-      UrlPolicy.isLiteralHost({ hostname: parsed.hostname }) &&
-      UrlPolicy.isNonPublicAddress({ address })
+      URLPolicy.isLiteralHost({ hostname: parsed.hostname }) &&
+      URLPolicy.isNonPublicAddress({ address })
     ) {
       throw getError({
         error: UrlSafetyErrors.URL_REFUSED,
@@ -485,15 +485,15 @@ export class UrlPolicy {
   /**
    * True when the url will never be allowed, whatever happens next: a bad scheme, a non-public
    * address, an origin outside a strict trusted list, a malformed url, too many hops, or a body over the cap
-   * (`UrlSafetyRefusal.isBodyTooLarge` tells that one apart). Retrying any of those repeats the same
+   * (`URLSafetyRefusal.isBodyTooLarge` tells that one apart). Retrying any of those repeats the same
    * rejection - drop the work instead.
    *
    * A timeout, a DNS failure or a 5xx answers `false`: those are worth another attempt.
    */
   static isRefusedError(opts: { error: unknown }): boolean {
-    return UrlSafetyRefusal.is(opts);
+    return URLSafetyRefusal.is(opts);
   }
 }
 
-export { UrlSafetyDefaults, UrlSchemes };
-export type { IUrlSafetyPolicy };
+export { URLSafetyDefaults, URLSchemes };
+export type { IURLSafetyPolicy };

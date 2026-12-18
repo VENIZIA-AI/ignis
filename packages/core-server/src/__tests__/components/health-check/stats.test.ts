@@ -54,7 +54,7 @@ const boot = async (opts?: {
 
   const server = application.getServer();
   server.onError(new AppErrorMiddleware({ logger: application.logger }).value());
-  // Mirrors `RestApplication.registerDefaultMiddlewares`: the refusal has to meet the real handler.
+  // Mirrors `RESTApplication.registerDefaultMiddlewares`: the refusal has to meet the real handler.
   server.notFound(notFoundHandler());
   server.route(TEST_CONFIGS.path.base, application.getRootRouter());
 

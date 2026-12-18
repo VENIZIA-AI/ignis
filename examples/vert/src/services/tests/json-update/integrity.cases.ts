@@ -1,4 +1,4 @@
-import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -14,7 +14,7 @@ export class IntegrityCases extends BaseTestCases {
       '[CASE 8] Different value types: string, number, boolean, null, object, array',
     );
 
-    const code = `JSON_UPDATE_TYPES_${UuidHelper.getInstance().v4()}`;
+    const code = `JSON_UPDATE_TYPES_${UUIDHelper.getInstance().v4()}`;
     const group = 'JSON_UPDATE_TEST';
 
     try {
@@ -79,7 +79,7 @@ export class IntegrityCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 9] Verify sibling fields preserved');
 
-    const code = `JSON_UPDATE_SIBLING_${UuidHelper.getInstance().v4()}`;
+    const code = `JSON_UPDATE_SIBLING_${UUIDHelper.getInstance().v4()}`;
     const group = 'JSON_UPDATE_TEST';
 
     try {
@@ -148,7 +148,7 @@ export class IntegrityCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 10] Create missing intermediate keys');
 
-    const code = `JSON_UPDATE_CREATE_${UuidHelper.getInstance().v4()}`;
+    const code = `JSON_UPDATE_CREATE_${UUIDHelper.getInstance().v4()}`;
     const group = 'JSON_UPDATE_TEST';
 
     try {
@@ -196,7 +196,7 @@ export class IntegrityCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 11] Bulk update with JSON paths');
 
-    const groupId = `JSON_BULK_${UuidHelper.getInstance().v4()}`;
+    const groupId = `JSON_BULK_${UUIDHelper.getInstance().v4()}`;
 
     try {
       // Create multiple configs

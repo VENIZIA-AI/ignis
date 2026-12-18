@@ -7,8 +7,8 @@ import { Hono } from 'hono';
 import { pgTable, serial, text } from 'drizzle-orm/pg-core';
 import {
   controller,
-  CrudControllerFactory,
-  CrudRoutes,
+  CRUDControllerFactory,
+  CRUDRoutes,
   datasource,
   model,
 } from '@venizia/ignis-kernel';
@@ -92,10 +92,10 @@ beforeAll(async () => {
     entityClass: HTTPRoundTripNote,
   });
 
-  const NoteCrudController = CrudControllerFactory.build({
+  const NoteCrudController = CRUDControllerFactory.build({
     repository: HTTPRoundTripNoteRepository,
     routes: {
-      ...CrudRoutes.READ,
+      ...CRUDRoutes.READ,
       create: true,
       updateById: true,
       updateBy: true,

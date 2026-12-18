@@ -17,7 +17,7 @@ import {
   AuthorizationPolicyBuilder,
 } from '@venizia/ignis';
 import { AppEnvs, Parser } from '@venizia/ignis-helpers';
-import { UuidV7Generator } from '@venizia/ignis-helpers/uuid';
+import { UUIDV7Generator } from '@venizia/ignis-helpers/uuid';
 
 const pool = new Pool({
   host: Parser.blankToUndefined({ input: AppEnvs.get('APP_ENV_POSTGRES_HOST') }) ?? '0.0.0.0',
@@ -269,7 +269,7 @@ const seedUserPolicies = async () => {
            (id, variant, subject_type, subject_id, target_type, target_id, action, effect, domain_type, domain_id)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
         [
-          UuidV7Generator.generate(),
+          UUIDV7Generator.generate(),
           p.variant,
           p.subjectType,
           p.subjectId,

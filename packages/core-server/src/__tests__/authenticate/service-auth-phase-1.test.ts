@@ -8,7 +8,7 @@ import {
   type TAuthStrategy,
   type TContext,
 } from '@venizia/ignis-kernel';
-import { BaseRestController } from '@/controllers';
+import { BaseRESTController } from '@/controllers';
 
 /**
  * The open strategy type, and the registry that is the only source of truth for a strategy name.
@@ -167,7 +167,7 @@ describe('a route naming an unregistered strategy still builds', () => {
       strategies: [{ name: 'service-jwt', strategy: ServiceStrategy }],
     });
 
-    class ProbeController extends BaseRestController {
+    class ProbeController extends BaseRESTController {
       constructor() {
         super({ scope: 'ProbeController', path: '/probe' });
       }

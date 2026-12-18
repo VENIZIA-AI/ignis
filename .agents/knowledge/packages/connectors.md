@@ -88,7 +88,7 @@ The load-bearing decision is that a list with no `Content-Range` has NO total, r
 rather than folded into the page length - a count of 1 for a table of 7000 reads healthy everywhere
 it is consumed. Generated CRUD routes always send the header; a hand-written `respond()` need not,
 which is when it fires. `paths.count` is opt-in for an API that publishes a count route, because one
-publishes `/count`, another `/search/count`, and another deleted it. `paths.findOne` is opt-in for the same reason: `CrudControllerFactory.build` generates `GET /find-one` when `findOne` is listed, which answers a missing row with HTTP 200 and no row (the connector always sends `x-request-count-data: false`, so the body is the bare row or `null`), and the connector reads it with `shape: 'one'` and returns `rs.data ?? null`; without it `findOne` asks the list route with `limit: 1`.
+publishes `/count`, another `/search/count`, and another deleted it. `paths.findOne` is opt-in for the same reason: `CRUDControllerFactory.build` generates `GET /find-one` when `findOne` is listed, which answers a missing row with HTTP 200 and no row (the connector always sends `x-request-count-data: false`, so the body is the bare row or `null`), and the connector reads it with `shape: 'one'` and returns `rs.data ?? null`; without it `findOne` asks the list route with `limit: 1`.
 
 An empty page is `records */N` - the total present, the range absent - and reads as that total; the
 start comes from the filter's `skip`/`offset`, the rule the server used. Missing it made `count()`
@@ -124,13 +124,13 @@ A failure is rebuilt as the error the server threw: status, `normalized`, the se
 field issues) as `cause`. `message` names the path only: a BFF that relays the error must not send an
 internal host or a filter's values to its clients. `errorRootKey` must match the
 server's `error.rootKey` - the connector does not guess, and a wrapped envelope otherwise reads as
-`core.system_error`. `HTTPResponseReader.readText` is the one Response-to-text reader (204/empty/no body -> '', capped when asked; the fetcher schema path uses it too, and an empty body with a schema stays a `FetchSchemaError`), and `HTTPResponseReader.fromFetchError` reads a `UrlFetchError`'s kept body. Both error mappers take an optional `context`: left out, `message` is the server's text alone (`HTTP <status>` when none), not `context | text`. `HTTPResponseReader` (`parseContentRange`, `readErrorEnvelope`, `readError`, `toApplicationError`, `readBody`, `readJson`, `readText`)
+`core.system_error`. `HTTPResponseReader.readText` is the one Response-to-text reader (204/empty/no body -> '', capped when asked; the fetcher schema path uses it too, and an empty body with a schema stays a `FetchSchemaError`), and `HTTPResponseReader.fromFetchError` reads a `URLFetchError`'s kept body. Both error mappers take an optional `context`: left out, `message` is the server's text alone (`HTTP <status>` when none), not `context | text`. `HTTPResponseReader` (`parseContentRange`, `readErrorEnvelope`, `readError`, `toApplicationError`, `readBody`, `readJson`, `readText`)
 lives in `@venizia/ignis-helpers/core` (the connector does not re-export it): another client of the same
 server shares the parsing without taking connectors. `HTTPDataSource.toResponseError` delegates to
 `HTTPResponseReader.toApplicationError({ response, context, rootKey })`, so a client without the
 connector (ARDOR's network service) maps a failed response to the very same `ApplicationError`. A success
-body is read the same way, `readBody` (typed `TJsonValue`; by content type: `null` for a 204 or an empty body, JSON parsed when
-the type names JSON, else the text), `readJson` (typed `TJsonValue`; always JSON; `HTTPDataSource.readJsonBody` calls it) and `readText` (a string); a body that
+body is read the same way, `readBody` (typed `TJSONValue`; by content type: `null` for a 204 or an empty body, JSON parsed when
+the type names JSON, else the text), `readJson` (typed `TJSONValue`; always JSON; `HTTPDataSource.readJsonBody` calls it) and `readText` (a string); a body that
 claims JSON and is not is a 502 with the size and the type, never the content.
 
 Ids `''`, `.` and `..` are refused: WHATWG URL resolves `.`/`%2e` segments, so encoding cannot save
@@ -138,7 +138,7 @@ them: `deleteById('.')` asks for `/<resource>/`, which a router or proxy that ig
 slash serves as the bulk route. A relative `baseUrl` must start with `/` and
 resolves against `location.origin`, never `href`, so it does not follow the SPA route.
 
-`HTTPDataSource.sendRequest` sends through a per-call `NativeFetcher` (browser-pure, from helpers/core): `hooks.onRequest` runs `buildHeaders` per attempt (resolvers, token, connector-owned headers; `configuredHeaders`, `resolveHeaders()` and `requestHeaders` are `Headers`, merged by helpers' `HTTPHeader.merge`, whose `THTTPHeaders` is the one header type), `settings.fetch` is the fetcher's `fetch` sender, `acceptStatus` accepts every status but a 401 when `onUnauthorized` is set (a 401 must throw once so the retry sees it), and the retry is `retry { maxAttempts: 2, shouldRetry }` where `shouldRetry` calls `onUnauthorized(context, { attempt })` with the SAME `context` object the two resolvers got for the call (never a copy: ARDOR keys a WeakMap of sent sessions by it, and a copy loses the 401 and lets a signed-out user's request retry under the next user's token; `IHTTPRequestContext` has no `attempt`) and allows only attempt 1: the hook hears of the second 401 (#1256), its answer is ignored, nothing is sent a third time. The 401 that stands comes back as `error.response` (`UrlFetchError` keeps the first 64 KiB of a refused body readable), so the data source reads its envelope like any other error. connectors/http bundles about 63 KB (the weight test's ceiling is 66 KB): the fetcher pipeline ships with it, while the guard's `UrlPolicy` and duration units stay out - the guard engine owns the pinned connection's TLS name (`IFetchGuardHop.tlsServerName`) and the policy timeout (`IFetchGuardRoute.timeoutMs`).
+`HTTPDataSource.sendRequest` sends through a per-call `NativeFetcher` (browser-pure, from helpers/core): `hooks.onRequest` runs `buildHeaders` per attempt (resolvers, token, connector-owned headers; `configuredHeaders`, `resolveHeaders()` and `requestHeaders` are `Headers`, merged by helpers' `HTTPHeader.merge`, whose `THTTPHeaders` is the one header type), `settings.fetch` is the fetcher's `fetch` sender, `acceptStatus` accepts every status but a 401 when `onUnauthorized` is set (a 401 must throw once so the retry sees it), and the retry is `retry { maxAttempts: 2, shouldRetry }` where `shouldRetry` calls `onUnauthorized(context, { attempt })` with the SAME `context` object the two resolvers got for the call (never a copy: ARDOR keys a WeakMap of sent sessions by it, and a copy loses the 401 and lets a signed-out user's request retry under the next user's token; `IHTTPRequestContext` has no `attempt`) and allows only attempt 1: the hook hears of the second 401 (#1256), its answer is ignored, nothing is sent a third time. The 401 that stands comes back as `error.response` (`URLFetchError` keeps the first 64 KiB of a refused body readable), so the data source reads its envelope like any other error. connectors/http bundles about 63 KB (the weight test's ceiling is 66 KB): the fetcher pipeline ships with it, while the guard's `URLPolicy` and duration units stay out - the guard engine owns the pinned connection's TLS name (`IFetchGuardHop.tlsServerName`) and the policy timeout (`IFetchGuardRoute.timeoutMs`).
 
 `onUnauthorized` is a hook, not a flag: it answers whether a retry can work, because recovery
 (refresh, logout, both) is the host policy, and a boolean could only have meant "ask the resolver
@@ -181,7 +181,7 @@ of its own: its connector is the Postgres `TRelationalConnector`, so `PostgresTr
 
 Every peer is optional in `peerDependenciesMeta`; a sub-path needs what it imports. Measured on
 `dist` (static import graph, 2026-09-19): the root barrel imports `drizzle-orm` (with `/pg-core` and
-`/sqlite-core`, for `RecursiveTreeSql`), `drizzle-zod`, and the kernel ROOT - which brings `hono` and
+`/sqlite-core`, for `RecursiveTreeSQL`), `drizzle-zod`, and the kernel ROOT - which brings `hono` and
 `@hono/zod-openapi`; the relational sub-paths `drizzle-orm` (plus `drizzle-zod` at `/relational`,
 `/postgres`, `/sqlite`). `./search`, `./typesense` and `./meilisearch` import neither `hono` nor
 `drizzle-orm` - they reach only `kernel/metadata` and `kernel/repository` - so the search
@@ -202,7 +202,7 @@ by `make clean-install-connectors` - see [release and publish](/process/release-
 | `/postgres/pglite` | `PGliteDriver` | `@electric-sql/pglite` | yes, with the vendor externalised |
 | `/postgres/supabase` | RLS and pooler helpers | none | yes |
 | `/sqlite` | `relational/sqlite` | `drizzle-orm/sqlite-core` only | yes |
-| `/sqlite/libsql` | `LibSqlDriver` | `@libsql/client` | no |
+| `/sqlite/libsql` | `LibSQLDriver` | `@libsql/client` | no |
 | `/search` | `search/core` | none | yes |
 | `/search/controllers` | `search/core/controllers` | none | yes |
 | `/typesense` | `search/typesense` | `typesense` | no - the client needs `http`, `vm`, `crypto` |
@@ -239,7 +239,7 @@ redeclares rather than re-exports.
 
 So the two package roots deliberately differ. Measured against `dist/`: the connectors root exports
 48 runtime symbols, the Postgres sub-path exports 34, and they share 10 -
-`BaseRelationalEntity`, `ModelFactory`, `many`, `one`, `RelationDeclaration`, `RecursiveTreeSql`,
+`BaseRelationalEntity`, `ModelFactory`, `many`, `one`, `RelationDeclaration`, `RecursiveTreeSQL`,
 `RecursiveTreeDirections`, `RelationalEntity`, `TableColumnCache` and `RelationsFactory`.
 `@venizia/ignis` gets the Postgres 34 at its root; `@venizia/ignis-connectors` gets the neutral 48.
 
@@ -326,10 +326,10 @@ shipped, so nothing migrates from it.
 | Tier | What lives there |
 |---|---|
 | `common` | `ScopeFilter`, the scope filter |
-| `relational/core` | `AbstractRelationalDataSource`, `BaseRelationalDataSource`, the `IConnectorDriver` and `IRelationalDriver` contracts, `BaseRelationalEntity`, `ModelFactory` with `one`/`many`/`TEntityObject`, `RecursiveTreeSql`, the five-class repository chain, `FilterBuilder`, `RelationalUpdateBuilder`, `RelationalMigrationRunner`, `AuditUserResolver` |
+| `relational/core` | `AbstractRelationalDataSource`, `BaseRelationalDataSource`, the `IConnectorDriver` and `IRelationalDriver` contracts, `BaseRelationalEntity`, `ModelFactory` with `one`/`many`/`TEntityObject`, `RecursiveTreeSQL`, the five-class repository chain, `FilterBuilder`, `RelationalUpdateBuilder`, `RelationalMigrationRunner`, `AuditUserResolver` |
 | `relational/postgres` | `BasePostgresDataSource`, three drivers, the column enrichers (`Postgres*Enricher` classes with `generateColumnDefs` and `enrich`; `Sqlite*Enricher` is the SQLite twin), `DefaultCRUDRepository` and its chain, `PostgresQueryDialect`, `IsolationLevels` |
-| `relational/postgres/supabase` | `PoolerModes`, `SupabasePooler` and `SupabaseRls` |
-| `relational/sqlite` | `BaseSqliteDataSource`, `LibSqlDriver`, `DefaultSqliteRepository` and its chain, `SqliteQueryDialect`, `SqliteBeginModes` |
+| `relational/postgres/supabase` | `PoolerModes`, `SupabasePooler` and `SupabaseRLS` |
+| `relational/sqlite` | `BaseSqliteDataSource`, `LibSQLDriver`, `DefaultSqliteRepository` and its chain, `SqliteQueryDialect`, `SqliteBeginModes` |
 | `search/core` | `ISearchConnector` and `BaseSearchConnector`, `BaseSearchDataSource`, `SearchCollectionFactory`, the search repository chain |
 | `search/core/controllers` | `AbstractSearchController`, `SearchControllerFactory` (with `defineRouteConfigs`) - published only as `./search/controllers` and `./typesense/controllers`; `request.body.extend` (a Zod shape) is added to each of the four `SearchInputSchema` members by `extendSearchBody` (a discriminated union has no `extend`), a key the base has throws at build, and the validated body reaches `scope` as `input` typed `TSearchInput & z.infer<z.ZodObject<Shape>>` (`TSearchScopeResolver`'s second type argument, `AbstractSearchController`'s last); `build` options: `authenticate` REQUIRED (`{ strategies }` or `{ skip: true }`, build throws otherwise), `routes` and `modes.raw` are `TToggle`s (`{ use: true }`), `query: { fixed, default, allow: { tuning } }` (server-chosen `queryBy`, `queryByWeights`, `order`, `tuning`; `allow.tuning` replaces the old `engineParams.allow`; tuning is typed only when the repository names its datasource as the second type argument), `response: { use: true, document, transform }` reshapes the hits of `POST /search`; `query.fixed`/`query.default` and `response` cannot combine with `modes.raw` or `routes.multiSearch` - see [Typesense search](/architecture/search-typesense.md) |
 | `search/typesense` | `TypesenseConnector`, `TypesenseDataSource`, `TypesenseQueryDialect`, the collection compiler |
@@ -337,7 +337,7 @@ shipped, so nothing migrates from it.
 
 The relational tier is genuinely engine-neutral. Its bound is `TTableSchemaWithId`, built on drizzle's
 root `Table` rather than `PgTable`, so `pgTable` and `sqliteTable` both satisfy it. The tier imports
-`drizzle-orm/pg-core` and `drizzle-orm/sqlite-core` in one place only - `RecursiveTreeSql`, which reads
+`drizzle-orm/pg-core` and `drizzle-orm/sqlite-core` in one place only - `RecursiveTreeSQL`, which reads
 the dialect off the table it is handed. For the depth, read
 [relational connector](/architecture/relational-connector.md),
 [SQLite connector](/architecture/sqlite-connector.md), and
@@ -353,7 +353,7 @@ caller means nullable. A widened `boolean` flag takes the `NOT NULL` type branch
 
 ## Recursive tree SQL
 
-`relational/core/query/recursive-tree.ts` exports `RecursiveTreeSql.walk(opts)`, which
+`relational/core/query/recursive-tree.ts` exports `RecursiveTreeSQL.walk(opts)`, which
 builds a `WITH RECURSIVE` fragment (a Drizzle `SQL` value) walking an adjacency-list table up
 (ancestors) or down (descendants) from `rootId` (one id, a list of ids, or none: a DOWN walk then starts from every row without a parent; an UP walk needs a root, and an empty list is refused; `start: 'all'` instead makes every row a root, it cannot be combined with `rootId`, and a row then shows up once per root that reaches it), for Postgres or SQLite. The CTE named by `name` is the fragment's only output: the caller writes the `SELECT` around it and can join `name` to other tables. `anchorFilter` and `recursiveFilter` add a condition to one term each, and `filter` to both at once (the anchor then names the table by the alias `t`, as the recursive term always does, so `t.deleted_at IS NULL` is valid in both). It value-imports
 `drizzle-orm` (`is`, `sql`, `Table`, `PgTable`, `SQLiteTable`), so it lives here - not in `kernel`,
@@ -402,7 +402,7 @@ the 14 forgot and hung a production process walking an unbounded parent chain.
     Separator, via a `sql.raw('char(31)')` constant) so a delimiter-bounded `instr(path, char(31) ||
     id || char(31)) > 0` cannot partial-match (an id of `1` inside a path containing `12`). This is
     exact as long as no id value itself contains a `char(31)` byte - a control character that does
-    not occur in ordinary UUIDs, serials, slugs, or emails, but `RecursiveTreeSql` does not validate
+    not occur in ordinary UUIDs, serials, slugs, or emails, but `RecursiveTreeSQL` does not validate
     or escape id values against it. An id that did contain that byte could produce a false-negative
     cycle match. `depth`'s cast also differs (`::int` for Postgres, `CAST(... AS INTEGER)` for
     SQLite) since SQLite has no `::` cast operator.
@@ -470,7 +470,7 @@ equality scope; a present, disagreeing value is still refused), `access.write.sh
 `access.columns` (validated at boot against the model, and a resolved scope that constrains any other
 column is refused). A scope shape it cannot check (an `or` over several columns, ranges, `like`, a path deeper than one member) is refused
 with its own "cannot be verified" message, never skipped. One member of a JSON column (`{ 'meta.merchantId': 'm-1' }`, either spelling) is held on the write
-path by `ScopeJsonKey` (`core/scope/write-json.ts`): a create reads the column object, an update judges every payload key that
+path by `ScopeJSONKey` (`core/scope/write-json.ts`): a create reads the column object, an update judges every payload key that
 reaches the column (whole column and a path of it in one payload, or a path under the member, is denied), assign stamps a copy.
 `ScopeFilters.UNRESTRICTED` bypasses the
 guard too - the deliberate hatch for system scope and admin roles; an unresolved scope refuses a

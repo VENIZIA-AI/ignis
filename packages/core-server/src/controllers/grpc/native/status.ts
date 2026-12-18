@@ -1,13 +1,13 @@
-import { GRPC, HTTP, type TGrpcResultCode } from '@venizia/ignis-helpers/common';
+import { GRPC, HTTP, type TGRPCResultCode } from '@venizia/ignis-helpers/common';
 
 /** The gRPC codes of the HTTP statuses a native call can be refused with. */
-export class GrpcStatus {
+export class GRPCStatus {
   /**
    * The gRPC code of an HTTP answer a call got before it reached ConnectRPC: the table of the gRPC specification, which
    * a client of the HTTP port applies too.
    */
-  static fromHTTP(opts: { status: number }): TGrpcResultCode {
-    const codes = new Map<number, TGrpcResultCode>([
+  static fromHTTP(opts: { status: number }): TGRPCResultCode {
+    const codes = new Map<number, TGRPCResultCode>([
       [HTTP.ResultCodes.RS_4.BadRequest, GRPC.ResultCodes.INTERNAL],
       [HTTP.ResultCodes.RS_4.Unauthorized, GRPC.ResultCodes.UNAUTHENTICATED],
       [HTTP.ResultCodes.RS_4.Forbidden, GRPC.ResultCodes.PERMISSION_DENIED],

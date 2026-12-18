@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import ts from 'typescript';
 import { AsyncContextCommand, AsyncContextRemoval } from '../cli/codemod/async-context';
-import { CliOutput } from '../common/cli-output';
+import { CLIOutput } from '../common/cli-output';
 
 const rewrite = (source: string) => {
   return AsyncContextRemoval.rewrite({ typescript: ts, fileName: 'file.ts', source });
@@ -102,7 +102,7 @@ describe('devz codemod async-context', () => {
     const root = mkdtempSync(join(tmpdir(), 'async-context-'));
     execFileSync('git', ['init', '-q'], { cwd: root });
     writeFileSync(join(root, 'a.ts'), 'export const a = { port: 1, asyncContext: store };\n');
-    const log = spyOn(CliOutput, 'log').mockImplementation(() => {});
+    const log = spyOn(CLIOutput, 'log').mockImplementation(() => {});
     const code = await AsyncContextCommand.run({ root, args: ['--check'] });
     log.mockRestore();
     rmSync(root, { recursive: true, force: true });

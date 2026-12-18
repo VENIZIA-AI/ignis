@@ -1,9 +1,9 @@
 import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
-import { RestApplication } from '@/applications/rest';
+import { RESTApplication } from '@/applications/rest';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 
-class CorsApplication extends RestApplication {
+class CorsApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'cors-app', version: '0.0.0', description: '' };
   }

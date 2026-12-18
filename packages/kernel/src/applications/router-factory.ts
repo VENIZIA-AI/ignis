@@ -11,8 +11,8 @@ export type TRouterFactory = <
 }) => Hono<AppEnv, AppSchema, BasePath>;
 
 /**
- * Where `RestApplication` gets its two routers: a plain `Hono` until the OpenAPI layer registers `OpenAPIHono`
- * when its own module loads (`AbstractRestController`). ESM evaluates every import before an application is
+ * Where `RESTApplication` gets its two routers: a plain `Hono` until the OpenAPI layer registers `OpenAPIHono`
+ * when its own module loads (`AbstractRESTController`). ESM evaluates every import before an application is
  * constructed, so the registration precedes the first router. Not exported from the package.
  */
 export class RouterFactories {

@@ -14,7 +14,7 @@ const buildClientOptions = () => {
 };
 
 /** Fake postgres-js `ReservedSql`: `release()` takes no argument (the missing destroy semantics are the point) and deliberately carries NO `options` property, matching the real one - drizzle crashes on that and the driver must shim it, so an own `options` would hide the bug. */
-export class FakeReservedSql {
+export class FakeReservedSQL {
   readonly statements: string[] = [];
   readonly releases: IReleaseCall[] = [];
 
@@ -43,8 +43,8 @@ export class FakeReservedSql {
 }
 
 /** Fake postgres-js `Sql` - the client is itself the pool. */
-export class FakeSql {
-  readonly reserved: FakeReservedSql[] = [];
+export class FakeSQL {
+  readonly reserved: FakeReservedSQL[] = [];
   readonly options = buildClientOptions();
   ended = false;
 
@@ -56,8 +56,8 @@ export class FakeSql {
     this.command = opts?.command;
   }
 
-  async reserve(): Promise<FakeReservedSql> {
-    const connection = new FakeReservedSql({ failOn: this.failOn, command: this.command });
+  async reserve(): Promise<FakeReservedSQL> {
+    const connection = new FakeReservedSQL({ failOn: this.failOn, command: this.command });
     this.reserved.push(connection);
 
     return connection;
@@ -81,11 +81,11 @@ const isSql = (value: unknown): value is Sql => {
 };
 
 /** A fake client the driver accepts as a real `Sql`. */
-export const createFakeSql = (opts?: { failOn?: string; command?: string }): FakeSql & Sql => {
-  const sql = new FakeSql(opts);
+export const createFakeSql = (opts?: { failOn?: string; command?: string }): FakeSQL & Sql => {
+  const sql = new FakeSQL(opts);
 
   if (!isSql(sql)) {
-    throw new Error('[FakeSql] Lacks reserve() or unsafe()');
+    throw new Error('[FakeSQL] Lacks reserve() or unsafe()');
   }
 
   return sql;

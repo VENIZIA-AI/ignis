@@ -28,8 +28,8 @@ import {
   AuthorizeBindingKeys,
   CasbinEnforcerModelDrivers,
   ControllerTransports,
-  CrudControllerFactory,
-  CrudRoutes,
+  CRUDControllerFactory,
+  CRUDRoutes,
   datasource,
   MetadataRegistry,
   ReadPermissionRegistry,
@@ -39,7 +39,7 @@ import {
   type IAuthorizeOptions,
   type TAnyDataSourceSchema,
 } from '@venizia/ignis-kernel';
-import { BaseGrpcController } from '@/controllers/grpc/base';
+import { BaseGRPCController } from '@/controllers/grpc/base';
 import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
 import { GRPC } from '@venizia/ignis-helpers/common';
 import type { FilteredAdapter, Model } from 'casbin';
@@ -200,15 +200,15 @@ class IncludeReadShopItemRepository extends DefaultCRUDRepository<typeof shopIte
 
 /** Items are read with the right to read items; the shop's own `read` is never asked. */
 @controller({ path: '/shop-items' })
-class IncludeReadShopItemController extends CrudControllerFactory.build({
+class IncludeReadShopItemController extends CRUDControllerFactory.build({
   repository: IncludeReadShopItemRepository,
-  routes: CrudRoutes.READ,
+  routes: CRUDRoutes.READ,
   authorize: { action: 'read', resource: 'shop-item' },
 }) {}
 
-const OrderCrudController = CrudControllerFactory.build({
+const OrderCrudController = CRUDControllerFactory.build({
   repository: IncludeReadOrderRepository,
-  routes: CrudRoutes.READ,
+  routes: CRUDRoutes.READ,
   authorize: { action: 'read', resource: 'order' },
 });
 
@@ -217,16 +217,16 @@ class IncludeReadOrderController extends OrderCrudController {}
 
 /** No authorize at all: a public catalog. */
 @controller({ path: '/public-orders' })
-class IncludeReadPublicOrderController extends CrudControllerFactory.build({
+class IncludeReadPublicOrderController extends CRUDControllerFactory.build({
   repository: IncludeReadOrderRepository,
-  routes: CrudRoutes.READ,
+  routes: CRUDRoutes.READ,
 }) {}
 
 /** The controller authorizes reads, but `find` opts out with `{ skip: true }`. */
 @controller({ path: '/skip-orders' })
-class IncludeReadSkipOrderController extends CrudControllerFactory.build({
+class IncludeReadSkipOrderController extends CRUDControllerFactory.build({
   repository: IncludeReadOrderRepository,
-  routes: { ...CrudRoutes.READ, find: { authorize: { skip: true } } },
+  routes: { ...CRUDRoutes.READ, find: { authorize: { skip: true } } },
   authorize: { action: 'read', resource: 'order' },
 }) {}
 
@@ -285,9 +285,9 @@ const readOrdersWithInvoices = async () => {
 };
 
 @controller({ path: '/rpc-guarded', transport: ControllerTransports.GRPC, service: GreeterService })
-class IncludeReadGuardedRpcController extends BaseGrpcController {
+class IncludeReadGuardedRPCController extends BaseGRPCController {
   constructor() {
-    super({ scope: 'IncludeReadGuardedRpcController' });
+    super({ scope: 'IncludeReadGuardedRPCController' });
   }
 
   override binding() {
@@ -305,9 +305,9 @@ class IncludeReadGuardedRpcController extends BaseGrpcController {
 }
 
 @controller({ path: '/rpc-public', transport: ControllerTransports.GRPC, service: GreeterService })
-class IncludeReadPublicRpcController extends BaseGrpcController {
+class IncludeReadPublicRPCController extends BaseGRPCController {
   constructor() {
-    super({ scope: 'IncludeReadPublicRpcController' });
+    super({ scope: 'IncludeReadPublicRPCController' });
   }
 
   override binding() {
@@ -352,8 +352,8 @@ class IncludeReadApplication extends BaseApplication {
     this.controller(IncludeReadPublicOrderController);
     this.controller(IncludeReadSkipOrderController);
     this.controller(IncludeReadShopItemController);
-    this.controller(IncludeReadGuardedRpcController);
-    this.controller(IncludeReadPublicRpcController);
+    this.controller(IncludeReadGuardedRPCController);
+    this.controller(IncludeReadPublicRPCController);
     this.component(AuthorizeComponent);
   }
 

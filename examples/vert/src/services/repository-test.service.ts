@@ -12,14 +12,14 @@ import {
   ArrayOperatorTestService,
   type BaseTestService,
   ComprehensiveOperatorTestService,
-  CrudTestService,
+  CRUDTestService,
   DefaultFilterTestService,
   FieldSelectionTestService,
   HiddenPropertiesTestService,
   InclusionTestService,
-  JsonFilterTestService,
-  JsonOrderByTestService,
-  JsonUpdateTestService,
+  JSONFilterTestService,
+  JSONOrderByTestService,
+  JSONUpdateTestService,
   RowLockingTestService,
   TransactionTestService,
   UserAuditTestService,
@@ -33,10 +33,10 @@ import {
 @service()
 export class RepositoryTestService extends BaseService {
   static readonly SUITES = [
-    CrudTestService,
+    CRUDTestService,
     TransactionTestService,
-    JsonOrderByTestService,
-    JsonFilterTestService,
+    JSONOrderByTestService,
+    JSONFilterTestService,
     ArrayOperatorTestService,
     FieldSelectionTestService,
     InclusionTestService,
@@ -45,7 +45,7 @@ export class RepositoryTestService extends BaseService {
     AdvancedFilterQueryTestService,
     DefaultFilterTestService,
     UserAuditTestService,
-    JsonUpdateTestService,
+    JSONUpdateTestService,
     RowLockingTestService,
   ];
 

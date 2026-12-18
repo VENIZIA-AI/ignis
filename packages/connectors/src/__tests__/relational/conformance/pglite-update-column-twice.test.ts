@@ -10,7 +10,7 @@ import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { ModelFactory } from '@/relational/postgres/models';
 import { PGliteDefaultRepository } from './pglite-repositories';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
+import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
 import { ModelFactory as SqliteModelFactory } from '@/relational/sqlite/models';
 import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
 import { captureRejection } from '../../meilisearch/connector/test-helpers';
@@ -49,7 +49,7 @@ class PgSource extends BasePostgresDataSource<{}, TAnyDataSourceSchema, {}, PGli
   }
 }
 
-@datasource({ driver: LibSqlDriver })
+@datasource({ driver: LibSQLDriver })
 class LiteSource extends BaseSqliteDataSource<{ url: string }, TAnyDataSourceSchema, {}, Client> {
   constructor(opts: { client: Client }) {
     super({ name: LiteSource.name, config: { url: ':memory:' }, schema: { [TABLE]: liteItems } });

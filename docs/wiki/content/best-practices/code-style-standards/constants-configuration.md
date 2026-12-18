@@ -15,7 +15,7 @@ export class Authentication {
   static readonly TYPE_BEARER = 'Bearer';
 }
 
-export class HealthCheckRestPaths {
+export class HealthCheckRESTPaths {
   static readonly ROOT = '/';
   static readonly PING = '/ping';
 }

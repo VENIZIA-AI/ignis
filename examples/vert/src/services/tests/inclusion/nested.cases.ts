@@ -1,4 +1,4 @@
-import { Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -74,7 +74,7 @@ export class NestedCases extends BaseTestCases {
       // Create channel with multiple products at different prices
       const channel = await saleChannelRepo.create({
         data: {
-          code: `NESTED_SCOPE_CH_${UuidHelper.getInstance().v4()}`,
+          code: `NESTED_SCOPE_CH_${UUIDHelper.getInstance().v4()}`,
           name: 'Nested Scope Channel',
         },
       });
@@ -82,17 +82,17 @@ export class NestedCases extends BaseTestCases {
       const products = await productRepo.createAll({
         data: [
           {
-            code: `NESTED_SCOPE_P1_${UuidHelper.getInstance().v4()}`,
+            code: `NESTED_SCOPE_P1_${UUIDHelper.getInstance().v4()}`,
             name: 'Cheap Product',
             price: 10,
           },
           {
-            code: `NESTED_SCOPE_P2_${UuidHelper.getInstance().v4()}`,
+            code: `NESTED_SCOPE_P2_${UUIDHelper.getInstance().v4()}`,
             name: 'Medium Product',
             price: 50,
           },
           {
-            code: `NESTED_SCOPE_P3_${UuidHelper.getInstance().v4()}`,
+            code: `NESTED_SCOPE_P3_${UUIDHelper.getInstance().v4()}`,
             name: 'Expensive Product',
             price: 200,
           },

@@ -33,7 +33,7 @@ const DEADLINE_MS = 5_000;
  * A @grpc/grpc-js client of the native port. grpc-js moves bytes; the messages are the ones `bun run proto:gen` writes,
  * so no `.proto` is loaded at run time.
  */
-export class NotesGrpcJsClient {
+export class NotesGRPCJsClient {
   private readonly client: grpc.Client;
   private readonly metadata = new grpc.Metadata();
 

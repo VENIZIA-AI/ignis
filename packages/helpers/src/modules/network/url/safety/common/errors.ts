@@ -27,7 +27,7 @@ export const UrlSafetyErrors = {
  * `status` is the upstream's; `statusCode` (inherited) is the one this server answers with, and stays 400. `response` carries the first 64 KiB
  * of the body, still readable, and the socket is free.
  */
-export class UrlFetchError<R = Response> extends ApplicationError {
+export class URLFetchError<R = Response> extends ApplicationError {
   /** How much of a refused answer's body stays readable on `response`. */
   static readonly MAX_BODY_BYTES = 64 * 1024;
 
@@ -52,7 +52,7 @@ export class UrlFetchError<R = Response> extends ApplicationError {
   }) {
     super({ message: opts.message });
 
-    this.name = 'UrlFetchError';
+    this.name = 'URLFetchError';
     this.status = opts.status;
     this.url = opts.url;
     this.headers = opts.headers ?? new Headers();
@@ -60,9 +60,9 @@ export class UrlFetchError<R = Response> extends ApplicationError {
     this.location = opts.location;
   }
 
-  /** Whether `error` is a `UrlFetchError`: the shape a caller narrows on before it reads `status`. */
-  static is(error: unknown): error is UrlFetchError<unknown> {
-    return error instanceof UrlFetchError;
+  /** Whether `error` is a `URLFetchError`: the shape a caller narrows on before it reads `status`. */
+  static is(error: unknown): error is URLFetchError<unknown> {
+    return error instanceof URLFetchError;
   }
 }
 
@@ -71,7 +71,7 @@ declare module '@venizia/ignis-inversion' {
 }
 
 /** Telling a url-guard refusal from a failure worth another attempt. */
-export class UrlSafetyRefusal {
+export class URLSafetyRefusal {
   /** Whether `error` is a refusal that repeats: the guard's `URL_REFUSED` (an address, a scheme, a hop count) or a `BODY_TOO_LARGE`. A caller that retries must drop it. */
   static is(opts: { error: unknown }): boolean {
     const { error } = opts;

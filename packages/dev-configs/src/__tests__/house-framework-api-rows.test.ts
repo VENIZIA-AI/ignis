@@ -4,10 +4,10 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
-import type { IFrameworkApiPattern } from '../linters/house';
-import { houseConfigs, houseEslintPlugin, PreferFrameworkApiRule } from '../linters/house';
+import type { IFrameworkAPIPattern } from '../linters/house';
+import { houseConfigs, houseEslintPlugin, PreferFrameworkAPIRule } from '../linters/house';
 
-const NAME = PreferFrameworkApiRule.NAME;
+const NAME = PreferFrameworkAPIRule.NAME;
 const roots: Array<string> = [];
 
 afterAll(() => {
@@ -46,7 +46,7 @@ const lint = (
     entry?: Linter.RuleEntry;
     hooks?: boolean;
     ignore?: string[];
-    extra?: IFrameworkApiPattern[];
+    extra?: IFrameworkAPIPattern[];
     file?: string;
   } = {},
 ) => {
@@ -60,7 +60,7 @@ const lint = (
           files: ['**/*.{ts,mts,js,mjs}'],
           languageOptions: { parser: tseslint.parser as Linter.Parser },
           plugins: { '@venizia': houseEslintPlugin },
-          rules: { [NAME]: entry ?? PreferFrameworkApiRule.build(options) },
+          rules: { [NAME]: entry ?? PreferFrameworkAPIRule.build(options) },
         },
       ],
       { filename: join(root, file) },
@@ -283,7 +283,7 @@ describe('@venizia/prefer-framework-api, rows outside React', () => {
     expect(lint('const a = process.env.APP_ENV_PORT;', { ignore: ['process-env'] })).toEqual([]);
   });
 
-  const extra: IFrameworkApiPattern[] = [
+  const extra: IFrameworkAPIPattern[] = [
     { id: 'no-pad', match: { type: 'import', sources: ['left-pad'] }, message: 'Use `padStart`.' },
     { id: 'no-with', match: { type: 'selector', selector: 'WithStatement' }, message: 'No with.' },
     {

@@ -31,7 +31,7 @@ export class RequestTrackerComponent extends BaseComponent {
     });
   }
 
-  /** No `requestId()` here: the id is installed by `RestApplication.registerDefaultMiddlewares()`, which runs first and uses `RequestIdGenerator`. Same UUID v4 shape hono's own default produces, but hono calls `crypto.randomUUID` unguarded, and a browser leaves that one `undefined` outside a secure context. */
+  /** No `requestId()` here: the id is installed by `RESTApplication.registerDefaultMiddlewares()`, which runs first and uses `RequestIdGenerator`. Same UUID v4 shape hono's own default produces, but hono calls `crypto.randomUUID` unguarded, and a browser leaves that one `undefined` outside a secure context. */
   override binding(): TValueOrPromise<void> {
     const server = this.application.getServer();
 

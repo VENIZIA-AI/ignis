@@ -1,7 +1,7 @@
 import type { z } from '@hono/zod-openapi';
 import type { TOrderEntry } from '@venizia/ignis-filter';
 import type {
-  TCrudRepositoryClass,
+  TCRUDRepositoryClass,
   TInjected,
   TInjectMap,
   TRouteContext,
@@ -15,7 +15,7 @@ import type { TTranslatableSearchInput } from '@/search/core/repositories/common
 export type TSearchField<Document> = keyof Document & string;
 
 /** The tuning knobs of the engine a repository's datasource binds with `$inferTuning`; `never` for a datasource that binds none, which closes `query.tuning`. */
-export type TRepositoryTuning<Repository extends TCrudRepositoryClass> =
+export type TRepositoryTuning<Repository extends TCRUDRepositoryClass> =
   InstanceType<Repository> extends { dataSource: { $inferTuning?: infer Tuning } }
     ? unknown extends Tuning
       ? never

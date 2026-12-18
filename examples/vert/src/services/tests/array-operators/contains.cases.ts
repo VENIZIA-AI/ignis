@@ -1,4 +1,4 @@
-import { Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -16,35 +16,35 @@ export class ContainsCases extends BaseTestCases {
       await repo.createAll({
         data: [
           {
-            code: `ARRAY_TEST_A_${UuidHelper.getInstance().v4()}`,
+            code: `ARRAY_TEST_A_${UUIDHelper.getInstance().v4()}`,
             name: 'Product A',
             description: 'ARRAY_OPERATOR_TEST',
             price: 100,
             tags: ['electronics', 'featured', 'sale'],
           },
           {
-            code: `ARRAY_TEST_B_${UuidHelper.getInstance().v4()}`,
+            code: `ARRAY_TEST_B_${UUIDHelper.getInstance().v4()}`,
             name: 'Product B',
             description: 'ARRAY_OPERATOR_TEST',
             price: 200,
             tags: ['electronics', 'premium'],
           },
           {
-            code: `ARRAY_TEST_C_${UuidHelper.getInstance().v4()}`,
+            code: `ARRAY_TEST_C_${UUIDHelper.getInstance().v4()}`,
             name: 'Product C',
             description: 'ARRAY_OPERATOR_TEST',
             price: 300,
             tags: ['clothing', 'featured'],
           },
           {
-            code: `ARRAY_TEST_D_${UuidHelper.getInstance().v4()}`,
+            code: `ARRAY_TEST_D_${UUIDHelper.getInstance().v4()}`,
             name: 'Product D',
             description: 'ARRAY_OPERATOR_TEST',
             price: 400,
             tags: ['furniture'],
           },
           {
-            code: `ARRAY_TEST_E_${UuidHelper.getInstance().v4()}`,
+            code: `ARRAY_TEST_E_${UUIDHelper.getInstance().v4()}`,
             name: 'Product E',
             description: 'ARRAY_OPERATOR_TEST',
             price: 500,

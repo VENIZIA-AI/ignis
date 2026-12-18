@@ -1,13 +1,13 @@
 // What a registered route publishes: the framework's own `authenticate` and `authorize` stay on the controller's side.
 // This test is the guard of that; the `Omit` on `toHono` accepts a config that still carries them.
-import { BaseRestController } from '@/controllers';
+import { BaseRESTController } from '@/controllers';
 import type { TRouteContext } from '@/controllers';
-import { CrudControllerFactory } from '@/controllers/factory/controller';
+import { CRUDControllerFactory } from '@/controllers/factory/controller';
 import { controller as controllerDecorator, get, repository } from '@/decorators';
 import { AbstractEntity } from '@/models';
 import { BindingNamespaces } from '@/common/bindings';
 import { BindingKey, Container } from '@/helpers/inversion';
-import { OpenApiResponse } from '@/models';
+import { OpenAPIResponse } from '@/models';
 import { z } from '@hono/zod-openapi';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
@@ -15,13 +15,13 @@ import { describe, expect, test } from 'bun:test';
 import { untyped } from '../support/untyped';
 import { StubRepository } from './stub-repository';
 
-const responses = OpenApiResponse.json({ schema: z.object({ ok: z.boolean() }) });
+const responses = OpenAPIResponse.json({ schema: z.object({ ok: z.boolean() }) });
 const guarded = {
   authenticate: { strategies: ['jwt'] },
   authorize: { action: 'read', resource: 'order' },
 };
 
-class OrderController extends BaseRestController {
+class OrderController extends BaseRESTController {
   constructor() {
     super({ scope: OrderController.name, path: '/orders' });
   }
@@ -63,7 +63,7 @@ class MetadataItem extends AbstractEntity<typeof itemSchema> {
 class MetadataRepository extends StubRepository {}
 
 @controllerDecorator({ path: '/items' })
-class ItemController extends CrudControllerFactory.build({
+class ItemController extends CRUDControllerFactory.build({
   repository: MetadataRepository,
   routes: { count: guarded },
 }) {

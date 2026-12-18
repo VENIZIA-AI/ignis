@@ -2,14 +2,14 @@ import { type TConstValue } from '../types';
 import { ConstClass } from '@/common/const-class';
 
 /** The top-level part of a MIME type (`image`, `video`, `text`), plus `unknown`. For the full content type see `ContentTypes`. */
-export class MimeTypes {
+export class MIMETypes {
   static readonly UNKNOWN = 'unknown';
   static readonly IMAGE = 'image';
   static readonly VIDEO = 'video';
   static readonly TEXT = 'text';
 }
-/** One of the `MimeTypes` values. */
-export type TMimeTypes = TConstValue<typeof MimeTypes>;
+/** One of the `MIMETypes` values. */
+export type TMIMETypes = TConstValue<typeof MIMETypes>;
 
 /** The leading dot is part of the value: `path.extname` returns one. */
 export class FileExtensions extends ConstClass {
@@ -44,7 +44,7 @@ export class FileExtensions extends ConstClass {
 /** One of the `FileExtensions` values, with its leading dot. */
 export type TFileExtension = TConstValue<typeof FileExtensions>;
 
-/** Full content types, as they go on the wire. `MimeTypes` holds only the top-level part. */
+/** Full content types, as they go on the wire. `MIMETypes` holds only the top-level part. */
 export class ContentTypes extends ConstClass {
   static readonly OCTET_STREAM = 'application/octet-stream';
   static readonly PNG = 'image/png';

@@ -166,7 +166,7 @@ export interface IFetcherDefaults {
     retry?: IHTTPRetryOptions;
     maxBytes?: number;
     /** A call may replace this policy with its own; it cannot switch the guard off. */
-    guard?: IUrlSafetyPolicy;
+    guard?: IURLSafetyPolicy;
 }
 ```
 
@@ -265,12 +265,12 @@ Source: `packages/helpers/src/modules/network/http-request/fetcher/base-fetcher.
 *interface*
 
 The seam between a fetcher, which is browser-pure, and the url guard, which resolves names with `node:dns`. The server
-half is `UrlGuard`; a fetcher is handed it as `guardEngine`, so a browser bundle never reaches the resolver.
+half is `URLGuard`; a fetcher is handed it as `guardEngine`, so a browser bundle never reaches the resolver.
 
 ```ts
 export interface IFetchGuard {
     createRoute(opts: {
-        policy: IUrlSafetyPolicy;
+        policy: IURLSafetyPolicy;
     }): IFetchGuardRoute;
 }
 ```
@@ -421,7 +421,7 @@ Source: `packages/helpers/src/modules/network/http-request/fetcher/common/types.
 
 *interface*
 
-Options for `SnowflakeUidHelper`.
+Options for `SnowflakeUIDHelper`.
 
 ```ts
 export interface IIdGeneratorOptions {
@@ -531,16 +531,16 @@ export interface INativeFetchRequestOptions extends TNativeRequestInit, IRequest
 
 Source: `packages/helpers/src/modules/network/http-request/fetcher/native-fetcher.ts`
 
-## `INextOpaqueUidOptions`
+## `INextOpaqueUIDOptions`
 
 *interface*
 
 `TVerdict` is what `isAvailable` returns, and it decides what `nextId` returns: a synchronous
 check keeps the call synchronous, an asynchronous one makes it a promise. See the overloads on
-`OpaqueUidHelper.nextId`.
+`OpaqueUIDHelper.nextId`.
 
 ```ts
-export interface INextOpaqueUidOptions<TVerdict extends TValueOrPromise<boolean> = TValueOrPromise<boolean>> {
+export interface INextOpaqueUIDOptions<TVerdict extends TValueOrPromise<boolean> = TValueOrPromise<boolean>> {
     /** Replaces the configured prefix for this call and turns it on. An empty string is refused - that is what the toggle is for. */
     prefix?: string;
     /**
@@ -566,14 +566,14 @@ export interface INextOpaqueUidOptions<TVerdict extends TValueOrPromise<boolean>
 
 Source: `packages/helpers/src/modules/uid/common/types.ts`
 
-## `INextTokenUidOptions`
+## `INextTokenUIDOptions`
 
 *interface*
 
-Per-call options of `TokenUidHelper.nextId`.
+Per-call options of `TokenUIDHelper.nextId`.
 
 ```ts
-export interface INextTokenUidOptions {
+export interface INextTokenUIDOptions {
     /** Replaces the configured prefix for this call and turns it on. An empty string is refused. */
     prefix?: string;
 }
@@ -596,14 +596,14 @@ export interface INodeWithPath<T> {
 
 Source: `packages/helpers/src/modules/tree/common/types.ts`
 
-## `INumericUidOptions`
+## `INumericUIDOptions`
 
 *interface*
 
 Options for generating a numeric code.
 
 ```ts
-export interface INumericUidOptions {
+export interface INumericUIDOptions {
     /**
      * Digits in the code. `10 ** length` must not exceed `2 ** 48`, so 14 at most.
      *
@@ -615,22 +615,22 @@ export interface INumericUidOptions {
 
 Source: `packages/helpers/src/modules/uid/common/types.ts`
 
-## `IOpaqueUidOptions`
+## `IOpaqueUIDOptions`
 
 *interface*
 
 Options for generating an opaque id. Every field is optional.
 
 ```ts
-export interface IOpaqueUidOptions {
+export interface IOpaqueUIDOptions {
     /** @default { enable: false } */
-    prefix?: IUidSegment;
+    prefix?: IUIDSegment;
     /**
      * Meaningless without a prefix, and refused there. Enabled without a `value`, it is {@link DEFAULT_UID_DELIMITER}.
      *
      * @default { enable: false }
      */
-    delimiter?: IUidSegment;
+    delimiter?: IUIDSegment;
     /**
      * Characters in the BODY. The prefix and the delimiter are not counted.
      *
@@ -640,10 +640,10 @@ export interface IOpaqueUidOptions {
     /**
      * Upper is the default because the default alphabet is uppercase-only, so anything else would widen it.
      *
-     * @default UidCaseForms.UPPER
+     * @default UIDCaseForms.UPPER
      */
-    caseForm?: TUidCaseForm;
-    /** @default UidAlphabets.CROCKFORD */
+    caseForm?: TUIDCaseForm;
+    /** @default UIDAlphabets.CROCKFORD */
     alphabet?: string;
     /**
      * Removed from `alphabet` on top of whatever the set already drops.
@@ -813,7 +813,7 @@ Source: `packages/helpers/src/modules/network/url/query-string.ts`
 Full surface of a Redis helper, composed from the command-group interfaces; `name` is the identifier it was created with.
 
 ```ts
-export interface IRedisHelper extends IRedisConnection, IRedisKey, IRedisKeyValue, IRedisHash, IRedisSet, IRedisList, IRedisPubSub, IRedisJson, IRedisCommand {
+export interface IRedisHelper extends IRedisConnection, IRedisKey, IRedisKeyValue, IRedisHash, IRedisSet, IRedisList, IRedisPubSub, IRedisJSON, IRedisCommand {
     readonly name: string;
 }
 ```
@@ -839,13 +839,13 @@ export interface IRequestOptions {
     /** Presence turns retrying on; replaces the fetcher's default retry whole. `{ maxAttempts: 1 }` stops it. */
     retry?: IHTTPRetryOptions;
     /** Presence turns the url guard on (`{}` is the default policy). A fetcher default guard can be replaced here, never removed. */
-    guard?: IUrlSafetyPolicy;
+    guard?: IURLSafetyPolicy;
     /** The body is cut off, and the call fails, once it crosses this many bytes. */
     maxBytes?: number;
-    /** Redirects followed by hand; `0` hands back the 3xx as a `UrlFetchError`. Unset: the client follows (a guard follows 3). */
+    /** Redirects followed by hand; `0` hands back the 3xx as a `URLFetchError`. Unset: the client follows (a guard follows 3). */
     maxRedirects?: number;
     /**
-     * Which statuses are an answer; any other throws a `UrlFetchError`. A list ADDS to 2xx (`[HTTP.ResultCodes.RS_4.NotFound]`
+     * Which statuses are an answer; any other throws a `URLFetchError`. A list ADDS to 2xx (`[HTTP.ResultCodes.RS_4.NotFound]`
      * is 2xx or 404); a function decides alone. Unset, only 2xx.
      */
     acceptStatus?: ReadonlyArray<number> | ((status: number) => boolean);
@@ -927,32 +927,32 @@ export interface ISnowflakeParsedId {
 
 Source: `packages/helpers/src/modules/uid/helper.ts`
 
-## `ITokenUidOptions`
+## `ITokenUIDOptions`
 
 *interface*
 
 Options for generating a secret token. Every field is optional.
 
 ```ts
-export interface ITokenUidOptions {
+export interface ITokenUIDOptions {
     /**
      * Random bytes before encoding. At least `MIN_TOKEN_BYTES`.
      *
      * @default DEFAULT_TOKEN_BYTES
      */
     bytes?: number;
-    /** @default UidTokenEncodings.BASE62 */
-    encoding?: TUidTokenEncoding;
-    /** Same rules as {@link IOpaqueUidOptions.prefix}. @default { enable: false } */
-    prefix?: IUidSegment;
+    /** @default UIDTokenEncodings.BASE62 */
+    encoding?: TUIDTokenEncoding;
+    /** Same rules as {@link IOpaqueUIDOptions.prefix}. @default { enable: false } */
+    prefix?: IUIDSegment;
     /**
-     * Same rules as {@link IOpaqueUidOptions.delimiter}, checked against the characters of `encoding`:
+     * Same rules as {@link IOpaqueUIDOptions.delimiter}, checked against the characters of `encoding`:
      * `_` (the default) and `-` work with `base62` and `hex`. `base64url` holds both, so with it only a
      * character outside `A-Z a-z 0-9 - _` (for example `.`) is accepted.
      *
      * @default { enable: false }
      */
-    delimiter?: IUidSegment;
+    delimiter?: IUIDSegment;
     /**
      * Appends a fixed-width CRC-32 of the body, GitHub-style: 6 base62 characters (`base62`) or 8 hex
      * characters (`hex`). `isWellFormed` then rejects a mistyped token without a database lookup, and a
@@ -982,7 +982,7 @@ export interface ITreeNode<T> {
 
 Source: `packages/helpers/src/modules/tree/common/types.ts`
 
-## `IUidSegment`
+## `IUIDSegment`
 
 *interface*
 
@@ -993,7 +993,7 @@ An empty string is NOT the off switch. That conflates "no prefix" with "a prefix
 in yet", and the second one is a bug worth reporting rather than silently accepting.
 
 ```ts
-export interface IUidSegment {
+export interface IUIDSegment {
     enable: boolean;
     value?: string;
 }
@@ -1001,7 +1001,7 @@ export interface IUidSegment {
 
 Source: `packages/helpers/src/modules/uid/common/types.ts`
 
-## `IUrlSafetyPolicy`
+## `IURLSafetyPolicy`
 
 *interface*
 
@@ -1009,7 +1009,7 @@ What a caller will accept from an untrusted url. Every field is per call: an app
 plain `http` says so at the call site rather than weakening a build-time constant for everyone.
 
 ```ts
-export interface IUrlSafetyPolicy {
+export interface IURLSafetyPolicy {
     /**
      * The schemes a url may use.
      * @default ['https:']
@@ -1029,7 +1029,7 @@ export interface IUrlSafetyPolicy {
      * outside the list passes. The cloud metadata addresses open only when the trusted origin's host IS that literal
      * address, never because a trusted host name resolves to one.
      */
-    hosts?: IUrlTrustedHosts;
+    hosts?: IURLTrustedHosts;
     /**
      * Redirects followed. Each hop is re-checked, so a public host cannot bounce into a private one.
      * @default 3
@@ -1037,7 +1037,7 @@ export interface IUrlSafetyPolicy {
     maxRedirects?: number;
     /**
      * How long a request may take. A slow host holds a worker slot for exactly this long.
-     * @default UrlSafetyDefaults.TIMEOUT_MILLISECONDS
+     * @default URLSafetyDefaults.TIMEOUT_MILLISECONDS
      */
     timeout?: IDuration;
     /**
@@ -1049,7 +1049,7 @@ export interface IUrlSafetyPolicy {
     proxy?: string;
     /**
      * Largest body, in bytes. The read stops and cancels the moment the body crosses it.
-     * @default UrlSafetyDefaults.MAX_BYTES
+     * @default URLSafetyDefaults.MAX_BYTES
      */
     maxBytes?: number;
 }
@@ -1057,14 +1057,14 @@ export interface IUrlSafetyPolicy {
 
 Source: `packages/helpers/src/modules/network/url/safety/common/types.ts`
 
-## `IUrlTrustedHosts`
+## `IURLTrustedHosts`
 
 *interface*
 
 The origins a caller trusts, and whether it trusts nothing else.
 
 ```ts
-export interface IUrlTrustedHosts {
+export interface IURLTrustedHosts {
     /**
      * Exact origins that pass whatever they resolve to: `https://cdn.example.com`, `http://vault.corp.local:8200`,
      * `http://10.0.0.5:8080`, `http://[fd00::1]`. An entry is valid only when `new URL(entry).origin === entry`, so a path,
@@ -1082,14 +1082,14 @@ export interface IUrlTrustedHosts {
 
 Source: `packages/helpers/src/modules/network/url/safety/common/types.ts`
 
-## `IUuidInspection`
+## `IUUIDInspection`
 
 *interface*
 
 What a UUID says about itself. `createdAt` is present only for a version that carries a clock.
 
 ```ts
-export interface IUuidInspection {
+export interface IUUIDInspection {
     version: number;
     createdAt?: Date;
 }
@@ -1247,7 +1247,7 @@ export declare class NativeFetcher extends AbstractNetworkFetchableHelper<'nativ
         baseUrl?: string;
         defaults?: IFetcherDefaults;
         hooks?: IFetcherHooks;
-        /** The server half of the url guard (`UrlGuard`); a call that passes `guard` needs it. */
+        /** The server half of the url guard (`URLGuard`); a call that passes `guard` needs it. */
         guardEngine?: IFetchGuard;
         /** What sends a request, in place of the global `fetch` (read at call time): a test double, a proxy, an instrumented client. */
         fetch?: TNativeFetchSender;
@@ -1261,7 +1261,7 @@ export declare class NativeFetcher extends AbstractNetworkFetchableHelper<'nativ
     }): boolean;
     /** With a guard the pipeline alone picks the connection: an option that picks one is refused, per call or in `defaultConfigs`. */
     protected assertCallSupported(opts: {
-        guard?: IUrlSafetyPolicy;
+        guard?: IURLSafetyPolicy;
         extra: Record<string | symbol, unknown>;
     }): void;
     /** A raw body passes through; a plain object or an array is JSON-encoded; no body stays no body. */
@@ -1301,7 +1301,7 @@ export declare class NativeFetchNetworkRequest extends BaseNetworkRequest<'nativ
 
 Source: `packages/helpers/src/modules/network/http-request/fetcher/native-fetcher.ts`
 
-## `NumericUidHelper`
+## `NumericUIDHelper`
 
 *class*
 
@@ -1309,26 +1309,26 @@ Zero-padded numeric codes, uniformly distributed: `042917`. Use it for a code a 
 one-time password, an email verification code.
 
 Six digits is a million codes, so a code needs an expiry and an attempt limit; the digits alone
-are not the defence. For a secret that is not typed, use `TokenUidHelper`.
+are not the defence. For a secret that is not typed, use `TokenUIDHelper`.
 
 `10 ** length` must be an integer up to `2 ** 48` (`length` 14 at most), the range one draw covers.
 
 ```ts
-export declare class NumericUidHelper extends BaseHelper {
+export declare class NumericUIDHelper extends BaseHelper {
     private readonly length;
     private readonly max;
-    constructor(opts?: INumericUidOptions);
+    constructor(opts?: INumericUIDOptions);
     nextId(): string;
 }
 ```
 
 Source: `packages/helpers/src/modules/uid/numeric.ts`
 
-## `OpaqueUidHelper`
+## `OpaqueUIDHelper`
 
 *class*
 
-Fixed-length opaque ids, optionally prefixed - the counterpart to `SnowflakeUidHelper`.
+Fixed-length opaque ids, optionally prefixed - the counterpart to `SnowflakeUIDHelper`.
 
 OPAQUE is the difference that matters, not the randomness. A Snowflake id is TRANSPARENT: its own
 `parseId()` reads back the exact millisecond it was minted and the worker that minted it. That is
@@ -1342,12 +1342,12 @@ Read {@link DEFAULT_UID_LENGTH} before accepting the default: six characters is 
 locator, and it needs the same scoping and retry that airlines give one.
 
 ```ts
-export declare class OpaqueUidHelper extends BaseHelper {
+export declare class OpaqueUIDHelper extends BaseHelper {
     private readonly alphabet;
     private readonly length;
     private readonly prefix;
     private readonly delimiter;
-    constructor(opts?: IOpaqueUidOptions);
+    constructor(opts?: IOpaqueUIDOptions);
     /**
      * `prefix` replaces the configured value for this call and turns the prefix on for it; the
      * delimiter follows its own switch.
@@ -1357,9 +1357,9 @@ export declare class OpaqueUidHelper extends BaseHelper {
      * another request can take the id in between. The column still needs a unique index, and the
      * insert still needs to regenerate on violation.
      */
-    nextId(opts?: INextOpaqueUidOptions<boolean>): string;
-    nextId(opts: INextOpaqueUidOptions<Promise<boolean>>): Promise<string>;
-    nextId(opts: INextOpaqueUidOptions): TValueOrPromise<string>;
+    nextId(opts?: INextOpaqueUIDOptions<boolean>): string;
+    nextId(opts: INextOpaqueUIDOptions<Promise<boolean>>): Promise<string>;
+    nextId(opts: INextOpaqueUIDOptions): TValueOrPromise<string>;
     /** Entered only once a verdict came back pending; every later draw is awaited from here. */
     private continueAsync;
     private resolveHead;

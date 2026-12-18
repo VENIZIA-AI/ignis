@@ -41,9 +41,9 @@ a network. `curl` against the dev server returns the SPA shell; the routed URL i
 - **The error envelope is identical to the server's.** A thrown `ApplicationError` renders the same
   shape here as on Bun - see [error handling flow](/architecture/error-handling-flow.md).
 - **A second tab works.** One tab holds the Worker and the OPFS handle; the rest reach it through
-  `SharedBffTransport`. Close the leading tab and a follower is promoted in place, no reload.
+  `SharedBFFTransport`. Close the leading tab and a follower is promoted in place, no reload.
 - **react-admin talks to it unmodified.** `DefaultRestDataProvider` points at `/api` and reaches the
-  network through the global `fetch`, which `BffFetchBridge.install` answers. Nothing in the front end knows
+  network through the global `fetch`, which `BFFFetchBridge.install` answers. Nothing in the front end knows
   a Worker exists.
 
 ## The one workaround left, and the two that were removed
@@ -101,7 +101,7 @@ file is skipped rather than reported.
   and trips OPFS handle contention. The pin lives in the **root** `package.json` as an
   `overrides` entry - see [gotchas](/conventions/gotchas.md) for why a per-package pin was not
   enough.
-- **Many tabs, one Worker.** `src/bff.ts` uses `SharedBffTransport`, so a second tab is forwarded to
+- **Many tabs, one Worker.** `src/bff.ts` uses `SharedBFFTransport`, so a second tab is forwarded to
   whichever tab holds the lock instead of failing on the OPFS handle. Without it the second tab is
   dead - see [core-worker](/packages/core-worker.md) for the election and its trade-offs.
 - **A failed migration closes its client.** `configure()` used to assign `this.client` only after

@@ -185,7 +185,7 @@ const READ_CONFIGURATIONS_CONFIG = {
     action: AuthorizationActions.READ,
     resource: 'configuration',
   },
-  responses: OpenApiResponse.json({ description: 'Configurations', schema: ConfigurationsSchema }),
+  responses: OpenAPIResponse.json({ description: 'Configurations', schema: ConfigurationsSchema }),
 } as const;
 
 this.defineRoute({

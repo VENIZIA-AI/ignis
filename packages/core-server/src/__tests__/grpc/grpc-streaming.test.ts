@@ -16,7 +16,7 @@ import {
 import type { IApplicationInfo, IAuthenticationStrategy, TContext } from '@venizia/ignis-kernel';
 import type { HandlerContext } from '@connectrpc/connect';
 import { BaseApplication } from '@/applications';
-import { BaseGrpcController } from '@/controllers/grpc/base';
+import { BaseGRPCController } from '@/controllers/grpc/base';
 import { controller, useRequestContext } from '@/metadata';
 
 /** `greeter.v1.GreeterService`: unary `SayHello`, `ListHellos` (server), `Collect` (client), `Chat` (bidi). */
@@ -60,7 +60,7 @@ const nameOf = (request: unknown) => {
 };
 
 @controller({ path: '/grpc', transport: ControllerTransports.GRPC, service: GreeterService })
-class GreeterController extends BaseGrpcController {
+class GreeterController extends BaseGRPCController {
   constructor() {
     super({ scope: 'GreeterController' });
   }
@@ -129,7 +129,7 @@ class GreeterController extends BaseGrpcController {
 
 /** The same server stream with no gate: a public method. */
 @controller({ path: '/open', transport: ControllerTransports.GRPC, service: GreeterService })
-class OpenController extends BaseGrpcController {
+class OpenController extends BaseGRPCController {
   constructor() {
     super({ scope: 'OpenController' });
   }

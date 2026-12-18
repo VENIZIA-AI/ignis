@@ -161,7 +161,7 @@ export interface IPersistableRepository<
  * Alias for IPersistableRepository - the name both DefaultRelationalRepository and
  * DefaultSearchRepository satisfy.
  */
-export interface ICrudRepository<
+export interface ICRUDRepository<
   TDataObject extends object = object,
   TPersistObject extends object = TDataObject,
   ExtraOptions extends IExtraOptions = IExtraOptions,

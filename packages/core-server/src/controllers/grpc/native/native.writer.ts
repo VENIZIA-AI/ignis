@@ -1,17 +1,17 @@
 import { GRPC, HTTP } from '@venizia/ignis-helpers/common';
 import { Parser } from '@venizia/ignis-helpers/core';
 import type { Http2ServerResponse } from 'node:http2';
-import type { IGrpcNativeAnswer } from './common/types';
-import { GrpcHeader } from './header';
-import { GrpcStatus } from './status';
+import type { IGRPCNativeAnswer } from './common/types';
+import { GRPCHeader } from './header';
+import { GRPCStatus } from './status';
 
 /** The longest `grpc-message` of a refusal, in characters: a larger header loses the whole answer. */
 const MAX_MESSAGE_CHARACTERS = 1_024;
 
 /** Writes the answer of a native gRPC call on its node stream. */
-export class GrpcNativeWriter {
+export class GRPCNativeWriter {
   /** Hands the call to ConnectRPC's handler, which reads the node request and writes the answer and its trailers. */
-  static async answer(opts: IGrpcNativeAnswer) {
+  static async answer(opts: IGRPCNativeAnswer) {
     const { call, handler, contextValues, headers, node } = opts;
     const universalRequest = node.universalRequestFromNodeRequest(
       call.request,
@@ -21,7 +21,7 @@ export class GrpcNativeWriter {
     );
     const universalResponse = await handler(universalRequest);
     const header = universalResponse.header ?? new Headers();
-    GrpcHeader.merge({ from: headers, into: header });
+    GRPCHeader.merge({ from: headers, into: header });
 
     await node.universalResponseToNodeResponse({ ...universalResponse, header }, call.response);
   }
@@ -46,11 +46,11 @@ export class GrpcNativeWriter {
 
     stream.respond(
       {
-        ...GrpcHeader.toRefusal({ headers }),
+        ...GRPCHeader.toRefusal({ headers }),
         ':status': HTTP.ResultCodes.RS_2.Ok,
         [HTTP.Headers.CONTENT_TYPE]: 'application/grpc',
-        [GRPC.Headers.GRPC_STATUS]: String(GrpcStatus.fromHTTP({ status })),
-        [GRPC.Headers.GRPC_MESSAGE]: GrpcNativeWriter.encodeMessage({ message }),
+        [GRPC.Headers.GRPC_STATUS]: String(GRPCStatus.fromHTTP({ status })),
+        [GRPC.Headers.GRPC_MESSAGE]: GRPCNativeWriter.encodeMessage({ message }),
       },
       { endStream: true },
     );
@@ -90,10 +90,10 @@ export class GrpcNativeWriter {
     const { response, answer } = opts;
     const text = await answer.text();
 
-    GrpcNativeWriter.refuse({
+    GRPCNativeWriter.refuse({
       response,
       status: answer.status,
-      message: GrpcNativeWriter.readMessage({ text }) ?? answer.statusText,
+      message: GRPCNativeWriter.readMessage({ text }) ?? answer.statusText,
       headers: answer.headers,
     });
   }

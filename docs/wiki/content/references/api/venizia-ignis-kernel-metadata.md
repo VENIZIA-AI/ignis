@@ -356,10 +356,10 @@ The transport is REST by default, gRPC with a `service`, or IPC with a `contract
 
 **Example**
 ```typescript
-import { BaseRestController, controller } from '@venizia/ignis';
+import { BaseRESTController, controller } from '@venizia/ignis';
 
 export @controller({ path: '/orders', tags: ['Order'] })
-class OrderController extends BaseRestController {
+class OrderController extends BaseRESTController {
   constructor() {
     super({ scope: OrderController.name, path: '/orders' });
   }
@@ -382,8 +382,8 @@ The controllers: what `@controller` declared, and the routes and rpcs of each tr
 
 ```ts
 export declare class ControllerRegistry {
-    readonly rest: RestControllerRegistry;
-    readonly grpc: GrpcControllerRegistry;
+    readonly rest: RESTControllerRegistry;
+    readonly grpc: GRPCControllerRegistry;
     /** Merged over what the class already reads, so a subclass keeps what its parent declared. */
     setMetadata(opts: {
         target: object;
@@ -506,14 +506,14 @@ export declare class DatasourceRegistry {
 
 Source: `packages/kernel/src/helpers/inversion/registries/datasource.registry.ts`
 
-## `GrpcControllerRegistry`
+## `GRPCControllerRegistry`
 
 *class*
 
 The gRPC side of the controllers: what a gRPC controller declared and its rpcs.
 
 ```ts
-export declare class GrpcControllerRegistry {
+export declare class GRPCControllerRegistry {
     private readonly controllers;
     constructor(opts: {
         controllers: ControllerRegistry;
@@ -521,21 +521,21 @@ export declare class GrpcControllerRegistry {
     /** The metadata of a gRPC controller; `undefined` for any other. */
     metadata(opts: {
         target: object;
-    }): IGrpcControllerMetadata | undefined;
+    }): IGRPCControllerMetadata | undefined;
     rpcs(opts: {
         target: object;
-    }): Map<string | symbol, IRpcMetadata> | undefined;
+    }): Map<string | symbol, IRPCMetadata> | undefined;
     rpc(opts: {
         target: object;
         methodName: string | symbol;
-    }): IRpcMetadata | undefined;
+    }): IRPCMetadata | undefined;
     has(opts: {
         target: object;
     }): boolean;
     addRpc(opts: {
         target: object;
         methodName: string | symbol;
-        configs: IRpcMetadata;
+        configs: IRPCMetadata;
     }): void;
 }
 ```
@@ -890,14 +890,14 @@ export declare class RepositoryRegistry {
 
 Source: `packages/kernel/src/helpers/inversion/registries/repository.registry.ts`
 
-## `RestControllerRegistry`
+## `RESTControllerRegistry`
 
 *class*
 
 The REST side of the controllers: what a REST controller declared and its routes.
 
 ```ts
-export declare class RestControllerRegistry {
+export declare class RESTControllerRegistry {
     private readonly controllers;
     constructor(opts: {
         controllers: ControllerRegistry;
@@ -905,7 +905,7 @@ export declare class RestControllerRegistry {
     /** The metadata of a REST controller, or of one that names no transport; `undefined` for a gRPC or an IPC controller. */
     metadata(opts: {
         target: object;
-    }): IRestControllerMetadata | undefined;
+    }): IRESTControllerMetadata | undefined;
     routes(opts: {
         target: object;
     }): Map<string | symbol, IAuthRouteConfig> | undefined;
@@ -969,7 +969,7 @@ Source: `packages/kernel/src/common/bindings.ts`
 Metadata accepted by `@controller`, discriminated on `transport`.
 
 ```ts
-export type TControllerMetadata = IRestControllerMetadata | IGrpcControllerMetadata | IIPCControllerMetadata;
+export type TControllerMetadata = IRESTControllerMetadata | IGRPCControllerMetadata | IIPCControllerMetadata;
 ```
 
 Source: `packages/kernel/src/helpers/inversion/common/types/controller.ts`

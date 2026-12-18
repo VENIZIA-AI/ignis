@@ -7,7 +7,7 @@ tags: [architecture, grpc]
 ---
 
 - Idle timeout is `server.idleTimeout` (Bun default 10 s, maximum 255). A call whose gates passed has it lifted
-  (`GrpcTimeoutGuard.lift`); `restore` gives it back before the response ends, because the value stays on a keep-alive
+  (`GRPCTimeoutGuard.lift`); `restore` gives it back before the response ends, because the value stays on a keep-alive
   socket and Bun applies it only before the end.
 - A public RPC keeps it. On the native port it is the stream's `setTimeout`.
 - Application port, issue #1522: `Bun.serve` behaves as if it checks idleness every few seconds (observed, not read in Bun). With `idleTimeout` 1 to 4 an actively
@@ -39,7 +39,7 @@ tags: [architecture, grpc]
   is no place to catch it. It ends the process unless handled; the winston logger logs it and ends the process too
   (`exitOnError: true`).
 - `CoreBindings.APPLICATION_SHUTDOWN_SIGNAL` (bound in the `ServerApplication` constructor) aborts first thing in
-  `stop()`, in a root frame; it aborts no request. `AbstractGrpcController.shutdownTimeoutSignal` is another
+  `stop()`, in a root frame; it aborts no request. `AbstractGRPCController.shutdownTimeoutSignal` is another
   signal: the per-port one that aborts at the timeout. A listener a request leaves on a composite of the application
   signal retains the request until the stop.
 - Native stop: GOAWAY, wait `shutdownTimeout`, abort the shutdown signal (clients read `unavailable`), 1 s grace,

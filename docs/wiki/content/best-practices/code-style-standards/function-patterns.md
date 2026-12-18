@@ -131,7 +131,7 @@ export class PaymentService extends BaseService {
   }
 }
 
-export class UserController extends BaseRestController {
+export class UserController extends BaseRESTController {
   constructor() {
     super({ scope: UserController.name, path: '/users' });
   }

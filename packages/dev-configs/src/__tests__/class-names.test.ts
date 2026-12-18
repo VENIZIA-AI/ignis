@@ -107,7 +107,7 @@ describe('class names', () => {
     for (const name of [
       'EventBus',
       'HttpStatus',
-      'SupabaseRls',
+      'SupabaseRLS',
       'Retry',
       'Parser',
       'Address',

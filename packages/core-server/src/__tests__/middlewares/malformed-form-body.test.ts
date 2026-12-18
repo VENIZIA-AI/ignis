@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { BaseApplication } from '@/applications';
 import type { TRouteContext } from '@/controllers';
-import { BaseRestController } from '@/controllers';
+import { BaseRESTController } from '@/controllers';
 import { controller } from '@/metadata';
 import { StaticAssetControllerFactory } from '@/components/static-asset/controller';
 import { RequestTrackerComponent } from '@/components/request-tracker';
@@ -10,7 +10,7 @@ import type { OpenAPIHono } from '@hono/zod-openapi';
 import { Multipart } from '@venizia/ignis-helpers';
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
-import { ControllerTransports, OpenApiResponse, MetadataRegistry } from '@venizia/ignis-kernel';
+import { ControllerTransports, OpenAPIResponse, MetadataRegistry } from '@venizia/ignis-kernel';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { FakeStorageHelper } from '../components/static-asset/fake-storage.helper';
 
@@ -30,7 +30,7 @@ const TEST_CONFIGS: IApplicationConfigs = {
 };
 
 @controller({ path: '/hand' })
-class HandParsedController extends BaseRestController {
+class HandParsedController extends BaseRESTController {
   constructor() {
     super({ scope: HandParsedController.name, path: '/hand', isStrict: false });
   }
@@ -41,7 +41,7 @@ class HandParsedController extends BaseRestController {
       configs: {
         method: HTTP.Methods.POST,
         path: '/',
-        responses: OpenApiResponse.json({
+        responses: OpenAPIResponse.json({
           schema: z.object({ count: z.number() }),
           description: 'Files',
         }),

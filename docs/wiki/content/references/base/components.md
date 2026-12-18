@@ -18,7 +18,7 @@ Technical reference for `BaseComponent`-the foundation for creating reusable, pl
 | **Lifecycle Management** | Auto-called `binding()` method during startup |
 | **Default Bindings** | Self-contained with automatic DI registration |
 | **Idempotent Configure** | `configure()` is safe to call multiple times - runs `binding()` only once |
-| **Controller Transports** | `RestComponent` and `GrpcComponent` handle controller discovery per transport |
+| **Controller Transports** | `RESTComponent` and `GRPCComponent` handle controller discovery per transport |
 
 
 ## Component Directory Structure
@@ -92,25 +92,25 @@ src/components/auth/
 
 Transport components are instantiated directly by the application during `registerControllers()` - they are **not** registered via `this.component()`. They live in two packages, split along the same line the application layers are split on.
 
-`RestComponent` ships from `@venizia/ignis-kernel`, because REST touches no node builtin:
+`RESTComponent` ships from `@venizia/ignis-kernel`, because REST touches no node builtin:
 
 ```
 packages/kernel/src/controllers/rest/
-├── component.ts          # RestComponent
-└── component-types.ts    # IRestComponentConfig, RestBindingKeys
+├── component.ts          # RESTComponent
+└── component-types.ts    # IRESTComponentConfig, RESTBindingKeys
 ```
 
-`GrpcComponent` stays in `@venizia/ignis`, because it needs `AbstractGrpcController`, which reaches `node:module`:
+`GRPCComponent` stays in `@venizia/ignis`, because it needs `AbstractGRPCController`, which reaches `node:module`:
 
 ```
 packages/core-server/src/components/controller/
 └── grpc/
     ├── grpc.component.ts
     └── common/
-        └── types.ts      # IGrpcComponentConfig, GrpcBindingKeys
+        └── types.ts      # IGRPCComponentConfig, GRPCBindingKeys
 ```
 
-Import `GrpcComponent` from the `@venizia/ignis/grpc` subpath. `RestComponent` reaches you through `@venizia/ignis`, which re-exports the kernel barrel wholesale.
+Import `GRPCComponent` from the `@venizia/ignis/grpc` subpath. `RESTComponent` reaches you through `@venizia/ignis`, which re-exports the kernel barrel wholesale.
 
 
 ## The `common/` Directory
@@ -135,7 +135,7 @@ export class HealthCheckBindingKeys {
 ```typescript
 // src/components/auth/authenticate/common/keys.ts
 export class AuthenticateBindingKeys {
-  static readonly REST_OPTIONS = BindingKey.build<TAuthenticationRestOptions>({
+  static readonly REST_OPTIONS = BindingKey.build<TAuthenticationRESTOptions>({
     key: '@app/authenticate/rest-options',
   });
   static readonly JWT_OPTIONS = BindingKey.build<TJWTTokenServiceOptions>({
@@ -172,7 +172,7 @@ import { Env } from 'hono';
 
 // Options interface for the component
 export interface IAuthenticateOptions {
-  restOptions?: TAuthenticationRestOptions;
+  restOptions?: TAuthenticationRESTOptions;
   jwtOptions?: TJWTTokenServiceOptions;
   basicOptions?: TBasicTokenServiceOptions;
 }
@@ -262,7 +262,7 @@ Define route path constants for controllers.
 
 ```typescript
 // src/components/health-check/common/rest-paths.ts
-export class HealthCheckRestPaths {
+export class HealthCheckRESTPaths {
   static readonly ROOT = '/';
   static readonly PING = '/ping';
 }
@@ -338,7 +338,7 @@ With `initDefault.enable` set, `container` is usually the application instance, 
 
 ## Controller Transport Components
 
-Controller transport components are a special category. Unlike regular components registered via `this.component()`, transport components are instantiated and configured directly by `registerControllers()` - `RestApplication`'s for REST, `BaseApplication`'s override for gRPC. They are responsible for discovering controller bindings and mounting them onto the application router.
+Controller transport components are a special category. Unlike regular components registered via `this.component()`, transport components are instantiated and configured directly by `registerControllers()` - `RESTApplication`'s for REST, `BaseApplication`'s override for gRPC. They are responsible for discovering controller bindings and mounting them onto the application router.
 
 ### Transport Configuration
 
@@ -369,16 +369,16 @@ export class ControllerTransports extends ConstClass {
 
 There is no single switch over transports. The method is split across the two packages that own the two components.
 
-`RestApplication.registerControllers()` handles REST and nothing else:
+`RESTApplication.registerControllers()` handles REST and nothing else:
 
 ```typescript
-// Simplified from RestApplication.registerControllers()
+// Simplified from RESTApplication.registerControllers()
 const transports = this.configs.transports ?? [ControllerTransports.REST];
 if (!transports.includes(ControllerTransports.REST)) {
   return;
 }
 
-const restComponent = new RestComponent(this);
+const restComponent = new RESTComponent(this);
 await restComponent.configure();
 ```
 
@@ -399,32 +399,32 @@ for (const transport of transports) {
     throw getError({ message: `[registerControllers] Unsupported transport: '${transport}'` });
   }
 
-  const grpcComponent = new GrpcComponent(this);
+  const grpcComponent = new GRPCComponent(this);
   await grpcComponent.configure();
 }
 ```
 
 A transport that is none of `'rest'`, `'grpc'` and `'ipc'` throws rather than being skipped; `'ipc'` is skipped because ARDOR's `IPCComponent` serves it. If gRPC controllers are discovered but the `'grpc'` transport is not in the `transports` config, the application logs an error for each one and leaves it unmounted.
 
-### `RestComponent`
+### `RESTComponent`
 
 **File:** `packages/kernel/src/controllers/rest/component.ts`
 
 Discovers all controller bindings tagged with `BindingNamespaces.CONTROLLER`, skips any whose metadata has `transport === ControllerTransports.GRPC` or `ControllerTransports.IPC`, and configures the rest as REST controllers.
 
 ```typescript
-export class RestComponent<
+export class RESTComponent<
   AppEnv extends Env = Env,
   AppSchema extends Schema = {},
   BasePath extends string = '/',
 > extends BaseComponent {
-  constructor(private application: RestApplication<AppEnv, AppSchema, BasePath>) {
+  constructor(private application: RESTApplication<AppEnv, AppSchema, BasePath>) {
     super({
-      scope: RestComponent.name,
+      scope: RESTComponent.name,
       initDefault: { enable: true, container: application },
       bindings: {
-        [RestBindingKeys.REST_COMPONENT_OPTIONS]: Binding.bind<IRestComponentConfig>({
-          key: RestBindingKeys.REST_COMPONENT_OPTIONS,
+        [RESTBindingKeys.REST_COMPONENT_OPTIONS]: Binding.bind<IRESTComponentConfig>({
+          key: RESTBindingKeys.REST_COMPONENT_OPTIONS,
         }).toValue(DEFAULT_OPTIONS),
       },
     });
@@ -434,7 +434,7 @@ export class RestComponent<
 }
 ```
 
-It is generic over the same Hono `Env`, `Schema` and base path `RestApplication` is. A bare `RestApplication` parameter fails to typecheck when a differently-instantiated subclass passes `this`, because `defaultHook` is contravariant. It takes a `RestApplication`, never a `BaseApplication` - the kernel cannot name that class.
+It is generic over the same Hono `Env`, `Schema` and base path `RESTApplication` is. A bare `RESTApplication` parameter fails to typecheck when a differently-instantiated subclass passes `this`, because `defaultHook` is contravariant. It takes a `RESTApplication`, never a `BaseApplication` - the kernel cannot name that class.
 
 **Binding loop:**
 
@@ -451,28 +451,28 @@ It is generic over the same Hono `Env`, `Schema` and base path `RestApplication`
 **Config types:**
 
 ```typescript
-export interface IRestComponentConfig {}
+export interface IRESTComponentConfig {}
 
-export class RestBindingKeys {
+export class RESTBindingKeys {
   static readonly REST_COMPONENT_OPTIONS = '@app/rest/options';
 }
 ```
 
-### `GrpcComponent`
+### `GRPCComponent`
 
 **File:** `packages/core-server/src/components/controller/grpc/grpc.component.ts`
 
 Discovers all controller bindings tagged with `BindingNamespaces.CONTROLLER`, skips any whose metadata does **not** have `transport === ControllerTransports.GRPC`, and configures gRPC controllers.
 
 ```typescript
-export class GrpcComponent extends BaseComponent {
+export class GRPCComponent extends BaseComponent {
   constructor(private application: BaseApplication) {
     super({
-      scope: GrpcComponent.name,
+      scope: GRPCComponent.name,
       initDefault: { enable: true, container: application },
       bindings: {
-        [GrpcBindingKeys.GRPC_COMPONENT_OPTIONS]: Binding.bind<IGrpcComponentConfig>({
-          key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS,
+        [GRPCBindingKeys.GRPC_COMPONENT_OPTIONS]: Binding.bind<IGRPCComponentConfig>({
+          key: GRPCBindingKeys.GRPC_COMPONENT_OPTIONS,
         }).toValue(DEFAULT_OPTIONS),
       },
     });
@@ -482,7 +482,7 @@ export class GrpcComponent extends BaseComponent {
 }
 ```
 
-**Binding loop** (same dynamic re-fetch pattern as `RestComponent`):
+**Binding loop** (same dynamic re-fetch pattern as `RESTComponent`):
 
 1. Fetches all controller bindings not yet configured.
 2. Skips bindings with `transport !== ControllerTransports.GRPC`.
@@ -495,16 +495,16 @@ export class GrpcComponent extends BaseComponent {
 **Config types:**
 
 ```typescript
-export interface IGrpcComponentConfig {
+export interface IGRPCComponentConfig {
   interceptors?: unknown[];
 }
 
-export class GrpcBindingKeys {
+export class GRPCBindingKeys {
   static readonly GRPC_COMPONENT_OPTIONS = '@app/grpc/options';
 }
 ```
 
-> **Note:** `GrpcComponent` is not exported from the components barrel. Import it from the `@venizia/ignis/grpc` subpath if you ever need the symbol. You never import it in application code - `BaseApplication.registerControllers()` instantiates it automatically when `transports` includes `'grpc'`.
+> **Note:** `GRPCComponent` is not exported from the components barrel. Import it from the `@venizia/ignis/grpc` subpath if you ever need the symbol. You never import it in application code - `BaseApplication.registerControllers()` instantiates it automatically when `transports` includes `'grpc'`.
 
 
 ## Component Implementation Patterns
@@ -567,7 +567,7 @@ import { BaseApplication, BaseComponent, inject, CoreBindings, Binding, TValueOr
 import { getError } from '@venizia/ignis-helpers';
 import {
   AuthenticateBindingKeys,
-  TAuthenticationRestOptions,
+  TAuthenticationRESTOptions,
   TBasicTokenServiceOptions,
   TJWTTokenServiceOptions,
 } from './common';
@@ -585,7 +585,7 @@ export class AuthenticateComponent extends BaseComponent {
       // Only restOptions gets a default here - jwtOptions/basicOptions are
       // bound separately (by the app, before registration) since at least one is required.
       bindings: {
-        [AuthenticateBindingKeys.REST_OPTIONS]: Binding.bind<TAuthenticationRestOptions>({
+        [AuthenticateBindingKeys.REST_OPTIONS]: Binding.bind<TAuthenticationRESTOptions>({
           key: AuthenticateBindingKeys.REST_OPTIONS,
         }).toValue({ useAuthController: false }),
       },
@@ -624,7 +624,7 @@ export class AuthenticateComponent extends BaseComponent {
       this.application.service(BasicTokenService);
     }
 
-    const restOptions = this.application.get<TAuthenticationRestOptions>({
+    const restOptions = this.application.get<TAuthenticationRESTOptions>({
       key: AuthenticateBindingKeys.REST_OPTIONS,
       isOptional: true,
     });
@@ -693,7 +693,7 @@ export class CustomComponent extends BaseComponent {
 
 With `initDefault` omitted it defaults to `{ enable: false }`, so the bindings are defined but not auto-registered - the component takes over its own option reading and setup in `binding()`.
 
-The shipped `ApiReferenceComponent` does **not** use this pattern: it passes `initDefault: { enable: true, container: application }` and its `bindings` through `super()`, so its default `IApiReferenceOptions` binding lands in the container immediately (see [API Reference](/extensions/components/api-reference)).
+The shipped `APIReferenceComponent` does **not** use this pattern: it passes `initDefault: { enable: true, container: application }` and its `bindings` through `super()`, so its default `IAPIReferenceOptions` binding lands in the container immediately (see [API Reference](/extensions/components/api-reference)).
 
 
 ## Built-in Components
@@ -703,12 +703,12 @@ The shipped `ApiReferenceComponent` does **not** use this pattern: it passes `in
 | Component | Key Features |
 |-----------|-------------|
 | **HealthCheckComponent** | `GET /health` (default path, configurable). Registers `HealthCheckController` with `GET /` and `POST /ping` endpoints. |
-| **ApiReferenceComponent** | OpenAPI doc at `/doc/openapi.json`, UI at `/doc/explorer` (Scalar by default, Swagger UI also supported) |
+| **APIReferenceComponent** | OpenAPI doc at `/doc/openapi.json`, UI at `/doc/explorer` (Scalar by default, Swagger UI also supported) |
 | **AuthenticateComponent** | JWT and/or Basic auth strategies, optional auth controller, token services |
 | **AuthorizeComponent** | Casbin-based RBAC, permission mapping, `authorize()` middleware. |
 | **RequestTrackerComponent** | Registers `RequestSpyMiddleware` for the access log and request body parsing |
 
-`ApiReferenceComponent` also fills in the app info and server URL, and registers the JWT and Basic security schemes. `AuthenticateComponent` provides `JWSTokenService` and `BasicTokenService`, and the optional auth controller has `signIn` and `signUp`. `RequestTrackerComponent` installs no request id: `RestApplication.registerDefaultMiddlewares()` already did that, earlier, through `RequestIdGenerator`.
+`APIReferenceComponent` also fills in the app info and server URL, and registers the JWT and Basic security schemes. `AuthenticateComponent` provides `JWSTokenService` and `BasicTokenService`, and the optional auth controller has `signIn` and `signUp`. `RequestTrackerComponent` installs no request id: `RESTApplication.registerDefaultMiddlewares()` already did that, earlier, through `RequestIdGenerator`.
 
 ### Excluded from Barrel (Import Directly)
 
@@ -723,10 +723,10 @@ The shipped `ApiReferenceComponent` does **not** use this pattern: it passes `in
 
 | Component | When Used |
 |-----------|-----------|
-| **RestComponent** | `registerControllers()` creates it when `transports` includes `'rest'` (the default) |
-| **GrpcComponent** | `registerControllers()` creates it when `transports` includes `'grpc'` |
+| **RESTComponent** | `registerControllers()` creates it when `transports` includes `'rest'` (the default) |
+| **GRPCComponent** | `registerControllers()` creates it when `transports` includes `'grpc'` |
 
-`RestComponent` discovers and mounts REST controllers. `GrpcComponent` discovers and mounts gRPC controllers (ConnectRPC over HTTP).
+`RESTComponent` discovers and mounts REST controllers. `GRPCComponent` discovers and mounts gRPC controllers (ConnectRPC over HTTP).
 
 
 ## Exposing and Consuming Component Options
@@ -778,13 +778,13 @@ For complex nested configurations:
 
 ```typescript
 override binding(): TValueOrPromise<void> {
-  const extraOptions = this.application.get<Partial<IApiReferenceOptions>>({
-    key: ApiReferenceBindingKeys.API_REFERENCE_OPTIONS,
+  const extraOptions = this.application.get<Partial<IAPIReferenceOptions>>({
+    key: APIReferenceBindingKeys.API_REFERENCE_OPTIONS,
     isOptional: true,
   }) ?? {};
 
   // Deep merge nested objects
-  const options: IApiReferenceOptions = {
+  const options: IAPIReferenceOptions = {
     ...DEFAULT_OPTIONS,
     ...extraOptions,
     restOptions: {

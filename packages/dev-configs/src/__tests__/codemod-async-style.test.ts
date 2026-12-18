@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path';
 import { CodemodCommand } from '../cli/codemod';
 import { AsyncStyleCommand } from '../cli/codemod/async-style';
-import { CliOutput } from '../common/cli-output';
+import { CLIOutput } from '../common/cli-output';
 
 describe('devz codemod async-style', () => {
   let root: string;
@@ -21,13 +21,13 @@ describe('devz codemod async-style', () => {
     logs = [];
     warnings = [];
     errors = [];
-    spyOn(CliOutput, 'log').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'log').mockImplementation((...args) => {
       logs.push(args.join(' '));
     });
-    spyOn(CliOutput, 'warn').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'warn').mockImplementation((...args) => {
       warnings.push(args.join(' '));
     });
-    spyOn(CliOutput, 'error').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'error').mockImplementation((...args) => {
       errors.push(args.join(' '));
     });
   });

@@ -25,14 +25,14 @@ const table = pgTable(TABLE_NAME, {
 type TRow = typeof table.$inferSelect;
 
 @model({ name: TABLE_NAME, type: 'entity' })
-class JsonPathWhereEntity extends BasePostgresEntity<typeof table> {
+class JSONPathWhereEntity extends BasePostgresEntity<typeof table> {
   static override schema = table;
 }
 
 @datasource({ driver: PGliteDriver, autoDiscovery: false })
-class JsonPathWhereDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite> {
+class JSONPathWhereDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite> {
   constructor(opts: { client: PGlite }) {
-    super({ name: JsonPathWhereDataSource.name, config: {}, schema: { [TABLE_NAME]: table } });
+    super({ name: JSONPathWhereDataSource.name, config: {}, schema: { [TABLE_NAME]: table } });
     this.client = opts.client;
   }
 
@@ -48,7 +48,7 @@ class JsonPathWhereDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite>
   }
 }
 
-let dataSource: JsonPathWhereDataSource;
+let dataSource: JSONPathWhereDataSource;
 let repository: DefaultRelationalRepository<typeof table>;
 
 beforeAll(async () => {
@@ -58,9 +58,9 @@ beforeAll(async () => {
     `CREATE TABLE ${TABLE_NAME} (id serial primary key, name text not null, metadata jsonb, settings jsonb);`,
   );
 
-  dataSource = new JsonPathWhereDataSource({ client });
+  dataSource = new JSONPathWhereDataSource({ client });
   repository = new DefaultRelationalRepository<typeof table>(dataSource, {
-    entityClass: JsonPathWhereEntity,
+    entityClass: JSONPathWhereEntity,
   });
 
   await repository.createAll({

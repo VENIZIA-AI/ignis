@@ -1,4 +1,4 @@
-import { RestApplication } from '@/applications/rest';
+import { RESTApplication } from '@/applications/rest';
 import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
 import { BaseComponent } from '@/components';
 import { service } from '@/decorators';
@@ -10,7 +10,7 @@ import { describe, expect, test } from 'bun:test';
 import { ProbeDataSource, ProbeRepository } from '../support/artifact-fixtures';
 import { BindingKey } from '@/helpers/inversion';
 
-class ConcreteRestApplication extends RestApplication {
+class ConcreteRESTApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'registration-override-app', version: '0.0.0', description: '' };
   }
@@ -43,9 +43,9 @@ const buildConfigs = (): IApplicationConfigs => {
   };
 };
 
-const buildApplication = (): ConcreteRestApplication => {
-  return new ConcreteRestApplication({
-    scope: ConcreteRestApplication.name,
+const buildApplication = (): ConcreteRESTApplication => {
+  return new ConcreteRESTApplication({
+    scope: ConcreteRESTApplication.name,
     config: buildConfigs(),
   });
 };
@@ -53,7 +53,7 @@ const buildApplication = (): ConcreteRestApplication => {
 interface IRegistrationMethodCase {
   caller: string;
   key: string;
-  register: (opts: { application: ConcreteRestApplication; options?: TMixinOpts }) => unknown;
+  register: (opts: { application: ConcreteRESTApplication; options?: TMixinOpts }) => unknown;
 }
 
 /** One row per registration method. The guard is a per-method call, so a row per method is the only shape that notices when ONE of them drops it. */

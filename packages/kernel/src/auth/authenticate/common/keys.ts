@@ -8,7 +8,7 @@ import type {
 } from './types/jwt';
 import type { IServiceAuthOptions } from './types/service';
 import type { TBasicTokenServiceOptions } from './types/basic';
-import type { TAuthenticationRestOptions } from './types/rest';
+import type { TAuthenticationRESTOptions } from './types/rest';
 
 /**
  * Container binding keys under which the authenticate component stores each strategy's options and the service-certs
@@ -16,16 +16,16 @@ import type { TAuthenticationRestOptions } from './types/rest';
  * internal are bound by the component from it, and a service injects them.
  */
 export class AuthenticateBindingKeys {
-  static readonly REST_OPTIONS = BindingKey.build<TAuthenticationRestOptions>({
+  static readonly REST_OPTIONS = BindingKey.build<TAuthenticationRESTOptions>({
     key: '@app/authenticate/rest-options',
   });
 
-  /** The `REST_OPTIONS` key typed for your own request bodies: `bind<TAuthenticationRestOptions<SIRQ, SURQ, CPRQ>>({ key: AuthenticateBindingKeys.restOptions<SIRQ, SURQ, CPRQ>() })`. */
+  /** The `REST_OPTIONS` key typed for your own request bodies: `bind<TAuthenticationRESTOptions<SIRQ, SURQ, CPRQ>>({ key: AuthenticateBindingKeys.restOptions<SIRQ, SURQ, CPRQ>() })`. */
   static restOptions<
     SIRQ = TSignInRequest,
     SURQ = TSignUpRequest,
     CPRQ = TChangePasswordRequest,
-  >(): TBindingKey<TAuthenticationRestOptions<SIRQ, SURQ, CPRQ>> {
+  >(): TBindingKey<TAuthenticationRESTOptions<SIRQ, SURQ, CPRQ>> {
     // A key built for `unknown` is the key of any `T`: the brand is bivariant. Same key text as `REST_OPTIONS`.
     return BindingKey.build<unknown>({ key: AuthenticateBindingKeys.REST_OPTIONS });
   }

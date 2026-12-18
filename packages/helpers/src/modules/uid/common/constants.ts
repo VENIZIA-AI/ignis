@@ -7,7 +7,7 @@ import { ConstClass } from '@/common/const-class';
  * fonts - zero against capital O, one against capital I and lowercase L - so a human copying an id
  * off a screen cannot produce a different one.
  */
-export class UidAlphabets {
+export class UIDAlphabets {
   /** Digits and both cases, nothing removed. Densest, and the only set here a human should not be asked to read. */
   static readonly BASE62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 
@@ -26,20 +26,20 @@ export class UidAlphabets {
  * Whether an id mixes letter cases. Applied to the ALPHABET before sampling, never to the finished
  * string: folding the output would silently halve the entropy the caller thinks they asked for, and
  * would fold an excluded character back in - uppercasing a lowercase alphabet reintroduces `I` and
- * `O` that {@link UidAlphabets} took out.
+ * `O` that {@link UIDAlphabets} took out.
  */
-export class UidCaseForms extends ConstClass {
+export class UIDCaseForms extends ConstClass {
   static readonly UPPER = 'upper';
   static readonly LOWER = 'lower';
   static readonly MIXED = 'mixed';
 }
 
-/** A value of {@link UidCaseForms}. */
-export type TUidCaseForm = TConstValue<typeof UidCaseForms>;
+/** A value of {@link UIDCaseForms}. */
+export type TUIDCaseForm = TConstValue<typeof UIDCaseForms>;
 
 // -------------------------------------------------------------
 /**
- * Six characters of {@link UidAlphabets.CROCKFORD} is 2^30 combinations, which is an airline record
+ * Six characters of {@link UIDAlphabets.CROCKFORD} is 2^30 combinations, which is an airline record
  * locator - and it works for the same three reasons, not because 2^30 is large:
  *
  * 1. SCOPED. A record locator is unique per carrier, not worldwide. Use `prefix` per entity type so
@@ -63,14 +63,14 @@ export const MIN_UID_ALPHABET_SIZE = 16;
 /** Draws allowed when an `isAvailable` check keeps rejecting. Bounded rather than endless: a space with no room left would otherwise hang the caller instead of telling them. */
 export const DEFAULT_UID_MAX_ATTEMPTS = 10;
 
-/** Separates the prefix from the body when both are enabled. Not in any {@link UidAlphabets} set, so an id splits back apart cleanly. */
+/** Separates the prefix from the body when both are enabled. Not in any {@link UIDAlphabets} set, so an id splits back apart cleanly. */
 export const DEFAULT_UID_DELIMITER = '_';
 
 // -------------------------------------------------------------
 /** How a token is written as text. */
-export class UidTokenEncodings extends ConstClass {
+export class UIDTokenEncodings extends ConstClass {
   /**
-   * `0-9 A-Z a-z`, each character equally likely ({@link UidAlphabets.BASE62}). 32 bytes of entropy is
+   * `0-9 A-Z a-z`, each character equally likely ({@link UIDAlphabets.BASE62}). 32 bytes of entropy is
    * 43 characters. The default: its alphabet holds no `_` or `-`, so a prefix delimiter and a URL both take it cleanly.
    */
   static readonly BASE62 = 'base62';
@@ -86,8 +86,8 @@ export class UidTokenEncodings extends ConstClass {
   static readonly BASE64URL = 'base64url';
 }
 
-/** A value of {@link UidTokenEncodings}. */
-export type TUidTokenEncoding = TConstValue<typeof UidTokenEncodings>;
+/** A value of {@link UIDTokenEncodings}. */
+export type TUIDTokenEncoding = TConstValue<typeof UIDTokenEncodings>;
 
 /** 32 bytes is 256 bits, the size of a SHA-256 output and of an AES-256 key: no brute force reaches it. */
 export const DEFAULT_TOKEN_BYTES = 32;

@@ -1,4 +1,4 @@
-import { RestApplication } from '@/applications/rest';
+import { RESTApplication } from '@/applications/rest';
 import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
 import { BindingNamespaces } from '@/common/bindings';
 import { BindingScopes } from '@/helpers/inversion';
@@ -96,8 +96,8 @@ describe('BootSequence', () => {
   });
 });
 
-describe('RestApplication boot sequence', () => {
-  class OrderApp extends RestApplication {
+describe('RESTApplication boot sequence', () => {
+  class OrderApp extends RESTApplication {
     order: string[] = [];
 
     getAppInfo(): TValueOrPromise<IApplicationInfo> {
@@ -256,7 +256,7 @@ describe('RestApplication boot sequence', () => {
 describe('component nesting - arbitrary depth', () => {
   // Fixtures reach the owning application through a closure rather than `@inject`, so the test
   // exercises the drain loop alone and not the container's constructor injection.
-  let currentApp: RestApplication;
+  let currentApp: RESTApplication;
 
   class LeafComponent extends BaseComponent {
     static configured = false;
@@ -302,7 +302,7 @@ describe('component nesting - arbitrary depth', () => {
     }
   }
 
-  class NestedApp extends RestApplication {
+  class NestedApp extends RESTApplication {
     getAppInfo(): TValueOrPromise<IApplicationInfo> {
       return { name: 'nested-component-app', version: '0.0.0', description: '' };
     }

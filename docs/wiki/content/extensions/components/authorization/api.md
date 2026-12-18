@@ -1490,7 +1490,7 @@ Authorization is supported in both **REST** and **gRPC** controllers, injected r
 
 ### REST controllers
 
-`AbstractRestController.buildRouteMiddlewares()` builds the middleware array; `getRouteConfigs()` calls it internally.
+`AbstractRESTController.buildRouteMiddlewares()` builds the middleware array; `getRouteConfigs()` calls it internally.
 
 ```typescript
 buildRouteMiddlewares<RouteConfig extends IAuthRouteConfig>(opts: { configs: RouteConfig }) {
@@ -1521,10 +1521,10 @@ An array `authorize` creates one middleware per spec - all must pass.
 
 ### gRPC controllers
 
-`AbstractGrpcController.buildRpcMiddlewares()` injects middleware in the same order, reading `authorize` from `IRpcMetadata`:
+`AbstractGRPCController.buildRpcMiddlewares()` injects middleware in the same order, reading `authorize` from `IRPCMetadata`:
 
 ```typescript
-buildRpcMiddlewares(opts: { configs: IRpcMetadata }): TRpcMiddleware[] {
+buildRpcMiddlewares(opts: { configs: IRPCMetadata }): TRPCMiddleware[] {
   const mws = [];
   if (configs.authenticate) { /* 1. authenticate */ }
   if (configs.authorize) {                                                        // 2. authorize
@@ -1538,9 +1538,9 @@ buildRpcMiddlewares(opts: { configs: IRpcMetadata }): TRpcMiddleware[] {
 ```
 
 ```typescript
-interface IRpcMetadata {
+interface IRPCMetadata {
   name: string;               // proto method name
-  method: TGrpcMethod;
+  method: TGRPCMethod;
   authenticate?: { strategies?: TAuthStrategy[]; mode?: TAuthMode };
   authorize?: IAuthorizationSpec | IAuthorizationSpec[];
 }

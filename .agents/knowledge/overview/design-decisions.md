@@ -75,7 +75,7 @@ widening one class. On the application side,
 `packages/kernel/src/mixins/common/types.ts` declares one interface per registration surface -
 `IComponentMixin`, `IControllerMixin`, `IRepositoryMixin`, `IServiceMixin`, `IConfigurationMixin`
 and `IArtifactRegistrationMixin` among them; read the file for the current set, it grows as
-surfaces are added. `IRestApplication` extends only the ones it actually needs rather than
+surfaces are added. `IRESTApplication` extends only the ones it actually needs rather than
 inheriting one base class that accretes all of them.
 
 Repository cross-cutting behavior is deliberately *not* mixed in. Hidden-field exclusion and

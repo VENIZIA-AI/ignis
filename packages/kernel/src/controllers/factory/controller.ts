@@ -12,17 +12,17 @@ import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import { Resolver } from '@venizia/ignis-inversion';
 import type { Env, Schema } from 'hono';
 import type {
-  ICrudControllerOptions,
-  TCrudRepositoryClass,
-  TCrudRoutes,
+  ICRUDControllerOptions,
+  TCRUDRepositoryClass,
+  TCRUDRoutes,
   TRepositoryDataObject,
   TRepositoryPersistObject,
 } from '../common';
-import { PersistableCrudController } from './crud';
+import { PersistableCRUDController } from './crud';
 import { RouteConfigResolver } from './definition';
 
 /** Factory for generating typed CRUD controllers from entity definitions. */
-export class CrudControllerFactory extends BaseHelper {
+export class CRUDControllerFactory extends BaseHelper {
   /** The generated routes that change data: the ones that must never be answered by a `read` permission. */
   private static readonly WRITE_VERBS = [
     'create',
@@ -35,7 +35,7 @@ export class CrudControllerFactory extends BaseHelper {
   ] as const;
 
   constructor() {
-    super({ scope: CrudControllerFactory.name });
+    super({ scope: CRUDControllerFactory.name });
   }
 
   /**
@@ -72,22 +72,22 @@ export class CrudControllerFactory extends BaseHelper {
   }
 
   static build<
-    Repository extends TCrudRepositoryClass,
+    Repository extends TCRUDRepositoryClass,
     RouteEnv extends Env = Env,
     RouteSchema extends Schema = {},
     BasePath extends string = '/',
     ConfigurableOptions extends object = {},
     TDataObject extends object = TRepositoryDataObject<InstanceType<Repository>>,
     TPersistObject extends object = TRepositoryPersistObject<InstanceType<Repository>>,
-  >(opts: ICrudControllerOptions<Repository>) {
+  >(opts: ICRUDControllerOptions<Repository>) {
     const { repository, authenticate, authorize, routes, isStrict = {} } = opts;
 
-    CrudControllerFactory.assertWriteVerbsDeclareAuthorize({
+    CRUDControllerFactory.assertWriteVerbsDeclareAuthorize({
       repositoryName: repository.name,
       authorize,
       routes,
     });
-    CrudControllerFactory.assertRestoreRoutesSupported({ repository, routes });
+    CRUDControllerFactory.assertRestoreRoutesSupported({ repository, routes });
 
     const model = MetadataRegistry.getInstance().repositories.binding({
       target: repository,
@@ -95,7 +95,7 @@ export class CrudControllerFactory extends BaseHelper {
 
     if (!model) {
       throw getError({
-        message: `[CrudControllerFactory.build] Cannot resolve the entity | repository: ${repository.name} | declare it with @repository({ model })`,
+        message: `[CRUDControllerFactory.build] Cannot resolve the entity | repository: ${repository.name} | declare it with @repository({ model })`,
       });
     }
 
@@ -123,7 +123,7 @@ export class CrudControllerFactory extends BaseHelper {
       serverStampedKeys: [...(settings?.properties?.stamped ?? AuditFields.values())],
     });
 
-    const controllerClass = class extends PersistableCrudController<
+    const controllerClass = class extends PersistableCRUDController<
       AbstractEntity<TAnyObjectSchema>,
       RouteEnv,
       RouteSchema,
@@ -247,9 +247,9 @@ export class CrudControllerFactory extends BaseHelper {
       }
     };
 
-    CrudControllerFactory.registerRepositoryInjection({
+    CRUDControllerFactory.registerRepositoryInjection({
       target: controllerClass,
-      factoryName: 'CrudControllerFactory.build',
+      factoryName: 'CRUDControllerFactory.build',
       repositoryName: repository.name,
     });
 
@@ -258,8 +258,8 @@ export class CrudControllerFactory extends BaseHelper {
 
   /** A restore route needs a repository that has the restore methods; the types already refuse one, this is the backstop for an untyped caller. */
   private static assertRestoreRoutesSupported(opts: {
-    repository: TCrudRepositoryClass;
-    routes: TCrudRoutes | undefined;
+    repository: TCRUDRepositoryClass;
+    routes: TCRUDRoutes | undefined;
   }): void {
     const { repository, routes } = opts;
 
@@ -270,7 +270,7 @@ export class CrudControllerFactory extends BaseHelper {
 
     if (isRestoreListed && !isRestorable) {
       throw getError({
-        message: `[CrudControllerFactory.build] a restore route needs a repository with both restoreById and restoreBy | repository: ${repository.name}`,
+        message: `[CRUDControllerFactory.build] a restore route needs a repository with both restoreById and restoreBy | repository: ${repository.name}`,
       });
     }
   }
@@ -292,7 +292,7 @@ export class CrudControllerFactory extends BaseHelper {
   static assertWriteVerbsDeclareAuthorize(opts: {
     repositoryName: string;
     authorize: IAuthorizationSpec | IAuthorizationSpec[] | undefined;
-    routes: TCrudRoutes | undefined;
+    routes: TCRUDRoutes | undefined;
   }): void {
     const { repositoryName, authorize, routes } = opts;
 
@@ -311,7 +311,7 @@ export class CrudControllerFactory extends BaseHelper {
       return;
     }
 
-    const offending = CrudControllerFactory.WRITE_VERBS.filter((verb) => {
+    const offending = CRUDControllerFactory.WRITE_VERBS.filter((verb) => {
       const route = routes?.[verb];
 
       if (route === undefined) {
@@ -327,7 +327,7 @@ export class CrudControllerFactory extends BaseHelper {
 
     const inherited = specs
       .map((spec) => {
-        return CrudControllerFactory.describeSpec({ spec });
+        return CRUDControllerFactory.describeSpec({ spec });
       })
       .join(', ');
     const verbs = offending
@@ -338,7 +338,7 @@ export class CrudControllerFactory extends BaseHelper {
 
     throw getError({
       message: [
-        `[CrudControllerFactory.build] Write routes would inherit a read-only authorize | repository: ${repositoryName} | routes: ${verbs} | inherited: ${inherited}`,
+        `[CRUDControllerFactory.build] Write routes would inherit a read-only authorize | repository: ${repositoryName} | routes: ${verbs} | inherited: ${inherited}`,
         'Anyone allowed to read could then create, update, delete or restore.',
         'Fix: declare routes.<verb>.authorize for each of them (a spec, an array or { skip: true }), or leave them out of routes.',
       ].join(' | '),

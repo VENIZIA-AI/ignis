@@ -2,10 +2,10 @@ import { describe, expect, test } from 'bun:test';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { ResponseFormats } from '@/controllers/common';
 import type { TRouteContext } from '@/controllers/common';
-import { BaseRestController } from '@/controllers/rest/base';
+import { BaseRESTController } from '@/controllers/rest/base';
 import { DataRange } from '@/repositories/common/types';
 
-class ItemsController extends BaseRestController {
+class ItemsController extends BaseRESTController {
   constructor() {
     super({ scope: ItemsController.name, path: '/items' });
   }
@@ -41,7 +41,7 @@ const fakeContext = (opts: { requestHeaders?: Record<string, string> } = {}) => 
 
 const rows = [{ id: 'a' }, { id: 'b' }];
 
-describe('BaseRestController list responses', () => {
+describe('BaseRESTController list responses', () => {
   test('respond with a range sets Content-Range, X-Response-Count, X-Response-Format and returns { count, data }', () => {
     const controller = new ItemsController();
     const { context, responseHeaders } = fakeContext();

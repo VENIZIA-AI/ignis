@@ -19,7 +19,7 @@ export { DataSourceRoot } from '@/datasources/root';
 
 export type {
   ICreatableRepository,
-  ICrudRepository,
+  ICRUDRepository,
   IDeletableRepository,
   IPersistableRepository,
   IReadableRepository,

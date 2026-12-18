@@ -1,7 +1,7 @@
 import { ExecutionRunner } from '@/execution';
 import { Execution, ExecutionModes } from '@/helpers';
 import { Container, EventBus, EventHandlerTypes } from '@venizia/ignis-kernel';
-import { NetworkTcpServer, SequentialQueueHelper } from '@venizia/ignis-helpers';
+import { NetworkTCPServer, SequentialQueueHelper } from '@venizia/ignis-helpers';
 import { CronHelper } from '@venizia/ignis-helpers/cron';
 import { ExecutionFrames } from '@venizia/ignis-helpers/core';
 import { BaseWorkerBusHelper } from '@venizia/ignis-helpers';
@@ -112,7 +112,7 @@ describe('listeners start from a root frame', () => {
     const connected = gate<unknown>();
     const data = gate<unknown>();
     const server = fromSystem(() => {
-      return new NetworkTcpServer({
+      return new NetworkTCPServer({
         identifier: 'probe',
         serverOptions: {},
         listenOptions: { port: 0, host: '127.0.0.1' },

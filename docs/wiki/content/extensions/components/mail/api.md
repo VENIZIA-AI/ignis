@@ -43,7 +43,7 @@ Every binding key, configuration variant, interface, and internal mechanism of `
 | `TemplateEngineService` | <code v-pre>{{variable}}</code> and section (<code v-pre>{{#list}}</code>) renderer, in-memory template registry |
 | `NodemailerTransportHelper` | SMTP transport via `nodemailer` |
 | `MailgunTransportHelper` | Mailgun HTTP API transport via `mailgun.js` |
-| `AmazonSesTransportHelper` | Amazon SES HTTPS API transport via `@aws-sdk/client-sesv2` |
+| `AmazonSESTransportHelper` | Amazon SES HTTPS API transport via `@aws-sdk/client-sesv2` |
 | `DirectMailExecutorHelper` | Runs the processor immediately, no queue |
 | `InternalQueueMailExecutorHelper` | In-memory queue (`SequentialQueueHelper`) |
 | `BullMQMailExecutorHelper` | Redis-backed queue, distributed workers |
@@ -82,7 +82,7 @@ import type {
   IBaseMailOptions,
   INodemailerMailOptions,
   IMailgunMailOptions,
-  IAmazonSesMailOptions,
+  IAmazonSESMailOptions,
   ICustomMailOptions,
   IGenericMailOptions,
   IMailService,
@@ -108,8 +108,8 @@ import type {
   TNodemailerModule,
   TMailgunConfig,
   TMailgunModule,
-  TAmazonSesConfig,
-  TAmazonSesModule,
+  TAmazonSESConfig,
+  TAmazonSESModule,
 } from '@venizia/ignis/mail';
 ```
 
@@ -224,10 +224,10 @@ interface IMailgunMailOptions extends IBaseMailOptions {
   module?: TMailgunModule; // the peer itself; see "Peer dependency loading"
 }
 
-interface IAmazonSesMailOptions extends IBaseMailOptions {
+interface IAmazonSESMailOptions extends IBaseMailOptions {
   provider: 'amazon-ses';
-  config: TAmazonSesConfig; // { region, credentials?, endpoint? }
-  module?: TAmazonSesModule; // the peer itself; see "Peer dependency loading"
+  config: TAmazonSESConfig; // { region, credentials?, endpoint? }
+  module?: TAmazonSESModule; // the peer itself; see "Peer dependency loading"
 }
 
 interface ICustomMailOptions extends IBaseMailOptions {
@@ -242,7 +242,7 @@ interface IGenericMailOptions extends IBaseMailOptions {
 
 type TMailOptions =
   | INodemailerMailOptions
-  | IAmazonSesMailOptions
+  | IAmazonSESMailOptions
   | IMailgunMailOptions
   | ICustomMailOptions
   | IGenericMailOptions;
@@ -679,7 +679,7 @@ interface ITemplate {
 |----------|--------|
 | `'nodemailer'` | `NodemailerTransportHelper`, backed by `nodemailer` |
 | `'mailgun'` | `MailgunTransportHelper`, backed by the Mailgun HTTP API (`mailgun.js`) |
-| `'amazon-ses'` | `AmazonSesTransportHelper`, backed by the SES v2 HTTPS API (`@aws-sdk/client-sesv2`) |
+| `'amazon-ses'` | `AmazonSESTransportHelper`, backed by the SES v2 HTTPS API (`@aws-sdk/client-sesv2`) |
 | `'custom'` | The `config` value itself, validated to implement `IMailTransport` |
 | Any other string | Throws `Unsupported mail provider: <provider>` (`INVALID_CONFIGURATION`, 500) |
 
@@ -688,7 +688,7 @@ Type narrowing uses four private guards, each checking `provider === X && 'confi
 ```typescript
 private isNodemailerOptions(options: TMailOptions): options is INodemailerMailOptions
 private isMailgunOptions(options: TMailOptions): options is IMailgunMailOptions
-private isAmazonSesOptions(options: TMailOptions): options is IAmazonSesMailOptions
+private isAmazonSesOptions(options: TMailOptions): options is IAmazonSESMailOptions
 private isCustomOptions(options: TMailOptions): options is ICustomMailOptions
 ```
 
@@ -758,7 +758,7 @@ this.bind({ key: MailKeys.MAIL_OPTIONS }).toValue({
 - `verify()` sends a test message to `verify@<domain>` with `o:testmode: 'yes'`, since Mailgun has no dedicated verify endpoint. It catches errors and returns `false` - it never throws.
 - No `close()` - the HTTP API is stateless.
 
-**Amazon SES (`AmazonSesTransportHelper`, extends `BaseHelper`):**
+**Amazon SES (`AmazonSESTransportHelper`, extends `BaseHelper`):**
 
 - `configure()` calls `validateConfig()` first. `region` must be present, or it throws `Invalid Amazon SES Configuration | Missing region` (`INVALID_CONFIGURATION`, 500). `credentials` is optional - omit it and the AWS SDK falls back to its own credential chain.
 - `buildClient()` constructs `SESv2Client` from `module`, or from `Modular.loadSync({ module: '@aws-sdk/client-sesv2' })`.
@@ -927,7 +927,7 @@ class MailMessage {
   static assertHeaderValue(opts: { field: string; value: unknown }): void;
   static assertText(opts: { message: IMailMessage }): void;
 }
-class MailMime {
+class MailMIME {
   static escapeQuotedString(opts: { value: string }): string;
   static formatAddressHeader(opts: { value: string | string[] }): string;
   static buildRawMessage(opts: { message: IMailMessage }): Promise<Buffer>;

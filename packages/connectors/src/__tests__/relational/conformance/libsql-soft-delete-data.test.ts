@@ -1,6 +1,6 @@
 import type { TScopeResolution } from './scope-resolution';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
+import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
 import { BaseSqliteEntity } from '@/relational/sqlite/models';
 import { UniqueKey } from '@/relational/core/models';
 import {
@@ -82,7 +82,7 @@ class PlainItem extends BaseSqliteEntity<typeof itemTable> {
   static override schema = itemTable;
 }
 
-@datasource({ driver: LibSqlDriver })
+@datasource({ driver: LibSQLDriver })
 class SoftDeleteDataSource extends BaseSqliteDataSource<
   { url: string },
   TAnyDataSourceSchema,

@@ -9,17 +9,17 @@ description: "Every export of @venizia/dev-configs/linters, from the built decla
 
 Part 2 of 2 of [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters).
 
-## `PreferFrameworkApiRule`
+## `PreferFrameworkAPIRule`
 
 *class*
 
 `@venizia/prefer-framework-api`. A browser API that `@venizia/ardor-react` wraps in a hook (`window.matchMedia`, a
 `ResizeObserver`, `navigator.onLine`, a `beforeunload` listener, `navigator.clipboard.writeText`, `window.confirm`...) is
-used through the hook, which owns the subscribe and cleanup. The rows are `BrowserApiPatterns.TABLE`; the message names
+used through the hook, which owns the subscribe and cleanup. The rows are `BrowserAPIPatterns.TABLE`; the message names
 the hook. The rule is for apps: the package that ships the hooks (the nearest `package.json` is named
 `@venizia/ardor-react`) is not reported.
 
-The rows of `FrameworkApiPatterns.TABLE` and of the `extra` option are not about React: they report anywhere in a file,
+The rows of `FrameworkAPIPatterns.TABLE` and of the `extra` option are not about React: they report anywhere in a file,
 with their own message, in a package their `dependsOn` and `owner` allow.
 
 For the hook rows, only a reference to the global is reported: a `window`, `navigator` or `document` the file binds itself is not. And only
@@ -28,7 +28,7 @@ module function, a class and an event handler making a one-off call are left alo
 purpose take an `eslint-disable-next-line` with the reason, or `ignore` lists pattern ids.
 
 ```ts
-export declare class PreferFrameworkApiRule {
+export declare class PreferFrameworkAPIRule {
     static readonly NAME = "@venizia/prefer-framework-api";
     /** The dotted text of `a.b.c` (identifiers only), or `undefined` for anything else. */
     private static pathOf;
@@ -82,14 +82,14 @@ export declare class PreferFrameworkApiRule {
     private static merge;
     static readonly RULE: Rule.RuleModule;
     /**
-     * `hooks: false` leaves out the rows of `BrowserApiPatterns`, for code that is not React: a `use...` function of another
+     * `hooks: false` leaves out the rows of `BrowserAPIPatterns`, for code that is not React: a `use...` function of another
      * library reads as a hook. An entry that sets options replaces the earlier ones, so it states `hooks` again.
      */
     static build(opts?: {
         severity?: TRuleSeverity;
         hooks?: boolean;
         ignore?: ReadonlyArray<string>;
-        extra?: ReadonlyArray<IFrameworkApiPattern>;
+        extra?: ReadonlyArray<IFrameworkAPIPattern>;
     }): Linter.RuleEntry;
 }
 ```
@@ -342,14 +342,14 @@ export declare class StaticExecutionReasonRule {
 
 Source: `packages/dev-configs/src/linters/house/static-execution-reason.rule.ts`
 
-## `TBrowserApiMatch`
+## `TBrowserAPIMatch`
 
 *type*
 
 How a hand-written browser API shows up in code.
 
 ```ts
-export type TBrowserApiMatch = 
+export type TBrowserAPIMatch = 
 /** A property of the global object read or called: `window.matchMedia(...)`, `matchMedia(...)`. */
 {
     type: 'global';
@@ -375,14 +375,14 @@ export type TBrowserApiMatch =
 
 Source: `packages/dev-configs/src/linters/house/browser-api-patterns.ts`
 
-## `TFrameworkApiMatch`
+## `TFrameworkAPIMatch`
 
 *type*
 
 How a hand-written form shows up in code.
 
 ```ts
-export type TFrameworkApiMatch = TBrowserApiMatch
+export type TFrameworkAPIMatch = TBrowserAPIMatch
 /**
  * A member of a global object read or called: `localStorage.getItem`; `window.` in front is the same object. With
  * `property`, the source of a regular expression, only a member whose name matches it. With `isReadOnly`, an

@@ -1,5 +1,5 @@
 import { HTTP } from '@/common/constants/http';
-import { UrlFetchError, UrlSafetyRefusal } from '@/modules/network/url/safety/common/errors';
+import { URLFetchError, URLSafetyRefusal } from '@/modules/network/url/safety/common/errors';
 import { FetchSchemaError } from './errors';
 import type { THTTPHeaders } from './types';
 import type { TNullable } from '@/common/types';
@@ -192,11 +192,11 @@ export class HTTPRetry {
   static isRetryable(opts: { error: unknown; signal?: AbortSignal }): boolean {
     const { error, signal } = opts;
 
-    if (UrlFetchError.is(error)) {
+    if (URLFetchError.is(error)) {
       return error.status >= 500 || error.status === 429;
     }
 
-    if (FetchSchemaError.is(error) || UrlSafetyRefusal.is({ error })) {
+    if (FetchSchemaError.is(error) || URLSafetyRefusal.is({ error })) {
       return false;
     }
 
@@ -208,7 +208,7 @@ export class HTTPRetry {
   static readRetryAfterMs(opts: { error: unknown; now?: number }): number | undefined {
     const { error } = opts;
 
-    if (!UrlFetchError.is(error) || (error.status !== 429 && error.status !== 503)) {
+    if (!URLFetchError.is(error) || (error.status !== 429 && error.status !== 503)) {
       return undefined;
     }
 

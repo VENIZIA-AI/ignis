@@ -8,10 +8,10 @@ description: Every gRPC option of IGNIS, its default and its allowed values
 gRPC settings live in two places: the component options (below) and the application config.
 
 ```typescript
-import { GrpcBindingKeys } from '@venizia/ignis/grpc';
+import { GRPCBindingKeys } from '@venizia/ignis/grpc';
 
 // in preConfigure()
-this.bind({ key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
+this.bind({ key: GRPCBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
   interceptors: [],
   limits: { messageSize: 5 * 1024 * 1024 },
   native: {
@@ -33,7 +33,7 @@ All options are optional. Absent options keep the defaults below.
 |---|---|---|---|
 | `interceptors` | `Interceptor[]` | none | Wrap every RPC. See [order](/guides/core-concepts/grpc/authentication#server-interceptors-run-before-authentication) |
 | `limits.messageSize` | `number` (bytes) | `5 * 1024 * 1024` (5 MiB) | Largest message a client may send, decoded. Positive integer |
-| `module` | `IConnectRpcModule` | none: loaded from the project | The ConnectRPC peers, for a [compiled binary](#pass-the-peers-to-a-compiled-binary) |
+| `module` | `IConnectRPCModule` | none: loaded from the project | The ConnectRPC peers, for a [compiled binary](#pass-the-peers-to-a-compiled-binary) |
 | `native` | `{ use: false }` or `{ use: true, ... }` | off | The [native gRPC port](/guides/core-concepts/grpc/ports) |
 
 ## Native port options
@@ -80,7 +80,7 @@ config: {
 `limits.messageSize` applies to each decoded message, on both ports. A larger one answers `resource_exhausted`.
 
 ```typescript
-this.bind({ key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
+this.bind({ key: GRPCBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
   limits: { messageSize: 10 * 1024 * 1024 },
 });
 ```
@@ -108,7 +108,7 @@ import * as connect from '@connectrpc/connect';
 import * as protocol from '@connectrpc/connect/protocol';
 import * as node from '@connectrpc/connect-node';   // only for the native port
 
-this.bind({ key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
+this.bind({ key: GRPCBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
   module: { connect, protocol, node },
 });
 ```

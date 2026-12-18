@@ -1,6 +1,6 @@
 ---
 title: Application Reference
-description: Technical reference for the application layers - ArtifactApplication, AbstractApplication, RestApplication, ServerApplication and BaseApplication
+description: Technical reference for the application layers - ArtifactApplication, AbstractApplication, RESTApplication, ServerApplication and BaseApplication
 difficulty: beginner
 ---
 
@@ -24,20 +24,20 @@ Each layer adds one capability. The first three ship from `@venizia/ignis-kernel
 |-------|------|-------------|
 | **ArtifactApplication** | the registration flow of the six artifact kinds, no router, no Hono | `component()`, `configuration()`, `controller()`, `service()`, `repository()`, `dataSource()`, `registerArtifacts()` |
 | **AbstractApplication** | config, lifecycle hooks, the DI container | `init()`, `registerPostStartHook()`, `registerPostStopHook()` |
-| **RestApplication** | the two routers and the whole registration surface | `getServer()`, `getRootRouter()`, `registerArtifacts()` and the registration methods |
+| **RESTApplication** | the two routers and the whole registration surface | `getServer()`, `getRootRouter()`, `registerArtifacts()` and the registration methods |
 | **ServerApplication** | the socket | `start()`, `stop()`, `getServerHost()`, `getServerPort()`, `getServerAddress()` |
 | **BaseApplication** | secrets, static serving, the gRPC transport, the server-only boot steps | `static()`, `validateEnvs()`, `registerSecrets()`, `hydrateSecrets()`, `wireSecretRotatables()` |
 
 The routers are plain `Hono`, or `OpenAPIHono` once the REST controller layer is loaded. The registration methods are `configuration()`, `component()`, `controller()`, `service()`, `repository()` and `dataSource()`.
 
-Registration is a kernel capability, not a server one. `component()`, `controller()`, `service()`, `repository()`, `dataSource()`, `configuration()` and `registerArtifacts()` are all declared on `RestApplication`, so a host with no socket registers artifacts the same way a server does.
+Registration is a kernel capability, not a server one. `component()`, `controller()`, `service()`, `repository()`, `dataSource()`, `configuration()` and `registerArtifacts()` are all declared on `RESTApplication`, so a host with no socket registers artifacts the same way a server does.
 
 > [!NOTE]
 > Every symbol still resolves from `@venizia/ignis` - `packages/core-server` re-exports the kernel wholesale. The split changed no import path.
 
 ## `ArtifactApplication`
 
-The registration flow, with no router and no Hono. Abstract, extends `Container`, and `AbstractApplication` (so `RestApplication` too) inherits it. The constructor takes `{ scope, config? }`.
+The registration flow, with no router and no Hono. Abstract, extends `Container`, and `AbstractApplication` (so `RESTApplication` too) inherits it. The constructor takes `{ scope, config? }`.
 
 ```typescript
 abstract class ArtifactApplication extends Container
@@ -47,7 +47,7 @@ It holds the `component`, `configuration`, `controller`, `service`, `repository`
 
 The protected `getDefaultScope({ namespace })` gives the scope a registration takes when the class names none: `service` and `repository` are `TRANSIENT`, every other kind is `SINGLETON`. A scope on the stereotype still wins. A host overrides the method once to change the default for every kind (a React hook resolves on every render).
 
-A browser app that needs no router extends `ArtifactApplication` instead of `RestApplication`. Import it, with its config type, from the browser-safe subpath:
+A browser app that needs no router extends `ArtifactApplication` instead of `RESTApplication`. Import it, with its config type, from the browser-safe subpath:
 
 ```typescript
 import { ArtifactApplication, type IArtifactApplicationConfigs } from '@venizia/ignis-kernel/application';
@@ -86,12 +86,12 @@ The constructor binds nothing. `registerCoreBindings()` runs from `init()`, and 
 > [!WARNING]
 > `getProjectRoot()` runs inside this constructor, before any subclass field is assigned. An override must return a literal or read module-level state only: reading `this.something` from it yields `undefined`, silently.
 
-## `RestApplication`
+## `RESTApplication`
 
 Adds the routers, and nothing that opens a socket.
 
 ```typescript
-abstract class RestApplication<
+abstract class RESTApplication<
   AppEnv extends Env = Env,
   AppSchema extends Schema = {},
   BasePath extends string = '/',
@@ -100,7 +100,7 @@ abstract class RestApplication<
 
 It builds the two routers - the main server and the `rootRouter` - and binds them as `APPLICATION_SERVER` and `APPLICATION_ROOT_ROUTER`.
 
-The routers are plain `Hono` unless the REST controller layer is part of the program: loading `AbstractRestController` registers `OpenAPIHono`, and from then on the routers are `OpenAPIHono`. So a browser worker with no controller never loads `@hono/zod-openapi`, zod or zod-to-openapi (about 137 KB, 45 KB gzipped, instead of 569 KB, 146 KB gzipped). A subclass that must always have `OpenAPIHono` overrides the protected `createRouter({ strict })`; `ServerApplication` does.
+The routers are plain `Hono` unless the REST controller layer is part of the program: loading `AbstractRESTController` registers `OpenAPIHono`, and from then on the routers are `OpenAPIHono`. So a browser worker with no controller never loads `@hono/zod-openapi`, zod or zod-to-openapi (about 137 KB, 45 KB gzipped, instead of 569 KB, 146 KB gzipped). A subclass that must always have `OpenAPIHono` overrides the protected `createRouter({ strict })`; `ServerApplication` does.
 
 ## `ServerApplication`
 
@@ -111,7 +111,7 @@ abstract class ServerApplication<
   AppEnv extends Env = Env,
   AppSchema extends Schema = {},
   BasePath extends string = '/',
-> extends RestApplication<AppEnv, AppSchema, BasePath>
+> extends RESTApplication<AppEnv, AppSchema, BasePath>
   implements IServerApplication<AppEnv, AppSchema, BasePath>
 ```
 
@@ -188,7 +188,7 @@ graph TD
 type TBunServerInstance = ReturnType<typeof Bun.serve>;
 ```
 
-The router and the socket are held apart. `RestApplication` carries the router alone:
+The router and the socket are held apart. `RESTApplication` carries the router alone:
 
 ```typescript
 protected server: { hono: Hono<AppEnv, AppSchema, BasePath> };
@@ -201,21 +201,21 @@ protected runtime = RuntimeModules.detect();
 protected serverInstance?: TBunServerInstance;
 ```
 
-There is no discriminated union any more, so `this.server.runtime` does not typecheck. Read `this.runtime` and `this.serverInstance` instead. A browser Worker extends `RestApplication` and inherits neither field, which is the point.
+There is no discriminated union any more, so `this.server.runtime` does not typecheck. Read `this.runtime` and `this.serverInstance` instead. A browser Worker extends `RESTApplication` and inherits neither field, which is the point.
 
 ## `BaseApplication`
 
-Extends `ServerApplication` with concrete lifecycle implementations, resource registration and secrets hydration. Implements `IRestApplication`. This is the class your application extends.
+Extends `ServerApplication` with concrete lifecycle implementations, resource registration and secrets hydration. Implements `IRESTApplication`. This is the class your application extends.
 
 ```typescript
 abstract class BaseApplication
   extends ServerApplication
-  implements IRestApplication
+  implements IRESTApplication
 ```
 
 ### Resource Registration Methods
 
-The seven methods below bind classes to the DI container with conventional keys. They are declared on `RestApplication`, so every host has them. Each of the six single-class methods reads the class's decorator defaults (`binding`, `scope`, `allowOverride`, set through `@controller`, `@service`, ...); an explicit `opts` at the call site wins over them. `registerArtifacts` is what the `registerArtifacts` boot step calls with `configs.artifacts` - see [Artifact Registration](/references/base/bootstrapping).
+The seven methods below bind classes to the DI container with conventional keys. They are declared on `RESTApplication`, so every host has them. Each of the six single-class methods reads the class's decorator defaults (`binding`, `scope`, `allowOverride`, set through `@controller`, `@service`, ...); an explicit `opts` at the call site wins over them. `registerArtifacts` is what the `registerArtifacts` boot step calls with `configs.artifacts` - see [Artifact Registration](/references/base/bootstrapping).
 
 | Method | DI Binding Key Convention | Scope |
 | :--- | :--- | :--- |
@@ -392,7 +392,7 @@ Automatically registers these default middlewares during `initialize()`:
 
 `BaseApplication` mounts the **request frame** first: every request runs in an [execution frame](/references/utilities/promise#frames) that holds it.
 
-`RestApplication` then installs the three every host needs, in this order:
+`RESTApplication` then installs the three every host needs, in this order:
 
 1. **Request id** (`requestId`) - the generator is `RequestIdGenerator`, not hono's default, which calls `crypto.randomUUID` unguarded
 2. **Error handler** (`AppErrorMiddleware`) - with optional `rootKey` from `configs.error.rootKey`
@@ -416,7 +416,7 @@ The `registerControllers()` method supports multiple transport protocols via the
 }
 ```
 
-The method is split across two layers rather than switching on the transport in one place. `RestApplication.registerControllers()` handles REST only: it returns early unless `transports` includes `'rest'`, otherwise it builds a `RestComponent` and configures it. `BaseApplication` overrides the method, calls `super()`, then loops the remaining transports and builds a `GrpcComponent` for `'grpc'`. `'ipc'` is skipped: ARDOR's `IPCComponent` serves IPC controllers, and the server mounts none. Any other value throws.
+The method is split across two layers rather than switching on the transport in one place. `RESTApplication.registerControllers()` handles REST only: it returns early unless `transports` includes `'rest'`, otherwise it builds a `RESTComponent` and configures it. `BaseApplication` overrides the method, calls `super()`, then loops the remaining transports and builds a `GRPCComponent` for `'grpc'`. `'ipc'` is skipped: ARDOR's `IPCComponent` serves IPC controllers, and the server mounts none. Any other value throws.
 
 If gRPC controllers are discovered but the `'grpc'` transport is not enabled, each one is logged as an error and left unmounted.
 
@@ -545,7 +545,7 @@ Standard namespaces for organizing DI bindings:
 
 ## Mixin Interfaces
 
-`BaseApplication` implements `IRestApplication`, which is `IApplication` plus these mixin interfaces:
+`BaseApplication` implements `IRESTApplication`, which is `IApplication` plus these mixin interfaces:
 
 | Interface | Methods | Description |
 | :--- | :--- | :--- |
@@ -555,12 +555,12 @@ Standard namespaces for organizing DI bindings:
 | `IServiceMixin` | `service()` | Service registration |
 | `IStaticServeMixin` | `static()` | Static file serving |
 
-The same file declares three more mixin interfaces that `IRestApplication` does not extend:
+The same file declares three more mixin interfaces that `IRESTApplication` does not extend:
 
 | Interface | Methods | Note |
 | :--- | :--- | :--- |
-| `IConfigurationMixin` | `configuration()`, `registerConfigurations()` | `RestApplication` implements both, but `IRestApplication` does not extend this interface |
-| `IArtifactRegistrationMixin` | `registerArtifacts()` | Implemented by `RestApplication` |
+| `IConfigurationMixin` | `configuration()`, `registerConfigurations()` | `RESTApplication` implements both, but `IRESTApplication` does not extend this interface |
+| `IArtifactRegistrationMixin` | `registerArtifacts()` | Implemented by `RESTApplication` |
 | `IServerConfigMixin` | `staticConfigure()`, `preConfigure()`, `postConfigure()`, `getApplicationVersion()` | `BaseApplication` inherits the first three from `AbstractApplication` |
 
 ## Middleware Configuration Types

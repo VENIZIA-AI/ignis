@@ -4,7 +4,7 @@ import '@/applications';
 import { BaseApplication } from '@/applications';
 import { ServerBootSteps } from '@/applications';
 import type { IApplicationConfigs, IArtifactIndex } from '@/applications';
-import { BaseRestController } from '@/controllers';
+import { BaseRESTController } from '@/controllers';
 import { controller, get, inject, model, repository, service } from '@/metadata';
 import { ApplicationBootAssertion } from '@/testing';
 import { z } from '@hono/zod-openapi';
@@ -21,14 +21,14 @@ import {
   BindingNamespaces,
   CoreBindings,
   type IApplicationInfo,
-  OpenApiResponse,
+  OpenAPIResponse,
   BindingKey,
 } from '@venizia/ignis-kernel';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 import type { Context } from 'hono';
 import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
 
-const okResponse = OpenApiResponse.json({
+const okResponse = OpenAPIResponse.json({
   schema: z.object({ hit: z.string() }),
   description: 'ok',
 });
@@ -102,7 +102,7 @@ class AccountService {
 }
 
 @controller({ path: '/accounts' })
-class AccountController extends BaseRestController {
+class AccountController extends BaseRESTController {
   constructor(
     @inject({ key: BindingKey.build<unknown>({ key: 'services.AccountService' }) })
     readonly accounts: AccountService,
@@ -122,7 +122,7 @@ class AccountController extends BaseRestController {
 class DetachedService {}
 
 @controller({ path: '/broken' })
-class BrokenController extends BaseRestController {
+class BrokenController extends BaseRESTController {
   constructor(
     @inject({ key: BindingKey.build<unknown>({ key: 'services.DetachedService' }) })
     readonly detached: DetachedService,
@@ -143,7 +143,7 @@ class OrphanService {
 }
 
 @controller({ path: '/dup' })
-class FirstDuplicateController extends BaseRestController {
+class FirstDuplicateController extends BaseRESTController {
   constructor() {
     super({ scope: FirstDuplicateController.name });
   }
@@ -157,7 +157,7 @@ class FirstDuplicateController extends BaseRestController {
 }
 
 @controller({ path: '/dup' })
-class SecondDuplicateController extends BaseRestController {
+class SecondDuplicateController extends BaseRESTController {
   constructor() {
     super({ scope: SecondDuplicateController.name });
   }
@@ -172,7 +172,7 @@ class SecondDuplicateController extends BaseRestController {
 
 /** A route with a validated request: Hono registers one route entry per handler, so this route has more than one entry. */
 @controller({ path: '/orders' })
-class ValidatedController extends BaseRestController {
+class ValidatedController extends BaseRESTController {
   constructor() {
     super({ scope: ValidatedController.name });
   }
@@ -193,7 +193,7 @@ class ValidatedController extends BaseRestController {
 
 /** One controller that declares the same method and path twice: a real duplicate. */
 @controller({ path: '/twice' })
-class SelfDuplicateController extends BaseRestController {
+class SelfDuplicateController extends BaseRESTController {
   constructor() {
     super({ scope: SelfDuplicateController.name });
   }

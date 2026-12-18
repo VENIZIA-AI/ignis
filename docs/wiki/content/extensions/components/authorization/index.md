@@ -64,14 +64,14 @@ export class Application extends BaseApplication {
 ```
 
 ```typescript
-import { Authentication, AuthorizationActions, CrudControllerFactory, CrudRoutes } from '@venizia/ignis';
+import { Authentication, AuthorizationActions, CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis';
 
 // A CRUD controller with a route protected by authentication + authorization
-export const ArticleController = CrudControllerFactory.build({
+export const ArticleController = CRUDControllerFactory.build({
   repository: ArticleRepository,
   authenticate: { strategies: [Authentication.STRATEGY_JWT] },
   routes: {
-    ...CrudRoutes.READ,
+    ...CRUDRoutes.READ,
     deleteById: {
       authorize: { action: AuthorizationActions.DELETE, resource: 'Article' },
     },

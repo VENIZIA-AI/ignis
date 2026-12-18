@@ -96,7 +96,7 @@ export interface IRedisPubSub {
 }
 
 /** RedisJSON commands (`JSON.SET`, `JSON.GET`, ...); the Redis server needs the JSON module. */
-export interface IRedisJson {
+export interface IRedisJSON {
   jSet<T>(opts: { key: string; path: string; value: T }): Promise<string | null>;
   /** The JSON text Redis answers, or `null`. */
   jGet(opts: {
@@ -140,7 +140,7 @@ export interface IRedisHelper
     IRedisSet,
     IRedisList,
     IRedisPubSub,
-    IRedisJson,
+    IRedisJSON,
     IRedisCommand {
   readonly name: string;
 }

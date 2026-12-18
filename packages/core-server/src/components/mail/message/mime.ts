@@ -1,4 +1,4 @@
-import { TokenUidHelper, UidTokenEncodings } from '@venizia/ignis-helpers/core';
+import { TokenUIDHelper, UIDTokenEncodings } from '@venizia/ignis-helpers/core';
 import type { IMailAttachment, IMailMessage } from '../common';
 import { MailMessage } from './message';
 import { MailAttachment } from './attachment';
@@ -18,9 +18,9 @@ const MAX_HEADER_HARD_LIMIT = 990;
 /** RFC 2047 caps one encoded-word (`=?charset?B?...?=` included) at 75 characters. */
 const ENCODED_WORD_MAX_LENGTH = 75;
 
-/** `bytes` random bytes as lowercase hex, from the platform CSPRNG. `bytes` is at least 16, the floor of `TokenUidHelper`. */
+/** `bytes` random bytes as lowercase hex, from the platform CSPRNG. `bytes` is at least 16, the floor of `TokenUIDHelper`. */
 const generateRandomHex = (opts: { bytes: number }): string => {
-  return new TokenUidHelper({ bytes: opts.bytes, encoding: UidTokenEncodings.HEX }).nextId();
+  return new TokenUIDHelper({ bytes: opts.bytes, encoding: UIDTokenEncodings.HEX }).nextId();
 };
 
 const isAscii = (value: string): boolean => {
@@ -96,7 +96,7 @@ const encodeAddress = (address: string): string => {
   return `${encodeWord(name)} <${addr}>`;
 };
 
-/** The body of `MailMime.formatAddressHeader`, callable from the header builder. */
+/** The body of `MailMIME.formatAddressHeader`, callable from the header builder. */
 const formatAddressList = (value: string | string[]): string => {
   return MailMessage.splitAddresses({ value }).map(encodeAddress).join(', ');
 };
@@ -308,7 +308,7 @@ const newBoundary = (label: string): string => {
 };
 
 /** Builds the MIME pieces the Amazon SES transport sends: the raw message and RFC 5322 address headers. */
-export class MailMime {
+export class MailMIME {
   /** Escapes `\` and `"` so a value can sit inside a quoted string: a display name, a MIME parameter. */
   static escapeQuotedString(opts: { value: string }): string {
     return escapeQuotedString(opts.value);

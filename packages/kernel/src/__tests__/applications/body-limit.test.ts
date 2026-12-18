@@ -1,11 +1,11 @@
 import { BodyLimits } from '@/applications/body-limit';
-import { RestApplication } from '@/applications/rest';
+import { RESTApplication } from '@/applications/rest';
 import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 
-class BodyLimitApplication extends RestApplication {
+class BodyLimitApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'body-limit-app', version: '0.0.0', description: '' };
   }

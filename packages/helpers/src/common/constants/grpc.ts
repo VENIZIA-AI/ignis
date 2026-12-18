@@ -66,6 +66,6 @@ export class GRPC {
 }
 
 /** A gRPC call kind from `GRPC.Methods`, lowercase. */
-export type TGrpcMethod = TValueOf<typeof GRPC.Methods>;
+export type TGRPCMethod = TValueOf<typeof GRPC.Methods>;
 /** A numeric gRPC status code from `GRPC.ResultCodes` (`0` is OK). */
-export type TGrpcResultCode = TValueOf<typeof GRPC.ResultCodes>;
+export type TGRPCResultCode = TValueOf<typeof GRPC.ResultCodes>;

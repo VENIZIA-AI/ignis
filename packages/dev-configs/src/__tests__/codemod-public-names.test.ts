@@ -8,7 +8,7 @@ import { EnvGet } from '../cli/codemod/env-get';
 import { NamespaceFunction } from '../cli/codemod/namespace-functions/rewriter';
 import { GUARD_MAPPINGS } from '../cli/codemod/namespace-functions/mappings/guards';
 import { PublicName, PublicNamesTable } from '../cli/codemod/public-names';
-import { CliOutput } from '../common/cli-output';
+import { CLIOutput } from '../common/cli-output';
 
 const rewrite = (...lines: string[]) => {
   return PublicName.rewrite({ typescript: ts, fileName: 'file.ts', source: lines.join('\n') });
@@ -292,17 +292,17 @@ describe('devz codemod public-names: type guards', () => {
 
   test('an `import type` of the class moves to the value import', () => {
     const result = rewrite(
-      `import { isApplicationError, UrlBuilder } from '@venizia/ignis-helpers/core';`,
+      `import { isApplicationError, URLBuilder } from '@venizia/ignis-helpers/core';`,
       `import type { ApplicationError } from '@venizia/ignis-helpers/core';`,
       `export const read = (error: unknown): ApplicationError | undefined =>`,
-      `  isApplicationError(error) ? error : UrlBuilder.fail();`,
+      `  isApplicationError(error) ? error : URLBuilder.fail();`,
     );
 
     expect(result.output).toBe(
       lines(
-        `import { ApplicationError, UrlBuilder } from '@venizia/ignis-helpers/core';`,
+        `import { ApplicationError, URLBuilder } from '@venizia/ignis-helpers/core';`,
         `export const read = (error: unknown): ApplicationError | undefined =>`,
-        `  ApplicationError.isApplicationError(error) ? error : UrlBuilder.fail();`,
+        `  ApplicationError.isApplicationError(error) ? error : URLBuilder.fail();`,
       ),
     );
     expect(result.manual).toEqual([]);
@@ -541,15 +541,15 @@ describe('devz codemod public-names: members that moved to Parser', () => {
   test('classes imported from two entry points become one Parser import', () => {
     const result = rewrite(
       `import { ErrorUtility } from '@venizia/ignis-helpers';`,
-      `import { RecordUtility, UrlBuilder } from '@venizia/ignis-helpers/core';`,
-      `export const use = [ErrorUtility.toError({ error }), RecordUtility.isRecord(1), UrlBuilder];`,
+      `import { RecordUtility, URLBuilder } from '@venizia/ignis-helpers/core';`,
+      `export const use = [ErrorUtility.toError({ error }), RecordUtility.isRecord(1), URLBuilder];`,
     );
 
     expect(result.output).toBe(
       lines(
         `import { Parser } from '@venizia/ignis-helpers';`,
-        `import { UrlBuilder } from '@venizia/ignis-helpers/core';`,
-        `export const use = [Parser.toError({ error }), Parser.isRecord(1), UrlBuilder];`,
+        `import { URLBuilder } from '@venizia/ignis-helpers/core';`,
+        `export const use = [Parser.toError({ error }), Parser.isRecord(1), URLBuilder];`,
       ),
     );
   });
@@ -1104,7 +1104,7 @@ describe('devz codemod public-names: the command', () => {
   beforeEach(() => {
     directory = mkdtempSync(join(process.env.TMPDIR ?? '.', 'public-names-'));
     execFileSync('git', ['init', '-q'], { cwd: directory });
-    log = spyOn(CliOutput, 'log').mockImplementation(() => {});
+    log = spyOn(CLIOutput, 'log').mockImplementation(() => {});
   });
 
   afterEach(() => {

@@ -1,10 +1,10 @@
-// Must precede the controllers/factory import below: avoids a circular-import TDZ error (BaseRestController not yet defined when health-check's controller extends it).
+// Must precede the controllers/factory import below: avoids a circular-import TDZ error (BaseRESTController not yet defined when health-check's controller extends it).
 import '@venizia/ignis-kernel';
 
 import { describe, test, expect } from 'bun:test';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 
-import { controller, CrudControllerFactory } from '@venizia/ignis-kernel';
+import { controller, CRUDControllerFactory } from '@venizia/ignis-kernel';
 import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { model, repository } from '@venizia/ignis-kernel';
 import { BasePostgresEntity } from '@/relational/postgres/models';
@@ -19,7 +19,7 @@ import { FakeSearchDataSource } from './fake-search-connector';
 class AppSearchDataSource extends FakeSearchDataSource {}
 
 /** Stub SQL datasource - no real pool/connection, only exercises registry-driven discovery. */
-class AppSqlDataSource extends BasePostgresDataSource<{}> {
+class AppSQLDataSource extends BasePostgresDataSource<{}> {
   configure(): void {
     // no-op: this fixture never opens a real connection.
   }
@@ -61,8 +61,8 @@ class Product extends BasePostgresEntity {
 }
 
 // Underscore-prefixed: registered purely for the @repository decorator's side effect (binding registration), never constructed directly.
-@repository({ model: Product, dataSource: AppSqlDataSource })
-class ProductSqlRepository {}
+@repository({ model: Product, dataSource: AppSQLDataSource })
+class ProductSQLRepository {}
 
 @repository({ model: Product, dataSource: AppSearchDataSource })
 class ProductDualSearchRepository {}
@@ -119,7 +119,7 @@ describe('End-to-end search wiring - dual-schema, @repository, controller factor
 
   describe('2. Dual-schema entity discovered independently by each datasource', () => {
     test('the pg-branch stub datasource discovers only the Drizzle schema', () => {
-      const sqlDataSource = new AppSqlDataSource({ name: 'wiring-sql-ds', config: {} });
+      const sqlDataSource = new AppSQLDataSource({ name: 'wiring-sql-ds', config: {} });
 
       expect(sqlDataSource.hasDiscoverableModels()).toBe(true);
 
@@ -155,19 +155,19 @@ describe('End-to-end search wiring - dual-schema, @repository, controller factor
     test('both @repository bindings were registered for the dual-schema entity', () => {
       const registry = MetadataRegistry.getInstance();
 
-      expect(registry.repositories.binding({ name: ProductSqlRepository.name })).toBeDefined();
+      expect(registry.repositories.binding({ name: ProductSQLRepository.name })).toBeDefined();
       expect(
         registry.repositories.binding({ name: ProductDualSearchRepository.name }),
       ).toBeDefined();
     });
   });
 
-  describe('3. CrudControllerFactory.build over a search entity/repository', () => {
+  describe('3. CRUDControllerFactory.build over a search entity/repository', () => {
     test('constructs without throwing and mounts the six CRUD routes', async () => {
       const dataSource = new AppSearchDataSource({ name: 'wiring-search-ds-3', config: {} });
       const repositoryInstance = new ProductSearchRepository(dataSource);
 
-      const ProductSearchCrudController = CrudControllerFactory.build({
+      const ProductSearchCrudController = CRUDControllerFactory.build({
         repository: ProductSearchRepository,
         routes: {
           count: true,

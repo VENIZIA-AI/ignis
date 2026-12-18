@@ -34,7 +34,7 @@ import { StaticAssetBindingKeys } from '@venizia/ignis/static-asset';
 import type {
   IAuthorizeOptions,
   IHealthCheckOptions,
-  TAuthenticationRestOptions,
+  TAuthenticationRESTOptions,
   TBasicTokenServiceOptions,
   TJWTTokenServiceOptions,
 } from '@venizia/ignis';
@@ -108,7 +108,7 @@ export class PlatformComponent extends BaseComponent {
   }
 
   @provide({ key: AuthenticateBindingKeys.REST_OPTIONS })
-  authenticationRestOptions(): TAuthenticationRestOptions {
+  authenticationRestOptions(): TAuthenticationRESTOptions {
     return {
       useAuthController: true,
       controllerOpts: {

@@ -314,7 +314,7 @@ async syncTemplatesFromDatabase() {
   });
 
   templateConfigs.forEach(config => {
-    // jValue is a TJsonValue: parse it, never read its keys unchecked
+    // jValue is a TJSONValue: parse it, never read its keys unchecked
     const parsed = templateSchema.safeParse(config.jValue);
 
     if (!parsed.success) {
@@ -448,7 +448,7 @@ await executor.setProcessor(
 
 `NumericCodeGenerator` draws from `crypto.getRandomValues` with rejection sampling, so no code is likelier than another, and pads with `padStart()`: code `42` at length `6` becomes `"000042"`.
 
-`RandomTokenGenerator` reads `crypto.getRandomValues` and encodes through `TokenUidHelper`: 32 bytes produce a 43-character string, URL-safe, no padding. `bytes` must be an integer of at least `16`.
+`RandomTokenGenerator` reads `crypto.getRandomValues` and encodes through `TokenUIDHelper`: 32 bytes produce a 43-character string, URL-safe, no padding. `bytes` must be an integer of at least `16`.
 
 `DefaultVerificationDataGenerator` composes the two generators via `@inject`.
 

@@ -2,10 +2,10 @@ import 'reflect-metadata';
 import { BaseApplication } from '@/applications';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 import type { TRouteContext } from '@/controllers';
-import { BaseRestController } from '@/controllers';
+import { BaseRESTController } from '@/controllers';
 import { ControllerTransports } from '@venizia/ignis-kernel';
 import { controller } from '@/metadata';
-import { OpenApiResponse } from '@venizia/ignis-kernel';
+import { OpenAPIResponse } from '@venizia/ignis-kernel';
 import { RequestTrackerComponent } from '@/components/request-tracker';
 import { z } from '@hono/zod-openapi';
 import type { OpenAPIHono } from '@hono/zod-openapi';
@@ -22,7 +22,7 @@ const TEST_CONFIGS: IApplicationConfigs = {
 };
 
 @controller({ path: '/echo' })
-class EchoController extends BaseRestController {
+class EchoController extends BaseRESTController {
   constructor() {
     super({ scope: EchoController.name, path: '/echo', isStrict: false });
   }
@@ -32,7 +32,7 @@ class EchoController extends BaseRestController {
       configs: {
         method: HTTP.Methods.GET,
         path: '/',
-        responses: OpenApiResponse.json({
+        responses: OpenAPIResponse.json({
           schema: z.object({ requestId: z.string() }),
           description: 'Echo request id',
         }),
@@ -48,12 +48,12 @@ class EchoController extends BaseRestController {
         method: HTTP.Methods.POST,
         path: '/',
         request: {
-          body: OpenApiResponse.jsonContent({
+          body: OpenAPIResponse.jsonContent({
             description: 'Echo body',
             schema: z.object({ name: z.string() }),
           }),
         },
-        responses: OpenApiResponse.json({
+        responses: OpenAPIResponse.json({
           schema: z.object({ name: z.string() }),
           description: 'Echo body back',
         }),
@@ -70,7 +70,7 @@ class EchoController extends BaseRestController {
       configs: {
         method: HTTP.Methods.POST,
         path: '/upload',
-        responses: OpenApiResponse.json({
+        responses: OpenAPIResponse.json({
           schema: z.object({ names: z.array(z.string()) }),
           description: 'Echo uploaded file names',
         }),

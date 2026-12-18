@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { mysqlTable, text as mysqlText } from 'drizzle-orm/mysql-core';
-import { RecursiveTreeDirections, RecursiveTreeSql } from '@/relational/core/query/recursive-tree';
+import { RecursiveTreeDirections, RecursiveTreeSQL } from '@/relational/core/query/recursive-tree';
 
 /**
  * The engine is read off `table` itself (`is(table, PgTable)` / `is(table, SQLiteTable)`), never
@@ -13,10 +13,10 @@ const mysqlNodesTable = mysqlTable('tree_nodes', {
   parentId: mysqlText('parent_id'),
 });
 
-describe('RecursiveTreeSql.walk - a table dialect that is neither Postgres nor SQLite is rejected', () => {
+describe('RecursiveTreeSQL.walk - a table dialect that is neither Postgres nor SQLite is rejected', () => {
   test('a MySQL table throws naming the table, not a mismatched dialect emission', () => {
     expect(() => {
-      return RecursiveTreeSql.walk({
+      return RecursiveTreeSQL.walk({
         name: 'walked',
         table: mysqlNodesTable,
         rootId: 'root-1',
@@ -28,7 +28,7 @@ describe('RecursiveTreeSql.walk - a table dialect that is neither Postgres nor S
 
   test('the error names the table', () => {
     expect(() => {
-      return RecursiveTreeSql.walk({
+      return RecursiveTreeSQL.walk({
         name: 'walked',
         table: mysqlNodesTable,
         rootId: 'root-1',

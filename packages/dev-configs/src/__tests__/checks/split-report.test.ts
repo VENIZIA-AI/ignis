@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test, spyOn } from 'bun:test';
-import { CliOutput } from '../../common/cli-output';
+import { CLIOutput } from '../../common/cli-output';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -33,7 +33,7 @@ const typesFile = (opts: { count: number }): string => {
 // it is exported and directly callable, so this is the report's programmatic API.
 const runReport = (opts: { packageDir: string }): string[] => {
   const lines: string[] = [];
-  const log = spyOn(CliOutput, 'log').mockImplementation((message) => {
+  const log = spyOn(CLIOutput, 'log').mockImplementation((message) => {
     lines.push(String(message));
   });
 

@@ -233,7 +233,7 @@ export class OrderService extends BaseService {
 
 ```typescript
 @controller({ path: '/orders' })
-export class OrderController extends BaseRestController {
+export class OrderController extends BaseRESTController {
   constructor(
     @inject({ key: BindingKey.build<OrderRepository>({ key: 'repositories.OrderRepository' }) })
     private _orderRepository: OrderRepository,

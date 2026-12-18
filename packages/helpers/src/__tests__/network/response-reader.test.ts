@@ -8,8 +8,8 @@ import { FetchSchemaError } from '@/modules/network/http-request/fetcher/common/
 import { HTTPResponseReader } from '@/modules/network/http-request/fetcher/common/response-reader';
 import { HTTPHeader } from '@/modules/network/http-request/fetcher/common/utilities';
 import { NativeFetcher } from '@/modules/network/http-request/fetcher/native-fetcher';
-import { UrlSafetyErrors, UrlSafetyRefusal } from '@/modules/network/url/safety/common/errors';
-import { UrlPolicy } from '@/modules/network/url/safety/policy';
+import { UrlSafetyErrors, URLSafetyRefusal } from '@/modules/network/url/safety/common/errors';
+import { URLPolicy } from '@/modules/network/url/safety/policy';
 
 describe('HTTPResponseReader.readText', () => {
   test('a 204, an empty body and no body are the empty string, capped or not', async () => {
@@ -90,17 +90,17 @@ describe('HTTPHeader.withJsonDefault', () => {
 });
 
 describe('one refusal test', () => {
-  test('UrlSafetyRefusal.is and UrlPolicy.isRefusedError agree: the guard error, and nothing else', () => {
+  test('URLSafetyRefusal.is and URLPolicy.isRefusedError agree: the guard error, and nothing else', () => {
     const refusal = getError({ error: UrlSafetyErrors.URL_REFUSED, message: 'no' });
 
-    expect(UrlSafetyRefusal.is({ error: refusal })).toBe(true);
-    expect(UrlPolicy.isRefusedError({ error: refusal })).toBe(true);
+    expect(URLSafetyRefusal.is({ error: refusal })).toBe(true);
+    expect(URLPolicy.isRefusedError({ error: refusal })).toBe(true);
 
     const otherErrors = [new Error('x'), getError({ message: 'other' }), undefined, 'text'];
 
     for (const other of otherErrors) {
-      expect(UrlSafetyRefusal.is({ error: other })).toBe(false);
-      expect(UrlPolicy.isRefusedError({ error: other })).toBe(false);
+      expect(URLSafetyRefusal.is({ error: other })).toBe(false);
+      expect(URLPolicy.isRefusedError({ error: other })).toBe(false);
     }
   });
 });
@@ -127,7 +127,7 @@ describe('one refusal for a body over the cap', () => {
 
     for (const error of bodyLimitRefusals) {
       expect((error as Error).message).toContain('[fetch] Body exceeds the cap |');
-      expect(UrlSafetyRefusal.is({ error })).toBe(true);
+      expect(URLSafetyRefusal.is({ error })).toBe(true);
     }
   });
 });

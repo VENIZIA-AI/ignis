@@ -109,7 +109,7 @@ import {
   BindingNamespaces,
   JOSEStandards,
   JWSAuthenticationStrategy,
-  type TAuthenticationRestOptions,
+  type TAuthenticationRESTOptions,
   type TJWTTokenServiceOptions,
 } from '@venizia/ignis';
 import { AppEnvs } from '@venizia/ignis-helpers';
@@ -127,7 +127,7 @@ this.bind<TJWTTokenServiceOptions>({ key: AuthenticateBindingKeys.JWT_OPTIONS })
     claims: { issuer: 'core-api', audience: 'core-api' },
   },
 });
-this.bind<TAuthenticationRestOptions>({ key: AuthenticateBindingKeys.REST_OPTIONS }).toValue({
+this.bind<TAuthenticationRESTOptions>({ key: AuthenticateBindingKeys.REST_OPTIONS }).toValue({
   useAuthController: true,
   controllerOpts: {
     restPath: '/auth',
@@ -151,13 +151,13 @@ Strategies are registered by you, after the component. Run `bun run lint:fix` to
 `src/controllers/note.controller.ts` becomes this.
 
 ```ts
-import { Authentication, controller, CrudControllerFactory, CrudRoutes } from '@venizia/ignis';
+import { Authentication, controller, CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis';
 import { NoteRepository } from '../repositories/note.repository';
 
-const NoteCrudController = CrudControllerFactory.build({
+const NoteCrudController = CRUDControllerFactory.build({
   repository: NoteRepository,
   authenticate: { strategies: [Authentication.STRATEGY_JWT] },
-  routes: { ...CrudRoutes.READ, create: true, updateById: true, deleteById: true },
+  routes: { ...CRUDRoutes.READ, create: true, updateById: true, deleteById: true },
 });
 
 @controller({ path: '/notes' })

@@ -5,7 +5,7 @@ import { Echo, getError } from '@venizia/ignis-helpers/core';
 export const JSON_PATH_PATTERN = /^[a-zA-Z_][a-zA-Z0-9_-]*$|^\d+$/;
 
 /** Parses and validates JSON-path keys such as `meta.tags[0]` used in update data and filters. */
-export class JsonPath {
+export class JSONPath {
   // The one reader of a key, shared with the request guard: see `FilterKey`.
   static is(opts: { key: string }): boolean {
     return FilterKey.isJsonPath(opts);

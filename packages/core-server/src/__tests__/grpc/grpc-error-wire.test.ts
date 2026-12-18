@@ -6,7 +6,7 @@ import { GRPC, HTTP } from '@venizia/ignis-helpers/common';
 import { getError, LoggerFactory } from '@venizia/ignis-helpers/core';
 import { Logger } from '@venizia/ignis-helpers/winston';
 import { HTTPException } from 'hono/http-exception';
-import { BaseGrpcController } from '@/controllers/grpc/base';
+import { BaseGRPCController } from '@/controllers/grpc/base';
 
 /** `greeter.v1.GreeterService` with one unary method, `SayHello`: the descriptor `protoc-gen-es` writes. */
 const GreeterService = serviceDesc(
@@ -18,7 +18,7 @@ const GreeterService = serviceDesc(
 
 /** One real call through the adapter and the installed ConnectRPC: the HTTP status and the JSON body a client reads. */
 const call = async (opts: { failure: unknown; env: string }) => {
-  class GreeterController extends BaseGrpcController {
+  class GreeterController extends BaseGRPCController {
     override binding() {
       this.defineRoute({
         configs: { name: 'sayHello', method: GRPC.Methods.UNARY },

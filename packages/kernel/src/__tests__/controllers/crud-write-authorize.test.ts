@@ -1,8 +1,8 @@
 import { AuthorizationActions } from '@/auth/authorize/common/constants';
-import { CrudControllerFactory } from '@/controllers/factory/controller';
+import { CRUDControllerFactory } from '@/controllers/factory/controller';
 import type { IAuthorizationSpec } from '@/auth/authorize/common/types';
-import { CrudRoutes } from '@/controllers/common';
-import type { TCrudRoutes } from '@/controllers/common';
+import { CRUDRoutes } from '@/controllers/common';
+import type { TCRUDRoutes } from '@/controllers/common';
 import { repository } from '@/decorators';
 import { AbstractEntity } from '@/models';
 import { z } from '@hono/zod-openapi';
@@ -34,10 +34,10 @@ const WRITE_VERBS = ['create', 'updateById', 'updateBy', 'deleteById', 'deleteBy
 
 const define = (opts: {
   authorize?: IAuthorizationSpec | IAuthorizationSpec[];
-  routes?: TCrudRoutes<ItemRepository>;
+  routes?: TCRUDRoutes<ItemRepository>;
 }) => {
   return () => {
-    return CrudControllerFactory.build({
+    return CRUDControllerFactory.build({
       repository: ItemRepository,
       authorize: opts.authorize,
       routes: opts.routes,
@@ -56,7 +56,7 @@ const listed = <Value>(opts: { value: Value; verbs?: ReadonlyArray<string> }) =>
 const ALL_TRUE = listed({ value: true });
 const OVERRIDE_ALL = listed({ value: { authorize: WRITE } });
 
-describe('CrudControllerFactory.build - a write verb must not inherit a read-only authorize', () => {
+describe('CRUDControllerFactory.build - a write verb must not inherit a read-only authorize', () => {
   test('refuses all five write verbs when none declares its own authorize', () => {
     expect(define({ authorize: READ, routes: ALL_TRUE })).toThrow(
       /ItemRepository\.create.*ItemRepository\.updateById.*ItemRepository\.updateBy.*ItemRepository\.deleteById.*ItemRepository\.deleteBy/,
@@ -116,7 +116,7 @@ describe('CrudControllerFactory.build - a write verb must not inherit a read-onl
   });
 
   test('a read-only controller lists no write verb, so it is accepted', () => {
-    expect(define({ authorize: READ, routes: CrudRoutes.READ })).not.toThrow();
+    expect(define({ authorize: READ, routes: CRUDRoutes.READ })).not.toThrow();
     expect(define({ authorize: READ })).not.toThrow();
   });
 
@@ -137,13 +137,13 @@ describe('CrudControllerFactory.build - a write verb must not inherit a read-onl
 
   test('read routes may keep inheriting the read spec', () => {
     expect(
-      define({ authorize: READ, routes: { ...CrudRoutes.READ, ...OVERRIDE_ALL } }),
+      define({ authorize: READ, routes: { ...CRUDRoutes.READ, ...OVERRIDE_ALL } }),
     ).not.toThrow();
   });
 
   test('the restore routes are write verbs too', () => {
     const attempt = () => {
-      return CrudControllerFactory.build({
+      return CRUDControllerFactory.build({
         repository: SoftItemRepository,
         authorize: READ,
         routes: { restoreById: true, restoreBy: { authorize: WRITE } },

@@ -1,12 +1,12 @@
 import type { IDuration } from '@/common/constants/duration';
 import type { TConstValue } from '@/common/types';
-import type { UrlSchemes } from './constants';
+import type { URLSchemes } from './constants';
 
 /** An origin written the way `new URL(origin).origin` writes it: scheme, host and a non-default port, nothing else. */
-export type TTrustedOrigin = `${TConstValue<typeof UrlSchemes>}//${string}`;
+export type TTrustedOrigin = `${TConstValue<typeof URLSchemes>}//${string}`;
 
 /** The origins a caller trusts, and whether it trusts nothing else. */
-export interface IUrlTrustedHosts {
+export interface IURLTrustedHosts {
   /**
    * Exact origins that pass whatever they resolve to: `https://cdn.example.com`, `http://vault.corp.local:8200`,
    * `http://10.0.0.5:8080`, `http://[fd00::1]`. An entry is valid only when `new URL(entry).origin === entry`, so a path,
@@ -26,7 +26,7 @@ export interface IUrlTrustedHosts {
  * What a caller will accept from an untrusted url. Every field is per call: an app that must reach
  * plain `http` says so at the call site rather than weakening a build-time constant for everyone.
  */
-export interface IUrlSafetyPolicy {
+export interface IURLSafetyPolicy {
   /**
    * The schemes a url may use.
    * @default ['https:']
@@ -48,7 +48,7 @@ export interface IUrlSafetyPolicy {
    * outside the list passes. The cloud metadata addresses open only when the trusted origin's host IS that literal
    * address, never because a trusted host name resolves to one.
    */
-  hosts?: IUrlTrustedHosts;
+  hosts?: IURLTrustedHosts;
 
   /**
    * Redirects followed. Each hop is re-checked, so a public host cannot bounce into a private one.
@@ -58,7 +58,7 @@ export interface IUrlSafetyPolicy {
 
   /**
    * How long a request may take. A slow host holds a worker slot for exactly this long.
-   * @default UrlSafetyDefaults.TIMEOUT_MILLISECONDS
+   * @default URLSafetyDefaults.TIMEOUT_MILLISECONDS
    */
   timeout?: IDuration;
 
@@ -72,7 +72,7 @@ export interface IUrlSafetyPolicy {
 
   /**
    * Largest body, in bytes. The read stops and cancels the moment the body crosses it.
-   * @default UrlSafetyDefaults.MAX_BYTES
+   * @default URLSafetyDefaults.MAX_BYTES
    */
   maxBytes?: number;
 }

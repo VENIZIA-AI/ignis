@@ -1,4 +1,4 @@
-import { Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -97,7 +97,7 @@ export class EdgeCases extends BaseTestCases {
       // Create product without any relations
       const product = await productRepo.create({
         data: {
-          code: `EMPTY_REL_PROD_${UuidHelper.getInstance().v4()}`,
+          code: `EMPTY_REL_PROD_${UUIDHelper.getInstance().v4()}`,
           name: 'Lonely Product',
           price: 100,
         },
@@ -147,7 +147,7 @@ export class EdgeCases extends BaseTestCases {
 
     try {
       // Create a user for creator/modifier relations
-      const uniqueId = UuidHelper.getInstance().v4();
+      const uniqueId = UUIDHelper.getInstance().v4();
       const user = await userRepo.create({
         data: {
           realm: `MULTI_REL_USER_${uniqueId}`,
@@ -161,7 +161,7 @@ export class EdgeCases extends BaseTestCases {
       // Create configuration with creator and modifier (same user for simplicity)
       const config = await configRepo.create({
         data: {
-          code: `MULTI_REL_CFG_${UuidHelper.getInstance().v4()}`,
+          code: `MULTI_REL_CFG_${UUIDHelper.getInstance().v4()}`,
           group: 'MULTI_REL_TEST',
           createdBy: user.data.id,
           modifiedBy: user.data.id,
@@ -208,7 +208,7 @@ export class EdgeCases extends BaseTestCases {
     const junctionRepo = this.context.saleChannelProductRepository;
     this.context.logCase('[CASE 14] Find Many With Inclusions');
 
-    const testGroup = `FIND_MANY_${UuidHelper.getInstance().v4()}`;
+    const testGroup = `FIND_MANY_${UUIDHelper.getInstance().v4()}`;
 
     try {
       // Create multiple products with relations

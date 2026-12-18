@@ -94,7 +94,7 @@ Source: `packages/kernel/src/applications/common/constants.ts`
 Server streaming RPC decorator. Equivalent to @rpc but automatically sets method to 'server_streaming'.
 
 ```ts
-export declare const serverStream: <RpcRouteConfigType extends Omit<IRpcMetadata, "method">>(opts: {
+export declare const serverStream: <RpcRouteConfigType extends Omit<IRPCMetadata, "method">>(opts: {
     configs: RpcRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
@@ -284,14 +284,14 @@ export type TAuthenticateFn<RouteEnv extends Env = Env> = (opts: {
 
 Source: `packages/kernel/src/auth/authenticate/common/types/strategy.ts`
 
-## `TAuthenticationRestOptions`
+## `TAuthenticationRESTOptions`
 
 *type*
 
 REST options of the authenticate component: `controllerOpts` is required when `useAuthController` is `true`.
 
 ```ts
-export type TAuthenticationRestOptions<SIRQ = TSignInRequest, SURQ = TSignUpRequest, CPRQ = TChangePasswordRequest> = {} & ({
+export type TAuthenticationRESTOptions<SIRQ = TSignInRequest, SURQ = TSignUpRequest, CPRQ = TChangePasswordRequest> = {} & ({
     useAuthController?: false | undefined;
 } | {
     useAuthController: true;
@@ -652,7 +652,7 @@ export type TContext<RouteEnv extends Env = Env, ValidTargetKey extends string =
     req: Omit<Context<RouteEnv>['req'], 'valid'> & {
         valid<T = unknown>(target: ValidTargetKey): T;
     };
-    json<TStatusCode extends ContentfulStatusCode = 200>(body: ResponseBody, status?: TStatusCode): TJsonResponse<ResponseBody, TStatusCode>;
+    json<TStatusCode extends ContentfulStatusCode = 200>(body: ResponseBody, status?: TStatusCode): TJSONResponse<ResponseBody, TStatusCode>;
 };
 ```
 
@@ -687,19 +687,19 @@ export type TCountResponse<TData = unknown> = TData | {
 
 Source: `packages/kernel/src/controllers/common/types/context.ts`
 
-## `TCrudRepositoryClass`
+## `TCRUDRepositoryClass`
 
 *type*
 
 The repository classes a CRUD controller can be built over.
 
 ```ts
-export type TCrudRepositoryClass = TClass<IRepository>;
+export type TCRUDRepositoryClass = TClass<IRepository>;
 ```
 
 Source: `packages/kernel/src/controllers/common/types/controller.ts`
 
-## `TCrudRoutes`
+## `TCRUDRoutes`
 
 *type*
 
@@ -707,7 +707,7 @@ The routes of a CRUD controller: only a listed route exists, as `true` (on, with
 (on, with overrides). `restoreById` and `restoreBy` are listed only for a repository that has both methods.
 
 ```ts
-export type TCrudRoutes<Repository extends object = TRestorableMethods> = {
+export type TCRUDRoutes<Repository extends object = TRestorableMethods> = {
     [Key in keyof ICustomizableRoutes]?: Key extends keyof TRestorableMethods ? Repository extends TRestorableMethods ? true | TCustomizableRouteConfig : never : true | TCustomizableRouteConfig;
 };
 
@@ -1198,14 +1198,14 @@ export type TJOSEStandard = TConstValue<typeof JOSEStandards>;
 
 Source: `packages/kernel/src/auth/authenticate/common/constants/jose.ts`
 
-## `TJsonResponse`
+## `TJSONResponse`
 
 *type*
 
 A Hono JSON `Response` typed with its body and status code.
 
 ```ts
-export type TJsonResponse<ResponseBody = unknown, ResponseStatusCode extends StatusCode = StatusCode> = Response & TypedResponse<ResponseBody, ResponseStatusCode, 'json'>;
+export type TJSONResponse<ResponseBody = unknown, ResponseStatusCode extends StatusCode = StatusCode> = Response & TypedResponse<ResponseBody, ResponseStatusCode, 'json'>;
 ```
 
 Source: `packages/kernel/src/controllers/common/types/context.ts`

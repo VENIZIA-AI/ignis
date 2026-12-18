@@ -9,7 +9,7 @@ import { getError } from '@venizia/ignis-helpers/core';
 import type { Env, Schema } from 'hono';
 import type { TEntityDataObject, TEntityPersistObject, TRouteContext } from '../../common';
 import type { IRestorableRepository } from '@/repositories/common/types/contracts';
-import { ReadableCrudController } from './readable';
+import { ReadableCRUDController } from './readable';
 import { ResponseFormats } from '../../common';
 
 const isRestorable = <TDataObject extends object>(
@@ -31,7 +31,7 @@ const restorableOf = <TDataObject extends object>(opts: {
 };
 
 /** Write tier: create / updateById / updateBy / deleteById / deleteBy, and the restore verbs for a repository that has them. Inherits the read verbs. */
-export abstract class PersistableCrudController<
+export abstract class PersistableCRUDController<
   TEntity extends AbstractEntity<TAnyObjectSchema> = AbstractEntity<TAnyObjectSchema>,
   RouteEnv extends Env = Env,
   RouteSchema extends Schema = {},
@@ -39,7 +39,7 @@ export abstract class PersistableCrudController<
   ConfigurableOptions extends object = {},
   TDataObject extends object = TEntityDataObject<TEntity>,
   TPersistObject extends object = TEntityPersistObject<TEntity>,
-> extends ReadableCrudController<
+> extends ReadableCRUDController<
   TEntity,
   RouteEnv,
   RouteSchema,

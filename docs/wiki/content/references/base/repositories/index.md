@@ -201,7 +201,7 @@ The datasource is still injected at constructor param[0] - by its class, so a da
 
 TypeScript rejects a `MODEL` repository without `model` and a `REMOTE` or `RAW` one with it. A JavaScript caller gets the same answer at decoration time, as does an unknown `type`.
 
-`findOne` asks the list route for one row. Pass `paths: { findOne: 'find-one' }` to the constructor to call `GET /products/find-one` instead, the route `CrudControllerFactory.build` generates when `findOne` is listed; it answers a missing row with HTTP 200 and no row, so `findOne` returns `null`. `paths.count` does the same for the count route, and `paths.search` renames the search route (`'search'` by default).
+`findOne` asks the list route for one row. Pass `paths: { findOne: 'find-one' }` to the constructor to call `GET /products/find-one` instead, the route `CRUDControllerFactory.build` generates when `findOne` is listed; it answers a missing row with HTTP 200 and no row, so `findOne` returns `null`. `paths.count` does the same for the count route, and `paths.search` renames the search route (`'search'` by default).
 
 The same repository writes through the IGNIS CRUD routes the other service generates:
 
@@ -338,10 +338,10 @@ Without `shouldQueryRange`, `find` with `extra` answers `{ data, extra }`; asked
 
 The connector's readers are exported for a client that talks to the same server, from `@venizia/ignis-helpers`, so that client needs no connector: `HTTPResponseReader.parseContentRange({ header })`, `HTTPResponseReader.readErrorEnvelope({ body, rootKey })`, `HTTPResponseReader.readError({ response, rootKey })` and `HTTPResponseReader.toApplicationError({ response, context, rootKey })`. The last one is the connector's own error mapping: the status, the normalized code, args and text (`HTTP <status>` when the server sent none), `extra` with `requestId` and the relayed `upstreamRequestIds`, and `details.cause` as `cause`. `context` is your log prefix, for example `[Client][read] 404 | /tickets`; it leads `message` (`context | server text`). Leave `context` out and `message` is the server's own text alone (`HTTP <status>` when it sent none), for a client that shows `message` to users.
 
-The same class reads a success body (`readBody` and `readJson` answer a `TJsonValue`, never `any`):
+The same class reads a success body (`readBody` and `readJson` answer a `TJSONValue`, never `any`):
 
 - `HTTPResponseReader.readText({ response, maxBytes? })`: the text, `''` for a 204, an empty body or no body; the read fails at `maxBytes` (the one reader the fetchers use too).
-- `HTTPResponseReader.fromFetchError({ error, context?, rootKey })`: `toApplicationError` for a fetcher's refused answer; it reads the body the `UrlFetchError` kept.
+- `HTTPResponseReader.fromFetchError({ error, context?, rootKey })`: `toApplicationError` for a fetcher's refused answer; it reads the body the `URLFetchError` kept.
 - `HTTPResponseReader.readBody({ response, context })`: reads by content type. `null` for a 204 or an empty body; the parsed value when the type names JSON (`application/json`, `application/problem+json`); the text for any other type (`text/plain`, `text/csv`).
 - `HTTPResponseReader.readFile({ response })`: a download as `{ blob, filename?, contentType? }`, the filename from `Content-Disposition` (`filename*` first). A non-2xx answer throws the server's `ApplicationError` (message = its own text), so an error page is never saved as a file: `HTTPResponseReader.readFile({ response: await dataSource.request({ paths }) })`.
 - `HTTPResponseReader.readJson({ response, context })`: `null` for a 204 or an empty body, else the parsed value whatever the content type says. `HTTPDataSource` reads through it.

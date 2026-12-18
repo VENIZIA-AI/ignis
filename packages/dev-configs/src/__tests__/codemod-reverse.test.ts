@@ -12,7 +12,7 @@ import {
   NamespaceFunctionsCommand,
   NamespaceFunctionsReverse,
 } from '../cli/codemod/namespace-functions';
-import { CliOutput } from '../common/cli-output';
+import { CLIOutput } from '../common/cli-output';
 
 const FLOAT: INamespaceMapping = {
   modules: ['@venizia/ignis-helpers', '@venizia/ignis'],
@@ -289,11 +289,11 @@ describe('devz codemod --list and --reverse', () => {
     mkdirSync(join(root, 'src'), { recursive: true });
     logs = [];
     errors = [];
-    spyOn(CliOutput, 'log').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'log').mockImplementation((...args) => {
       logs.push(args.join(' '));
     });
-    spyOn(CliOutput, 'warn').mockImplementation(() => {});
-    spyOn(CliOutput, 'error').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'warn').mockImplementation(() => {});
+    spyOn(CLIOutput, 'error').mockImplementation((...args) => {
       errors.push(args.join(' '));
     });
   });

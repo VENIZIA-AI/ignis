@@ -14,7 +14,7 @@ import { sql } from 'drizzle-orm';
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import { UniqueKey, type TTableSchemaWithId } from '@/relational/core/models';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
+import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
 import { BaseSqliteEntity } from '@/relational/sqlite/models';
 import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
 import type { TSameShape } from './table-shape';
@@ -117,7 +117,7 @@ class UpsertLiteAssignItem extends BaseSqliteEntity<typeof itemTable> {
   static override schema = itemTable;
 }
 
-@datasource({ driver: LibSqlDriver })
+@datasource({ driver: LibSQLDriver })
 class UpsertLiteDataSource extends BaseSqliteDataSource<
   { url: string },
   TAnyDataSourceSchema,

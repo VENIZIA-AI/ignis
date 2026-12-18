@@ -6,7 +6,7 @@ import { ALL_MAPPINGS } from './mappings';
 import { LoggerScopeRewriter } from './logger-scope';
 import { NamespaceFunctionsReverse } from './reverse';
 import { NamespaceFunction } from './rewriter';
-import { CliOutput } from '../../../common/cli-output';
+import { CLIOutput } from '../../../common/cli-output';
 
 export * from './logger-scope';
 export * from './mapping';
@@ -87,7 +87,7 @@ export class NamespaceFunctionsCommand {
       args.includes(NamespaceFunctionsFlags.HELP) ||
       args.includes(NamespaceFunctionsFlags.HELP_SHORT)
     ) {
-      CliOutput.log(USAGE);
+      CLIOutput.log(USAGE);
 
       return 0;
     }
@@ -104,7 +104,7 @@ export class NamespaceFunctionsCommand {
     });
 
     if (unknown.length > 0) {
-      CliOutput.error(
+      CLIOutput.error(
         `devz codemod: unknown option ${unknown
           .map((flag) => {
             return `"${flag}"`;
@@ -120,7 +120,7 @@ export class NamespaceFunctionsCommand {
     const isReverse = flags.includes(NamespaceFunctionsFlags.REVERSE);
 
     if (isWrite && isCheck) {
-      CliOutput.error(
+      CLIOutput.error(
         `devz codemod: ${NamespaceFunctionsFlags.WRITE} and ${NamespaceFunctionsFlags.CHECK} contradict each other\n${USAGE}`,
       );
 
@@ -130,7 +130,7 @@ export class NamespaceFunctionsCommand {
     const problems = NamespaceMapping.validate({ mappings });
 
     if (problems.length > 0) {
-      CliOutput.error(
+      CLIOutput.error(
         `devz codemod namespace-functions: the mapping table is broken:\n${problems
           .map((problem) => {
             return `  ${problem}`;
@@ -142,7 +142,7 @@ export class NamespaceFunctionsCommand {
     }
 
     if (mappings.length === 0) {
-      CliOutput.log(
+      CLIOutput.log(
         'devz codemod namespace-functions: the mapping table of this version is empty, so there is nothing to rewrite',
       );
 
@@ -155,7 +155,7 @@ export class NamespaceFunctionsCommand {
       const result2 = await import('typescript');
       typescript = result2.default;
     } catch {
-      CliOutput.error('devz codemod: the "typescript" package is required to read your sources');
+      CLIOutput.error('devz codemod: the "typescript" package is required to read your sources');
 
       return 1;
     }
@@ -183,7 +183,7 @@ export class NamespaceFunctionsCommand {
       const dirty = isWrite ? CodemodFile.dirty({ target }) : undefined;
 
       if (files.length === 0 && paths.length > 0) {
-        CliOutput.warn(
+        CLIOutput.warn(
           `devz codemod: no source files under "${relative(root, target) || target}" (git ignores the path, or it holds none): nothing was read`,
         );
       }
@@ -216,7 +216,7 @@ export class NamespaceFunctionsCommand {
 
         for (const report of result.reports) {
           reportCount += 1;
-          CliOutput.warn(`${shown}:${report.line}:${report.column}  ${report.reason}`);
+          CLIOutput.warn(`${shown}:${report.line}:${report.column}  ${report.reason}`);
         }
 
         if (!result.changed) {
@@ -225,7 +225,7 @@ export class NamespaceFunctionsCommand {
 
         if (dirty?.has(file)) {
           refusedCount += 1;
-          CliOutput.warn(
+          CLIOutput.warn(
             `refused  ${shown}  has local changes (commit, stash or "git add" them, then run again)`,
           );
           continue;
@@ -233,7 +233,7 @@ export class NamespaceFunctionsCommand {
 
         changedCount += 1;
         callCount += result.rewritten;
-        CliOutput.log(
+        CLIOutput.log(
           `${isWrite ? 'changed' : 'would change'}  ${shown}  (${result.rewritten} call(s))`,
         );
 
@@ -243,13 +243,13 @@ export class NamespaceFunctionsCommand {
       }
     }
 
-    CliOutput.log(
+    CLIOutput.log(
       `devz codemod namespace-functions: ${changedCount} file(s) ${isWrite ? 'changed' : 'would change'}, ${callCount} call(s) ${isWrite ? 'rewritten' : 'would be rewritten'}, ${reportCount} left untouched` +
         (refusedCount > 0 ? `, ${refusedCount} refused` : ''),
     );
 
     if (!isWrite && changedCount > 0) {
-      CliOutput.log(
+      CLIOutput.log(
         `Nothing was written. Run again with ${NamespaceFunctionsFlags.WRITE} to apply, then run your typecheck and formatter.`,
       );
     }

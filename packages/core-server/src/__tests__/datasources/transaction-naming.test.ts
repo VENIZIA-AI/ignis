@@ -4,7 +4,7 @@ import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 import { model, repository } from '@/metadata';
 import { type ITransaction } from '@venizia/ignis-kernel';
 import { type AbstractRepository } from '@venizia/ignis-kernel';
-import { type ICrudRepository, type IExtraOptions } from '@venizia/ignis-kernel';
+import { type ICRUDRepository, type IExtraOptions } from '@venizia/ignis-kernel';
 import {
   BasePostgresDataSource,
   BasePostgresEntity,
@@ -90,11 +90,11 @@ describe('Transaction naming (user-locked): ITransaction neutral / IDatabaseTran
       rdbTransactionMock.connector,
     );
 
-    // Stays assignable to the neutral ICrudRepository interface...
-    const asNeutralInterface: ICrudRepository<TNamingCheckObject, TNamingCheckInsert> = repo;
+    // Stays assignable to the neutral ICRUDRepository interface...
+    const asNeutralInterface: ICRUDRepository<TNamingCheckObject, TNamingCheckInsert> = repo;
     expect(asNeutralInterface).toBe(repo);
 
-    // ...and to the neutral AbstractRepository class (CrudControllerFactory's field type) - TS's bivariant method-parameter checking lets the narrower IDatabaseExtraOptions satisfy it.
+    // ...and to the neutral AbstractRepository class (CRUDControllerFactory's field type) - TS's bivariant method-parameter checking lets the narrower IDatabaseExtraOptions satisfy it.
     const asAbstractClass: AbstractRepository<TNamingCheckObject, TNamingCheckInsert> = repo;
     expect(asAbstractClass).toBe(repo);
   });

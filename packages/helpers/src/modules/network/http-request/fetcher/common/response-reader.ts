@@ -1,8 +1,8 @@
 import { HTTP } from '@/common/constants/http';
-import type { TJsonValue } from '@/common/types';
+import type { TJSONValue } from '@/common/types';
 import { getError } from '@/modules/error';
 import type { ApplicationError, TResponsedError } from '@/modules/error';
-import type { UrlFetchError } from '@/modules/network/url/safety/common/errors';
+import type { URLFetchError } from '@/modules/network/url/safety/common/errors';
 import { Parser } from '@/modules/parser';
 import { BodyLimit } from './body-limit';
 import type { TNullable } from '@/common/types';
@@ -158,11 +158,11 @@ export class HTTPResponseReader {
   }
 
   /**
-   * `toApplicationError` for a fetcher's refused answer: it reads the body the `UrlFetchError` kept (the first 64 KiB),
+   * `toApplicationError` for a fetcher's refused answer: it reads the body the `URLFetchError` kept (the first 64 KiB),
    * and an error that carries none is described by its status alone.
    */
   static async fromFetchError(opts: {
-    error: UrlFetchError<Response>;
+    error: URLFetchError<Response>;
     context?: string;
     rootKey?: string;
   }): Promise<ApplicationError> {
@@ -197,7 +197,7 @@ export class HTTPResponseReader {
    * `context` (where it happened, e.g. `[Client][read] 200 | /tickets`), its size and its content type; its
    * content stays out of the message, which a relaying server may pass to its own clients.
    */
-  static async readBody(opts: { response: Response; context: string }): Promise<TJsonValue> {
+  static async readBody(opts: { response: Response; context: string }): Promise<TJSONValue> {
     const { response, context } = opts;
     const text = await HTTPResponseReader.readText({ response });
 
@@ -247,7 +247,7 @@ export class HTTPResponseReader {
    * The body as JSON whatever its content type says, `null` for a 204 or an empty body: for a route that
    * answers JSON under a type a proxy rewrote. Errors as `readBody` does.
    */
-  static async readJson(opts: { response: Response; context: string }): Promise<TJsonValue> {
+  static async readJson(opts: { response: Response; context: string }): Promise<TJSONValue> {
     const { response, context } = opts;
     const text = await HTTPResponseReader.readText({ response });
 
@@ -262,7 +262,7 @@ export class HTTPResponseReader {
     text: string;
     response: Response;
     context: string;
-  }): TJsonValue {
+  }): TJSONValue {
     const { text, response, context } = opts;
 
     try {

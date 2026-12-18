@@ -1,14 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 import {
   MailErrors,
-  type IAmazonSesSendEmailInput,
+  type IAmazonSESSendEmailInput,
   type IMailgunMessagesClient,
   type INodemailerTransporter,
-  type TAmazonSesClient,
-  type TAmazonSesConfig,
+  type TAmazonSESClient,
+  type TAmazonSESConfig,
 } from '@/components/mail/common';
 import {
-  AmazonSesTransportHelper,
+  AmazonSESTransportHelper,
   MailgunTransportHelper,
   NodemailerTransportHelper,
 } from '@/components/mail/helpers/transporters';
@@ -16,7 +16,7 @@ import { catchApplicationError, catchError, wrongShape } from './fakes';
 
 /** `nodemailer` and `mailgun.js` are OPTIONAL peers not installed here, so both helpers are exercised through their client-factory seam - no SMTP socket or Mailgun HTTP call is ever made. */
 
-class FakeSmtpTransporter {
+class FakeSMTPTransporter {
   sentMails: Array<Record<string, unknown>> = [];
   isClosed = false;
 
@@ -62,15 +62,15 @@ class FakeMailgunMessagesClient {
 }
 
 class FakeSendEmailCommand {
-  constructor(public input: IAmazonSesSendEmailInput) {}
+  constructor(public input: IAmazonSESSendEmailInput) {}
 }
 
 class FakeGetAccountCommand {
   constructor(public input?: object) {}
 }
 
-class FakeSesClient {
-  sentCommands: IAmazonSesSendEmailInput[] = [];
+class FakeSESClient {
+  sentCommands: IAmazonSESSendEmailInput[] = [];
   destroyed = false;
 
   constructor(private behaviour: { sendError?: Error; sendingEnabled?: boolean } = {}) {}
@@ -99,9 +99,9 @@ class FakeSesClient {
 }
 
 // The seam is invoked from the base constructor, before subclass fields exist, so the double to hand back is parked in module scope and picked up by the override.
-let nextSmtpTransporter: FakeSmtpTransporter;
+let nextSmtpTransporter: FakeSMTPTransporter;
 let nextMailgunClient: FakeMailgunMessagesClient;
-let nextSesClient: FakeSesClient;
+let nextSesClient: FakeSESClient;
 
 class TestableNodemailerTransport extends NodemailerTransportHelper {
   protected override buildTransporter(): INodemailerTransporter {
@@ -115,8 +115,8 @@ class TestableMailgunTransport extends MailgunTransportHelper {
   }
 }
 
-class TestableAmazonSesTransport extends AmazonSesTransportHelper {
-  protected override buildClient(): TAmazonSesClient {
+class TestableAmazonSESTransport extends AmazonSESTransportHelper {
+  protected override buildClient(): TAmazonSESClient {
     return {
       client: nextSesClient,
       SendEmailCommand: FakeSendEmailCommand,
@@ -126,7 +126,7 @@ class TestableAmazonSesTransport extends AmazonSesTransportHelper {
 }
 
 const buildNodemailerTransport = (behaviour?: { sendError?: Error; verifyError?: Error }) => {
-  nextSmtpTransporter = new FakeSmtpTransporter(behaviour ?? {});
+  nextSmtpTransporter = new FakeSMTPTransporter(behaviour ?? {});
   const helper = new TestableNodemailerTransport({ config: { host: 'localhost', port: 1025 } });
 
   return { helper, fakeTransporter: nextSmtpTransporter };
@@ -142,8 +142,8 @@ const buildMailgunTransport = (behaviour?: { createError?: Error }) => {
 };
 
 const buildSesTransport = (behaviour?: { sendError?: Error; sendingEnabled?: boolean }) => {
-  nextSesClient = new FakeSesClient(behaviour ?? {});
-  const helper = new TestableAmazonSesTransport({ config: { region: 'us-east-1' } });
+  nextSesClient = new FakeSESClient(behaviour ?? {});
+  const helper = new TestableAmazonSESTransport({ config: { region: 'us-east-1' } });
 
   return { helper, fakeClient: nextSesClient };
 };
@@ -289,12 +289,12 @@ describe('NodemailerTransportHelper', () => {
   });
 });
 
-describe('AmazonSesTransportHelper - configuration', () => {
+describe('AmazonSESTransportHelper - configuration', () => {
   test('a missing region fails at CONFIGURE time, not at the first send', async () => {
-    nextSesClient = new FakeSesClient();
+    nextSesClient = new FakeSESClient();
 
     const error = await catchApplicationError(() => {
-      return new TestableAmazonSesTransport({ config: wrongShape({}) });
+      return new TestableAmazonSESTransport({ config: wrongShape({}) });
     });
 
     expect(error.normalized.code).toBe(MailErrors.INVALID_CONFIGURATION.message.code);
@@ -302,10 +302,10 @@ describe('AmazonSesTransportHelper - configuration', () => {
   });
 
   test('the configuration error never echoes credentials back', async () => {
-    nextSesClient = new FakeSesClient();
+    nextSesClient = new FakeSESClient();
 
     const error = await catchApplicationError(() => {
-      return new TestableAmazonSesTransport({
+      return new TestableAmazonSESTransport({
         config: wrongShape({
           credentials: { accessKeyId: 'AKIA', secretAccessKey: 'super-secret' },
         }),
@@ -318,7 +318,7 @@ describe('AmazonSesTransportHelper - configuration', () => {
   });
 });
 
-describe('AmazonSesTransportHelper - send', () => {
+describe('AmazonSESTransportHelper - send', () => {
   test('maps recipients and reply-to onto the SendEmailCommand, using a real raw MIME body', async () => {
     const { helper, fakeClient } = buildSesTransport();
 
@@ -570,7 +570,7 @@ describe('AmazonSesTransportHelper - send', () => {
   });
 });
 
-describe('AmazonSesTransportHelper - header injection defense', () => {
+describe('AmazonSESTransportHelper - header injection defense', () => {
   /** Negative control: a well-formed bcc still sends, and still never appears as a header. */
   test('a valid bcc reaches BccAddresses and no Bcc header is written', async () => {
     const { helper, fakeClient } = buildSesTransport();
@@ -623,7 +623,7 @@ describe('AmazonSesTransportHelper - header injection defense', () => {
   });
 });
 
-describe('AmazonSesTransportHelper - verify and close', () => {
+describe('AmazonSESTransportHelper - verify and close', () => {
   test('an enabled sending account verifies true', async () => {
     const { helper } = buildSesTransport({ sendingEnabled: true });
 
@@ -662,7 +662,7 @@ describe('AmazonSesTransportHelper - verify and close', () => {
 // handed-over module was used - the same path a compiled binary takes.
 describe('Transports - module handed over through the options', () => {
   test('nodemailer: the given module builds the transporter, no filesystem lookup', () => {
-    const fakeTransporter = new FakeSmtpTransporter();
+    const fakeTransporter = new FakeSMTPTransporter();
     const calls: unknown[] = [];
 
     const helper = new NodemailerTransportHelper({
@@ -705,14 +705,14 @@ describe('Transports - module handed over through the options', () => {
   });
 
   test('ses: the given module builds the client and command constructors, no filesystem lookup', async () => {
-    const fakeClient = new FakeSesClient();
-    const calls: TAmazonSesConfig[] = [];
+    const fakeClient = new FakeSESClient();
+    const calls: TAmazonSESConfig[] = [];
 
-    const helper = new AmazonSesTransportHelper({
+    const helper = new AmazonSESTransportHelper({
       config: { region: 'us-east-1' },
       module: {
         SESv2Client: class {
-          constructor(config: TAmazonSesConfig) {
+          constructor(config: TAmazonSESConfig) {
             calls.push(config);
           }
 
@@ -731,7 +731,7 @@ describe('Transports - module handed over through the options', () => {
 
   test('without a module, the missing SES peer still throws the install hint', async () => {
     const error = await catchError(() => {
-      return new AmazonSesTransportHelper({ config: { region: 'us-east-1' } });
+      return new AmazonSESTransportHelper({ config: { region: 'us-east-1' } });
     });
 
     expect(error.message).toContain("Please install '@aws-sdk/client-sesv2'");

@@ -44,7 +44,7 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ROOT,
     oldName: 'htmlContent',
-    className: 'OpenApiResponse',
+    className: 'OpenAPIResponse',
     method: 'htmlContent',
     params: [],
     keepsOptions: true,
@@ -52,7 +52,7 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ROOT,
     oldName: 'htmlResponse',
-    className: 'OpenApiResponse',
+    className: 'OpenAPIResponse',
     method: 'html',
     params: [],
     keepsOptions: true,
@@ -60,7 +60,7 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ROOT,
     oldName: 'jsonContent',
-    className: 'OpenApiResponse',
+    className: 'OpenAPIResponse',
     method: 'jsonContent',
     params: [],
     keepsOptions: true,
@@ -68,7 +68,7 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ROOT,
     oldName: 'errorResponses',
-    className: 'OpenApiResponse',
+    className: 'OpenAPIResponse',
     method: 'errors',
     params: [],
     keepsOptions: true,
@@ -76,7 +76,7 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ROOT,
     oldName: 'jsonResponse',
-    className: 'OpenApiResponse',
+    className: 'OpenAPIResponse',
     method: 'json',
     params: [],
     keepsOptions: true,
@@ -84,7 +84,7 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ROOT,
     oldName: 'requiredString',
-    className: 'OpenApiSchema',
+    className: 'OpenAPISchema',
     method: 'requiredString',
     params: [],
     keepsOptions: true,
@@ -92,7 +92,7 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ROOT,
     oldName: 'idParamsSchema',
-    className: 'OpenApiSchema',
+    className: 'OpenAPISchema',
     method: 'idParams',
     params: [],
     keepsOptions: true,
@@ -107,7 +107,7 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ROOT,
     oldName: 'registerFactoryRepositoryInjection',
-    className: 'CrudControllerFactory',
+    className: 'CRUDControllerFactory',
     method: 'registerRepositoryInjection',
     params: [],
     keepsOptions: true,

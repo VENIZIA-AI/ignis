@@ -23,18 +23,18 @@ base is a five-class chain split across two packages:
 |---|---|---|
 | `ArtifactApplication extends Container` | `packages/kernel/src/applications/artifact-application.ts` | the registration flow, with no router and no Hono: `component`, `configuration`, `controller`, `service`, `repository`, `dataSource`, the same-key guard, the sweeps (`registerConfigurations`, `registerDataSources`, `registerComponents`, `registerContributedDataSources`, `closeDataSources`), `registerArtifacts`, `registerDiscoveredArtifacts`, `registerConfiguredArtifacts` and `@provide` binding. The protected `getDefaultScope({ namespace })` makes service and repository TRANSIENT and every other kind SINGLETON (a stereotype scope still wins); a host overrides it once. `registerArtifact` is protected. |
 | `AbstractApplication extends ArtifactApplication` | `packages/kernel/src/applications/abstract.ts` | config normalisation, project root, post-start/post-stop hooks, `init()` and `registerCoreBindings()`. No router, no server. |
-| `RestApplication` | `packages/kernel/src/applications/rest.ts` | the two routers (plain `Hono`; `OpenAPIHono` once `AbstractRestController` has registered itself in `RouterFactories`, or always in `ServerApplication`, whose `createRouter()` override builds one - so the application base never imports `@hono/zod-openapi` and a worker with no controller carries no zod), `getServer()`, `getRootRouter()`, `inspectRoutes()`, and the `APPLICATION_SERVER` / `APPLICATION_ROOT_ROUTER` bindings. |
+| `RESTApplication` | `packages/kernel/src/applications/rest.ts` | the two routers (plain `Hono`; `OpenAPIHono` once `AbstractRESTController` has registered itself in `RouterFactories`, or always in `ServerApplication`, whose `createRouter()` override builds one - so the application base never imports `@hono/zod-openapi` and a worker with no controller carries no zod), `getServer()`, `getRootRouter()`, `inspectRoutes()`, and the `APPLICATION_SERVER` / `APPLICATION_ROOT_ROUTER` bindings. |
 | `ServerApplication` | `packages/core-server/src/applications/server.ts` | the only layer that touches a socket: `getServerHost/Port/Address`, `startBunModule`, `start()`, `stop()`. |
 | `BaseApplication` | `packages/core-server/src/applications/base.ts` | the configuration sequence, secrets. |
 
 The cut is deliberate. The first three layers are browser-pure and ship in `@venizia/ignis-kernel`, so
-a browser app extends `ArtifactApplication` (import it from `@venizia/ignis-kernel/application`), and a Worker or a gRPC-only host can extend `RestApplication` without pulling in `Bun.serve`. `packages/core-server/src/applications/index.ts` re-exports the kernel classes, so
+a browser app extends `ArtifactApplication` (import it from `@venizia/ignis-kernel/application`), and a Worker or a gRPC-only host can extend `RESTApplication` without pulling in `Bun.serve`. `packages/core-server/src/applications/index.ts` re-exports the kernel classes, so
 `@venizia/ignis` consumers see no change.
 
 The outermost order is `new Application({ scope, config })` -> `init()` -> `start()`. Artifacts come
 from `configs.artifacts` inside `start()`. **`init()` is not called for you.** It runs `registerCoreBindings()`, which binds
 `APPLICATION_INSTANCE` (on `AbstractApplication`) plus `APPLICATION_SERVER` and
-`APPLICATION_ROOT_ROUTER` (on `RestApplication`). Skip it and every `@inject`ed application reference - including the
+`APPLICATION_ROOT_ROUTER` (on `RESTApplication`). Skip it and every `@inject`ed application reference - including the
 one `registerArtifacts` hands to each `when` condition - is unresolvable. `APPLICATION_PROJECT_ROOT` is bound earlier still,
 from the constructor.
 
@@ -124,9 +124,9 @@ one artifact may bind more artifacts of the same kind.
 - Configurations come first, so a datasource or a component can read one already configured.
 - DataSources come next because repositories auto-resolve their datasource, so it has to exist.
 - Components follow. A component may add a datasource of its own, at any nesting depth (a
-  component registering a component registering a component...), so kernel's `RestApplication`
+  component registering a component registering a component...), so kernel's `RESTApplication`
   exposes `registerContributedDataSources()` - a second, flat `registerDataSources()` sweep run right
-  after `registerComponents()` in `RestApplication.getBootSequence()`. `BaseApplication.getBootSequence()`
+  after `registerComponents()` in `RESTApplication.getBootSequence()`. `BaseApplication.getBootSequence()`
   composes its own steps around `...super.getBootSequence()` rather than re-implementing `initialize()`,
   so this step reaches a server application too. `registerContributedDataSources()` calls
   `registerDynamicBindings` directly rather than the polymorphic `this.registerDataSources()`, so a
@@ -157,7 +157,7 @@ state - reading an instance field from one silently yields `undefined`.
 ## Transports
 
 `registerControllers()` reads `configs.transports` (defaulting to `[ControllerTransports.REST]`) and
-configures `RestComponent` and/or `GrpcComponent` accordingly. It also warns loudly when a gRPC
+configures `RESTComponent` and/or `GRPCComponent` accordingly. It also warns loudly when a gRPC
 controller was discovered but the gRPC transport was never enabled - otherwise those endpoints just
 silently do not exist. An `ipc` controller or transport is ignored: ARDOR's `IPCComponent` serves it, never a server.
 
@@ -177,7 +177,7 @@ each result and never lets one failure stop the rest. A datasource configured by
 (default 10 000 ms, `0` waits without limit) through `Execution.withTimeout`, then logs
 `Close timed out` and moves on - pg-pool's `end()` never settles while a client stays checked out.
 
-`RestApplication`'s constructor refuses a config carrying `strictPath`: the index signature on
+`RESTApplication`'s constructor refuses a config carrying `strictPath`: the index signature on
 `IApplicationConfigs` would otherwise accept it and silently ignore it. Use `path.isStrict` instead.
 
 `executePostStartHooks()` and `executePostStopHooks()` stay on `AbstractApplication`. Post-start hooks

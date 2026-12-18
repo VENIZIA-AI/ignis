@@ -3,14 +3,14 @@
 Automatic interactive API documentation generated from your OpenAPI spec. A pluggable UI provider renders it - Scalar by default, or classic Swagger UI.
 
 > [!NOTE] Renamed from SwaggerComponent
-> Swagger UI is one of the pluggable UI providers, not the only one, so the component carries a vendor-neutral name. The deprecated `Swagger*` aliases are **removed**: use `ApiReferenceComponent`, `IApiReferenceOptions` and `ApiReferenceBindingKeys.API_REFERENCE_OPTIONS`.
+> Swagger UI is one of the pluggable UI providers, not the only one, so the component carries a vendor-neutral name. The deprecated `Swagger*` aliases are **removed**: use `APIReferenceComponent`, `IAPIReferenceOptions` and `APIReferenceBindingKeys.API_REFERENCE_OPTIONS`.
 
 ## Quick Reference
 
 | Item | Value |
 |------|-------|
 | **Package** | `@venizia/ignis` |
-| **Class** | `ApiReferenceComponent` |
+| **Class** | `APIReferenceComponent` |
 | **UI Factory** | `UIProviderFactory` |
 | **Runtimes** | Both |
 
@@ -21,8 +21,8 @@ Automatic interactive API documentation generated from your OpenAPI spec. A plug
 
 #### Import Paths
 ```typescript
-import { ApiReferenceComponent, ApiReferenceBindingKeys, UIProviderFactory } from '@venizia/ignis';
-import type { IApiReferenceOptions, IUIProvider, IUIConfig, IGetProviderParams } from '@venizia/ignis';
+import { APIReferenceComponent, APIReferenceBindingKeys, UIProviderFactory } from '@venizia/ignis';
+import type { IAPIReferenceOptions, IUIProvider, IUIConfig, IGetProviderParams } from '@venizia/ignis';
 ```
 
 ## In one example
@@ -31,11 +31,11 @@ Register the component - no configuration required. The docs UI comes up at `<ap
 
 ```typescript
 // src/application.ts
-import { ApiReferenceComponent, BaseApplication, TValueOrPromise } from '@venizia/ignis';
+import { APIReferenceComponent, BaseApplication, TValueOrPromise } from '@venizia/ignis';
 
 export class Application extends BaseApplication {
   preConfigure(): TValueOrPromise<void> {
-    this.component(ApiReferenceComponent);
+    this.component(APIReferenceComponent);
   }
 }
 ```
@@ -45,11 +45,11 @@ Define routes with Zod schemas so they show up in the generated spec:
 ```typescript
 // src/controllers/hello.controller.ts
 import { z } from '@hono/zod-openapi';
-import { BaseRestController, controller, OpenApiResponse, TValueOrPromise } from '@venizia/ignis';
+import { BaseRESTController, controller, OpenAPIResponse, TValueOrPromise } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 
 @controller({ path: '/hello' })
-export class HelloController extends BaseRestController {
+export class HelloController extends BaseRESTController {
   constructor() {
     super({ scope: HelloController.name, path: '/hello' });
   }
@@ -60,7 +60,7 @@ export class HelloController extends BaseRestController {
         path: '/',
         method: 'get',
         responses: {
-          [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponse.jsonContent({
+          [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.jsonContent({
             description: 'A simple hello message',
             schema: z.object({ message: z.string() }),
           }),
@@ -79,7 +79,7 @@ export class HelloController extends BaseRestController {
 
 ## How it works
 
-- **Options merge group by group.** `binding()` reads the bound `IApiReferenceOptions`, then shallow-merges `base`, `doc`, and `ui` each against their own defaults. Overriding `ui.type` alone still keeps `ui.path` and every `base`/`doc` field.
+- **Options merge group by group.** `binding()` reads the bound `IAPIReferenceOptions`, then shallow-merges `base`, `doc`, and `ui` each against their own defaults. Overriding `ui.type` alone still keeps `ui.path` and every `base`/`doc` field.
 - **`explorer.info` is always overwritten.** The component reads your `package.json` via `application.getAppInfo()`. It replaces `explorer.info` with `{ title, version, description, contact }` - any `explorer.info` you bind is discarded. Edit `package.json` instead.
 - **`explorer.servers` fills in only when empty.** A supplied server entry is kept as-is. Otherwise, the component builds one from `application.getServerAddress()` plus the base path.
 - **UI type resolution uses `??`, not `||`.** The source is `restOptions.ui.type ?? DocumentUITypes.SWAGGER`. Only `null`/`undefined` falls back, and it falls back to `'swagger'` - not the configured default `'scalar'`.
@@ -92,15 +92,15 @@ export class HelloController extends BaseRestController {
 
 ### Switch to Swagger UI
 ```typescript
-this.bind<IApiReferenceOptions>({
-  key: ApiReferenceBindingKeys.API_REFERENCE_OPTIONS,
+this.bind<IAPIReferenceOptions>({
+  key: APIReferenceBindingKeys.API_REFERENCE_OPTIONS,
 }).toValue({ restOptions: { ui: { type: 'swagger' } } });
 ```
 
 ### Move the docs under a different base path
 ```typescript
-this.bind<IApiReferenceOptions>({
-  key: ApiReferenceBindingKeys.API_REFERENCE_OPTIONS,
+this.bind<IAPIReferenceOptions>({
+  key: APIReferenceBindingKeys.API_REFERENCE_OPTIONS,
 }).toValue({ restOptions: { base: { path: '/api-docs' } } });
 ```
 Result: UI at `<app base path>/api-docs/explorer`, spec at `<app base path>/api-docs/openapi.json`. The group merge keeps `doc.path`/`ui.path` defaults.
@@ -109,7 +109,7 @@ Result: UI at `<app base path>/api-docs/explorer`, spec at `<app base path>/api-
 `explorer.info` always comes from `package.json`. Update `name`, `version`, `description`, and `author` there - binding `explorer.info` directly has no effect.
 
 ### Register a custom UI provider
-`UIProviderFactory.register()` only understands `'swagger'`/`'scalar'`. Register a custom provider directly on the factory before `ApiReferenceComponent.binding()` runs:
+`UIProviderFactory.register()` only understands `'swagger'`/`'scalar'`. Register a custom provider directly on the factory before `APIReferenceComponent.binding()` runs:
 
 ```typescript
 UIProviderFactory.getInstance().set('my-ui', new MyCustomUIProvider());
@@ -119,7 +119,7 @@ UIProviderFactory.getInstance().set('my-ui', new MyCustomUIProvider());
 
 ### Options
 ```typescript
-export interface IApiReferenceOptions {
+export interface IAPIReferenceOptions {
   restOptions?: {
     base?: { path?: string };
     doc?: { path?: string };
@@ -136,7 +136,7 @@ export interface IApiReferenceOptions {
     servers?: Array<{ url: string; description?: string }>;
   };
   uiConfig?: Record<string, unknown>;
-  securitySchemes?: Record<string, TApiReferenceSecurityScheme>;
+  securitySchemes?: Record<string, TAPIReferenceSecurityScheme>;
 }
 ```
 
@@ -150,18 +150,18 @@ export interface IApiReferenceOptions {
 | `explorer.info.title` / `.version` / `.description` / `.contact` | - | Always sourced from `package.json` | Overwritten at runtime - binding values are discarded |
 | `explorer.servers` | `Array<{ url, description? }>` | Auto-detected when empty | Server URLs |
 | `uiConfig` | `Record<string, unknown>` | `undefined` | Custom config passed through to the UI provider |
-| `securitySchemes` | `Record<string, TApiReferenceSecurityScheme>` | `{}` | Extra OpenAPI security schemes (`apiKey`, `http`, `oauth2`, `openIdConnect`, or a reference to one), registered by name after the three built-in ones |
+| `securitySchemes` | `Record<string, TAPIReferenceSecurityScheme>` | `{}` | Extra OpenAPI security schemes (`apiKey`, `http`, `oauth2`, `openIdConnect`, or a reference to one), registered by name after the three built-in ones |
 
 ### Binding keys
 | Key | Constant | Type | Required | Default |
 |-----|----------|------|----------|---------|
-| `@app/api-reference/options` | `ApiReferenceBindingKeys.API_REFERENCE_OPTIONS` | `IApiReferenceOptions` | No | See Options table |
+| `@app/api-reference/options` | `APIReferenceBindingKeys.API_REFERENCE_OPTIONS` | `IAPIReferenceOptions` | No | See Options table |
 
 `SwaggerBindingKeys.SWAGGER_OPTIONS` is removed. It was only ever an alias for the key above - there was never a separate binding under the literal `'@app/swagger/options'`, so nothing needs rebinding.
 
 **Default value:**
 ```typescript
-const DEFAULT_API_REFERENCE_OPTIONS: IApiReferenceOptions = {
+const DEFAULT_API_REFERENCE_OPTIONS: IAPIReferenceOptions = {
   restOptions: {
     base: { path: '/doc' },
     doc: { path: '/openapi.json' },
@@ -212,7 +212,7 @@ class DocumentUITypes extends ConstClass {
 `TDocumentUIType` is derived via `TConstValue`, which extracts the union of every `static readonly` string on `DocumentUITypes`. The type stays in sync with the constants automatically.
 
 ### Component lifecycle (`binding()`)
-1. **Resolve options** - reads `ApiReferenceBindingKeys.API_REFERENCE_OPTIONS` with `isOptional: true`, then merges `base`/`doc`/`ui` each against `DEFAULT_API_REFERENCE_OPTIONS`
+1. **Resolve options** - reads `APIReferenceBindingKeys.API_REFERENCE_OPTIONS` with `isOptional: true`, then merges `base`/`doc`/`ui` each against `DEFAULT_API_REFERENCE_OPTIONS`
 2. **Overwrite info** - reads `package.json` via `application.getAppInfo()` and replaces `explorer.info`
 3. **Auto-detect servers** - builds one entry from `application.getServerAddress()` when `explorer.servers` is empty
 4. **Normalize paths** - ensures every path segment (`base.path`, `doc.path`, `ui.path`) has a leading `/`
@@ -236,8 +236,8 @@ class DocumentUITypes extends ConstClass {
 |---------|-------|-----|
 | `Invalid document UI Type` | `restOptions.ui.type` is not `'swagger'` or `'scalar'` - an explicit empty string is NOT repaired by the `??` fallback | Use `'scalar'` or `'swagger'` explicitly |
 | Documentation UI shows no routes | Controllers aren't defining routes with Zod schemas via `defineRoute`, `bindRoute`, or `@api()` | Add Zod response schemas to your route configs |
-| `Unknown UI Provider` | `UIProviderFactory.getProvider()` was called with a type that was never registered - usually a failed `binding()` | Ensure `ApiReferenceComponent` is registered in `preConfigure()`; check logs for warnings during binding |
-| OpenAPI spec missing authentication schemes | `AuthenticationComponent` isn't registered, so auth strategies aren't available when schemes are added | Register `AuthenticationComponent` before `ApiReferenceComponent` in `preConfigure()` |
+| `Unknown UI Provider` | `UIProviderFactory.getProvider()` was called with a type that was never registered - usually a failed `binding()` | Ensure `APIReferenceComponent` is registered in `preConfigure()`; check logs for warnings during binding |
+| OpenAPI spec missing authentication schemes | `AuthenticationComponent` isn't registered, so auth strategies aren't available when schemes are added | Register `AuthenticationComponent` before `APIReferenceComponent` in `preConfigure()` |
 | `explorer.info` doesn't match my binding | `explorer.info` is always overwritten from `package.json` during `binding()` | Update `package.json` fields (`name`, `version`, `description`, `author`) instead |
 
 ## See also
@@ -261,8 +261,8 @@ class DocumentUITypes extends ConstClass {
 
 **Files:**
 
-- [`packages/core-server/src/components/api-reference/component.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/api-reference/component.ts) - `ApiReferenceComponent`
+- [`packages/core-server/src/components/api-reference/component.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/api-reference/component.ts) - `APIReferenceComponent`
 - [`packages/core-server/src/components/api-reference/ui/`](https://github.com/VENIZIA-AI/ignis/tree/main/packages/core-server/src/components/api-reference/ui) - `UIProviderFactory`, `SwaggerUIProvider`, `ScalarUIProvider`
-- [`packages/core-server/src/components/api-reference/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/api-reference/common/types.ts) - `IApiReferenceOptions`, `IUIProvider`, `IUIConfig`
-- [`packages/core-server/src/components/api-reference/common/keys.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/api-reference/common/keys.ts) - `ApiReferenceBindingKeys`
+- [`packages/core-server/src/components/api-reference/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/api-reference/common/types.ts) - `IAPIReferenceOptions`, `IUIProvider`, `IUIConfig`
+- [`packages/core-server/src/components/api-reference/common/keys.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/api-reference/common/keys.ts) - `APIReferenceBindingKeys`
 - [`packages/core-server/src/components/api-reference/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/api-reference/common/constants.ts) - `DocumentUITypes`

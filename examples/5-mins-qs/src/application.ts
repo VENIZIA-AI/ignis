@@ -1,4 +1,4 @@
-import { ApiReferenceComponent, BaseApplication, type IApplicationInfo } from '@venizia/ignis';
+import { APIReferenceComponent, BaseApplication, type IApplicationInfo } from '@venizia/ignis';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
 import { LoggerFactory } from '@venizia/ignis-helpers';
 import { WinstonLogger } from '@venizia/ignis-helpers/winston';
@@ -12,7 +12,7 @@ export class Application extends BaseApplication {
   staticConfigure() {}
 
   preConfigure() {
-    this.component(ApiReferenceComponent);
+    this.component(APIReferenceComponent);
   }
 
   postConfigure() {}

@@ -33,12 +33,12 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { BaseApplication } from '@/applications';
-import { BaseGrpcController } from '@/controllers/grpc/base';
-import type { IGrpcNativeOptions } from '@/controllers/grpc/native/common/types';
-import { GrpcBindingKeys } from '@/components/controller/grpc';
+import { BaseGRPCController } from '@/controllers/grpc/base';
+import type { IGRPCNativeOptions } from '@/controllers/grpc/native/common/types';
+import { GRPCBindingKeys } from '@/components/controller/grpc';
 import { controller, useRequestContext } from '@/metadata';
-import { GrpcNativeCallStore } from '@/controllers/grpc/native/call.store';
-import { GrpcListenerHelper } from '@/controllers/grpc/native/listener.helper';
+import { GRPCNativeCallStore } from '@/controllers/grpc/native/call.store';
+import { GRPCListenerHelper } from '@/controllers/grpc/native/listener.helper';
 import { createFreshRegistry, TestAuthorizationEnforcer } from '../authorize/helpers';
 
 /** `greeter.v1.GreeterService`: unary `SayHello`, `ListHellos` (server), `Collect` (client), `Chat` (bidi). */
@@ -120,7 +120,7 @@ const wait = (opts: { ms: number; signal: AbortSignal }) => {
 };
 
 @controller({ path: '/grpc', transport: ControllerTransports.GRPC, service: GreeterService })
-class GreeterController extends BaseGrpcController {
+class GreeterController extends BaseGRPCController {
   constructor() {
     super({ scope: 'GreeterController' });
   }
@@ -131,7 +131,7 @@ class GreeterController extends BaseGrpcController {
   async sayHello(opts: {
     request: unknown;
     rpc: HandlerContext;
-    context: TRouteContext<{ Bindings: GrpcNativeCallStore }>;
+    context: TRouteContext<{ Bindings: GRPCNativeCallStore }>;
   }) {
     const text = textOf(opts.request);
 
@@ -154,7 +154,7 @@ class GreeterController extends BaseGrpcController {
     opts.rpc.responseHeader.set('x-greeter', 'v2');
     opts.rpc.responseTrailer.set('x-cost', '3');
 
-    if (GrpcNativeCallStore.read({ env: opts.context.env })) {
+    if (GRPCNativeCallStore.read({ env: opts.context.env })) {
       seen.ip = opts.context.env.requestIP()?.address;
     }
 
@@ -197,7 +197,7 @@ class GreeterController extends BaseGrpcController {
 
 /** The real `authorize` middleware on unary and client stream, and a public server stream. */
 @controller({ path: '/secure', transport: ControllerTransports.GRPC, service: GreeterService })
-class SecureController extends BaseGrpcController {
+class SecureController extends BaseGRPCController {
   constructor() {
     super({ scope: 'SecureController' });
   }
@@ -228,7 +228,7 @@ class SecureController extends BaseGrpcController {
 
 /** Handlers that end nothing themselves: a server stream still preparing its answer, and a gate that never answers. */
 @controller({ path: '/grpc', transport: ControllerTransports.GRPC, service: GreeterService })
-class StuckController extends BaseGrpcController {
+class StuckController extends BaseGRPCController {
   constructor() {
     super({ scope: 'StuckController' });
   }
@@ -248,7 +248,7 @@ class StuckController extends BaseGrpcController {
 
 /** A handler that waits for the application to start stopping, which it reads by injection. */
 @controller({ path: '/grpc', transport: ControllerTransports.GRPC, service: GreeterService })
-class DrainController extends BaseGrpcController {
+class DrainController extends BaseGRPCController {
   constructor(
     @inject({ key: CoreBindings.APPLICATION_SHUTDOWN_SIGNAL })
     // The name a controller's author would pick: the framework's own signal is `shutdownTimeoutSignal`.
@@ -288,8 +288,8 @@ const LONG_REFUSALS: Record<string, string> = {
 
 class NativeApplication extends BaseApplication {
   constructor(
-    private native: IGrpcNativeOptions | undefined,
-    private greeter: TClass<BaseGrpcController> = GreeterController,
+    private native: IGRPCNativeOptions | undefined,
+    private greeter: TClass<BaseGRPCController> = GreeterController,
     idleTimeout = IDLE_SECONDS,
     shutdownTimeout?: number,
   ) {
@@ -316,7 +316,7 @@ class NativeApplication extends BaseApplication {
   override staticConfigure() {}
 
   override preConfigure() {
-    this.bind({ key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue(
+    this.bind({ key: GRPCBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue(
       this.native ? { native: { use: true, ...this.native } } : {},
     );
     this.controller(this.greeter);
@@ -362,8 +362,8 @@ class NativeApplication extends BaseApplication {
 }
 
 const start = async (
-  native: IGrpcNativeOptions | undefined,
-  greeter?: TClass<BaseGrpcController>,
+  native: IGRPCNativeOptions | undefined,
+  greeter?: TClass<BaseGRPCController>,
   idleTimeout?: number,
   serverTimeout = native?.shutdownTimeout,
 ) => {
@@ -375,7 +375,7 @@ const start = async (
 };
 
 const addressOf = (application: NativeApplication) => {
-  const listener = application.get({ key: GrpcBindingKeys.GRPC_NATIVE_LISTENER });
+  const listener = application.get({ key: GRPCBindingKeys.GRPC_NATIVE_LISTENER });
   const address = listener.getAddress();
 
   if (!address) {
@@ -590,7 +590,7 @@ describe('native gRPC port - an application that stopped', () => {
       stopped.registerPostStartHook({
         identifier: 'probe.stop',
         hook: async () => {
-          const listener = stopped.get({ key: GrpcBindingKeys.GRPC_NATIVE_LISTENER });
+          const listener = stopped.get({ key: GRPCBindingKeys.GRPC_NATIVE_LISTENER });
 
           if (moment === 'in a post-start hook before it') {
             await stopped.stop();
@@ -608,7 +608,7 @@ describe('native gRPC port - an application that stopped', () => {
       stopped.init();
 
       const [outcome] = await Promise.allSettled([stopped.start()]);
-      const listener = stopped.get({ key: GrpcBindingKeys.GRPC_NATIVE_LISTENER });
+      const listener = stopped.get({ key: GRPCBindingKeys.GRPC_NATIVE_LISTENER });
       const address = listener.getAddress();
       await listener.stop();
 
@@ -932,7 +932,7 @@ describe('native gRPC port - lifecycle', () => {
     const off = await start(undefined);
 
     expect(
-      off.get({ key: GrpcBindingKeys.GRPC_NATIVE_LISTENER, isOptional: true }),
+      off.get({ key: GRPCBindingKeys.GRPC_NATIVE_LISTENER, isOptional: true }),
     ).toBeUndefined();
     await off.stop();
   });
@@ -988,7 +988,7 @@ describe('native gRPC port - lifecycle', () => {
 
     const failure = failureOf(method({ name: 'sleep:20000' }, { headers: SIGNED_IN }));
     await Execution.sleep({ ms: 200 });
-    const listener = twice.get({ key: GrpcBindingKeys.GRPC_NATIVE_LISTENER });
+    const listener = twice.get({ key: GRPCBindingKeys.GRPC_NATIVE_LISTENER });
     const first = listener.stop();
     const startedAt = performance.now();
     await listener.stop();
@@ -1347,9 +1347,9 @@ describe('native gRPC port - lifecycle', () => {
 
   /** Starts a request nothing ends, stops the application and answers how long that took and whether the client saw it fail. */
   const stopStuck = async (opts: {
-    native: IGrpcNativeOptions | undefined;
+    native: IGRPCNativeOptions | undefined;
     serverTimeout?: number;
-    greeter?: TClass<BaseGrpcController>;
+    greeter?: TClass<BaseGRPCController>;
     request: (application: NativeApplication) => Promise<unknown>;
   }) => {
     // An idle timeout far past the limit: Bun would otherwise cut a quiet request first.
@@ -1552,7 +1552,7 @@ describe('native gRPC port - lifecycle', () => {
 
     expect(outcome).toMatchObject({
       status: 'rejected',
-      reason: { message: expect.stringContaining('option: [GrpcComponent] native |') },
+      reason: { message: expect.stringContaining('option: [GRPCComponent] native |') },
     });
   });
 
@@ -1561,7 +1561,7 @@ describe('native gRPC port - lifecycle', () => {
       const tls = JSON.parse(`{ "use": ${use}, "key": "k", "cert": "c" }`);
 
       expect(() => {
-        return new GrpcListenerHelper({
+        return new GRPCListenerHelper({
           options: { port: 0, tls },
           routes: new Map(),
           fetch: () => {
@@ -1570,7 +1570,7 @@ describe('native gRPC port - lifecycle', () => {
           idleTimeoutMs: 0,
           shutdown: new AbortController(),
         });
-      }).toThrow('option: [GrpcListenerHelper] native.tls |');
+      }).toThrow('option: [GRPCListenerHelper] native.tls |');
     }
   });
 

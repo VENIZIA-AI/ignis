@@ -31,7 +31,7 @@ const SECURE_ROUTE_CONFIG = {
   path: '/secure-data',
   method: HTTP.Methods.GET,
   authenticate: { strategies: [Authentication.STRATEGY_JWT] },
-  responses: OpenApiResponse.json({ description: 'Protected data', schema: z.object({ message: z.string() }) }),
+  responses: OpenAPIResponse.json({ description: 'Protected data', schema: z.object({ message: z.string() }) }),
 } as const;
 ```
 
@@ -42,7 +42,7 @@ const FALLBACK_AUTH_CONFIG = {
   path: '/api/data',
   method: HTTP.Methods.GET,
   authenticate: { strategies: [Authentication.STRATEGY_JWT, Authentication.STRATEGY_BASIC], mode: AuthenticationModes.ANY },
-  responses: OpenApiResponse.json({ description: 'Data via JWT or Basic', schema: z.object({ data: z.any() }) }),
+  responses: OpenAPIResponse.json({ description: 'Data via JWT or Basic', schema: z.object({ data: z.any() }) }),
 } as const;
 ```
 
@@ -52,7 +52,7 @@ const FALLBACK_AUTH_CONFIG = {
 const PUBLIC_ROUTE_CONFIG = {
   path: '/public',
   method: HTTP.Methods.GET,
-  responses: OpenApiResponse.json({ description: 'Public endpoint', schema: z.object({ message: z.string() }) }),
+  responses: OpenAPIResponse.json({ description: 'Public endpoint', schema: z.object({ message: z.string() }) }),
 } as const;
 ```
 
@@ -77,7 +77,7 @@ app.get('/protected', authMiddleware, context => {
 ```typescript
 import {
   Authentication,
-  BaseRestController,
+  BaseRESTController,
   controller,
   get,
   type TRouteContext,
@@ -85,7 +85,7 @@ import {
 import { HTTP } from '@venizia/ignis-helpers';
 
 @controller({ path: '/' })
-export class SecureDataController extends BaseRestController {
+export class SecureDataController extends BaseRESTController {
   constructor() {
     super({ scope: SecureDataController.name });
   }

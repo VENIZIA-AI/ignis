@@ -54,19 +54,19 @@ This file is `src/controllers/invoice.controller.ts`:
 ```ts
 import { z } from '@hono/zod-openapi';
 import {
-  BaseRestController,
+  BaseRESTController,
   BindingKey,
   controller,
   get,
   inject,
-  OpenApiResponse,
+  OpenAPIResponse,
   type TRouteContext,
 } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 import type { BillingClient } from '../services/billing.client';
 
 @controller({ path: '/invoices' })
-export class InvoiceController extends BaseRestController {
+export class InvoiceController extends BaseRESTController {
   constructor(
     @inject({ key: BindingKey.build<BillingClient>({ key: 'services.BillingClient' }) })
     private billingClient: BillingClient,
@@ -81,7 +81,7 @@ export class InvoiceController extends BaseRestController {
       path: '/{id}',
       request: { params: z.object({ id: z.string() }) },
       responses: {
-        [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponse.jsonContent({
+        [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.jsonContent({
           description: 'One invoice',
           schema: z.object({ id: z.string(), total: z.number() }),
         }),
@@ -117,7 +117,7 @@ The answer is `{"id":"inv-1","total":42}`.
 
 | Symptom | Fix |
 | --- | --- |
-| Your route answers 400 with `[fetch] Request failed \| status: 404` | The other service answered outside 2xx. The client throws `UrlFetchError`. Catch it in the client if a 404 is a normal result. |
+| Your route answers 400 with `[fetch] Request failed \| status: 404` | The other service answered outside 2xx. The client throws `URLFetchError`. Catch it in the client if a 404 is a normal result. |
 | Your route answers 500 with `ECONNREFUSED` | The other service is not reachable. Check `APP_ENV_BILLING_URL`. |
 
 ## Next

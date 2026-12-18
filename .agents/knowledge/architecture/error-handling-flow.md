@@ -30,7 +30,7 @@ renders the identical envelope on both hosts.
 `packages/core-worker/src/__tests__/error-shape-parity.test.ts` asserts it: same status, same content
 type, same key paths, same values, with `requestId` the one field allowed to differ. It also covers
 the 422 branch and an unrouted path. Both hosts get the stack from ONE method -
-`RestApplication.registerDefaultMiddlewares()` registers `requestId()`, this error handler and
+`RESTApplication.registerDefaultMiddlewares()` registers `requestId()`, this error handler and
 `notFoundHandler` - so neither can drift. Without the third, an unrouted path would return Hono's
 `text/plain` default in the browser and JSON on the server.
 

@@ -15,7 +15,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from '
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { RelationsFactory } from '@/relational/core/models/relation-factory';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
+import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
 import { many, ModelFactory, one, RelationDeclaration } from '@/relational/sqlite/models';
 import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
 import { relatedOf } from './related-rows';
@@ -132,7 +132,7 @@ const relationsOf = (opts: {
   }).relations;
 };
 
-@datasource({ driver: LibSqlDriver })
+@datasource({ driver: LibSQLDriver })
 class ThroughSqliteDataSource extends BaseSqliteDataSource<
   { url: string },
   TAnyDataSourceSchema,

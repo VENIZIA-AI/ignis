@@ -263,7 +263,7 @@ registered fails the boot and not a request. A callback never looks anything up 
 export declare class Injection {
     /**
      * Records each declared class as constructor parameter `offset + n` of `target`: the metadata `@inject({ target })`
-     * writes, and the metadata `CrudControllerFactory.registerRepositoryInjection` writes for parameter 0. Recorded as
+     * writes, and the metadata `CRUDControllerFactory.registerRepositoryInjection` writes for parameter 0. Recorded as
      * metadata rather than a parameter decorator, which Bun drops in some configurations.
      */
     static register(opts: {
@@ -534,40 +534,40 @@ export interface IResolvedRepositoryMetadata<Model extends AbstractEntity = Abst
 
 Source: `packages/kernel/src/helpers/inversion/common/types/persistence.ts`
 
-## `IRestApplication`
+## `IRESTApplication`
 
 *interface*
 
 The REST application contract: `IApplication` plus the component, controller, repository, service and static-serve registration mixins.
 
 ```ts
-export interface IRestApplication extends IApplication, IComponentMixin, IControllerMixin, IRepositoryMixin, IServiceMixin, IStaticServeMixin {
+export interface IRESTApplication extends IApplication, IComponentMixin, IControllerMixin, IRepositoryMixin, IServiceMixin, IStaticServeMixin {
 }
 ```
 
 Source: `packages/kernel/src/applications/common/types/application.ts`
 
-## `IRestComponentConfig`
+## `IRESTComponentConfig`
 
 *interface*
 
 Options of the REST component. Currently has no keys.
 
 ```ts
-export interface IRestComponentConfig {
+export interface IRESTComponentConfig {
 }
 ```
 
 Source: `packages/kernel/src/controllers/rest/component-types.ts`
 
-## `IRestControllerMetadata`
+## `IRESTControllerMetadata`
 
 *interface*
 
 Metadata of a REST controller; `transport` may be left out.
 
 ```ts
-export interface IRestControllerMetadata extends IBaseControllerMetadata {
+export interface IRESTControllerMetadata extends IBaseControllerMetadata {
     path: string;
     transport?: typeof ControllerTransports.REST;
 }
@@ -610,18 +610,18 @@ export interface IRestorableRepository<TDataObject extends object = object, Extr
 
 Source: `packages/kernel/src/repositories/common/types/contracts.ts`
 
-## `IRpcMetadata`
+## `IRPCMetadata`
 
 *interface*
 
 Metadata of one gRPC method on a controller.
 
 ```ts
-export interface IRpcMetadata {
+export interface IRPCMetadata {
     /** Proto method name. */
     name: string;
     /** RPC method type (unary, server_streaming, etc.). */
-    method: TGrpcMethod;
+    method: TGRPCMethod;
     /** Authentication config for this RPC method. */
     authenticate?: {
         strategies?: TAuthStrategy[];
@@ -1160,14 +1160,14 @@ export declare const OffsetSchema: z.ZodOptional<z.ZodNumber>;
 
 Source: `packages/kernel/src/repositories/query-schemas/index.ts`
 
-## `OpenApiResponse`
+## `OpenAPIResponse`
 
 *class*
 
 OpenAPI response builders: the JSON and HTML bodies of a route, and the error bodies every route shares.
 
 ```ts
-export declare class OpenApiResponse {
+export declare class OpenAPIResponse {
     /** Creates HTML content configuration for OpenAPI documentation. */
     static htmlContent(opts: {
         description: string;
@@ -1292,7 +1292,7 @@ export declare class OpenApiResponse {
             required: boolean | undefined;
         };
     };
-    static json<ContentSchema extends z.ZodType, HeaderSchema extends TResponseHeaders | undefined = undefined>(opts: TJsonResponseOpts<ContentSchema, HeaderSchema>): {
+    static json<ContentSchema extends z.ZodType, HeaderSchema extends TResponseHeaders | undefined = undefined>(opts: TJSONResponseOpts<ContentSchema, HeaderSchema>): {
         '4XX': {
             description: string;
             content: {
@@ -1366,7 +1366,7 @@ type THeaderObject = {
     };
 };
 
-type TJsonResponseOpts<T extends z.ZodType, H extends TResponseHeaders | undefined> = {
+type TJSONResponseOpts<T extends z.ZodType, H extends TResponseHeaders | undefined> = {
     schema: T;
     description?: string;
     required?: boolean;
@@ -1376,14 +1376,14 @@ type TJsonResponseOpts<T extends z.ZodType, H extends TResponseHeaders | undefin
 
 Source: `packages/kernel/src/models/common/schemas.ts`
 
-## `OpenApiSchema`
+## `OpenAPISchema`
 
 *class*
 
 OpenAPI schema builders for the parts of a route that every controller repeats.
 
 ```ts
-export declare class OpenApiSchema {
+export declare class OpenAPISchema {
     /** The path params `{ id }` of a route; `idType` types `id`. */
     static idParams<T extends keyof typeof ID_SCHEMAS>(opts: {
         idType: T;

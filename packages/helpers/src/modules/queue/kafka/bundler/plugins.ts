@@ -5,7 +5,7 @@ import { dirname } from 'node:path';
 import {
   KafkaBundlerPluginNames,
   PlatformaticRequireSpecifiers,
-  PlatformaticWasmSpecifiers,
+  PlatformaticWASMSpecifiers,
 } from './common';
 
 /** Every `@platformatic/kafka` fix needed by `bun build --compile`: a service compile script registers `build()` instead of tracking the individual plugins. */
@@ -55,18 +55,18 @@ export class PlatformaticKafkaPlugin {
     return {
       name: KafkaBundlerPluginNames.PLATFORMATIC_WASM,
       setup(build) {
-        build.onResolve({ filter: PlatformaticWasmSpecifiers.ENTRYPOINT_FILTER }, (args) => {
+        build.onResolve({ filter: PlatformaticWASMSpecifiers.ENTRYPOINT_FILTER }, (args) => {
           try {
             return {
               path: Bun.resolveSync(
-                PlatformaticWasmSpecifiers.BUNDLED_ENTRYPOINT,
+                PlatformaticWASMSpecifiers.BUNDLED_ENTRYPOINT,
                 dirname(args.importer),
               ),
             };
           } catch (error) {
             throw getError({
               message: [
-                `[platformaticWasmPlugin] Failed to resolve ${PlatformaticWasmSpecifiers.BUNDLED_ENTRYPOINT}`,
+                `[platformaticWasmPlugin] Failed to resolve ${PlatformaticWASMSpecifiers.BUNDLED_ENTRYPOINT}`,
                 `from ${args.importer}`,
                 `| Error: ${error instanceof Error ? error.message : String(error)}`,
               ].join(' '),

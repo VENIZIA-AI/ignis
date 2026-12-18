@@ -75,7 +75,7 @@ export interface IApplication<
 }
 
 /** The REST application contract: `IApplication` plus the component, controller, repository, service and static-serve registration mixins. */
-export interface IRestApplication
+export interface IRESTApplication
   extends
     IApplication,
     IComponentMixin,

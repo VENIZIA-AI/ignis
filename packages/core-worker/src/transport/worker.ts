@@ -1,8 +1,8 @@
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import { RequestIdGenerator, Parser } from '@venizia/ignis-helpers/core';
-import { BffEnvelope } from '@/envelope/encode';
-import { BffEnvelopeGuard } from '@/envelope/guard';
-import type { IBffTransport } from './common/types';
+import { BFFEnvelope } from '@/envelope/encode';
+import { BFFEnvelopeGuard } from '@/envelope/guard';
+import type { IBFFTransport } from './common/types';
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 
@@ -26,11 +26,11 @@ interface IPendingRequest {
  * failed to deserialise - would fire every in-flight request's handler, rejecting nine healthy
  * requests that are about to be answered normally.
  */
-export class WorkerBffTransport extends BaseHelper implements IBffTransport {
+export class WorkerBFFTransport extends BaseHelper implements IBFFTransport {
   private readonly worker: Worker;
   private readonly timeoutMs: number;
   private readonly requestIdGenerator = new RequestIdGenerator({
-    scope: WorkerBffTransport.name,
+    scope: WorkerBFFTransport.name,
   });
 
   private readonly pendingRequests = new Map<string, IPendingRequest>();
@@ -42,7 +42,7 @@ export class WorkerBffTransport extends BaseHelper implements IBffTransport {
   private readonly graceTimers = new Set<ReturnType<typeof setTimeout>>();
 
   constructor(opts: { worker: Worker; timeoutMs?: number }) {
-    super({ scope: WorkerBffTransport.name });
+    super({ scope: WorkerBFFTransport.name });
 
     this.worker = opts.worker;
     this.timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
@@ -75,7 +75,7 @@ export class WorkerBffTransport extends BaseHelper implements IBffTransport {
       return;
     }
 
-    const id = BffEnvelopeGuard.readId(data);
+    const id = BFFEnvelopeGuard.readId(data);
 
     if (id === undefined) {
       return;
@@ -89,20 +89,20 @@ export class WorkerBffTransport extends BaseHelper implements IBffTransport {
 
     if ('error' in data) {
       pending.reject(
-        BffEnvelopeGuard.isError(data)
-          ? BffEnvelope.decodeError({ envelope: data })
+        BFFEnvelopeGuard.isError(data)
+          ? BFFEnvelope.decodeError({ envelope: data })
           : getError({
-              message: `[WorkerBffTransport] Failed to decode the error envelope | id: ${id}`,
+              message: `[WorkerBFFTransport] Failed to decode the error envelope | id: ${id}`,
             }),
       );
 
       return;
     }
 
-    if (!BffEnvelopeGuard.isResponse(data)) {
+    if (!BFFEnvelopeGuard.isResponse(data)) {
       pending.reject(
         getError({
-          message: `[WorkerBffTransport] Failed to decode the response envelope | id: ${id}`,
+          message: `[WorkerBFFTransport] Failed to decode the response envelope | id: ${id}`,
         }),
       );
 
@@ -114,11 +114,11 @@ export class WorkerBffTransport extends BaseHelper implements IBffTransport {
     // listeners are already gone - a throw that escaped here would leave the promise with nothing
     // left to settle it, ever.
     try {
-      pending.resolve(BffEnvelope.decodeResponse({ envelope: data }));
+      pending.resolve(BFFEnvelope.decodeResponse({ envelope: data }));
     } catch (error) {
       pending.reject(
         getError({
-          message: `[WorkerBffTransport] Failed to decode the response envelope | id: ${id} | error: ${error}`,
+          message: `[WorkerBFFTransport] Failed to decode the response envelope | id: ${id} | error: ${error}`,
         }),
       );
     }
@@ -160,7 +160,7 @@ export class WorkerBffTransport extends BaseHelper implements IBffTransport {
         // `takePending` answers undefined for anything the worker managed to settle in the window.
         this.takePending({ id })?.reject(
           getError({
-            message: `[WorkerBffTransport] Worker failed while awaiting a response | id: ${id} | detail: ${detail}`,
+            message: `[WorkerBFFTransport] Worker failed while awaiting a response | id: ${id} | detail: ${detail}`,
           }),
         );
       }
@@ -204,7 +204,7 @@ export class WorkerBffTransport extends BaseHelper implements IBffTransport {
     const [id] = [...this.pendingRequests.keys()];
     this.takePending({ id: id! })?.reject(
       getError({
-        message: `[WorkerBffTransport] The worker's response could not be deserialised | id: ${id} | event: ${String(event)}`,
+        message: `[WorkerBFFTransport] The worker's response could not be deserialised | id: ${id} | event: ${String(event)}`,
       }),
     );
   };
@@ -218,7 +218,7 @@ export class WorkerBffTransport extends BaseHelper implements IBffTransport {
     // to land and the caller waited out the full timeout.
     if (this.isClosed) {
       throw getError({
-        message: '[WorkerBffTransport] The transport is closed | open a new one to make requests',
+        message: '[WorkerBFFTransport] The transport is closed | open a new one to make requests',
       });
     }
 
@@ -230,17 +230,17 @@ export class WorkerBffTransport extends BaseHelper implements IBffTransport {
 
     // The URL is overridden rather than the request rebuilt: rebuilding reads the body once here
     // and once inside `encodeRequest`, and it silently drops `signal` on the way.
-    const requestEnvelope = await BffEnvelope.encodeRequest({
+    const requestEnvelope = await BFFEnvelope.encodeRequest({
       request,
       id,
-      url: BffEnvelope.toSyntheticUrl({ url: request.url }),
+      url: BFFEnvelope.toSyntheticUrl({ url: request.url }),
     });
 
     return new Promise<Response>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.takePending({ id })?.reject(
           getError({
-            message: `[WorkerBffTransport] Timed out waiting for a response | id: ${id} | timeoutMs: ${this.timeoutMs}`,
+            message: `[WorkerBFFTransport] Timed out waiting for a response | id: ${id} | timeoutMs: ${this.timeoutMs}`,
           }),
         );
       }, this.timeoutMs);
@@ -275,7 +275,7 @@ export class WorkerBffTransport extends BaseHelper implements IBffTransport {
       if (this.isClosed) {
         this.takePending({ id })?.reject(
           getError({
-            message: `[WorkerBffTransport] The transport closed while the request was being encoded | id: ${id}`,
+            message: `[WorkerBFFTransport] The transport closed while the request was being encoded | id: ${id}`,
           }),
         );
 
@@ -290,7 +290,7 @@ export class WorkerBffTransport extends BaseHelper implements IBffTransport {
   private toAbortError(opts: { signal?: AbortSignal }): unknown {
     return (
       opts.signal?.reason ??
-      getError({ message: '[WorkerBffTransport] The request was aborted by its caller' })
+      getError({ message: '[WorkerBFFTransport] The request was aborted by its caller' })
     );
   }
 
@@ -315,7 +315,7 @@ export class WorkerBffTransport extends BaseHelper implements IBffTransport {
     for (const id of pendingRequestsKeys) {
       this.takePending({ id })?.reject(
         getError({
-          message: `[WorkerBffTransport] The transport was closed while awaiting a response | id: ${id}`,
+          message: `[WorkerBFFTransport] The transport was closed while awaiting a response | id: ${id}`,
         }),
       );
     }

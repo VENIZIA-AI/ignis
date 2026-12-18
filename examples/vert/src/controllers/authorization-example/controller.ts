@@ -1,10 +1,10 @@
-import { Authentication, BaseRestController, controller } from '@venizia/ignis';
+import { Authentication, BaseRESTController, controller } from '@venizia/ignis';
 import type { TValueOrPromise } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 import { RouteConfigs } from './definitions';
 
 @controller({ path: '/authz-example' })
-export class AuthorizationExampleController extends BaseRestController {
+export class AuthorizationExampleController extends BaseRESTController {
   constructor() {
     super({ scope: AuthorizationExampleController.name });
   }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
-import { UuidV7Generator } from '@/modules/uid';
+import { UUIDV7Generator } from '@/modules/uid';
 
 const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -31,7 +31,7 @@ afterEach(() => {
 
 test('one shared sequence per realm, so every caller draws from the same counter', () => {
   const ids = Array.from({ length: 2_000 }, () => {
-    return UuidV7Generator.generate();
+    return UUIDV7Generator.generate();
   });
 
   expect(ids).toEqual([...ids].sort());
@@ -40,12 +40,12 @@ test('one shared sequence per realm, so every caller draws from the same counter
 
 const paths = [
   {
-    name: 'shared UuidV7Generator.generate',
+    name: 'shared UUIDV7Generator.generate',
     build: () => {
-      return UuidV7Generator.generate;
+      return UUIDV7Generator.generate;
     },
   },
-  { name: 'UuidV7Generator.create()', build: UuidV7Generator.create },
+  { name: 'UUIDV7Generator.create()', build: UUIDV7Generator.create },
 ];
 
 for (const path of paths) {
@@ -83,7 +83,7 @@ for (const path of paths) {
 
 describe('uuidV7 - clock handling', () => {
   test('10k ids inside one frozen millisecond stay ordered past the 4096-step counter', () => {
-    const generate = UuidV7Generator.create();
+    const generate = UUIDV7Generator.create();
     spyOn(Date, 'now').mockReturnValue(1_800_000_000_000);
 
     const ids = generateMany({ generator: generate, count: 10_000 });
@@ -93,7 +93,7 @@ describe('uuidV7 - clock handling', () => {
   });
 
   test('a clock that steps backwards never makes a later id sort earlier', () => {
-    const generate = UuidV7Generator.create();
+    const generate = UUIDV7Generator.create();
     const clock = spyOn(Date, 'now').mockReturnValue(1_900_000_000_000);
     const first = generateMany({ generator: generate, count: 10 });
 

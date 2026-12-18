@@ -927,11 +927,11 @@ export class PaymentService extends BaseService {
 // src/controllers/product/product.controller.ts
 import { z } from '@hono/zod-openapi';
 import {
-  BaseRestController,
+  BaseRESTController,
   controller,
   get,
   inject,
-  OpenApiResponse,
+  OpenAPIResponse,
   TRouteContext, BindingKey,
 } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
@@ -950,7 +950,7 @@ const ProductRoutes = {
       }),
     },
     responses: {
-      [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponse.jsonContent({
+      [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.jsonContent({
         description: 'List of products',
         schema: z.object({
           products: z.array(z.unknown()),
@@ -966,7 +966,7 @@ const ProductRoutes = {
       params: z.object({ id: z.string().uuid() }),
     },
     responses: {
-      [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponse.jsonContent({
+      [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.jsonContent({
         description: 'Product details',
         schema: z.unknown(),
       }),
@@ -977,7 +977,7 @@ const ProductRoutes = {
 type ProductRoutes = typeof ProductRoutes;
 
 @controller({ path: '/products' })
-export class ProductController extends BaseRestController {
+export class ProductController extends BaseRESTController {
   constructor(
     @inject({ key: BindingKey.build<ProductService>({ key: 'services.ProductService' }) })
     private _productService: ProductService,
@@ -1015,14 +1015,14 @@ export class ProductController extends BaseRestController {
 // src/controllers/cart/cart.controller.ts
 import { z } from '@hono/zod-openapi';
 import {
-  BaseRestController,
+  BaseRESTController,
   controller,
   get,
   post,
   put,
   del,
   inject,
-  OpenApiResponse,
+  OpenAPIResponse,
   TRouteContext, BindingKey,
 } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
@@ -1033,7 +1033,7 @@ const CartRoutes = {
     method: HTTP.Methods.GET,
     path: '/',
     responses: {
-      [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponse.jsonContent({
+      [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.jsonContent({
         description: 'Current cart',
         schema: z.unknown(),
       }),
@@ -1043,7 +1043,7 @@ const CartRoutes = {
     method: HTTP.Methods.POST,
     path: '/items',
     request: {
-      body: OpenApiResponse.jsonContent({
+      body: OpenAPIResponse.jsonContent({
         schema: z.object({
           productId: z.string().uuid(),
           quantity: z.number().int().positive().default(1),
@@ -1051,7 +1051,7 @@ const CartRoutes = {
       }),
     },
     responses: {
-      [HTTP.ResultCodes.RS_2.Created]: OpenApiResponse.jsonContent({
+      [HTTP.ResultCodes.RS_2.Created]: OpenAPIResponse.jsonContent({
         description: 'Item added to cart',
         schema: z.unknown(),
       }),
@@ -1062,14 +1062,14 @@ const CartRoutes = {
     path: '/items/{productId}',
     request: {
       params: z.object({ productId: z.string().uuid() }),
-      body: OpenApiResponse.jsonContent({
+      body: OpenAPIResponse.jsonContent({
         schema: z.object({
           quantity: z.number().int().min(0),
         }),
       }),
     },
     responses: {
-      [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponse.jsonContent({
+      [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.jsonContent({
         description: 'Item quantity updated',
         schema: z.unknown(),
       }),
@@ -1092,7 +1092,7 @@ const CartRoutes = {
 type CartRoutes = typeof CartRoutes;
 
 @controller({ path: '/cart' })
-export class CartController extends BaseRestController {
+export class CartController extends BaseRESTController {
   constructor(
     @inject({ key: BindingKey.build<CartService>({ key: 'services.CartService' }) })
     private _cartService: CartService,
@@ -1154,12 +1154,12 @@ export class CartController extends BaseRestController {
 // src/controllers/order/order.controller.ts
 import { z } from '@hono/zod-openapi';
 import {
-  BaseRestController,
+  BaseRESTController,
   controller,
   get,
   post,
   inject,
-  OpenApiResponse,
+  OpenAPIResponse,
   TRouteContext, BindingKey,
 } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
@@ -1170,7 +1170,7 @@ const OrderRoutes = {
     method: HTTP.Methods.POST,
     path: '/',
     request: {
-      body: OpenApiResponse.jsonContent({
+      body: OpenAPIResponse.jsonContent({
         schema: z.object({
           cartId: z.string().uuid(),
           email: z.string().email(),
@@ -1187,7 +1187,7 @@ const OrderRoutes = {
       }),
     },
     responses: {
-      [HTTP.ResultCodes.RS_2.Created]: OpenApiResponse.jsonContent({
+      [HTTP.ResultCodes.RS_2.Created]: OpenAPIResponse.jsonContent({
         description: 'Order created',
         schema: z.object({
           order: z.unknown(),
@@ -1201,14 +1201,14 @@ const OrderRoutes = {
     path: '/{id}/confirm',
     request: {
       params: z.object({ id: z.string().uuid() }),
-      body: OpenApiResponse.jsonContent({
+      body: OpenAPIResponse.jsonContent({
         schema: z.object({
           paymentIntentId: z.string(),
         }),
       }),
     },
     responses: {
-      [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponse.jsonContent({
+      [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.jsonContent({
         description: 'Order confirmed',
         schema: z.unknown(),
       }),
@@ -1221,7 +1221,7 @@ const OrderRoutes = {
       params: z.object({ id: z.string().uuid() }),
     },
     responses: {
-      [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponse.jsonContent({
+      [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.jsonContent({
         description: 'Order details',
         schema: z.unknown(),
       }),
@@ -1232,7 +1232,7 @@ const OrderRoutes = {
 type OrderRoutes = typeof OrderRoutes;
 
 @controller({ path: '/orders' })
-export class OrderController extends BaseRestController {
+export class OrderController extends BaseRESTController {
   constructor(
     @inject({ key: BindingKey.build<OrderService>({ key: 'services.OrderService' }) })
     private _orderService: OrderService,
@@ -1273,7 +1273,7 @@ Nothing here registers a class. `@datasource`, `@repository`, `@service` and `@c
 
 ```typescript
 // src/application.ts
-import { ApiReferenceComponent, BaseApplication, HealthCheckComponent } from '@venizia/ignis';
+import { APIReferenceComponent, BaseApplication, HealthCheckComponent } from '@venizia/ignis';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
 
@@ -1287,7 +1287,7 @@ export const appConfigs: IApplicationConfigs = {
 
 export class EcommerceApp extends BaseApplication {
   getAppInfo(): IApplicationInfo {
-    // description is required - ApiReferenceComponent reads it for the OpenAPI document.
+    // description is required - APIReferenceComponent reads it for the OpenAPI document.
     return {
       name: 'ecommerce-api',
       version: '1.0.0',
@@ -1300,7 +1300,7 @@ export class EcommerceApp extends BaseApplication {
   preConfigure() {
     // Components
     this.component(HealthCheckComponent);
-    this.component(ApiReferenceComponent);
+    this.component(APIReferenceComponent);
   }
 
   postConfigure() {}

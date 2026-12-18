@@ -1,13 +1,13 @@
-import { BaseRestController, type TRouteContext } from '@/controllers';
+import { BaseRESTController, type TRouteContext } from '@/controllers';
 import { api, inject } from '@/metadata';
-import { OpenApiResponse } from '@venizia/ignis-kernel';
+import { OpenAPIResponse } from '@venizia/ignis-kernel';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
 import { z } from '@hono/zod-openapi';
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   HealthCheckBindingKeys,
   HealthCheckHeaders,
-  HealthCheckRestPaths,
+  HealthCheckRESTPaths,
   type IHealthCheckOptions,
 } from './common';
 import { HealthCheckReporter } from './reporter';
@@ -15,8 +15,8 @@ import { HealthCheckReporter } from './reporter';
 const RouteConfigs = {
   ROOT: {
     method: HTTP.Methods.GET,
-    path: HealthCheckRestPaths.ROOT,
-    responses: OpenApiResponse.json({
+    path: HealthCheckRESTPaths.ROOT,
+    responses: OpenAPIResponse.json({
       schema: z.object({ status: z.string(), timestamp: z.iso.datetime() }).openapi({
         description: 'HealthCheck Schema',
         examples: [{ status: 'ok', timestamp: new Date().toISOString() }],
@@ -26,7 +26,7 @@ const RouteConfigs = {
   },
   STATS: {
     method: HTTP.Methods.GET,
-    path: HealthCheckRestPaths.STATS,
+    path: HealthCheckRESTPaths.STATS,
     request: {
       headers: z.object({
         [HealthCheckHeaders.SECRET_KEY]: z.string().optional().openapi({
@@ -34,7 +34,7 @@ const RouteConfigs = {
         }),
       }),
     },
-    responses: OpenApiResponse.json({
+    responses: OpenAPIResponse.json({
       schema: z
         .object({
           status: z.string(),
@@ -62,9 +62,9 @@ const RouteConfigs = {
   },
   PING: {
     method: HTTP.Methods.POST,
-    path: HealthCheckRestPaths.PING,
+    path: HealthCheckRESTPaths.PING,
     request: {
-      body: OpenApiResponse.jsonContent({
+      body: OpenAPIResponse.jsonContent({
         description: 'PING | Request body',
         schema: z.object({
           type: z.string().optional().default('PING'),
@@ -72,7 +72,7 @@ const RouteConfigs = {
         }),
       }),
     },
-    responses: OpenApiResponse.json({
+    responses: OpenAPIResponse.json({
       schema: z
         .object({
           type: z.string().optional().default('PONG'),
@@ -89,7 +89,7 @@ const RouteConfigs = {
 } as const;
 
 /** Serves the health routes: the root summary and `/ping` always, `/stats` only when `IHealthCheckOptions.stats` allows it and the request is authorized. */
-export class HealthCheckController extends BaseRestController {
+export class HealthCheckController extends BaseRESTController {
   /**
    * Both dependencies arrive through the container, so two applications in one process each get
    * their own gate - a static field would let the last one to boot decide for every other.
@@ -117,7 +117,7 @@ export class HealthCheckController extends BaseRestController {
     if (!HealthCheckReporter.isStatsEnabled({ options: this.healthOptions })) {
       this.logger
         .for(this.binding.name)
-        .debug('Stats route disabled | path: %s', HealthCheckRestPaths.STATS);
+        .debug('Stats route disabled | path: %s', HealthCheckRESTPaths.STATS);
 
       return;
     }

@@ -143,7 +143,7 @@ The declarations are on 3 pages; each export below links to its own.
 
 *const* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-2#json-path-pattern)
 
-## `JsonPath`
+## `JSONPath`
 
 *class* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-2#jsonpath)
 
@@ -171,7 +171,7 @@ The declarations are on 3 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-2#recursivetreedirections)
 
-## `RecursiveTreeSql`
+## `RecursiveTreeSQL`
 
 *class* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-2#recursivetreesql)
 

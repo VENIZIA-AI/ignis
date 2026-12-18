@@ -14,7 +14,7 @@ import { NamespaceFunctionsCommand } from './namespace-functions';
 import { PublicNamesCommand } from './public-names';
 import { TypedRouteContextCommand } from './typed-route-context';
 import { ZodSchemaNamesCommand } from './zod-schema-names';
-import { CliOutput } from '../../common/cli-output';
+import { CLIOutput } from '../../common/cli-output';
 
 const USAGE = [
   DropRedundantCastsCommand.USAGE,
@@ -80,13 +80,13 @@ export class CodemodCommand {
     const [name, ...rest] = args;
 
     if (name === '--list') {
-      CliOutput.log(NAME_LIST.join('\n'));
+      CLIOutput.log(NAME_LIST.join('\n'));
 
       return 0;
     }
 
     if (name !== undefined && NOT_REVERSIBLE.has(name) && rest.includes('--reverse')) {
-      CliOutput.error(`devz codemod ${name}: not reversible`);
+      CLIOutput.error(`devz codemod ${name}: not reversible`);
 
       return USAGE_ERROR_CODE;
     }
@@ -156,12 +156,12 @@ export class CodemodCommand {
     }
 
     if (args.includes('--help') || args.includes('-h')) {
-      CliOutput.log(USAGE);
+      CLIOutput.log(USAGE);
 
       return 0;
     }
 
-    CliOutput.error(
+    CLIOutput.error(
       `devz codemod: unknown codemod "${name ?? ''}" | the codemods are: ${NAMES}\n\n${USAGE}`,
     );
 

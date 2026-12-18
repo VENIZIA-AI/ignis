@@ -74,7 +74,7 @@ Source: `packages/connectors/src/search/core/controllers/response.ts`
 The tuning knobs of the engine a repository's datasource binds with `$inferTuning`; `never` for a datasource that binds none, which closes `query.tuning`.
 
 ```ts
-export type TRepositoryTuning<Repository extends TCrudRepositoryClass> = InstanceType<Repository> extends {
+export type TRepositoryTuning<Repository extends TCRUDRepositoryClass> = InstanceType<Repository> extends {
     dataSource: {
         $inferTuning?: infer Tuning;
     };

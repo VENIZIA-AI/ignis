@@ -1,6 +1,6 @@
 import { RequestFrameMiddleware } from '@/execution';
 import { useRequestContext } from '@/metadata/request-context';
-import { BaseApplication, BaseRestController, controller } from '@/index';
+import { BaseApplication, BaseRESTController, controller } from '@/index';
 import { ExecutionTestHarness } from '@/testing';
 import { Execution, ExecutionModes, type IExecutionFrame } from '@venizia/ignis-helpers/core';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -14,7 +14,7 @@ const read = (frame: IExecutionFrame | undefined) => {
 };
 
 @controller({ path: '/frames' })
-class FrameController extends BaseRestController {
+class FrameController extends BaseRESTController {
   constructor() {
     super({ scope: FrameController.name });
   }

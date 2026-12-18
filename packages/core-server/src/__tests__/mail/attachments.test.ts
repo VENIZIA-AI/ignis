@@ -13,14 +13,14 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import {
   MailKeys,
-  type IAmazonSesSendEmailInput,
+  type IAmazonSESSendEmailInput,
   type IMailMessage,
   type IMailTransport,
   type TMailOptions,
 } from '@/components/mail/common';
 import { MailComponent } from '@/components/mail/component';
 import {
-  AmazonSesTransportHelper,
+  AmazonSESTransportHelper,
   MailgunTransportHelper,
   NodemailerTransportHelper,
 } from '@/components/mail/helpers/transporters';
@@ -378,7 +378,7 @@ describe('Mail attachments - size limit', () => {
 
 // Each transport records what reaches its wire. The file holds a marker: if any transport read
 // it, the marker bytes would show up in what it recorded.
-class RecordingSmtpTransporter {
+class RecordingSMTPTransporter {
   sentMails: object[] = [];
 
   async sendMail(mailOptions: object) {
@@ -405,7 +405,7 @@ class RecordingMailgunClient {
 }
 
 class RecordingSendEmailCommand {
-  constructor(public input: IAmazonSesSendEmailInput) {}
+  constructor(public input: IAmazonSESSendEmailInput) {}
 }
 
 class RecordingGetAccountCommand {
@@ -420,7 +420,7 @@ type TTransportUnderTest = {
 };
 
 const buildTransports = (opts: { attachmentRoot?: string }): TTransportUnderTest[] => {
-  const smtpTransporter = new RecordingSmtpTransporter();
+  const smtpTransporter = new RecordingSMTPTransporter();
   const nodemailerTransport = new NodemailerTransportHelper({
     config: { host: 'localhost', port: 1025 },
     module: {
@@ -442,8 +442,8 @@ const buildTransports = (opts: { attachmentRoot?: string }): TTransportUnderTest
     },
   });
 
-  const sesCommands: IAmazonSesSendEmailInput[] = [];
-  const sesTransport = new AmazonSesTransportHelper({
+  const sesCommands: IAmazonSESSendEmailInput[] = [];
+  const sesTransport = new AmazonSESTransportHelper({
     config: { region: 'us-east-1' },
     module: {
       SESv2Client: class {

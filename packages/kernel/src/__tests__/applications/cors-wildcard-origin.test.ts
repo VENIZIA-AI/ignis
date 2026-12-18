@@ -1,10 +1,10 @@
 import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
 import { Cors } from '@/applications/cors';
-import { RestApplication } from '@/applications/rest';
+import { RESTApplication } from '@/applications/rest';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 
-class WildcardApplication extends RestApplication {
+class WildcardApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'wildcard-app', version: '0.0.0', description: '' };
   }

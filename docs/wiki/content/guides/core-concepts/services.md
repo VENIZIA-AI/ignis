@@ -162,12 +162,12 @@ Services can inject other services the same way they inject repositories. This i
 export class RepositoryTestService extends BaseService {
   constructor(
     @inject({
-      key: BindingKey.build<CrudTestService>({
+      key: BindingKey.build<CRUDTestService>({
         namespace: BindingNamespaces.SERVICE,
-        key: CrudTestService.name,
+        key: CRUDTestService.name,
       }),
     })
-    private readonly crudTestService: CrudTestService,
+    private readonly crudTestService: CRUDTestService,
 
     @inject({
       key: BindingKey.build<TransactionTestService>({
@@ -187,7 +187,7 @@ export class RepositoryTestService extends BaseService {
 }
 ```
 
-`CrudTestService` and `TransactionTestService` carry `@service()` too. The DI container resolves the dependency graph automatically - registration order does not matter.
+`CRUDTestService` and `TransactionTestService` carry `@service()` too. The DI container resolves the dependency graph automatically - registration order does not matter.
 
 ---
 

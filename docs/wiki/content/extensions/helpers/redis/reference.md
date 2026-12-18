@@ -75,7 +75,7 @@ type TRedisClient = Redis | Cluster; // ioredis
 | `IRedisSet` | Sets - `sAdd`, `sRem`, `sMembers`, `sIsMember`, `sCard` |
 | `IRedisList` | Lists - `lPush`, `rPush`, `lPop`, `rPop`, `lRange`, `lLen` |
 | `IRedisPubSub` | Pub/Sub with optional zlib compression - `publish`, `subscribe`, `unsubscribe` |
-| `IRedisJson` | RedisJSON module operations - `jSet`, `jGet`, `jDelete`, `jNumberIncreaseBy`, `jStringAppend`, `jPush`, `jPop` |
+| `IRedisJSON` | RedisJSON module operations - `jSet`, `jGet`, `jDelete`, `jNumberIncreaseBy`, `jStringAppend`, `jPush`, `jPop` |
 | `IRedisCommand` | Raw escape hatch - `execute(command, params?)` |
 
 ## Construction - Single
@@ -644,7 +644,7 @@ subClient.getClient().on('message', (channel, message) => {
 await dataClient.set({ key: 'foo', value: 'bar' });
 ```
 
-### IRedisJson - RedisJSON module
+### IRedisJSON - RedisJSON module
 
 Requires the [RedisJSON module](https://redis.io/docs/stack/json/) on the server.
 

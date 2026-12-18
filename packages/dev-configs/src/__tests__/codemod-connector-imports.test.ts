@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import ts from 'typescript';
 import { CodemodCommand } from '../cli/codemod';
 import { ConnectorImport, ConnectorSpecifiers } from '../cli/codemod/connector-imports';
-import { CliOutput } from '../common/cli-output';
+import { CLIOutput } from '../common/cli-output';
 
 const rewrite = (source: string, fileName = 'file.ts') => {
   return ConnectorImport.rewrite({ typescript: ts, fileName, source });
@@ -113,13 +113,13 @@ describe('devz codemod connector-imports: the command', () => {
     logs = [];
     warnings = [];
     errors = [];
-    spyOn(CliOutput, 'log').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'log').mockImplementation((...args) => {
       logs.push(args.join(' '));
     });
-    spyOn(CliOutput, 'warn').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'warn').mockImplementation((...args) => {
       warnings.push(args.join(' '));
     });
-    spyOn(CliOutput, 'error').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'error').mockImplementation((...args) => {
       errors.push(args.join(' '));
     });
   });

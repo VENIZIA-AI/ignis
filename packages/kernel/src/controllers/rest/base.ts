@@ -14,7 +14,7 @@ import type {
   TRouteContext,
   TContextOf,
 } from '../common/types';
-import { AbstractRestController } from './abstract';
+import { AbstractRESTController } from './abstract';
 import type { IRequestedExtra, TResponseExtra } from './extras';
 import { ResponseExtra } from './extras';
 
@@ -42,13 +42,13 @@ class RequestCountData {
 }
 
 /** Recommended base class for REST controllers with concrete bindRoute and defineRoute implementations. */
-export abstract class BaseRestController<
+export abstract class BaseRESTController<
   RouteEnv extends Env = Env,
   RouteSchema extends Schema = {},
   BasePath extends string = '/',
   ConfigurableOptions extends object = {},
   Definitions extends Record<string, IAuthRouteConfig> = Record<string, IAuthRouteConfig>,
-> extends AbstractRestController<
+> extends AbstractRESTController<
   RouteEnv,
   RouteSchema,
   BasePath,

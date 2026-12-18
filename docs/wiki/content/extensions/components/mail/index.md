@@ -66,7 +66,7 @@ export class UserService extends BaseService {
   |---|---|
   | `nodemailer` | `NodemailerTransportHelper` |
   | `mailgun` | `MailgunTransportHelper` |
-  | `amazon-ses` | `AmazonSesTransportHelper` |
+  | `amazon-ses` | `AmazonSESTransportHelper` |
   | `custom` | Your own object, implementing `IMailTransport` (`send()` + `verify()`) |
 
   `MailTransportProvider` is the factory that switches on the provider. It throws for an unsupported provider string.

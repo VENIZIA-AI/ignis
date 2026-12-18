@@ -1,4 +1,4 @@
-// Must precede the controllers/factory import below: avoids a circular-import TDZ error (BaseRestController not yet defined when health-check's controller extends it).
+// Must precede the controllers/factory import below: avoids a circular-import TDZ error (BaseRESTController not yet defined when health-check's controller extends it).
 import '@venizia/ignis-kernel';
 
 import { describe, expect, test } from 'bun:test';
@@ -6,8 +6,8 @@ import { describe, expect, test } from 'bun:test';
 import {
   BaseAppErrorMiddleware,
   controller,
-  CrudControllerFactory,
-  CrudRoutes,
+  CRUDControllerFactory,
+  CRUDRoutes,
   model,
   repository,
 } from '@venizia/ignis-kernel';
@@ -40,9 +40,9 @@ class VariantSearchRepository extends DefaultSearchRepository<
   TSearchDocument<ISearchCollectionDefinition>
 > {}
 
-const VariantCrudController = CrudControllerFactory.build({
+const VariantCrudController = CRUDControllerFactory.build({
   repository: VariantSearchRepository,
-  routes: { ...CrudRoutes.READ, create: true, updateById: true },
+  routes: { ...CRUDRoutes.READ, create: true, updateById: true },
 });
 
 @controller({ path: '/variants' })
@@ -66,7 +66,7 @@ const openRoutes = async () => {
   return { send, engine: dataSource.fakeConnector };
 };
 
-describe('CrudControllerFactory.build over a search entity keeps the audit-named fields', () => {
+describe('CRUDControllerFactory.build over a search entity keeps the audit-named fields', () => {
   test('POST keeps the required createdAt and hands it to the engine', async () => {
     const { send, engine } = await openRoutes();
     const document = {

@@ -1,6 +1,6 @@
 import { EnvKeys } from '@/common/env-keys';
-import { GrpcNativeSetting } from '@/common/grpc-native-settings';
-import { RpcLogInterceptor } from '@/interceptors/rpc-log.interceptor';
+import { GRPCNativeSetting } from '@/common/grpc-native-settings';
+import { RPCLogInterceptor } from '@/interceptors/rpc-log.interceptor';
 import { RolePolicyEnforcer } from '@/security/role-policy.enforcer';
 import { SeedService } from '@/services/seed.service';
 import { WebDemo } from '@/web/web-demo';
@@ -22,7 +22,7 @@ import {
   JWSAuthenticationStrategy,
   type IApplicationInfo,
 } from '@venizia/ignis';
-import { GrpcBindingKeys } from '@venizia/ignis/grpc';
+import { GRPCBindingKeys } from '@venizia/ignis/grpc';
 import { AppEnvs, Execution, ExecutionModes, Parser } from '@venizia/ignis-helpers';
 import appInfo from '../package.json';
 
@@ -43,10 +43,10 @@ export class Application extends BaseApplication {
     this.configureAuthorization();
 
     // Both ports run the same controllers: Connect and gRPC-Web on the application port, native gRPC on its own.
-    this.bind({ key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
-      interceptors: [RpcLogInterceptor.create()],
+    this.bind({ key: GRPCBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
+      interceptors: [RPCLogInterceptor.create()],
       limits: { messageSize: MAX_MESSAGE_BYTES },
-      native: GrpcNativeSetting.read(),
+      native: GRPCNativeSetting.read(),
     });
 
     this.component(HealthCheckComponent);

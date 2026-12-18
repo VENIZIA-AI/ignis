@@ -4,7 +4,7 @@ import { type TValueOrPromise } from '@/common/types';
 import { BaseHelper } from '@/modules/base';
 import { getError } from '@/modules/error';
 import { RedisConnection, type TRedisClient } from '@/modules/redis';
-import { UuidHelper } from '@/modules/uid';
+import { UUIDHelper } from '@/modules/uid';
 import { Execution, ExecutionFrames } from '@/modules/execution';
 import {
   type IBunWebSocketConfig,
@@ -150,7 +150,7 @@ export class WebSocketServerHelper<
 
     this.identifier = opts.identifier;
     this.path = opts.path ?? WebSocketDefaults.PATH;
-    this.serverId = UuidHelper.getInstance().v4();
+    this.serverId = UUIDHelper.getInstance().v4();
 
     this.openAuthSession = WebSocketServerHelper.authSessionOf<AuthDataType, MetadataType>(opts);
     this.validateRoomFn = opts.validateRoomFn;

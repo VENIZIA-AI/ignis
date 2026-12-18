@@ -544,14 +544,14 @@ export type TBullQueueRole = TConstValue<typeof BullQueueRoles>;
 
 Source: `packages/helpers/src/modules/queue/common/constants.ts`
 
-## `TcpClientStates`
+## `TCPClientStates`
 
 *class*
 
 Where a TCP client is in the authentication handshake.
 
 ```ts
-export declare class TcpClientStates {
+export declare class TCPClientStates {
     static readonly UNAUTHORIZED = "unauthorized";
     static readonly AUTHENTICATING = "authenticating";
     static readonly AUTHENTICATED = "authenticated";
@@ -796,14 +796,14 @@ export type TTask<T> = (...args: never[]) => Promise<T>;
 
 Source: `packages/helpers/src/modules/execution/execution.ts`
 
-## `TTcpClientState`
+## `TTCPClientState`
 
 *type*
 
 Valid TCP client state values.
 
 ```ts
-export type TTcpClientState = TConstValue<typeof TcpClientStates>;
+export type TTCPClientState = TConstValue<typeof TCPClientStates>;
 ```
 
 Source: `packages/helpers/src/modules/network/tcp-socket/base-tcp-server.ts`
@@ -1020,18 +1020,18 @@ export type TWebSocketValidateRoomFn = (opts: {
 
 Source: `packages/helpers/src/modules/socket/websocket/common/types/hooks.ts`
 
-## `UrlGuard`
+## `URLGuard`
 
 *class*
 
-The server half of the url guard, the one name for it. As a fetcher's engine: `new NativeFetcher({ ..., guardEngine: UrlGuard })`, then `guard: {}` (or a policy)
+The server half of the url guard, the one name for it. As a fetcher's engine: `new NativeFetcher({ ..., guardEngine: URLGuard })`, then `guard: {}` (or a policy)
 on a call. Per hop the host is resolved ONCE, every answer is checked, and the request connects to those addresses and
 to no other, so a DNS answer that changes after the check (DNS rebinding) is never looked up again.
 
 ```ts
-export declare class UrlGuard {
+export declare class URLGuard {
     static createRoute(opts: {
-        policy: IUrlSafetyPolicy;
+        policy: IURLSafetyPolicy;
     }): IFetchGuardRoute;
     /**
      * Resolves `hostname` once and returns every address it answered, refusing the host when ANY of them is non-public.
@@ -1045,7 +1045,7 @@ export declare class UrlGuard {
     static resolvePublicAddresses(opts: {
         hostname: string;
         trusted?: boolean;
-        policy?: IUrlSafetyPolicy;
+        policy?: IURLSafetyPolicy;
         signal?: AbortSignal;
     }): Promise<string[]>;
     /**
@@ -1057,12 +1057,12 @@ export declare class UrlGuard {
     static assertPublicHost(opts: {
         hostname: string;
         trusted?: boolean;
-        policy?: IUrlSafetyPolicy;
+        policy?: IURLSafetyPolicy;
     }): Promise<void>;
     /** Both halves, in the order they must run: shape first, then the network. */
     static assertReachableUrl(opts: {
         url: string;
-        policy?: IUrlSafetyPolicy;
+        policy?: IURLSafetyPolicy;
     }): Promise<URL>;
     /** Settles with `work`, or rejects with the signal's reason when the deadline passes first: a slow resolver must not outlive it. */
     private static withDeadline;
@@ -1071,14 +1071,14 @@ export declare class UrlGuard {
 
 Source: `packages/helpers/src/modules/network/url/safety/guard.ts`
 
-## `UrlSafetyRefusal`
+## `URLSafetyRefusal`
 
 *class*
 
 Telling a url-guard refusal from a failure worth another attempt.
 
 ```ts
-export declare class UrlSafetyRefusal {
+export declare class URLSafetyRefusal {
     /** Whether `error` is a refusal that repeats: the guard's `URL_REFUSED` (an address, a scheme, a hop count) or a `BODY_TOO_LARGE`. A caller that retries must drop it. */
     static is(opts: {
         error: unknown;

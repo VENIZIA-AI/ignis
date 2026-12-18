@@ -1,15 +1,15 @@
 import { BaseHelper, getError, RequestIdGenerator, Parser } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { BffEnvelope } from '@/envelope/encode';
-import { BffEnvelopeGuard } from '@/envelope/guard';
-import type { IBffRequestEnvelope } from '@/envelope/common';
-import type { IBffTransport } from '../common/types';
-import { WorkerBffTransport } from '../worker';
-import { BffRoles, ChannelMessageTypes, DEFAULT_CHANNEL_NAME, DEFAULT_TIMEOUT_MS } from './common';
+import { BFFEnvelope } from '@/envelope/encode';
+import { BFFEnvelopeGuard } from '@/envelope/guard';
+import type { IBFFRequestEnvelope } from '@/envelope/common';
+import type { IBFFTransport } from '../common/types';
+import { WorkerBFFTransport } from '../worker';
+import { BFFRoles, ChannelMessageTypes, DEFAULT_CHANNEL_NAME, DEFAULT_TIMEOUT_MS } from './common';
 import type {
   IPendingRequest,
-  ISharedBffTransportOptions,
-  TBffRole,
+  ISharedBFFTransportOptions,
+  TBFFRole,
   TChannelMessage,
 } from './common';
 
@@ -36,7 +36,7 @@ import type {
  * undefined, because both are secure-context only. Wherever OPFS works the lock exists, and where it
  * does not the database could not have started either.
  */
-export class SharedBffTransport extends BaseHelper implements IBffTransport {
+export class SharedBFFTransport extends BaseHelper implements IBFFTransport {
   private readonly createWorker: () => Worker;
   private readonly channel: BroadcastChannel;
   private readonly lockName: string;
@@ -44,12 +44,12 @@ export class SharedBffTransport extends BaseHelper implements IBffTransport {
   private readonly requestIdGenerator: RequestIdGenerator;
   private readonly pendingRequests = new Map<string, IPendingRequest>();
 
-  private role: TBffRole = BffRoles.ELECTING;
-  private leaderTransport?: WorkerBffTransport;
+  private role: TBFFRole = BFFRoles.ELECTING;
+  private leaderTransport?: WorkerBFFTransport;
   private isClosed = false;
 
   /**
-   * Held because THIS class created it. `WorkerBffTransport.close()` deliberately leaves a worker
+   * Held because THIS class created it. `WorkerBFFTransport.close()` deliberately leaves a worker
    * running - it did not create the one it was handed - so without this reference the worker would
    * outlive `close()` still holding the exclusive OPFS access handle, while the lock has already
    * gone to another tab that opens the same database.
@@ -68,15 +68,15 @@ export class SharedBffTransport extends BaseHelper implements IBffTransport {
   /** Callers parked in `fetch()` while the election is still running. */
   private roleWaiters: Array<() => void> = [];
 
-  constructor(opts: ISharedBffTransportOptions) {
-    super({ scope: opts.scope ?? SharedBffTransport.name });
+  constructor(opts: ISharedBFFTransportOptions) {
+    super({ scope: opts.scope ?? SharedBFFTransport.name });
 
     const channelName = opts.channelName ?? DEFAULT_CHANNEL_NAME;
 
     this.createWorker = opts.createWorker;
     this.timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.lockName = `${channelName}.leader`;
-    this.requestIdGenerator = new RequestIdGenerator({ scope: SharedBffTransport.name });
+    this.requestIdGenerator = new RequestIdGenerator({ scope: SharedBFFTransport.name });
 
     // Attached BEFORE the election starts: a tab that becomes leader a moment later must not miss a
     // request a follower posted while it was still deciding.
@@ -96,20 +96,20 @@ export class SharedBffTransport extends BaseHelper implements IBffTransport {
         .for(this.elect.name)
         .error('Leader election failed, falling back to single-tab | error: %s', error);
 
-      if (this.role === BffRoles.ELECTING) {
+      if (this.role === BFFRoles.ELECTING) {
         this.becomeLeader();
       }
     });
   }
 
-  getRole(): TBffRole {
+  getRole(): TBFFRole {
     return this.role;
   }
 
   async fetch(opts: { request: Request }): Promise<Response> {
     if (this.isClosed) {
       throw getError({
-        message: '[SharedBffTransport] The transport is closed | open a new one to make requests',
+        message: '[SharedBFFTransport] The transport is closed | open a new one to make requests',
       });
     }
 
@@ -121,19 +121,19 @@ export class SharedBffTransport extends BaseHelper implements IBffTransport {
     // behind on a transport nothing can settle.
     if (this.isClosed) {
       throw getError({
-        message: '[SharedBffTransport] The transport is closed | open a new one to make requests',
+        message: '[SharedBFFTransport] The transport is closed | open a new one to make requests',
       });
     }
 
     if (this.leaderStartupError) {
       throw getError({
         message:
-          '[SharedBffTransport] This tab leads but its BFF worker never started | reload the page',
+          '[SharedBFFTransport] This tab leads but its BFF worker never started | reload the page',
         cause: this.leaderStartupError,
       });
     }
 
-    if (this.role === BffRoles.LEADER && this.leaderTransport) {
+    if (this.role === BFFRoles.LEADER && this.leaderTransport) {
       return this.leaderTransport.fetch(opts);
     }
 
@@ -243,7 +243,7 @@ export class SharedBffTransport extends BaseHelper implements IBffTransport {
 
     try {
       this.leaderWorker = this.createWorker();
-      this.leaderTransport = new WorkerBffTransport({
+      this.leaderTransport = new WorkerBFFTransport({
         worker: this.leaderWorker,
         timeoutMs: this.timeoutMs,
       });
@@ -258,12 +258,12 @@ export class SharedBffTransport extends BaseHelper implements IBffTransport {
         .error('Could not start the BFF worker | error: %s', error);
     }
 
-    this.role = BffRoles.LEADER;
+    this.role = BFFRoles.LEADER;
     this.settleRoleWaiters();
   }
 
   private becomeFollower(): void {
-    this.role = BffRoles.FOLLOWER;
+    this.role = BFFRoles.FOLLOWER;
     this.settleRoleWaiters();
   }
 
@@ -274,7 +274,7 @@ export class SharedBffTransport extends BaseHelper implements IBffTransport {
   }
 
   private whenRoleSettled(): Promise<void> {
-    if (this.role !== BffRoles.ELECTING) {
+    if (this.role !== BFFRoles.ELECTING) {
       return Promise.resolve();
     }
 
@@ -293,7 +293,7 @@ export class SharedBffTransport extends BaseHelper implements IBffTransport {
   }
 
   /**
-   * The caller's `AbortSignal` is honoured HERE as well as in `WorkerBffTransport`. Without it the
+   * The caller's `AbortSignal` is honoured HERE as well as in `WorkerBFFTransport`. Without it the
    * same page code behaves differently depending on which tab won the lock: abort works in the
    * leader and silently does nothing in every follower, so a data provider that aborts on unmount
    * leaves promises pending for the full timeout in every tab but one.
@@ -310,17 +310,17 @@ export class SharedBffTransport extends BaseHelper implements IBffTransport {
 
     const id = this.requestIdGenerator.nextId();
 
-    const envelope = await BffEnvelope.encodeRequest({
+    const envelope = await BFFEnvelope.encodeRequest({
       request: opts.request,
       id,
-      url: BffEnvelope.toSyntheticUrl({ url: opts.request.url }),
+      url: BFFEnvelope.toSyntheticUrl({ url: opts.request.url }),
     });
 
     return new Promise<Response>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.takePending({ id })?.reject(
           getError({
-            message: `[SharedBffTransport] Timed out waiting for the leader tab | id: ${id} | timeoutMs: ${this.timeoutMs}`,
+            message: `[SharedBFFTransport] Timed out waiting for the leader tab | id: ${id} | timeoutMs: ${this.timeoutMs}`,
           }),
         );
       }, this.timeoutMs);
@@ -359,7 +359,7 @@ export class SharedBffTransport extends BaseHelper implements IBffTransport {
   private toAbortError(opts: { signal?: AbortSignal }): unknown {
     return (
       opts.signal?.reason ??
-      getError({ message: '[SharedBffTransport] The request was aborted by its caller' })
+      getError({ message: '[SharedBFFTransport] The request was aborted by its caller' })
     );
   }
 
@@ -382,7 +382,7 @@ export class SharedBffTransport extends BaseHelper implements IBffTransport {
     for (const id of pendingRequestsKeys) {
       this.takePending({ id })?.reject(
         getError({
-          message: `[SharedBffTransport] Request abandoned | id: ${id} | reason: ${opts.reason}`,
+          message: `[SharedBFFTransport] Request abandoned | id: ${id} | reason: ${opts.reason}`,
         }),
       );
     }
@@ -402,7 +402,7 @@ export class SharedBffTransport extends BaseHelper implements IBffTransport {
     }
 
     const { type, envelope } = message;
-    const id = BffEnvelopeGuard.readId(envelope);
+    const id = BFFEnvelopeGuard.readId(envelope);
 
     // With no `id` there is no caller to answer.
     if (id === undefined) {
@@ -411,19 +411,19 @@ export class SharedBffTransport extends BaseHelper implements IBffTransport {
 
     switch (type) {
       case ChannelMessageTypes.REQUEST: {
-        if (this.role !== BffRoles.LEADER) {
+        if (this.role !== BFFRoles.LEADER) {
           return;
         }
 
-        if (!BffEnvelopeGuard.isRequest(envelope)) {
+        if (!BFFEnvelopeGuard.isRequest(envelope)) {
           const error = getError({
             statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-            message: `[SharedBffTransport] Refused a malformed request envelope | id: ${id}`,
+            message: `[SharedBFFTransport] Refused a malformed request envelope | id: ${id}`,
           });
           this.logger.for(this.handleChannelMessage.name).warn(error.message);
           this.channel.postMessage({
             type: ChannelMessageTypes.ERROR,
-            envelope: BffEnvelope.encodeError({ id, error }),
+            envelope: BFFEnvelope.encodeError({ id, error }),
           } satisfies TChannelMessage);
 
           return;
@@ -452,18 +452,18 @@ export class SharedBffTransport extends BaseHelper implements IBffTransport {
         }
 
         try {
-          if (!BffEnvelopeGuard.isResponse(envelope)) {
-            throw getError({ message: '[SharedBffTransport] Malformed response envelope' });
+          if (!BFFEnvelopeGuard.isResponse(envelope)) {
+            throw getError({ message: '[SharedBFFTransport] Malformed response envelope' });
           }
 
-          pending.resolve(BffEnvelope.decodeResponse({ envelope }));
+          pending.resolve(BFFEnvelope.decodeResponse({ envelope }));
         } catch (error) {
           this.logger
             .for(this.handleChannelMessage.name)
             .error('Undecodable response envelope | id: %s | error: %s', id, error);
           pending.reject(
             getError({
-              message: `[SharedBffTransport] The leader's response could not be decoded | id: ${id}`,
+              message: `[SharedBFFTransport] The leader's response could not be decoded | id: ${id}`,
               cause: error,
             }),
           );
@@ -480,15 +480,15 @@ export class SharedBffTransport extends BaseHelper implements IBffTransport {
         }
 
         try {
-          if (!BffEnvelopeGuard.isError(envelope)) {
-            throw getError({ message: '[SharedBffTransport] Malformed error envelope' });
+          if (!BFFEnvelopeGuard.isError(envelope)) {
+            throw getError({ message: '[SharedBFFTransport] Malformed error envelope' });
           }
 
-          pending.reject(BffEnvelope.decodeError({ envelope }));
+          pending.reject(BFFEnvelope.decodeError({ envelope }));
         } catch (error) {
           pending.reject(
             getError({
-              message: `[SharedBffTransport] The leader's error envelope could not be decoded | id: ${id}`,
+              message: `[SharedBFFTransport] The leader's error envelope could not be decoded | id: ${id}`,
               cause: error,
             }),
           );
@@ -503,15 +503,15 @@ export class SharedBffTransport extends BaseHelper implements IBffTransport {
     }
   };
 
-  private async serveAsLeader(opts: { envelope: IBffRequestEnvelope }): Promise<void> {
+  private async serveAsLeader(opts: { envelope: IBFFRequestEnvelope }): Promise<void> {
     const { envelope } = opts;
 
     try {
       const response = await this.leaderTransport!.fetch({
-        request: BffEnvelope.decodeRequest({ envelope }),
+        request: BFFEnvelope.decodeRequest({ envelope }),
       });
 
-      const result = await BffEnvelope.encodeResponse({ response, id: envelope.id });
+      const result = await BFFEnvelope.encodeResponse({ response, id: envelope.id });
       this.channel.postMessage({
         type: ChannelMessageTypes.RESPONSE,
         envelope: result,
@@ -525,7 +525,7 @@ export class SharedBffTransport extends BaseHelper implements IBffTransport {
 
       this.channel.postMessage({
         type: ChannelMessageTypes.ERROR,
-        envelope: BffEnvelope.encodeError({ id: envelope.id, error }),
+        envelope: BFFEnvelope.encodeError({ id: envelope.id, error }),
       } satisfies TChannelMessage);
     }
   }

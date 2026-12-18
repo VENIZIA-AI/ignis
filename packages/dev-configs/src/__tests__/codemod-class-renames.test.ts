@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import ts from 'typescript';
 import { CodemodCommand } from '../cli/codemod';
 import { ClassRenameTable, ClassRename } from '../cli/codemod/class-renames';
-import { CliOutput } from '../common/cli-output';
+import { CLIOutput } from '../common/cli-output';
 
 const rewrite = (source: string, reverse = false) => {
   return ClassRename.rewrite({
@@ -347,11 +347,11 @@ const UTILITY_RENAMES: ReadonlyArray<[string, string, string, string, string]> =
     'isNotFoundError',
     'isNotFoundError',
   ],
-  ['JsonPathUtility', 'JsonPath', '@venizia/ignis-connectors', 'isJsonPath', 'is'],
-  ['JsonPathUtility', 'JsonPath', '@venizia/ignis-connectors', 'parseJsonPath', 'parse'],
+  ['JsonPathUtility', 'JSONPath', '@venizia/ignis-connectors', 'isJsonPath', 'is'],
+  ['JsonPathUtility', 'JSONPath', '@venizia/ignis-connectors', 'parseJsonPath', 'parse'],
   [
     'JsonPathUtility',
-    'JsonPath',
+    'JSONPath',
     '@venizia/ignis-connectors',
     'validateJsonPathComponents',
     'validateComponents',
@@ -386,9 +386,9 @@ const UTILITY_RENAMES: ReadonlyArray<[string, string, string, string, string]> =
     'resolve',
   ],
   ['SearchResponseUtility', 'SearchResponse', '@venizia/ignis-connectors', 'isResponse', 'is'],
-  ['GrpcStatusUtility', 'GrpcStatus', '@venizia/ignis', 'fromHttp', 'fromHTTP'],
-  ['OpenApiResponses', 'OpenApiResponse', '@venizia/ignis-kernel', 'htmlResponse', 'html'],
-  ['OpenApiResponses', 'OpenApiResponse', '@venizia/ignis-kernel', 'errorResponses', 'errors'],
+  ['GrpcStatusUtility', 'GRPCStatus', '@venizia/ignis', 'fromHttp', 'fromHTTP'],
+  ['OpenApiResponses', 'OpenAPIResponse', '@venizia/ignis-kernel', 'htmlResponse', 'html'],
+  ['OpenApiResponses', 'OpenAPIResponse', '@venizia/ignis-kernel', 'errorResponses', 'errors'],
   [
     'PlatformaticKafkaPlugins',
     'PlatformaticKafkaPlugin',
@@ -403,7 +403,7 @@ const UTILITY_RENAMES: ReadonlyArray<[string, string, string, string, string]> =
     'toRelationConfigs',
     'toConfigs',
   ],
-  ['GrpcHeaderUtility', 'GrpcHeader', '@venizia/ignis', 'fromNode', 'fromNode'],
+  ['GrpcHeaderUtility', 'GRPCHeader', '@venizia/ignis', 'fromNode', 'fromNode'],
   ['RejectionHelper', 'Rejection', '@venizia/dev-configs/testing', 'rejectionOf', 'of'],
   ['RejectionUtility', 'Rejection', '@venizia/dev-configs/testing', 'expectRejection', 'expect'],
   ['SpawnUtility', 'Spawn', '@venizia/dev-configs/testing', 'spawnSyncBounded', 'syncBounded'],
@@ -505,8 +505,8 @@ describe('devz codemod class-renames: plural names and HTTP in capitals', () => 
     const result = rewrite(
       [
         `import { HTTPHeader, HTTPStatus } from '@venizia/ignis-helpers';`,
-        `import { OpenApiResponse } from '@venizia/ignis-kernel';`,
-        `OpenApiResponse.html({ x: 1 });`,
+        `import { OpenAPIResponse } from '@venizia/ignis-kernel';`,
+        `OpenAPIResponse.html({ x: 1 });`,
         '',
       ].join('\n'),
       true,
@@ -576,8 +576,8 @@ describe('devz codemod class-renames: the command', () => {
       ],
       { cwd: directory },
     );
-    log = spyOn(CliOutput, 'log').mockImplementation(() => {});
-    warn = spyOn(CliOutput, 'warn').mockImplementation(() => {});
+    log = spyOn(CLIOutput, 'log').mockImplementation(() => {});
+    warn = spyOn(CLIOutput, 'warn').mockImplementation(() => {});
   });
 
   afterEach(() => {
@@ -638,7 +638,7 @@ describe('devz codemod class-renames: the command', () => {
   });
 
   test('--write with no path is refused', async () => {
-    const error = spyOn(CliOutput, 'error').mockImplementation(() => {});
+    const error = spyOn(CLIOutput, 'error').mockImplementation(() => {});
 
     const result4 = await CodemodCommand.run({
       root: directory,

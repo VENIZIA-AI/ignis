@@ -35,11 +35,11 @@ The declarations are on 3 pages; each export below links to its own.
 
 *interface* - [Declaration](/references/api/venizia-ignis-static-asset--part-1#istaticassetcontrolleroptions)
 
-## `IStaticAssetIngestFromUrlOptions`
+## `IStaticAssetIngestFromURLOptions`
 
 *interface* - [Declaration](/references/api/venizia-ignis-static-asset--part-1#istaticassetingestfromurloptions)
 
-## `IStaticAssetIngestFromUrlResult`
+## `IStaticAssetIngestFromURLResult`
 
 *interface* - [Declaration](/references/api/venizia-ignis-static-asset--part-1#istaticassetingestfromurlresult)
 

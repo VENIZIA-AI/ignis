@@ -1,7 +1,7 @@
 import { ArtifactGroup } from '@/applications/artifact-group';
 import { ArtifactIndexHelper } from '@/applications/artifact-index';
 import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
-import { RestApplication } from '@/applications/rest';
+import { RESTApplication } from '@/applications/rest';
 import { inject, injectable } from '@/decorators';
 import { ArtifactTypes, BindingKey, BindingScopes } from '@/helpers/inversion';
 import { SingletonRealm } from '@/helpers/singleton-realm';
@@ -10,7 +10,7 @@ import { Rejection } from '@venizia/dev-configs/testing';
 import { describe, expect, test } from 'bun:test';
 import { resolve } from 'node:path';
 
-class DefineApplication extends RestApplication {
+class DefineApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'define-app', version: '0.0.0', description: '' };
   }

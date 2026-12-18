@@ -8,7 +8,7 @@ import { Sha1Digest } from './sha1';
 const INPUT_SIZE = 512;
 
 /** Deterministic UUID v5 generator: the same `namespace` and `name` always give the same id. Use `generate()` for the shared instance or `create()` for one with its own cache. */
-export class UuidV5Generator {
+export class UUIDV5Generator {
   /** Builds a v5 generator with its own namespace cache and buffer. */
   static create(): (opts: { namespace: string; name: string }) => string {
     const encoder = new TextEncoder();
@@ -104,7 +104,7 @@ export class UuidV5Generator {
   }
 
   private static readonly shared: (opts: { namespace: string; name: string }) => string =
-    UuidV5Generator.create();
+    UUIDV5Generator.create();
 
   /**
    * Mints a deterministic UUID v5 from `namespace` and `name` - an idempotency key.
@@ -112,6 +112,6 @@ export class UuidV5Generator {
    * Reproducible therefore NOT secret: never a share link, a reset token or an API key.
    */
   static generate(opts: { namespace: string; name: string }): string {
-    return UuidV5Generator.shared(opts);
+    return UUIDV5Generator.shared(opts);
   }
 }

@@ -68,7 +68,7 @@ type TWidenIsoTimestamp<V> = V extends TIsoTimestamp ? V | Date : V;
  * A SQL fragment built in code - a Drizzle `SQL` or `SQLWrapper` - named structurally so this
  * package stays free of Drizzle. JSON from a request can never satisfy it.
  */
-export type TSqlFragment = { getSQL(): unknown };
+export type TSQLFragment = { getSQL(): unknown };
 
 /** Field-level comparison operators, mirrored 1:1 from `QueryOperators` in `common/operators.ts`. */
 export type TWhereOperators<V> = {
@@ -94,8 +94,8 @@ export type TWhereOperators<V> = {
   notExists?: boolean;
   between?: [V, V];
   notBetween?: [V, V];
-  inSql?: TSqlFragment;
-  ninSql?: TSqlFragment;
+  inSql?: TSQLFragment;
+  ninSql?: TSQLFragment;
   contains?: V | V[];
   containedBy?: V | V[];
   overlaps?: V | V[];
@@ -109,20 +109,20 @@ export type TWhereOperators<V> = {
  */
 export type TWhereValue<V> = TWidenIsoTimestamp<V> | null | TWhereOperators<TWidenIsoTimestamp<V>>;
 
-/** `true` when a column value can hold JSON: `unknown`, `any`, or a union with an object other than a `Date` or a `TIsoTimestamp` (a `TJsonValue` is one). */
-type TIsJsonValue<V> = unknown extends V
+/** `true` when a column value can hold JSON: `unknown`, `any`, or a union with an object other than a `Date` or a `TIsoTimestamp` (a `TJSONValue` is one). */
+type TIsJSONValue<V> = unknown extends V
   ? true
   : [Exclude<Extract<V, object>, Date | TIsoTimestamp>] extends [never]
     ? false
     : true;
 
 /** The columns of `T` whose value can hold JSON - the only columns a JSON-path key may start with. */
-export type TJsonColumnKey<T> = {
-  [K in keyof T & string]: TIsJsonValue<NonNullable<T[K]>> extends true ? K : never;
+export type TJSONColumnKey<T> = {
+  [K in keyof T & string]: TIsJSONValue<NonNullable<T[K]>> extends true ? K : never;
 }[keyof T & string];
 
 /** A JSON-path key on a JSON column of `T`: `metadata.a.b` or `metadata[0]`. */
-export type TJsonPathKey<T> = `${TJsonColumnKey<T>}.${string}` | `${TJsonColumnKey<T>}[${string}`;
+export type TJSONPathKey<T> = `${TJSONColumnKey<T>}.${string}` | `${TJSONColumnKey<T>}[${string}`;
 
 /**
  * Query conditions for selecting data - column keys, JSON-path keys on JSON columns, and nested
@@ -131,7 +131,7 @@ export type TJsonPathKey<T> = `${TJsonColumnKey<T>}.${string}` | `${TJsonColumnK
  * `any` on purpose: it is a model nobody named, which generic query code passes into and out of typed filters; no other type does both without a cast.
  */
 export type TWhere<T = any> = { [key in keyof T]?: TWhereValue<T[key]> } & {
-  [key in TJsonPathKey<T>]?: unknown;
+  [key in TJSONPathKey<T>]?: unknown;
 } & {
   and?: TWhere<T>[];
   or?: TWhere<T>[];
@@ -154,7 +154,7 @@ export type TParsedOrderEntry = { field: string; direction: TSortDirection };
 type TOrderDirection = TSortDirection | Uppercase<TSortDirection>;
 
 /** A column of `T` or a JSON-path key on one of its JSON columns. */
-type TOrderKey<T> = (keyof T & string) | TJsonPathKey<T>;
+type TOrderKey<T> = (keyof T & string) | TJSONPathKey<T>;
 
 /** One typed order entry, opt-in through `satisfies TOrderEntry<T>[]` - `TFilter.order` stays `string[]`. */
 export type TOrderEntry<T> = TOrderKey<T> | `${TOrderKey<T>} ${TOrderDirection}`;

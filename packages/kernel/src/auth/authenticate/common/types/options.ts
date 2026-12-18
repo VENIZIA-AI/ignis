@@ -1,6 +1,6 @@
 import type { TBasicTokenServiceOptions } from './basic';
 import type { TJWTTokenServiceOptions } from './jwt';
-import type { TAuthenticationRestOptions } from './rest';
+import type { TAuthenticationRESTOptions } from './rest';
 import type { IServiceAuthOptions } from './service';
 
 /**
@@ -8,7 +8,7 @@ import type { IServiceAuthOptions } from './service';
  * The only file in this folder allowed more than one sibling import - it is their parent.
  */
 export interface IAuthenticateOptions {
-  restOptions?: TAuthenticationRestOptions;
+  restOptions?: TAuthenticationRESTOptions;
   jwtOptions?: TJWTTokenServiceOptions;
   basicOptions?: TBasicTokenServiceOptions;
   serviceOptions?: IServiceAuthOptions;

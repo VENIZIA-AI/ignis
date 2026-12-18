@@ -3,7 +3,7 @@ import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import type { IProvider } from '@venizia/ignis-inversion';
 import { defineMiddleware } from 'hono/handler';
 import type { IAuthUser } from '../../authenticate/common/types';
-// Deep import (not the authenticate barrel): the barrel re-exports ./controllers, whose factory extends BaseRestController - a value import here forms the base/controllers <-> auth init cycle.
+// Deep import (not the authenticate barrel): the barrel re-exports ./controllers, whose factory extends BaseRESTController - a value import here forms the base/controllers <-> auth init cycle.
 import { Authentication } from '../../authenticate/common/constants';
 import type { IAuthorizationSpec, TAuthorizeFn } from '../common';
 import { Authorization, AuthorizationDecisions, AuthorizationErrors } from '../common';

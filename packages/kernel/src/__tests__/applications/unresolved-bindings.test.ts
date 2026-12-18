@@ -1,11 +1,11 @@
-import { RestApplication } from '@/applications/rest';
+import { RESTApplication } from '@/applications/rest';
 import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
 import { service } from '@/decorators';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { BindingKey } from '@/helpers/inversion';
 
-class ReportingApplication extends RestApplication {
+class ReportingApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'unresolved-bindings-app', version: '0.0.0', description: '' };
   }

@@ -5,7 +5,7 @@ import https from 'node:https';
 import { isIP } from 'node:net';
 import { QueryString } from '../../url/query-string';
 import { getError } from '@/modules/error';
-import type { IUrlSafetyPolicy } from '@/modules/network/url/safety/common/types';
+import type { IURLSafetyPolicy } from '@/modules/network/url/safety/common/types';
 import { BaseNetworkRequest } from '../base-network-request';
 import type { ILogger } from '@/modules/logger/common/types';
 import {
@@ -142,7 +142,7 @@ export class AxiosFetcher extends AbstractNetworkFetchableHelper<
     baseUrl?: string;
     defaults?: IFetcherDefaults;
     hooks?: IFetcherHooks;
-    /** The server half of the url guard (`UrlGuard`); a call that passes `guard` needs it. */
+    /** The server half of the url guard (`URLGuard`); a call that passes `guard` needs it. */
     guardEngine?: IFetchGuard;
     logger?: ILogger;
     /**
@@ -175,7 +175,7 @@ export class AxiosFetcher extends AbstractNetworkFetchableHelper<
   protected override readonly refusedCallFields = REFUSED_CALL_FIELDS;
 
   protected override assertCallSupported(opts: {
-    guard?: IUrlSafetyPolicy;
+    guard?: IURLSafetyPolicy;
     extra: Record<string | symbol, unknown>;
   }): void {
     const { guard, extra } = opts;
@@ -362,7 +362,7 @@ export interface IAxiosNetworkRequestOptions {
   guardEngine?: IFetchGuard;
 }
 
-/** `BaseNetworkRequest` over an `AxiosFetcher`. Defaults: JSON content type and a 60000 ms `timeout`; a status outside 2xx throws a `UrlFetchError`. */
+/** `BaseNetworkRequest` over an `AxiosFetcher`. Defaults: JSON content type and a 60000 ms `timeout`; a status outside 2xx throws a `URLFetchError`. */
 export class AxiosNetworkRequest extends BaseNetworkRequest<'axios'> {
   constructor(opts: IAxiosNetworkRequestOptions) {
     const { name, networkOptions } = opts;

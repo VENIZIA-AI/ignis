@@ -1,4 +1,4 @@
-import { CrudControllerFactory } from '@/controllers/factory/controller';
+import { CRUDControllerFactory } from '@/controllers/factory/controller';
 import type { TRepositoryDataObject, TRepositoryPersistObject } from '@/controllers/common';
 import { controller, repository } from '@/decorators';
 import { AbstractEntity } from '@/models';
@@ -36,7 +36,7 @@ class TypedProbeWidget extends AbstractEntity<typeof widgetSchema> {
 @repository({ model: TypedProbeWidget, dataSource: 'ProbeDataSource' })
 class WidgetRepository extends StubRepository<IWidget> {}
 
-describe('CrudControllerFactory.build - the row types come from the repository class', () => {
+describe('CRUDControllerFactory.build - the row types come from the repository class', () => {
   test('TRepositoryDataObject and TRepositoryPersistObject read the row and persist types exactly', () => {
     assertType<TEqual<TRepositoryDataObject<WidgetRepository>, IWidget>>();
     // @ts-expect-error control: the equality helper really tells the row type from `object`
@@ -54,7 +54,7 @@ describe('CrudControllerFactory.build - the row types come from the repository c
   });
 
   test('this.repository is typed with the row of the repository class', () => {
-    const CrudController = CrudControllerFactory.build({
+    const CrudController = CRUDControllerFactory.build({
       repository: WidgetRepository,
       routes: { find: true },
     });
@@ -90,7 +90,7 @@ describe('CrudControllerFactory.build - the row types come from the repository c
       }
     }
 
-    const CrudController = CrudControllerFactory.build({
+    const CrudController = CRUDControllerFactory.build({
       repository: WidgetRepository,
       routes: { find: true },
     });

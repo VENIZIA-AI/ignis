@@ -23,12 +23,12 @@ class RecursiveTreeEngines extends ConstClass {
 
 type TRecursiveTreeEngine = TConstValue<typeof RecursiveTreeEngines>;
 
-/** A SQL identifier is safe to splice only after it matches this allowlist - see {@link RecursiveTreeSql.assertValidIdentifier}. */
+/** A SQL identifier is safe to splice only after it matches this allowlist - see {@link RecursiveTreeSQL.assertValidIdentifier}. */
 const IDENTIFIER_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 /**
  * ASCII Unit Separator (0x1F) - chosen because it does not occur in real ids, unlike `/` or `,`.
- * See {@link RecursiveTreeSql} for the exactness limitation this relies on.
+ * See {@link RecursiveTreeSQL} for the exactness limitation this relies on.
  */
 const SQLITE_PATH_DELIMITER = sql.raw('char(31)');
 
@@ -37,7 +37,7 @@ export interface IRecursiveTreeOptions {
   /** CTE name the caller references in the SELECT it writes around this fragment. */
   name: string;
 
-  /** Runtime-checked with `is(table, Table)`; also the sole dialect selector (Postgres vs SQLite) - see {@link RecursiveTreeSql}. */
+  /** Runtime-checked with `is(table, Table)`; also the sole dialect selector (Postgres vs SQLite) - see {@link RecursiveTreeSQL}. */
   table: unknown;
 
   /**
@@ -108,13 +108,13 @@ export interface IRecursiveTreeOptions {
  * which this class does not reject. Identifiers cannot be parameterized, so `name`/`idColumn`/
  * `parentColumn`/`columns` are allowlist-checked before reaching a template.
  */
-export class RecursiveTreeSql {
+export class RecursiveTreeSQL {
   private static assertValidIdentifier(opts: { field: string; value: string }): void {
     const { field, value } = opts;
 
     if (!IDENTIFIER_PATTERN.test(value)) {
       throw getError({
-        message: `[RecursiveTreeSql.walk] Invalid '${field}' | Expected letters, digits and underscores only, not starting with a digit | Got: ${value}`,
+        message: `[RecursiveTreeSQL.walk] Invalid '${field}' | Expected letters, digits and underscores only, not starting with a digit | Got: ${value}`,
       });
     }
   }
@@ -137,42 +137,42 @@ export class RecursiveTreeSql {
       startDepth = 0,
     } = opts;
 
-    RecursiveTreeSql.assertValidIdentifier({ field: 'name', value: name });
-    RecursiveTreeSql.assertValidIdentifier({ field: 'idColumn', value: idColumn });
-    RecursiveTreeSql.assertValidIdentifier({ field: 'parentColumn', value: parentColumn });
+    RecursiveTreeSQL.assertValidIdentifier({ field: 'name', value: name });
+    RecursiveTreeSQL.assertValidIdentifier({ field: 'idColumn', value: idColumn });
+    RecursiveTreeSQL.assertValidIdentifier({ field: 'parentColumn', value: parentColumn });
     columns.forEach((column) => {
-      return RecursiveTreeSql.assertValidIdentifier({ field: 'columns', value: column });
+      return RecursiveTreeSQL.assertValidIdentifier({ field: 'columns', value: column });
     });
 
     if (!RecursiveTreeDirections.isValid(direction)) {
       throw getError({
-        message: `[RecursiveTreeSql.walk] Invalid 'direction' | Expected ${RecursiveTreeDirections.UP} or ${RecursiveTreeDirections.DOWN} | Got: ${direction}`,
+        message: `[RecursiveTreeSQL.walk] Invalid 'direction' | Expected ${RecursiveTreeDirections.UP} or ${RecursiveTreeDirections.DOWN} | Got: ${direction}`,
       });
     }
 
     if (!Number.isInteger(maxDepth) || maxDepth <= 0) {
       throw getError({
-        message: `[RecursiveTreeSql.walk] Invalid 'maxDepth' | Expected a positive integer | Got: ${maxDepth}`,
+        message: `[RecursiveTreeSQL.walk] Invalid 'maxDepth' | Expected a positive integer | Got: ${maxDepth}`,
       });
     }
 
     if (!is(table, Table)) {
       throw getError({
-        message: `[RecursiveTreeSql.walk] Invalid 'table' | Expected a Drizzle table | Got: ${typeof table}`,
+        message: `[RecursiveTreeSQL.walk] Invalid 'table' | Expected a Drizzle table | Got: ${typeof table}`,
       });
     }
 
-    const engine = RecursiveTreeSql.detectEngine(table);
+    const engine = RecursiveTreeSQL.detectEngine(table);
 
     const tableName = getTableName(table);
-    RecursiveTreeSql.assertValidIdentifier({ field: 'table', value: tableName });
+    RecursiveTreeSQL.assertValidIdentifier({ field: 'table', value: tableName });
 
     // A Postgres table declared with `pgSchema('commerce').table(...)` lives outside the search path,
     // so the unqualified name would read the wrong relation or none. SQLite has no schemas.
     const schemaName = is(table, PgTable) ? getTableConfig(table).schema : undefined;
 
     if (schemaName !== undefined) {
-      RecursiveTreeSql.assertValidIdentifier({ field: 'schema', value: schemaName });
+      RecursiveTreeSQL.assertValidIdentifier({ field: 'schema', value: schemaName });
     }
 
     const tableIdentifier =
@@ -194,12 +194,12 @@ export class RecursiveTreeSql {
       sql`, `,
     );
 
-    const depthCast = RecursiveTreeSql.compileDepthCast({ engine, depth: startDepth });
+    const depthCast = RecursiveTreeSQL.compileDepthCast({ engine, depth: startDepth });
     const { basePathColumns, recursivePathColumns } = trackPath
-      ? RecursiveTreeSql.compileCycleGuardFragments({ engine, idIdentifier })
+      ? RecursiveTreeSQL.compileCycleGuardFragments({ engine, idIdentifier })
       : { basePathColumns: sql``, recursivePathColumns: sql`` };
 
-    const rootCondition = RecursiveTreeSql.compileRootCondition({
+    const rootCondition = RecursiveTreeSQL.compileRootCondition({
       rootId,
       start,
       direction,
@@ -250,14 +250,14 @@ export class RecursiveTreeSql {
     if (start !== undefined) {
       if (start !== 'all') {
         throw getError({
-          message: `[RecursiveTreeSql.walk] Invalid 'start' | Expected 'all' or no value | Got: ${String(start)}`,
+          message: `[RecursiveTreeSQL.walk] Invalid 'start' | Expected 'all' or no value | Got: ${String(start)}`,
         });
       }
 
       if (rootId !== undefined) {
         throw getError({
           message:
-            "[RecursiveTreeSql.walk] Invalid 'start' | 'all' makes every row a root, so it cannot be combined with 'rootId'",
+            "[RecursiveTreeSQL.walk] Invalid 'start' | 'all' makes every row a root, so it cannot be combined with 'rootId'",
         });
       }
 
@@ -268,7 +268,7 @@ export class RecursiveTreeSql {
     if (rootId === undefined) {
       if (direction === RecursiveTreeDirections.UP) {
         throw getError({
-          message: `[RecursiveTreeSql.walk] Invalid 'rootId' | An ${RecursiveTreeDirections.UP} walk needs at least one root | Got: undefined`,
+          message: `[RecursiveTreeSQL.walk] Invalid 'rootId' | An ${RecursiveTreeDirections.UP} walk needs at least one root | Got: undefined`,
         });
       }
 
@@ -282,7 +282,7 @@ export class RecursiveTreeSql {
     if (rootId.length === 0) {
       throw getError({
         message:
-          "[RecursiveTreeSql.walk] Invalid 'rootId' | An empty list of roots would return nothing | Got: []",
+          "[RecursiveTreeSQL.walk] Invalid 'rootId' | An empty list of roots would return nothing | Got: []",
       });
     }
 
@@ -294,7 +294,7 @@ export class RecursiveTreeSql {
     )})`;
   }
 
-  /** See {@link RecursiveTreeSql} for why there is no separate `engine` option. */
+  /** See {@link RecursiveTreeSQL} for why there is no separate `engine` option. */
   private static detectEngine(table: Table): TRecursiveTreeEngine {
     if (is(table, PgTable)) {
       return RecursiveTreeEngines.POSTGRES;
@@ -305,7 +305,7 @@ export class RecursiveTreeSql {
     }
 
     throw getError({
-      message: `[RecursiveTreeSql.walk] Invalid 'table' | Expected a Postgres or SQLite Drizzle table | Got: ${getTableName(table)}`,
+      message: `[RecursiveTreeSQL.walk] Invalid 'table' | Expected a Postgres or SQLite Drizzle table | Got: ${getTableName(table)}`,
     });
   }
 
@@ -322,13 +322,13 @@ export class RecursiveTreeSql {
       }
       default: {
         throw getError({
-          message: `[RecursiveTreeSql.walk] Invalid 'engine' | Got: ${engine}`,
+          message: `[RecursiveTreeSQL.walk] Invalid 'engine' | Got: ${engine}`,
         });
       }
     }
   }
 
-  /** See {@link RecursiveTreeSql} for why Postgres and SQLite need different `path`/`is_cycle` shapes. */
+  /** See {@link RecursiveTreeSQL} for why Postgres and SQLite need different `path`/`is_cycle` shapes. */
   private static compileCycleGuardFragments(opts: {
     engine: TRecursiveTreeEngine;
     idIdentifier: Name;
@@ -350,7 +350,7 @@ export class RecursiveTreeSql {
       }
       default: {
         throw getError({
-          message: `[RecursiveTreeSql.walk] Invalid 'engine' | Got: ${engine}`,
+          message: `[RecursiveTreeSQL.walk] Invalid 'engine' | Got: ${engine}`,
         });
       }
     }

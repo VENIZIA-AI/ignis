@@ -10,7 +10,7 @@ import type {
   TStaticAssetRoutes,
   TStaticAssetServerUploadOptions,
 } from '@/components/static-asset/common';
-import { OpenApiResponse } from '@venizia/ignis-kernel';
+import { OpenAPIResponse } from '@venizia/ignis-kernel';
 import { z } from '@hono/zod-openapi';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { AppErrorMiddleware } from '@/middlewares';
@@ -731,7 +731,7 @@ describe('StaticAsset controller — extend.after hook', () => {
             configs: {
               method: 'get',
               path: '/health',
-              responses: OpenApiResponse.json({
+              responses: OpenAPIResponse.json({
                 schema: z.object({ basePath: z.string() }),
               }),
             },
@@ -766,7 +766,7 @@ describe('StaticAsset controller — extend.after hook', () => {
             configs: {
               method: 'get',
               path: '/health',
-              responses: OpenApiResponse.json({
+              responses: OpenAPIResponse.json({
                 schema: z.object({ buckets: z.number() }),
               }),
             },

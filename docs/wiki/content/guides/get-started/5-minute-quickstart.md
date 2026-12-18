@@ -99,22 +99,22 @@ Important files:
 - `Makefile` - the Makefile has `make dev` (starts every app) and VULCAN's shared targets; `make help` lists them.
 - `AGENTS.md` / `.agents/` - stores rules and knowledge for coding agents.
 - `.configs/vulcan.config.mts` and `.configs/vulcan/` - configure VULCAN tooling for the repo, one file per group (`project`, `agent`, `guard`, `board`, `knowledge`, `check`, `common`).
-- `services/core-api/src/application.ts` - defines the application: `AutoArtifacts` finds decorated classes, and `ApiReferenceComponent` serves the docs.
+- `services/core-api/src/application.ts` - defines the application: `AutoArtifacts` finds decorated classes, and `APIReferenceComponent` serves the docs.
 - `services/core-api/src/controllers/hello.controller.ts` - defines the sample controller:
 
 ```ts
 import { z } from '@hono/zod-openapi';
 import {
-  BaseRestController,
+  BaseRESTController,
   controller,
   get,
-  OpenApiResponse,
+  OpenAPIResponse,
   type TRouteContext,
 } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 
 @controller({ path: '/hello' })
-export class HelloController extends BaseRestController {
+export class HelloController extends BaseRESTController {
   constructor() {
     super({ scope: HelloController.name });
   }
@@ -126,7 +126,7 @@ export class HelloController extends BaseRestController {
     configs: {
       path: '/',
       responses: {
-        [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponse.jsonContent({
+        [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.jsonContent({
           description: 'Says hello',
           schema: z.object({ message: z.string() }),
         }),

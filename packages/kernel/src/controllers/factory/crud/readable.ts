@@ -4,7 +4,7 @@ import type { TAnyObjectSchema } from '@/controllers/common/schema-builders';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { Env, Schema } from 'hono';
 import type { TEntityDataObject, TEntityPersistObject, TRouteContext } from '../../common';
-import { AbstractCrudController } from './abstract';
+import { AbstractCRUDController } from './abstract';
 import { ResponseFormats } from '../../common';
 
 /** The one combination point of a base where and a request where; without a request side there is no `and` wrapper. */
@@ -32,7 +32,7 @@ const whereById = <TDataObject extends object>(opts: { id: IdType }): TWhere<TDa
 };
 
 /** Read tier: count / find / findById / findOne. Read-only controllers can extend this directly. */
-export abstract class ReadableCrudController<
+export abstract class ReadableCRUDController<
   TEntity extends AbstractEntity<TAnyObjectSchema> = AbstractEntity<TAnyObjectSchema>,
   RouteEnv extends Env = Env,
   RouteSchema extends Schema = {},
@@ -40,7 +40,7 @@ export abstract class ReadableCrudController<
   ConfigurableOptions extends object = {},
   TDataObject extends object = TEntityDataObject<TEntity>,
   TPersistObject extends object = TEntityPersistObject<TEntity>,
-> extends AbstractCrudController<
+> extends AbstractCRUDController<
   TEntity,
   RouteEnv,
   RouteSchema,

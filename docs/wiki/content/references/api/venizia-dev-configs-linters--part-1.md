@@ -195,7 +195,7 @@ export declare class AwaitSupport {
 
 Source: `packages/dev-configs/src/linters/house/await-support.ts`
 
-## `BrowserApiPatterns`
+## `BrowserAPIPatterns`
 
 *class*
 
@@ -204,9 +204,9 @@ table, so adding a pattern is adding a row here. Only forms a rule can tell apar
 debounce or a draft-saving timer is not.
 
 ```ts
-export declare class BrowserApiPatterns {
+export declare class BrowserAPIPatterns {
     static readonly PACKAGE = "@venizia/ardor-react";
-    static readonly TABLE: ReadonlyArray<IBrowserApiPattern>;
+    static readonly TABLE: ReadonlyArray<IBrowserAPIPattern>;
 }
 ```
 
@@ -274,16 +274,16 @@ export declare const eslintConfigs: Linter.Config[];
 
 Source: `packages/dev-configs/src/linters/eslint.ts`
 
-## `FrameworkApiPatterns`
+## `FrameworkAPIPatterns`
 
 *class*
 
-The forms the framework replaces outside React, one row each. Unlike `BrowserApiPatterns`, a row counts anywhere in a
+The forms the framework replaces outside React, one row each. Unlike `BrowserAPIPatterns`, a row counts anywhere in a
 file: a service or a module function can call the API as well as a component.
 
 ```ts
-export declare class FrameworkApiPatterns {
-    static readonly TABLE: ReadonlyArray<IFrameworkApiPattern>;
+export declare class FrameworkAPIPatterns {
+    static readonly TABLE: ReadonlyArray<IFrameworkAPIPattern>;
 }
 ```
 
@@ -424,17 +424,17 @@ export declare const houseEslintPlugin: ESLint.Plugin;
 
 Source: `packages/dev-configs/src/linters/house/plugin.ts`
 
-## `IBrowserApiPattern`
+## `IBrowserAPIPattern`
 
 *interface*
 
 One browser API the framework already wraps, and what to use instead.
 
 ```ts
-export interface IBrowserApiPattern {
+export interface IBrowserAPIPattern {
     /** The name `ignore` takes to switch the pattern off. */
     id: string;
-    match: TBrowserApiMatch;
+    match: TBrowserAPIMatch;
     /** What to use: the hooks, named as the message prints them. */
     hooks: string;
     /** The hand-written form, as the message prints it. */
@@ -444,17 +444,17 @@ export interface IBrowserApiPattern {
 
 Source: `packages/dev-configs/src/linters/house/browser-api-patterns.ts`
 
-## `IFrameworkApiPattern`
+## `IFrameworkAPIPattern`
 
 *interface*
 
 One hand-written form `@venizia/prefer-framework-api` reports anywhere in a file.
 
 ```ts
-export interface IFrameworkApiPattern {
+export interface IFrameworkAPIPattern {
     /** The name `ignore` takes to switch the row off. */
     id: string;
-    match: TFrameworkApiMatch;
+    match: TFrameworkAPIMatch;
     /** The whole message. */
     message: string;
     /** The row applies only in a package that depends on a package whose name starts with this. */
@@ -916,7 +916,7 @@ export declare class NoSilentCatchRule {
 
 Source: `packages/dev-configs/src/linters/house/no-silent-catch.rule.ts`
 
-## `NoTypedRequestJsonRule`
+## `NoTypedRequestJSONRule`
 
 *class*
 
@@ -925,7 +925,7 @@ the client never promised. Declare the body schema on the route and read `contex
 validate what `req.json()` answers with zod. `req.json()` without a type argument is not reported.
 
 ```ts
-export declare class NoTypedRequestJsonRule {
+export declare class NoTypedRequestJSONRule {
     static readonly NAME = "@venizia/no-typed-request-json";
     static readonly RULE: Rule.RuleModule;
     static build(opts?: {

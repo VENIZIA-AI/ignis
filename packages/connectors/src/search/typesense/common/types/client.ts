@@ -11,7 +11,7 @@ export interface ITypesenseNode {
 }
 
 // Narrow structural view of the client surface this connector needs - both the real Client and the in-test fake satisfy it without `as any`.
-interface ITypesenseDocumentsApi {
+interface ITypesenseDocumentsAPI {
   create(document: unknown, options?: unknown): Promise<unknown>;
   upsert(document: unknown, options?: unknown): Promise<unknown>;
   update(document: unknown, options: unknown): Promise<unknown>;
@@ -22,45 +22,45 @@ interface ITypesenseDocumentsApi {
   /** The export as a stream of NDJSON text: a Node `Readable` (`typesense-js`), which is async-iterable. */
   exportStream(options?: unknown): Promise<AsyncIterable<string | Uint8Array>>;
 }
-interface ITypesenseDocumentApi {
+interface ITypesenseDocumentAPI {
   retrieve(): Promise<unknown>;
   update(partialDocument: unknown, options?: unknown): Promise<unknown>;
   delete(options?: unknown): Promise<unknown>;
 }
-interface ITypesenseSynonymSetApi {
+interface ITypesenseSynonymSetAPI {
   upsert(params: unknown): Promise<unknown>;
   retrieve(): Promise<unknown>;
   delete(): Promise<unknown>;
 }
-interface ITypesenseSynonymSetsApi {
+interface ITypesenseSynonymSetsAPI {
   retrieve(): Promise<unknown>;
 }
-interface ITypesenseCollectionApi {
-  documents(): ITypesenseDocumentsApi;
-  documents(documentId: string): ITypesenseDocumentApi;
+interface ITypesenseCollectionAPI {
+  documents(): ITypesenseDocumentsAPI;
+  documents(documentId: string): ITypesenseDocumentAPI;
   retrieve(): Promise<CollectionSchema>;
   update(schema: unknown): Promise<unknown>;
   delete(options?: unknown): Promise<unknown>;
   exists(): Promise<boolean>;
 }
-interface ITypesenseCollectionsApi {
+interface ITypesenseCollectionsAPI {
   create(schema: CollectionCreateSchema): Promise<CollectionSchema>;
   retrieve(options?: unknown): Promise<CollectionSchema[]>;
 }
-interface ITypesenseAliasApi {
+interface ITypesenseAliasAPI {
   retrieve(): Promise<unknown>;
 }
-interface ITypesenseAliasesApi {
+interface ITypesenseAliasesAPI {
   upsert(name: string, mapping: unknown): Promise<unknown>;
 }
 /** Narrow structural view of the Typesense client the connector needs, so a test fake can stand in for the real `Client`. */
 export interface ITypesenseClientLike {
-  collections(): ITypesenseCollectionsApi;
-  collections(collectionName: string): ITypesenseCollectionApi;
-  aliases(): ITypesenseAliasesApi;
-  aliases(aliasName: string): ITypesenseAliasApi;
-  synonymSets(): ITypesenseSynonymSetsApi;
-  synonymSets(synonymSetName: string): ITypesenseSynonymSetApi;
+  collections(): ITypesenseCollectionsAPI;
+  collections(collectionName: string): ITypesenseCollectionAPI;
+  aliases(): ITypesenseAliasesAPI;
+  aliases(aliasName: string): ITypesenseAliasAPI;
+  synonymSets(): ITypesenseSynonymSetsAPI;
+  synonymSets(synonymSetName: string): ITypesenseSynonymSetAPI;
   health: { retrieve(): Promise<unknown> };
   multiSearch: {
     perform(searchRequests: unknown, commonParams?: unknown, options?: unknown): Promise<unknown>;

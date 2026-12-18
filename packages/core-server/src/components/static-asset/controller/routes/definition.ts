@@ -1,6 +1,6 @@
 import type { IAuthRouteConfig } from '@venizia/ignis-kernel';
 import { z } from '@hono/zod-openapi';
-import { OpenApiResponse } from '@venizia/ignis-kernel';
+import { OpenAPIResponse } from '@venizia/ignis-kernel';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { IStaticAssetRouteEnv } from './context';
 
@@ -54,7 +54,7 @@ export class StaticAssetDefinition {
     return assemble({
       ...opts,
       contentType: HTTP.HeaderValues.APPLICATION_JSON,
-      responses: OpenApiResponse.json({
+      responses: OpenAPIResponse.json({
         schema: opts.response,
         description: opts.description,
       }),
@@ -68,7 +68,7 @@ export class StaticAssetDefinition {
     return assemble({
       ...opts,
       contentType: HTTP.HeaderValues.MULTIPART_FORM_DATA,
-      responses: OpenApiResponse.json({ schema: opts.response }),
+      responses: OpenAPIResponse.json({ schema: opts.response }),
     });
   }
 
@@ -85,7 +85,7 @@ export class StaticAssetDefinition {
             },
           },
         },
-        ...OpenApiResponse.errors(),
+        ...OpenAPIResponse.errors(),
       },
     });
   }

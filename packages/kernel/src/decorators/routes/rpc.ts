@@ -1,10 +1,10 @@
-import type { IRpcMetadata } from '@/helpers/inversion/common/types';
+import type { IRPCMetadata } from '@/helpers/inversion/common/types';
 import { MetadataRegistry } from '@/helpers/inversion/registry';
 import { GRPC } from '@venizia/ignis-helpers/common';
 import { DroppedRouteDecorators } from './common';
 
 /** Generic RPC decorator. Registers RPC config in metadata registry. */
-export const rpc = <RpcRouteConfigType extends IRpcMetadata>(opts: {
+export const rpc = <RpcRouteConfigType extends IRPCMetadata>(opts: {
   configs: RpcRouteConfigType;
 }) => {
   return function (
@@ -25,7 +25,7 @@ export const rpc = <RpcRouteConfigType extends IRpcMetadata>(opts: {
 };
 
 /** Unary RPC decorator. Equivalent to @rpc but automatically sets method to 'unary'. */
-export const unary = <RpcRouteConfigType extends Omit<IRpcMetadata, 'method'>>(opts: {
+export const unary = <RpcRouteConfigType extends Omit<IRPCMetadata, 'method'>>(opts: {
   configs: RpcRouteConfigType;
 }) => {
   return rpc({
@@ -34,7 +34,7 @@ export const unary = <RpcRouteConfigType extends Omit<IRpcMetadata, 'method'>>(o
 };
 
 /** Server streaming RPC decorator. Equivalent to @rpc but automatically sets method to 'server_streaming'. */
-export const serverStream = <RpcRouteConfigType extends Omit<IRpcMetadata, 'method'>>(opts: {
+export const serverStream = <RpcRouteConfigType extends Omit<IRPCMetadata, 'method'>>(opts: {
   configs: RpcRouteConfigType;
 }) => {
   return rpc({
@@ -43,7 +43,7 @@ export const serverStream = <RpcRouteConfigType extends Omit<IRpcMetadata, 'meth
 };
 
 /** Client streaming RPC decorator. Equivalent to @rpc but automatically sets method to 'client_streaming'. */
-export const clientStream = <RpcRouteConfigType extends Omit<IRpcMetadata, 'method'>>(opts: {
+export const clientStream = <RpcRouteConfigType extends Omit<IRPCMetadata, 'method'>>(opts: {
   configs: RpcRouteConfigType;
 }) => {
   return rpc({
@@ -52,7 +52,7 @@ export const clientStream = <RpcRouteConfigType extends Omit<IRpcMetadata, 'meth
 };
 
 /** Bidirectional streaming RPC decorator. Equivalent to @rpc but automatically sets method to 'bidi_streaming'. */
-export const bidiStream = <RpcRouteConfigType extends Omit<IRpcMetadata, 'method'>>(opts: {
+export const bidiStream = <RpcRouteConfigType extends Omit<IRPCMetadata, 'method'>>(opts: {
   configs: RpcRouteConfigType;
 }) => {
   return rpc({

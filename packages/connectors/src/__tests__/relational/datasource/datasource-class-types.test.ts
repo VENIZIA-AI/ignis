@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { pgTable, text } from 'drizzle-orm/pg-core';
-import { BindingKey, datasource, model, repository, RestApplication } from '@venizia/ignis-kernel';
+import { BindingKey, datasource, model, repository, RESTApplication } from '@venizia/ignis-kernel';
 import type { IApplicationInfo, TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { BasePostgresDataSource, DefaultCRUDRepository, ModelFactory } from '@/relational/postgres';
 import type { IFakeSettings } from '../fixtures/fake-engine.fixture';
@@ -40,7 +40,7 @@ class CustomDriverLine extends ModelFactory.defineEntity({ table: lineTable }) {
 @repository({ model: CustomDriverLine, dataSource: CustomDriverDataSource })
 class LineRepository extends DefaultCRUDRepository<typeof lineTable> {}
 
-class CustomDriverApplication extends RestApplication {
+class CustomDriverApplication extends RESTApplication {
   getAppInfo(): IApplicationInfo {
     return { name: 'custom-driver-app', version: '0.0.0', description: '' };
   }

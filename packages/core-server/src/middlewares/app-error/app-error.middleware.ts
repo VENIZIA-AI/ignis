@@ -1,7 +1,7 @@
 import { Environment, ErrorPrettier } from '@venizia/ignis-helpers';
 import { BaseAppErrorMiddleware } from '@venizia/ignis-kernel';
 import type { Context } from 'hono';
-import { GrpcNativeCallStore } from '@/controllers/grpc/native/call.store';
+import { GRPCNativeCallStore } from '@/controllers/grpc/native/call.store';
 
 /** The longest host name DNS carries, and a port. */
 const MAX_LOGGED_HOST = 261;
@@ -43,7 +43,7 @@ export class AppErrorMiddleware extends BaseAppErrorMiddleware {
   private static readCallUrl(opts: { context: Context }): string {
     const { context } = opts;
 
-    if (!GrpcNativeCallStore.read({ env: context.env })) {
+    if (!GRPCNativeCallStore.read({ env: context.env })) {
       return context.req.url;
     }
 

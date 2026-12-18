@@ -1,24 +1,24 @@
 import { EnvKeys } from '@/common/env-keys';
 import type { TToggle } from '@venizia/ignis-helpers/common';
-import type { IGrpcNativeOptions } from '@venizia/ignis/grpc';
+import type { IGRPCNativeOptions } from '@venizia/ignis/grpc';
 import { AppEnvs, getError, Parser } from '@venizia/ignis-helpers';
 import { existsSync, readFileSync } from 'node:fs';
 
 /** The native gRPC port, read from the environment. */
-export class GrpcNativeSetting {
-  static read(): TToggle<IGrpcNativeOptions> {
+export class GRPCNativeSetting {
+  static read(): TToggle<IGRPCNativeOptions> {
     return {
       use: true,
       // `0` takes a free port; the listener's `getAddress()` answers it.
-      port: GrpcNativeSetting.readNumber({ key: EnvKeys.APP_ENV_GRPC_PORT, fallback: 50_051 }),
+      port: GRPCNativeSetting.readNumber({ key: EnvKeys.APP_ENV_GRPC_PORT, fallback: 50_051 }),
       host: AppEnvs.get(EnvKeys.APP_ENV_GRPC_HOST, { defaultValue: '127.0.0.1' }),
-      tls: GrpcNativeSetting.readTls(),
-      shutdownTimeout: GrpcNativeSetting.readNumber({
+      tls: GRPCNativeSetting.readTls(),
+      shutdownTimeout: GRPCNativeSetting.readNumber({
         key: EnvKeys.APP_ENV_GRPC_SHUTDOWN_TIMEOUT_MS,
         fallback: 5_000,
       }),
       limits: {
-        concurrentStreams: GrpcNativeSetting.readNumber({
+        concurrentStreams: GRPCNativeSetting.readNumber({
           key: EnvKeys.APP_ENV_GRPC_MAX_STREAMS,
           fallback: 100,
         }),
@@ -48,10 +48,10 @@ export class GrpcNativeSetting {
 
     return {
       use: true,
-      key: GrpcNativeSetting.readPem({
+      key: GRPCNativeSetting.readPem({
         path: AppEnvs.get(EnvKeys.APP_ENV_GRPC_TLS_KEY, { defaultValue: './certs/server.key' }),
       }),
-      cert: GrpcNativeSetting.readPem({
+      cert: GRPCNativeSetting.readPem({
         path: AppEnvs.get(EnvKeys.APP_ENV_GRPC_TLS_CERT, { defaultValue: './certs/server.crt' }),
       }),
     };
@@ -60,7 +60,7 @@ export class GrpcNativeSetting {
   private static readPem(opts: { path: string }) {
     if (!existsSync(opts.path)) {
       throw getError({
-        message: `[GrpcNativeSetting] TLS is on and ${opts.path} does not exist | run: bun run certs`,
+        message: `[GRPCNativeSetting] TLS is on and ${opts.path} does not exist | run: bun run certs`,
       });
     }
 

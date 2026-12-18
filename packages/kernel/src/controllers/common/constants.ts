@@ -1,6 +1,6 @@
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 import { HTTP, ConstClass } from '@venizia/ignis-helpers/common';
-import type { TCrudRoutes, TResponseHeaders } from './types';
+import type { TCRUDRoutes, TResponseHeaders } from './types';
 
 /**
  * Constants with NO zod import, deliberately. The container's controller mixin imports
@@ -29,7 +29,7 @@ export class ResponseFormats extends ConstClass {
 export type TResponseFormat = TConstValue<typeof ResponseFormats>;
 
 /** Standard REST API path constants for CRUD controllers. */
-export class RestPaths {
+export class RESTPaths {
   static readonly ROOT = '/';
   static readonly COUNT = '/count';
   static readonly FIND_ONE = '/find-one';
@@ -37,14 +37,14 @@ export class RestPaths {
 }
 
 /** Route groups to spread into the `routes` of a CRUD controller. */
-export class CrudRoutes {
+export class CRUDRoutes {
   /** The four read routes: `count`, `find`, `findById` and `findOne`. */
   static readonly READ = {
     count: true,
     find: true,
     findById: true,
     findOne: true,
-  } satisfies TCrudRoutes;
+  } satisfies TCRUDRoutes;
 }
 
 /** OpenAPI response headers every CRUD route documents: the request tracing id, the record count and the response format. */

@@ -2,14 +2,14 @@ import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import {
   NativeFetcher,
-  UrlGuard,
-  UrlSafetyDefaults,
+  URLGuard,
+  URLSafetyDefaults,
   type IBucketRef,
   type IObjectRef,
   type IFileStat,
   type IStorageHelper,
   type IUploadResult,
-  type IUrlSafetyPolicy,
+  type IURLSafetyPolicy,
 } from '@venizia/ignis-helpers';
 
 /**
@@ -19,13 +19,13 @@ import {
  * This does NOT write a meta link. The columns an application attaches to an object - a principal,
  * a variant - come from its own domain, not from the object, so the row stays the caller's.
  */
-export interface IStaticAssetIngestFromUrlResult {
+export interface IStaticAssetIngestFromURLResult {
   upload: IUploadResult;
   stat: IFileStat;
 }
 
 /** Where a fetched object lands, and what it is attached to. */
-export interface IStaticAssetIngestFromUrlOptions {
+export interface IStaticAssetIngestFromURLOptions {
   helper: IStorageHelper;
   url: string;
   bucket: IBucketRef;
@@ -41,7 +41,7 @@ export interface IStaticAssetIngestFromUrlOptions {
   folderPath?: string;
 
   /** Absent leaves IGNIS's own default: https only, no private address, 3 hops, 10s, 10 MB. */
-  policy?: IUrlSafetyPolicy;
+  policy?: IURLSafetyPolicy;
 
   /**
    * Folder nesting the key may carry.
@@ -73,20 +73,20 @@ export class StaticAssetIngest {
    *
    * The url is fetched by a `NativeFetcher` with a `guard` - scheme allow-list, every resolved address
    * checked, redirects walked by hand with a per-hop re-check, a timeout and a size cap. The connection goes to the
-   * address that was checked, so a DNS answer that changes afterwards is never used; see `UrlGuard`.
+   * address that was checked, so a DNS answer that changes afterwards is never used; see `URLGuard`.
    *
    * The served content type is decided from the stored KEY, never from what the remote host
    * claimed - the same rule the asset routes apply, and for the same reason.
    */
   static async fromUrl(
-    opts: IStaticAssetIngestFromUrlOptions,
-  ): Promise<IStaticAssetIngestFromUrlResult> {
+    opts: IStaticAssetIngestFromURLOptions,
+  ): Promise<IStaticAssetIngestFromURLResult> {
     const { helper, url, bucket, folderPath, policy, resolveKey, normalizeLinkFn } = opts;
 
-    const maxBytes = policy?.maxBytes ?? UrlSafetyDefaults.MAX_BYTES;
+    const maxBytes = policy?.maxBytes ?? URLSafetyDefaults.MAX_BYTES;
     const fetcher = new NativeFetcher({
       name: StaticAssetIngest.name,
-      guardEngine: UrlGuard,
+      guardEngine: URLGuard,
     });
     // The fetcher refuses a declared size over the cap before anything is read, and hands back a body that fails the moment the bytes cross it.
     const response = await fetcher.get({ url, guard: policy ?? {}, maxBytes });

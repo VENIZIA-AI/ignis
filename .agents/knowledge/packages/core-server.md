@@ -40,7 +40,7 @@ and `socket.io` are optional peers installed only by apps that need them.
 ## Core and the kernel
 
 The engine-neutral, browser-pure half of the framework lives in `@venizia/ignis-kernel`: the DI
-`Container`, `AbstractApplication` / `RestApplication`, the base component, controller, datasource,
+`Container`, `AbstractApplication` / `RESTApplication`, the base component, controller, datasource,
 model, provider, repository and service classes, the `@controller` / `@repository` / `@datasource` /
 `@model` decorator layer, `MetadataRegistry`, the binding-key namespaces, and the authentication and
 authorization seams. `packages/core-server/src/index.ts` re-exports the kernel barrel wholesale, so
@@ -53,7 +53,7 @@ middlewares.
 ## Application lifecycle
 
 `BaseApplication` (`src/applications/base.ts`) extends `ServerApplication`, which extends the
-kernel's `RestApplication` and `AbstractApplication`. It runs twelve ordered phases:
+kernel's `RESTApplication` and `AbstractApplication`. It runs twelve ordered phases:
 `staticConfigure`, `preConfigure`, `hydrateSecrets`, `registerDataSources`, `registerComponents`,
 `wireSecretRotatables`, `registerControllers`, `postConfigure`, `verifyBindings` (opt-in through
 `configs.bootChecks.binding.doVerify`), `setupMiddlewares`, `start`, `executePostStartHooks`.
@@ -83,16 +83,16 @@ were deleted on 2026-09-11: they fed one log line and selected no datasource.
 
 ## Controllers
 
-`BaseRestController` (`packages/kernel/src/controllers/rest/`) wraps an `OpenAPIHono` router.
+`BaseRESTController` (`packages/kernel/src/controllers/rest/`) wraps an `OpenAPIHono` router.
 Routes can be defined three ways in the same controller: decorator (`@get`, `@post`, `@put`,
 `@patch`, `@del`), imperative (`this.defineRoute({ configs, handler })`), or fluent
-(`this.bindRoute({ configs }).to({ handler })`). `CrudControllerFactory.build()`
+(`this.bindRoute({ configs }).to({ handler })`). `CRUDControllerFactory.build()`
 (`packages/kernel/src/controllers/factory/`) generates a full CRUD controller from an entity and
 repository. gRPC controllers (ConnectRPC) are the one controller tier left in core
 (`src/controllers/grpc/`) and register through the same `@controller` decorator with
 `transport: 'grpc'`. The application port serves Connect and gRPC-Web. Native gRPC is an optional `node:http2`
-listener (`GrpcComponent` options `native: { use: true, port }`, peer `@connectrpc/connect-node`): it passes each call
-through the application's `fetch` with a `GrpcNativeCallStore` as env, and the RPC route writes the answer on the node
+listener (`GRPCComponent` options `native: { use: true, port }`, peer `@connectrpc/connect-node`): it passes each call
+through the application's `fetch` with a `GRPCNativeCallStore` as env, and the RPC route writes the answer on the node
 stream. See [Controller system](/architecture/controller-system.md) and [gRPC native port](/architecture/grpc-native-port.md).
 
 ## Repository hierarchy
@@ -126,21 +126,21 @@ barrel re-exports only the `postgres` connector, because it never value-imports 
 their client packages optional peers. A datasource's driver is named by passing the driver CLASS to
 `@datasource({ driver })`, not a string - a class reference is what actually pulls an optional peer
 into a consumer's bundle. `/search` and `/typesense` no longer carry the search controllers - they
-come from `@venizia/ignis-connectors/search/controllers` or `/typesense/controllers` - and `RecursiveTreeSql`
+come from `@venizia/ignis-connectors/search/controllers` or `/typesense/controllers` - and `RecursiveTreeSQL`
 moved from `kernel` to `connectors`; the root still exports it through the postgres alias (see
 [connectors](/packages/connectors.md)). DataSources auto-discover their schema from every `@repository` binding that
 references them; no manual schema wiring is needed.
 
 ## Components
 
-Built-in components live in `src/components/`: `HealthCheckComponent`, `ApiReferenceComponent`
+Built-in components live in `src/components/`: `HealthCheckComponent`, `APIReferenceComponent`
 (interactive OpenAPI UI, Scalar or Swagger UI - the successor to `SwaggerComponent`, whose deprecated
 `Swagger*` aliases are all REMOVED), `AuthenticateComponent` (JWT + Basic strategies), `AuthorizeComponent` (Casbin
-RBAC), `RequestTrackerComponent`, `GrpcComponent`, `StaticAssetComponent`, `MailComponent`,
+RBAC), `RequestTrackerComponent`, `GRPCComponent`, `StaticAssetComponent`, `MailComponent`,
 `SocketIOComponent`, and `WebSocketComponent`. The root barrel carries `AuthenticateComponent`,
-`AuthorizeComponent`, `HealthCheckComponent`, `RequestTrackerComponent`, `ApiReferenceComponent`,
-and - through the wholesale kernel re-export, not from `src/components/` - `RestComponent`;
-`GrpcComponent`, `MailComponent`, `SocketIOComponent`, `StaticAssetComponent`, and
+`AuthorizeComponent`, `HealthCheckComponent`, `RequestTrackerComponent`, `APIReferenceComponent`,
+and - through the wholesale kernel re-export, not from `src/components/` - `RESTComponent`;
+`GRPCComponent`, `MailComponent`, `SocketIOComponent`, `StaticAssetComponent`, and
 `WebSocketComponent` are excluded from the barrel and must be imported from their sub-path
 (`@venizia/ignis/grpc`, `/mail`, `/socket-io`, `/static-asset`, `/websocket`).
 The mail template engine is a SELF-WRITTEN renderer (`MailTemplateRenderer`, `components/mail/template/renderer.ts`), not Mustache: Mustache resolves keys with `in` (it reaches the prototype), and its partials, lambdas and delimiter changes are attack surface. It reads own properties only, refuses a function value, an object or a list in a text slot (`core.mail.template_invalid`, never `[object Object]`), a malformed template and any partial/comment/delimiter/`&` tag; it has the sections `{{#list}}`, `{{#flag}}`, `{{^flag}}` (item keys resolve against the item, then the outer data) and `missing: 'empty' | 'keep' | 'throw'` (default `'empty'`). `requireValidate` checks the keys outside the sections and names them all; a section key is reported by `validateTemplateData` but never missing. `/mail` needs `bullmq` only when its BullMQ queue executor is used: `BullMQHelper` loads the peer

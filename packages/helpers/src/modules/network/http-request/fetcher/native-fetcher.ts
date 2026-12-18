@@ -1,6 +1,6 @@
 import { HTTP } from '@/common/constants/http';
 import { getError } from '@/modules/error';
-import type { IUrlSafetyPolicy } from '@/modules/network/url/safety/common/types';
+import type { IURLSafetyPolicy } from '@/modules/network/url/safety/common/types';
 import {
   type IQueryStringOptions,
   QueryStringSeparators,
@@ -94,7 +94,7 @@ export class NativeFetcher extends AbstractNetworkFetchableHelper<
     baseUrl?: string;
     defaults?: IFetcherDefaults;
     hooks?: IFetcherHooks;
-    /** The server half of the url guard (`UrlGuard`); a call that passes `guard` needs it. */
+    /** The server half of the url guard (`URLGuard`); a call that passes `guard` needs it. */
     guardEngine?: IFetchGuard;
     /** What sends a request, in place of the global `fetch` (read at call time): a test double, a proxy, an instrumented client. */
     fetch?: TNativeFetchSender;
@@ -127,7 +127,7 @@ export class NativeFetcher extends AbstractNetworkFetchableHelper<
 
   /** With a guard the pipeline alone picks the connection: an option that picks one is refused, per call or in `defaultConfigs`. */
   protected override assertCallSupported(opts: {
-    guard?: IUrlSafetyPolicy;
+    guard?: IURLSafetyPolicy;
     extra: Record<string | symbol, unknown>;
   }): void {
     if (opts.guard === undefined) {

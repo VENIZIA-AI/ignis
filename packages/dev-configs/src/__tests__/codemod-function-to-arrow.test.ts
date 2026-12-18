@@ -9,7 +9,7 @@ import {
   FunctionToArrow,
   type TArrowSkipReason,
 } from '../cli/codemod/function-to-arrow';
-import { CliOutput } from '../common/cli-output';
+import { CLIOutput } from '../common/cli-output';
 
 const rewrite = (source: string, fileName = 'src/a.ts') => {
   return FunctionToArrow.rewrite({ typescript: ts, fileName, source });
@@ -187,10 +187,10 @@ describe('devz codemod function-to-arrow: the command', () => {
     writeFileSync(join(root, 'src/a.ts'), 'function a() {}\nfunction* b() {}\n');
     execFileSync('git', ['add', '-A'], { cwd: root });
     logs = [];
-    spyOn(CliOutput, 'log').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'log').mockImplementation((...args) => {
       logs.push(args.join(' '));
     });
-    spyOn(CliOutput, 'error').mockImplementation(() => {});
+    spyOn(CLIOutput, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {

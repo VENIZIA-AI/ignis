@@ -582,7 +582,7 @@ Both `searches` entries and `commonParams` are camelCase (`filterBy`, `queryBy`,
 
 ## Search Controller Factory
 
-`SearchControllerFactory.build` generates the search endpoints you list, mirroring how `CrudControllerFactory.build` generates CRUD endpoints:
+`SearchControllerFactory.build` generates the search endpoints you list, mirroring how `CRUDControllerFactory.build` generates CRUD endpoints:
 
 ```typescript
 // src/controllers/search.controller.ts
@@ -601,13 +601,13 @@ const BaseSearchController = SearchControllerFactory.build({
 export class ArticleSearchController extends BaseSearchController {}
 ```
 
-The subclass needs no constructor. The factory injects the repository bound under the class name, the same way `CrudControllerFactory.build` does. The path is only on `@controller`. To inject a different repository, declare your own constructor with `@inject` on its first parameter - that wins.
+The subclass needs no constructor. The factory injects the repository bound under the class name, the same way `CRUDControllerFactory.build` does. The path is only on `@controller`. To inject a different repository, declare your own constructor with `@inject` on its first parameter - that wins.
 
 Import the factory from `@venizia/ignis-connectors/typesense/controllers` (or `@venizia/ignis-connectors/search/controllers`), never from `@venizia/ignis-connectors/typesense`. That entry loads without `hono`, so it carries no controller.
 
 `authenticate` is required. `{ strategies: [Authentication.STRATEGY_JWT] }` admits a JWT caller only, and `{ skip: true }` opens the routes on purpose. A config with no strategy and no `skip` throws when the controller is built, so a route is never open by omission. `{ skip: true }` also drops `authorize`, as it does for any route.
 
-`routes.search: { use: true }` registers `POST /search` (request body is the mode-discriminated schema, so validation and OpenAPI come for free, and the handler dispatches to `repository.search`). `routes.multiSearch: { use: true }` registers `POST /multi-search`, which dispatches to `dataSource.multiSearch`. A route that is left out, or `{ use: false }`, is not served. The routes register after the subclass's `binding()`. `mode: 'raw'` and multi-search answer `400` until the controller opts in: see [Raw mode and multi-search over HTTP](#raw-mode-and-multi-search-over-http). For anything the factory does not cover, write a custom `BaseRestController` calling `repository.search()` or `getClient()` directly.
+`routes.search: { use: true }` registers `POST /search` (request body is the mode-discriminated schema, so validation and OpenAPI come for free, and the handler dispatches to `repository.search`). `routes.multiSearch: { use: true }` registers `POST /multi-search`, which dispatches to `dataSource.multiSearch`. A route that is left out, or `{ use: false }`, is not served. The routes register after the subclass's `binding()`. `mode: 'raw'` and multi-search answer `400` until the controller opts in: see [Raw mode and multi-search over HTTP](#raw-mode-and-multi-search-over-http). For anything the factory does not cover, write a custom `BaseRESTController` calling `repository.search()` or `getClient()` directly.
 
 A route can document, and require, request headers with the same `request.headers` a CRUD route takes: a Zod object schema.
 

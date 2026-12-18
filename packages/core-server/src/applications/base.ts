@@ -3,7 +3,7 @@ import { ControllerTransports } from '@venizia/ignis-kernel';
 import { BindingKey, BindingNamespaces, CoreBindings } from '@venizia/ignis-kernel';
 import { EnvironmentKeys } from '@/common/environments';
 import { RequestTrackerComponent } from '@/components';
-import { GrpcComponent } from '@/components/controller/grpc';
+import { GRPCComponent } from '@/components/controller/grpc';
 import {
   BindingScopes,
   BindingValueTypes,
@@ -34,7 +34,7 @@ import { serveStatic } from '@hono/bun';
 import { ServerLoggerStartup } from './common';
 import { ServerBootSteps } from './boot-steps';
 import { ServerApplication } from './server';
-import type { IRestApplication } from '@venizia/ignis-kernel';
+import type { IRESTApplication } from '@venizia/ignis-kernel';
 import type { IBootSequenceStep } from '@venizia/ignis-kernel';
 
 /** Maps a secret bundle to env names: the explicit `keys` mapping when present, otherwise every bundle key under `prefix`. */
@@ -89,7 +89,7 @@ const selectSecretEnvKeys = (opts: {
  * await app.start();
  * ```
  */
-export abstract class BaseApplication extends ServerApplication implements IRestApplication {
+export abstract class BaseApplication extends ServerApplication implements IRESTApplication {
   protected secretsProvider?: ISecretHelper;
   protected secretsRegistration?: TSecretRegistration;
 
@@ -99,7 +99,7 @@ export abstract class BaseApplication extends ServerApplication implements IRest
     return joined || '/';
   }
 
-  /** Adds the gRPC branch the kernel cannot own: `GrpcComponent` needs `AbstractGrpcController`, core-only code that reaches `node:module`. */
+  /** Adds the gRPC branch the kernel cannot own: `GRPCComponent` needs `AbstractGRPCController`, core-only code that reaches `node:module`. */
   override async registerControllers(): Promise<void> {
     await super.registerControllers();
 
@@ -123,7 +123,7 @@ export abstract class BaseApplication extends ServerApplication implements IRest
             });
           }
 
-          const grpcComponent = new GrpcComponent(this);
+          const grpcComponent = new GRPCComponent(this);
           await grpcComponent.configure();
         }
 
@@ -405,7 +405,7 @@ export abstract class BaseApplication extends ServerApplication implements IRest
     });
   }
 
-  /** Adds what only a listening server has, on top of the kernel's three - which stay in `RestApplication` so a browser Worker answers with the same envelope. */
+  /** Adds what only a listening server has, on top of the kernel's three - which stay in `RESTApplication` so a browser Worker answers with the same envelope. */
   protected override async registerDefaultMiddlewares() {
     await Timing.measure({
       logger: this.logger,
@@ -487,7 +487,7 @@ export abstract class BaseApplication extends ServerApplication implements IRest
   }
 
   /**
-   * Version tripwire, body identical to `RestApplication.initialize()`: a stale kernel without
+   * Version tripwire, body identical to `RESTApplication.initialize()`: a stale kernel without
    * `getBootSequence()`/`runBootSequence()` throws here before any socket binds.
    */
   override async initialize(): Promise<void> {

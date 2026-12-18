@@ -1,7 +1,7 @@
-import { Authentication, BaseRestController, controller, get, post } from '@venizia/ignis';
+import { Authentication, BaseRESTController, controller, get, post } from '@venizia/ignis';
 import type { TValueOrPromise, TContextOf } from '@venizia/ignis';
 import { Environment, HTTP } from '@venizia/ignis-helpers';
-import { UuidV7Generator } from '@venizia/ignis-helpers/uuid';
+import { UUIDV7Generator } from '@venizia/ignis-helpers/uuid';
 import { RouteConfigs } from './definitions';
 
 @controller({
@@ -10,7 +10,7 @@ import { RouteConfigs } from './definitions';
     return !Environment.is({ name: Environment.PRODUCTION });
   },
 })
-export class TestController extends BaseRestController {
+export class TestController extends BaseRESTController {
   constructor() {
     super({ scope: TestController.name });
   }
@@ -61,7 +61,7 @@ export class TestController extends BaseRestController {
 
     return context.json(
       {
-        id: UuidV7Generator.generate(),
+        id: UUIDV7Generator.generate(),
         name: body.name,
         age: body.age,
       },

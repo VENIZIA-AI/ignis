@@ -1,12 +1,12 @@
-// Must precede the controllers/factory import below: avoids a circular-import TDZ error (BaseRestController not yet defined when health-check's controller extends it).
+// Must precede the controllers/factory import below: avoids a circular-import TDZ error (BaseRESTController not yet defined when health-check's controller extends it).
 import '@venizia/ignis-kernel';
 
 import { describe, expect, test } from 'bun:test';
 
 import {
   controller,
-  CrudControllerFactory,
-  CrudRoutes,
+  CRUDControllerFactory,
+  CRUDRoutes,
   model,
   repository,
 } from '@venizia/ignis-kernel';
@@ -79,9 +79,9 @@ describe('a search-backed CRUD controller keeps the document type of its reposit
   });
 
   test('this.repository and its payloads are typed with the document', () => {
-    const CrudController = CrudControllerFactory.build({
+    const CrudController = CRUDControllerFactory.build({
       repository: RowTypesArticleRepository,
-      routes: { ...CrudRoutes.READ, create: true },
+      routes: { ...CRUDRoutes.READ, create: true },
     });
 
     @controller({ path: '/articles' })
@@ -118,9 +118,9 @@ describe('a relational CRUD controller keeps the table row type of its repositor
   });
 
   test('this.repository and its payloads are typed with the table', () => {
-    const CrudController = CrudControllerFactory.build({
+    const CrudController = CRUDControllerFactory.build({
       repository: RowTypesNoteRepository,
-      routes: { ...CrudRoutes.READ, create: true },
+      routes: { ...CRUDRoutes.READ, create: true },
     });
 
     @controller({ path: '/notes' })

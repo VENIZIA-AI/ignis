@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { BaseNetworkRequest } from '@/modules/network/http-request/base-network-request';
 import { NativeFetcher } from '@/modules/network/http-request/fetcher/native-fetcher';
-import { UrlBuilder } from '@/modules/network/url/url-builder';
+import { URLBuilder } from '@/modules/network/url/url-builder';
 
 const BASE = 'https://api.example.com/v1/tenant';
 
@@ -17,7 +17,7 @@ const failure = (run: () => unknown): { statusCode?: number; message: string } =
   throw new Error('expected the call to throw');
 };
 
-describe('UrlBuilder.join: a path cannot leave the base', () => {
+describe('URLBuilder.join: a path cannot leave the base', () => {
   test.each([
     ['a dot-dot segment', ['..', 'admin']],
     ['a dot-dot inside a path', ['users/../../admin']],
@@ -31,7 +31,7 @@ describe('UrlBuilder.join: a path cannot leave the base', () => {
     ['a dot-dot with a trailing space', ['users', '.. ']],
   ])('%s is a 400', (_name, paths) => {
     const error = failure(() => {
-      return UrlBuilder.join({ baseUrl: BASE, paths, scope: 'T' });
+      return URLBuilder.join({ baseUrl: BASE, paths, scope: 'T' });
     });
 
     expect(error.statusCode).toBe(400);
@@ -40,7 +40,7 @@ describe('UrlBuilder.join: a path cannot leave the base', () => {
 
   test('the refused path is echoed on one line, escaped', () => {
     const error = failure(() => {
-      return UrlBuilder.join({ baseUrl: BASE, paths: ['.\n.'], scope: 'T' });
+      return URLBuilder.join({ baseUrl: BASE, paths: ['.\n.'], scope: 'T' });
     });
 
     expect(error.message).not.toContain('\n');
@@ -55,48 +55,48 @@ describe('UrlBuilder.join: a path cannot leave the base', () => {
     [['products', '...'], `${BASE}/products/...`],
     [['products', 'caf%C3%A9'], `${BASE}/products/caf%C3%A9`],
   ])('the paths %j join as %s', (paths, expected) => {
-    expect(UrlBuilder.join({ baseUrl: BASE, paths, scope: 'T' }).toString()).toBe(expected);
+    expect(URLBuilder.join({ baseUrl: BASE, paths, scope: 'T' }).toString()).toBe(expected);
   });
 
   test('a base with a trailing slash, and one with no path, join the same way', () => {
-    expect(UrlBuilder.join({ baseUrl: `${BASE}/`, paths: ['p'], scope: 'T' }).toString()).toBe(
+    expect(URLBuilder.join({ baseUrl: `${BASE}/`, paths: ['p'], scope: 'T' }).toString()).toBe(
       `${BASE}/p`,
     );
     expect(
-      UrlBuilder.join({ baseUrl: 'https://api.example.com', paths: ['p'], scope: 'T' }).toString(),
+      URLBuilder.join({ baseUrl: 'https://api.example.com', paths: ['p'], scope: 'T' }).toString(),
     ).toBe('https://api.example.com/p');
   });
 
   test('a builder result that leaves the origin or the base path is refused', () => {
-    const toText = UrlBuilder.toText;
+    const toText = URLBuilder.toText;
 
     try {
-      UrlBuilder.toText = () => {
+      URLBuilder.toText = () => {
         return 'https://evil.example/v1/tenant/x';
       };
 
       expect(
         failure(() => {
-          return UrlBuilder.join({ baseUrl: BASE, paths: ['x'], scope: 'T' });
+          return URLBuilder.join({ baseUrl: BASE, paths: ['x'], scope: 'T' });
         }).statusCode,
       ).toBe(400);
 
-      UrlBuilder.toText = () => {
+      URLBuilder.toText = () => {
         return 'https://api.example.com/v1/other/x';
       };
 
       expect(
         failure(() => {
-          return UrlBuilder.join({ baseUrl: BASE, paths: ['x'], scope: 'T' });
+          return URLBuilder.join({ baseUrl: BASE, paths: ['x'], scope: 'T' });
         }).statusCode,
       ).toBe(400);
     } finally {
-      UrlBuilder.toText = toText;
+      URLBuilder.toText = toText;
     }
   });
 });
 
-describe('UrlBuilder.join: what is not a way out joins', () => {
+describe('URLBuilder.join: what is not a way out joins', () => {
   test.each([
     [
       'a base with a trailing slash and a path with one',
@@ -119,11 +119,11 @@ describe('UrlBuilder.join: what is not a way out joins', () => {
     ],
     ['a path with one separator', `${BASE}/`, ['a/b', '/c'], `${BASE}/a/b/c`],
   ])('%s', (_name, baseUrl, paths, expected) => {
-    expect(UrlBuilder.join({ baseUrl, paths, scope: 'T' }).toString()).toBe(expected);
+    expect(URLBuilder.join({ baseUrl, paths, scope: 'T' }).toString()).toBe(expected);
   });
 });
 
-describe('UrlBuilder.assertBase and a relative base', () => {
+describe('URLBuilder.assertBase and a relative base', () => {
   test.each([
     ['a path-relative base', 'api', 'neither absolute nor a path from the origin'],
     ['a host without a scheme', 'localhost:3000', 'neither absolute nor a path from the origin'],
@@ -131,7 +131,7 @@ describe('UrlBuilder.assertBase and a relative base', () => {
     ['a fragment in the base', 'https://a.example/v1#x', 'query or a fragment'],
   ])('%s is refused', (_name, baseUrl, message) => {
     const error = failure(() => {
-      return UrlBuilder.join({ baseUrl, paths: ['p'], scope: 'T' });
+      return URLBuilder.join({ baseUrl, paths: ['p'], scope: 'T' });
     });
 
     expect(error.statusCode).toBe(500);
@@ -140,7 +140,7 @@ describe('UrlBuilder.assertBase and a relative base', () => {
 
   test('a relative base resolves against the origin it is given, and needs one', () => {
     expect(
-      UrlBuilder.join({
+      URLBuilder.join({
         baseUrl: '/api',
         paths: ['p'],
         scope: 'T',
@@ -149,7 +149,7 @@ describe('UrlBuilder.assertBase and a relative base', () => {
     ).toBe('https://page.example/api/p');
     expect(
       failure(() => {
-        return UrlBuilder.join({ baseUrl: '/api', paths: ['p'], scope: 'T' });
+        return URLBuilder.join({ baseUrl: '/api', paths: ['p'], scope: 'T' });
       }).message,
     ).toContain('needs a page or worker location');
   });

@@ -1,5 +1,5 @@
 import {
-  ApiReferenceComponent,
+  APIReferenceComponent,
   AuthenticateComponent,
   Authentication,
   AuthenticationStrategyRegistry,
@@ -92,7 +92,7 @@ export class Application extends BaseApplication {
   // The framework features this application turns on. Their options come from PlatformComponent.
   override preConfigure(): void {
     this.component(HealthCheckComponent);
-    this.component(ApiReferenceComponent);
+    this.component(APIReferenceComponent);
     this.component(AuthenticateComponent);
     this.component(AuthorizeComponent);
     this.component(StaticAssetComponent);

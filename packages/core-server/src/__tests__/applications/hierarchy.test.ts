@@ -3,7 +3,7 @@ import 'reflect-metadata';
 import {
   AbstractApplication,
   BaseApplication,
-  RestApplication,
+  RESTApplication,
   ServerApplication,
 } from '@/applications';
 import type { IApplicationConfigs, IApplicationInfo } from '@/applications';
@@ -33,10 +33,10 @@ class ConcreteServerApplication extends ServerApplication {
 }
 
 describe('application hierarchy', () => {
-  test('BaseApplication -> ServerApplication -> RestApplication -> AbstractApplication', () => {
+  test('BaseApplication -> ServerApplication -> RESTApplication -> AbstractApplication', () => {
     expect(Object.getPrototypeOf(BaseApplication)).toBe(ServerApplication);
-    expect(Object.getPrototypeOf(ServerApplication)).toBe(RestApplication);
-    expect(Object.getPrototypeOf(RestApplication)).toBe(AbstractApplication);
+    expect(Object.getPrototypeOf(ServerApplication)).toBe(RESTApplication);
+    expect(Object.getPrototypeOf(RESTApplication)).toBe(AbstractApplication);
   });
 
   test('AbstractApplication carries no router or server surface', () => {
@@ -48,8 +48,8 @@ describe('application hierarchy', () => {
     expect(surface).not.toContain('start');
   });
 
-  test('RestApplication exposes the router but not the server host', () => {
-    const surface = Object.getOwnPropertyNames(RestApplication.prototype);
+  test('RESTApplication exposes the router but not the server host', () => {
+    const surface = Object.getOwnPropertyNames(RESTApplication.prototype);
 
     expect(surface).toContain('getServer');
     expect(surface).toContain('getRootRouter');

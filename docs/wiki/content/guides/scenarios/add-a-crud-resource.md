@@ -112,12 +112,12 @@ The controller factory builds the routes from the repository:
 Create `src/controllers/note.controller.ts`:
 
 ```ts
-import { controller, CrudControllerFactory, CrudRoutes } from '@venizia/ignis';
+import { controller, CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis';
 import { NoteRepository } from '../repositories/note.repository';
 
-const NoteCrudController = CrudControllerFactory.build({
+const NoteCrudController = CRUDControllerFactory.build({
   repository: NoteRepository,
-  routes: { ...CrudRoutes.READ, create: true, updateById: true, deleteById: true },
+  routes: { ...CRUDRoutes.READ, create: true, updateById: true, deleteById: true },
 });
 
 @controller({ path: '/notes' })

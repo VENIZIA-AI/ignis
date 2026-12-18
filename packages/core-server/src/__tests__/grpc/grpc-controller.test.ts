@@ -6,11 +6,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Modular } from '@venizia/ignis-helpers';
 import { BodyLimits, ControllerTransports, MetadataRegistry } from '@venizia/ignis-kernel';
-import { BaseGrpcController } from '@/controllers/grpc/base';
-import type { IConnectRpcModule } from '@/controllers/grpc/common/types';
+import { BaseGRPCController } from '@/controllers/grpc/base';
+import type { IConnectRPCModule } from '@/controllers/grpc/common/types';
 import { GRPC } from '@venizia/ignis-helpers/common';
 import type { ConnectRouter, Interceptor } from '@connectrpc/connect';
-import type { IGrpcComponentConfig } from '@/components/controller/grpc';
+import type { IGRPCComponentConfig } from '@/components/controller/grpc';
 import type { UniversalHandler } from '@connectrpc/connect/protocol';
 
 /** A router that only records that a service was registered on it. */
@@ -31,7 +31,7 @@ class FakeConnectRouter implements ConnectRouter {
 }
 
 /** The two protocol conversions the adapter holds on to; neither runs during `configure()`. */
-const buildFakeProtocol = (): IConnectRpcModule['protocol'] => {
+const buildFakeProtocol = (): IConnectRPCModule['protocol'] => {
   return {
     universalServerRequestFromFetch: () => {
       return {
@@ -49,7 +49,7 @@ const buildFakeProtocol = (): IConnectRpcModule['protocol'] => {
   };
 };
 
-describe('BaseGrpcController', () => {
+describe('BaseGRPCController', () => {
   const registry = MetadataRegistry.getInstance();
 
   beforeEach(() => {
@@ -57,7 +57,7 @@ describe('BaseGrpcController', () => {
   });
 
   test('should resolve path from constructor', () => {
-    class TestCtrl extends BaseGrpcController {
+    class TestCtrl extends BaseGRPCController {
       async binding() {}
     }
 
@@ -66,7 +66,7 @@ describe('BaseGrpcController', () => {
   });
 
   test('should resolve path from decorator metadata', () => {
-    class DecoratedCtrl extends BaseGrpcController {
+    class DecoratedCtrl extends BaseGRPCController {
       async binding() {}
     }
 
@@ -85,7 +85,7 @@ describe('BaseGrpcController', () => {
   });
 
   test('should throw when no path is provided', () => {
-    class NoPathCtrl extends BaseGrpcController {
+    class NoPathCtrl extends BaseGRPCController {
       async binding() {}
     }
 
@@ -95,10 +95,10 @@ describe('BaseGrpcController', () => {
   });
 
   test('each controller should have its own OpenAPIHono router', () => {
-    class Ctrl1 extends BaseGrpcController {
+    class Ctrl1 extends BaseGRPCController {
       async binding() {}
     }
-    class Ctrl2 extends BaseGrpcController {
+    class Ctrl2 extends BaseGRPCController {
       async binding() {}
     }
 
@@ -111,7 +111,7 @@ describe('BaseGrpcController', () => {
   });
 
   test('getRouter should return the sub-router', () => {
-    class TestCtrl extends BaseGrpcController {
+    class TestCtrl extends BaseGRPCController {
       async binding() {}
     }
 
@@ -121,7 +121,7 @@ describe('BaseGrpcController', () => {
 
   describe('defineRoute', () => {
     test('should register an implementation handler and track definition', async () => {
-      class TestCtrl extends BaseGrpcController {
+      class TestCtrl extends BaseGRPCController {
         async binding() {
           this.defineRoute({
             configs: { name: 'SayHello', method: GRPC.Methods.UNARY },
@@ -140,8 +140,8 @@ describe('BaseGrpcController', () => {
       expect(ctrl.definitions['SayHello'].configs.method).toBe('unary');
     });
 
-    test('should register handler with full IRpcMetadata including authenticate and authorize', async () => {
-      class TestCtrl extends BaseGrpcController {
+    test('should register handler with full IRPCMetadata including authenticate and authorize', async () => {
+      class TestCtrl extends BaseGRPCController {
         async binding() {
           this.defineRoute({
             configs: {
@@ -168,7 +168,7 @@ describe('BaseGrpcController', () => {
 
   describe('bindRoute', () => {
     test('should register handler via fluent API', async () => {
-      class TestCtrl extends BaseGrpcController {
+      class TestCtrl extends BaseGRPCController {
         async binding() {
           this.bindRoute({
             configs: { name: 'GetUser', method: GRPC.Methods.UNARY },
@@ -189,7 +189,7 @@ describe('BaseGrpcController', () => {
     });
 
     test('should return configs from fluent API', async () => {
-      class TestCtrl extends BaseGrpcController {
+      class TestCtrl extends BaseGRPCController {
         async binding() {
           const binding = this.bindRoute({
             configs: { name: 'ListUsers', method: GRPC.Methods.UNARY },
@@ -212,7 +212,7 @@ describe('BaseGrpcController', () => {
     });
 
     test('should register a streaming method', async () => {
-      class TestCtrl extends BaseGrpcController {
+      class TestCtrl extends BaseGRPCController {
         async binding() {
           this.bindRoute({
             configs: { name: 'StreamMethod', method: GRPC.Methods.SERVER_STREAMING },
@@ -232,7 +232,7 @@ describe('BaseGrpcController', () => {
   });
 
   test('should warn when overwriting an RPC with the same name', async () => {
-    class TestCtrl extends BaseGrpcController {
+    class TestCtrl extends BaseGRPCController {
       async binding() {
         this.defineRoute({
           configs: { name: 'Duplicate', method: GRPC.Methods.UNARY },
@@ -258,7 +258,7 @@ describe('BaseGrpcController', () => {
   });
 
   test('registerRpcsFromRegistry should route through bindRoute', () => {
-    class TestCtrl extends BaseGrpcController {
+    class TestCtrl extends BaseGRPCController {
       async binding() {}
 
       async myRpcMethod(opts: any) {
@@ -283,7 +283,7 @@ describe('BaseGrpcController', () => {
   test('configure should call binding and registerRpcsFromRegistry', async () => {
     let hasCalledBinding = false;
 
-    class TestCtrl extends BaseGrpcController {
+    class TestCtrl extends BaseGRPCController {
       async binding() {
         hasCalledBinding = true;
         this.defineRoute({
@@ -307,7 +307,7 @@ describe('BaseGrpcController', () => {
 
     const ctrl = new TestCtrl({ scope: 'TestCtrl', path: '/grpc' });
 
-    // configure calls GrpcRequestAdapter.build, which requires @connectrpc/connect, so binding and registerRpcsFromRegistry are tested directly.
+    // configure calls GRPCRequestAdapter.build, which requires @connectrpc/connect, so binding and registerRpcsFromRegistry are tested directly.
     await ctrl['binding']();
     ctrl['registerRpcsFromRegistry']();
 
@@ -322,7 +322,7 @@ describe('BaseGrpcController', () => {
   test('configure should be idempotent', async () => {
     let callCount = 0;
 
-    class TestCtrl extends BaseGrpcController {
+    class TestCtrl extends BaseGRPCController {
       async binding() {
         callCount++;
       }
@@ -341,7 +341,7 @@ describe('BaseGrpcController', () => {
   });
 
   test('definitions should be empty initially', () => {
-    class TestCtrl extends BaseGrpcController {
+    class TestCtrl extends BaseGRPCController {
       async binding() {}
     }
 
@@ -350,7 +350,7 @@ describe('BaseGrpcController', () => {
   });
 
   test('definitions should contain both configs and handler for each registered RPC', async () => {
-    class TestCtrl extends BaseGrpcController {
+    class TestCtrl extends BaseGRPCController {
       async binding() {
         this.defineRoute({
           configs: { name: 'Method1', method: GRPC.Methods.UNARY },
@@ -379,11 +379,11 @@ describe('BaseGrpcController', () => {
 // A compiled binary has no node_modules for the adapter's createRequire to resolve against, so the
 // application hands the peer over instead. Reaching the fake proves the handed-over module is what
 // gets used - the same path such a binary takes.
-describe('BaseGrpcController - ConnectRPC module handed over through the options', () => {
+describe('BaseGRPCController - ConnectRPC module handed over through the options', () => {
   const buildFakeModule = () => {
     const calls: string[] = [];
     const routerOpts: Array<Record<string, unknown> | undefined> = [];
-    const module: IConnectRpcModule = {
+    const module: IConnectRPCModule = {
       connect: {
         createContextKey: connect.createContextKey,
         createContextValues: connect.createContextValues,
@@ -401,7 +401,7 @@ describe('BaseGrpcController - ConnectRPC module handed over through the options
   };
 
   test('the given module builds the router, no filesystem lookup', async () => {
-    class TestCtrl extends BaseGrpcController {
+    class TestCtrl extends BaseGRPCController {
       async binding() {
         this.defineRoute({
           configs: { name: 'Method1', method: GRPC.Methods.UNARY },
@@ -424,7 +424,7 @@ describe('BaseGrpcController - ConnectRPC module handed over through the options
   });
 
   test('a controller with no module still resolves the peer itself', async () => {
-    class TestCtrl extends BaseGrpcController {
+    class TestCtrl extends BaseGRPCController {
       async binding() {}
     }
 
@@ -435,9 +435,9 @@ describe('BaseGrpcController - ConnectRPC module handed over through the options
   });
 });
 
-describe('BaseGrpcController - interceptors from the component options', () => {
+describe('BaseGRPCController - interceptors from the component options', () => {
   const buildController = async (interceptors?: Interceptor[]) => {
-    class TestCtrl extends BaseGrpcController {
+    class TestCtrl extends BaseGRPCController {
       async binding() {}
     }
 
@@ -494,7 +494,7 @@ describe('BaseGrpcController - interceptors from the component options', () => {
 // The adapter loads its peers with `Modular.load`, so a peer the application registered satisfies it: the
 // same path as a compiled binary, with no `node_modules` to resolve against. The project root points at an empty
 // folder, where the old `createRequire` lookup found nothing.
-describe('BaseGrpcController - ConnectRPC peers registered through Modular', () => {
+describe('BaseGRPCController - ConnectRPC peers registered through Modular', () => {
   const PEERS = ['@connectrpc/connect', '@connectrpc/connect/protocol'];
   const root = mkdtempSync(join(tmpdir(), 'ignis-grpc-peers-'));
 
@@ -515,7 +515,7 @@ describe('BaseGrpcController - ConnectRPC peers registered through Modular', () 
   });
 
   test('registered peers build the router when the project root holds no node_modules', async () => {
-    class TestCtrl extends BaseGrpcController {
+    class TestCtrl extends BaseGRPCController {
       async binding() {
         this.defineRoute({
           configs: { name: 'Method1', method: GRPC.Methods.UNARY },
@@ -552,7 +552,7 @@ describe('BaseGrpcController - ConnectRPC peers registered through Modular', () 
   });
 
   test('with nothing registered and no node_modules, the error names the peer to install', async () => {
-    class TestCtrl extends BaseGrpcController {
+    class TestCtrl extends BaseGRPCController {
       async binding() {}
     }
 
@@ -578,12 +578,12 @@ describe('gRPC interceptors are typed', () => {
       };
     };
 
-    const valid: IGrpcComponentConfig = { interceptors: [passThrough] };
+    const valid: IGRPCComponentConfig = { interceptors: [passThrough] };
     // @ts-expect-error a name is not an interceptor
-    const named: IGrpcComponentConfig = { interceptors: ['log'] };
-    const onController: BaseGrpcController['interceptors'] = [passThrough];
+    const named: IGRPCComponentConfig = { interceptors: ['log'] };
+    const onController: BaseGRPCController['interceptors'] = [passThrough];
     // @ts-expect-error an object is not an interceptor
-    const wrong: BaseGrpcController['interceptors'] = [{ name: 'log' }];
+    const wrong: BaseGRPCController['interceptors'] = [{ name: 'log' }];
 
     expect([valid.interceptors, named.interceptors, onController, wrong]).toHaveLength(4);
   });

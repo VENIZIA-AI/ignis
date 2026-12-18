@@ -9,9 +9,9 @@ TLS is an option of the native gRPC port. Pass a PEM key and certificate.
 
 ```typescript
 import { readFileSync } from 'node:fs';
-import { GrpcBindingKeys } from '@venizia/ignis/grpc';
+import { GRPCBindingKeys } from '@venizia/ignis/grpc';
 
-this.bind({ key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
+this.bind({ key: GRPCBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
   native: {
     use: true,
     port: 50051,

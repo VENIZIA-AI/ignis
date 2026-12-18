@@ -29,7 +29,7 @@ const NO_ACTIVE_TRANSACTION = 'no transaction is active';
  * Pool knobs the driver forwards, minus `size`: one slot
  * IS the mutual exclusion a single connection lacks.
  */
-export type TLibSqlDriverOptions = Omit<IPoolControlOptions, 'size'> & { client: Client };
+export type TLibSQLDriverOptions = Omit<IPoolControlOptions, 'size'> & { client: Client };
 
 /**
  * Covers `:memory:`, a local file, remote Turso and embedded replicas. Chosen over `better-sqlite3`
@@ -42,7 +42,7 @@ export type TLibSqlDriverOptions = Omit<IPoolControlOptions, 'size'> & { client:
  * Consequence: a query on the `createConnector()` connector while a transaction is open runs INSIDE
  * it. Route work that must stay outside one through `acquire()`.
  */
-export class LibSqlDriver<
+export class LibSQLDriver<
   Schema extends TAnyDataSourceSchema = TAnyDataSourceSchema,
 > implements TSqliteDriver<Schema, Client> {
   /** The engine this driver speaks; the migration ledger reads it (see {@link RelationalDialects}). */
@@ -65,7 +65,7 @@ export class LibSqlDriver<
    */
   static readonly DEFAULT_ACQUIRE_TIMEOUT_MS = 30_000;
 
-  constructor(opts: TLibSqlDriverOptions) {
+  constructor(opts: TLibSQLDriverOptions) {
     const { client, acquireTimeoutMs, maxWaitingClients, scope } = opts;
 
     // A `bun:sqlite` / better-sqlite3 Database leads with prepare()/exec() and has none
@@ -82,20 +82,20 @@ export class LibSqlDriver<
 
     if (!isLibSqlClient) {
       throw getError({
-        message: `[${LibSqlDriver.name}] Expected an \`@libsql/client\` Client | Got a client without execute()/batch()/transaction() - a \`bun:sqlite\` Database? | Construct \`createClient({ url: 'file:./data.db' })\``,
+        message: `[${LibSQLDriver.name}] Expected an \`@libsql/client\` Client | Got a client without execute()/batch()/transaction() - a \`bun:sqlite\` Database? | Construct \`createClient({ url: 'file:./data.db' })\``,
       });
     }
 
     this.client = client;
     // Not `LoggerFactory`: it reaches the helpers root barrel, which pulls `ioredis` and fails a
     // browser bundle on `tls`.
-    this.logger = new BaseHelper({ scope: LibSqlDriver.name }).getLogger();
+    this.logger = new BaseHelper({ scope: LibSQLDriver.name }).getLogger();
 
     this.slot = new BasePoolHelper<Client>({
       size: 1,
-      acquireTimeoutMs: acquireTimeoutMs ?? LibSqlDriver.DEFAULT_ACQUIRE_TIMEOUT_MS,
+      acquireTimeoutMs: acquireTimeoutMs ?? LibSQLDriver.DEFAULT_ACQUIRE_TIMEOUT_MS,
       maxWaitingClients,
-      scope: scope ?? LibSqlDriver.name,
+      scope: scope ?? LibSQLDriver.name,
       create: () => {
         return this.client;
       },
@@ -114,7 +114,7 @@ export class LibSqlDriver<
     // error - the transaction would silently not exist.
     if (this.client.protocol !== FILE_PROTOCOL) {
       ApplicationError.throwNotSupported({
-        scope: LibSqlDriver.name,
+        scope: LibSQLDriver.name,
         feature: `Explicit transactions over a '${this.client.protocol}' libsql client - every statement runs on its own connection, so BEGIN cannot hold; use a \`file:\` or \`:memory:\` url, or an embedded replica`,
       });
     }
@@ -128,7 +128,7 @@ export class LibSqlDriver<
       client = result2;
     } catch (error) {
       throw getError({
-        message: `[${LibSqlDriver.name}][acquire] Could not borrow the single libsql connection | ${(Parser.isRecord(error) ? error.message : undefined) ?? String(error)} | An unreleased transaction still holds it - commit/rollback it, or raise \`acquireTimeoutMs\``,
+        message: `[${LibSQLDriver.name}][acquire] Could not borrow the single libsql connection | ${(Parser.isRecord(error) ? error.message : undefined) ?? String(error)} | An unreleased transaction still holds it - commit/rollback it, or raise \`acquireTimeoutMs\``,
       });
     }
 

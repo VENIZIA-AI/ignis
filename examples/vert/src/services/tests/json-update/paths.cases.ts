@@ -1,4 +1,4 @@
-import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -12,7 +12,7 @@ export class PathsCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 1] Baseline: Update normal columns');
 
-    const code = `JSON_UPDATE_BASELINE_${UuidHelper.getInstance().v4()}`;
+    const code = `JSON_UPDATE_BASELINE_${UUIDHelper.getInstance().v4()}`;
     const group = 'JSON_UPDATE_TEST';
 
     try {
@@ -63,7 +63,7 @@ export class PathsCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 2] Simple JSON path: jValue.theme');
 
-    const code = `JSON_UPDATE_SIMPLE_${UuidHelper.getInstance().v4()}`;
+    const code = `JSON_UPDATE_SIMPLE_${UUIDHelper.getInstance().v4()}`;
     const group = 'JSON_UPDATE_TEST';
 
     try {
@@ -115,7 +115,7 @@ export class PathsCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 3] Nested JSON path: jValue.settings.display.fontSize');
 
-    const code = `JSON_UPDATE_NESTED_${UuidHelper.getInstance().v4()}`;
+    const code = `JSON_UPDATE_NESTED_${UUIDHelper.getInstance().v4()}`;
     const group = 'JSON_UPDATE_TEST';
 
     try {
@@ -174,7 +174,7 @@ export class PathsCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 4] Array index path: jValue.addresses[0].primary');
 
-    const code = `JSON_UPDATE_ARRAY_${UuidHelper.getInstance().v4()}`;
+    const code = `JSON_UPDATE_ARRAY_${UUIDHelper.getInstance().v4()}`;
     const group = 'JSON_UPDATE_TEST';
 
     try {

@@ -416,7 +416,7 @@ export declare class PostgresDataTypeEnricher {
             driverParam: unknown;
             enumValues: undefined;
         }>;
-        jValue: import("drizzle-orm").$Type<import("drizzle-orm/pg-core").PgJsonbBuilderInitial<"j_value">, TJsonValue>;
+        jValue: import("drizzle-orm").$Type<import("drizzle-orm/pg-core").PgJsonbBuilderInitial<"j_value">, TJSONValue>;
         boValue: import("drizzle-orm/pg-core").PgBooleanBuilderInitial<"bo_value">;
     };
     static enrich(opts: {
@@ -434,7 +434,7 @@ export declare class PostgresDataTypeEnricher {
             driverParam: unknown;
             enumValues: undefined;
         }>;
-        jValue: import("drizzle-orm").$Type<import("drizzle-orm/pg-core").PgJsonbBuilderInitial<"j_value">, TJsonValue>;
+        jValue: import("drizzle-orm").$Type<import("drizzle-orm/pg-core").PgJsonbBuilderInitial<"j_value">, TJSONValue>;
         boValue: import("drizzle-orm/pg-core").PgBooleanBuilderInitial<"bo_value">;
     };
 }
@@ -644,7 +644,7 @@ Source: `packages/connectors/src/relational/postgres/query/executor.ts`
 Drizzle-backed handlers for the neutral QueryOperators vocabulary (SQL branch only); the operator NAMES live in `QueryOperators` of `@venizia/ignis-filter`, shared with the Search dialects.
 
 ```ts
-export declare class PostgresQueryOperators extends SqlQueryOperator {
+export declare class PostgresQueryOperators extends SQLQueryOperator {
     static readonly FNS: {
         contains: (opts: IQueryHandlerOptions) => SQL<unknown>;
         containedBy: (opts: IQueryHandlerOptions) => SQL<unknown>;
@@ -828,8 +828,8 @@ export type TDataTypeEnricherOptions = {
         nValue: number;
         tValue: string;
         bValue: Buffer;
-        jValue: TJsonValue[] | {
-            [key: string]: TJsonValue;
+        jValue: TJSONValue[] | {
+            [key: string]: TJSONValue;
         };
         boValue: boolean;
     }>;

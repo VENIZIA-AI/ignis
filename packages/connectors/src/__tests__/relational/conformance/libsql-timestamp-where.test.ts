@@ -5,9 +5,9 @@ import { Rejection } from '@venizia/dev-configs/testing';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   BaseAppErrorMiddleware,
-  CrudControllerFactory,
+  CRUDControllerFactory,
   controller,
-  CrudRoutes,
+  CRUDRoutes,
   datasource,
   model,
   repository as repositoryDecorator,
@@ -16,7 +16,7 @@ import {
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
+import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
 import { BaseSqliteEntity } from '@/relational/sqlite/models';
 import { isoTimestamp } from '@/relational/sqlite/models/columns';
 import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
@@ -35,7 +35,7 @@ class TimestampEvent extends BaseSqliteEntity<typeof eventTable> {
   static override schema = eventTable;
 }
 
-@datasource({ driver: LibSqlDriver })
+@datasource({ driver: LibSQLDriver })
 class TimestampDataSource extends BaseSqliteDataSource<
   { url: string },
   TAnyDataSourceSchema,
@@ -131,9 +131,9 @@ describe('SQLite - a generated CRUD route', () => {
   let router: OpenAPIHono;
 
   beforeAll(async () => {
-    const RouteController = CrudControllerFactory.build({
+    const RouteController = CRUDControllerFactory.build({
       repository: TimestampEventRepository,
-      routes: CrudRoutes.READ,
+      routes: CRUDRoutes.READ,
     });
 
     @controller({ path: '/events' })

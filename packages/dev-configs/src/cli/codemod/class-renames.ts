@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { CodemodFile } from './files';
-import { CliOutput } from '../../common/cli-output';
+import { CLIOutput } from '../../common/cli-output';
 
 const USAGE = `Usage: devz codemod class-renames [paths...] [--write [--all] | --check] [--reverse]
 
@@ -111,7 +111,7 @@ export class ClassRenameTable {
       members: CREDENTIAL_MEMBERS,
     },
     // The core-server classes of the `utilities` folders, renamed by role. `@venizia/ignis` re-exports them.
-    { oldName: 'MailMimeUtility', newName: 'MailMime', packages: CORE_SERVER },
+    { oldName: 'MailMimeUtility', newName: 'MailMIME', packages: CORE_SERVER },
     { oldName: 'MailTypeUtility', newName: 'MailGuard', packages: CORE_SERVER },
     {
       oldName: 'DrizzleResultUtility',
@@ -156,17 +156,17 @@ export class ClassRenameTable {
     { oldName: 'BindingKeys', newName: 'BindingKey', packages: [...INVERSION, ...KERNEL] },
     { oldName: 'ArtifactBindingKeys', newName: 'ArtifactBindingKey', packages: KERNEL },
     { oldName: 'FilterKeys', newName: 'FilterKey', packages: ['@venizia/ignis-filter', ...KERNEL] },
-    { oldName: 'OpenApiSchemas', newName: 'OpenApiSchema', packages: KERNEL },
+    { oldName: 'OpenApiSchemas', newName: 'OpenAPISchema', packages: KERNEL },
     {
       oldName: 'OpenApiResponses',
-      newName: 'OpenApiResponse',
+      newName: 'OpenAPIResponse',
       packages: KERNEL,
       members: { htmlResponse: 'html', jsonResponse: 'json', errorResponses: 'errors' },
     },
     { oldName: 'ResponseExtras', newName: 'ResponseExtra', packages: KERNEL },
     { oldName: 'HttpBodies', newName: 'HTTPBody', packages: HELPERS },
     { oldName: 'HttpHeaders', newName: 'HTTPHeader', packages: HELPERS },
-    { oldName: 'UrlSafetyRefusals', newName: 'UrlSafetyRefusal', packages: HELPERS },
+    { oldName: 'UrlSafetyRefusals', newName: 'URLSafetyRefusal', packages: HELPERS },
     {
       oldName: 'PlatformaticKafkaPlugins',
       newName: 'PlatformaticKafkaPlugin',
@@ -204,6 +204,601 @@ export class ClassRenameTable {
     { oldName: 'THttpFetch', newName: 'THTTPFetch', packages: CONNECTORS },
     { oldName: 'THttpReadShape', newName: 'THTTPReadShape', packages: CONNECTORS },
     { oldName: 'THttpRepositoryPaths', newName: 'THTTPRepositoryPaths', packages: CONNECTORS },
+    // An acronym is uppercase in a name: the classes and types of 0.5.0 that had Json, Url, Grpc, Sql, Api and the like in a word.
+    {
+      oldName: 'ICrudRepository',
+      newName: 'ICRUDRepository',
+      packages: ['@venizia/ignis-kernel', '@venizia/ignis'],
+    },
+    {
+      oldName: 'TAuthenticationRestOptions',
+      newName: 'TAuthenticationRESTOptions',
+      packages: ['@venizia/ignis-kernel', '@venizia/ignis'],
+    },
+    {
+      oldName: 'IRestComponentConfig',
+      newName: 'IRESTComponentConfig',
+      packages: ['@venizia/ignis-kernel', '@venizia/ignis'],
+    },
+    {
+      oldName: 'RestBindingKeys',
+      newName: 'RESTBindingKeys',
+      packages: ['@venizia/ignis-kernel', '@venizia/ignis'],
+    },
+    {
+      oldName: 'RestComponent',
+      newName: 'RESTComponent',
+      packages: ['@venizia/ignis-kernel', '@venizia/ignis'],
+    },
+    {
+      oldName: 'AbstractRestController',
+      newName: 'AbstractRESTController',
+      packages: ['@venizia/ignis-kernel', '@venizia/ignis'],
+    },
+    {
+      oldName: 'BaseRestController',
+      newName: 'BaseRESTController',
+      packages: ['@venizia/ignis-kernel', '@venizia/ignis'],
+    },
+    {
+      oldName: 'CrudControllerFactory',
+      newName: 'CRUDControllerFactory',
+      packages: ['@venizia/ignis-kernel', '@venizia/ignis'],
+    },
+    {
+      oldName: 'ReadableCrudController',
+      newName: 'ReadableCRUDController',
+      packages: ['@venizia/ignis-kernel', '@venizia/ignis'],
+    },
+    {
+      oldName: 'PersistableCrudController',
+      newName: 'PersistableCRUDController',
+      packages: ['@venizia/ignis-kernel', '@venizia/ignis'],
+    },
+    {
+      oldName: 'AbstractCrudController',
+      newName: 'AbstractCRUDController',
+      packages: ['@venizia/ignis-kernel', '@venizia/ignis'],
+    },
+    {
+      oldName: 'RestPaths',
+      newName: 'RESTPaths',
+      packages: ['@venizia/ignis-kernel', '@venizia/ignis'],
+    },
+    {
+      oldName: 'CrudRoutes',
+      newName: 'CRUDRoutes',
+      packages: ['@venizia/ignis-kernel', '@venizia/ignis'],
+    },
+    {
+      oldName: 'TCrudRepositoryClass',
+      newName: 'TCRUDRepositoryClass',
+      packages: ['@venizia/ignis-kernel', '@venizia/ignis'],
+    },
+    {
+      oldName: 'ICrudControllerOptions',
+      newName: 'ICRUDControllerOptions',
+      packages: ['@venizia/ignis-kernel', '@venizia/ignis'],
+    },
+    {
+      oldName: 'TCrudRoutes',
+      newName: 'TCRUDRoutes',
+      packages: ['@venizia/ignis-kernel', '@venizia/ignis'],
+    },
+    {
+      oldName: 'TJsonResponse',
+      newName: 'TJSONResponse',
+      packages: ['@venizia/ignis-kernel', '@venizia/ignis'],
+    },
+    {
+      oldName: 'RestApplication',
+      newName: 'RESTApplication',
+      packages: ['@venizia/ignis-kernel', '@venizia/ignis'],
+    },
+    {
+      oldName: 'IRestApplication',
+      newName: 'IRESTApplication',
+      packages: ['@venizia/ignis-kernel', '@venizia/ignis'],
+    },
+    {
+      oldName: 'RestControllerRegistry',
+      newName: 'RESTControllerRegistry',
+      packages: ['@venizia/ignis-kernel', '@venizia/ignis'],
+    },
+    {
+      oldName: 'GrpcControllerRegistry',
+      newName: 'GRPCControllerRegistry',
+      packages: ['@venizia/ignis-kernel', '@venizia/ignis'],
+    },
+    {
+      oldName: 'IRestControllerMetadata',
+      newName: 'IRESTControllerMetadata',
+      packages: ['@venizia/ignis-kernel', '@venizia/ignis'],
+    },
+    {
+      oldName: 'IGrpcControllerMetadata',
+      newName: 'IGRPCControllerMetadata',
+      packages: ['@venizia/ignis-kernel', '@venizia/ignis'],
+    },
+    {
+      oldName: 'IRpcMetadata',
+      newName: 'IRPCMetadata',
+      packages: ['@venizia/ignis-kernel', '@venizia/ignis'],
+    },
+    {
+      oldName: 'TBrowserApiMatch',
+      newName: 'TBrowserAPIMatch',
+      packages: ['@venizia/dev-configs'],
+    },
+    {
+      oldName: 'IBrowserApiPattern',
+      newName: 'IBrowserAPIPattern',
+      packages: ['@venizia/dev-configs'],
+    },
+    {
+      oldName: 'BrowserApiPatterns',
+      newName: 'BrowserAPIPatterns',
+      packages: ['@venizia/dev-configs'],
+    },
+    {
+      oldName: 'NoTypedRequestJsonRule',
+      newName: 'NoTypedRequestJSONRule',
+      packages: ['@venizia/dev-configs'],
+    },
+    {
+      oldName: 'TFrameworkApiMatch',
+      newName: 'TFrameworkAPIMatch',
+      packages: ['@venizia/dev-configs'],
+    },
+    {
+      oldName: 'IFrameworkApiPattern',
+      newName: 'IFrameworkAPIPattern',
+      packages: ['@venizia/dev-configs'],
+    },
+    {
+      oldName: 'FrameworkApiPatterns',
+      newName: 'FrameworkAPIPatterns',
+      packages: ['@venizia/dev-configs'],
+    },
+    {
+      oldName: 'PreferFrameworkApiRule',
+      newName: 'PreferFrameworkAPIRule',
+      packages: ['@venizia/dev-configs'],
+    },
+    { oldName: 'JWKSUrlPolicy', newName: 'JWKSURLPolicy', packages: ['@venizia/ignis'] },
+    {
+      oldName: 'IUrlSafetyPolicy',
+      newName: 'IURLSafetyPolicy',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'IStaticAssetIngestFromUrlResult',
+      newName: 'IStaticAssetIngestFromURLResult',
+      packages: ['@venizia/ignis'],
+    },
+    {
+      oldName: 'IStaticAssetIngestFromUrlOptions',
+      newName: 'IStaticAssetIngestFromURLOptions',
+      packages: ['@venizia/ignis'],
+    },
+    {
+      oldName: 'IApiReferenceOptions',
+      newName: 'IAPIReferenceOptions',
+      packages: ['@venizia/ignis'],
+    },
+    {
+      oldName: 'ApiReferenceComponent',
+      newName: 'APIReferenceComponent',
+      packages: ['@venizia/ignis'],
+    },
+    {
+      oldName: 'TApiReferenceSecurityScheme',
+      newName: 'TAPIReferenceSecurityScheme',
+      packages: ['@venizia/ignis'],
+    },
+    {
+      oldName: 'ApiReferenceBindingKeys',
+      newName: 'APIReferenceBindingKeys',
+      packages: ['@venizia/ignis'],
+    },
+    {
+      oldName: 'HealthCheckRestPaths',
+      newName: 'HealthCheckRESTPaths',
+      packages: ['@venizia/ignis'],
+    },
+    { oldName: 'GrpcComponent', newName: 'GRPCComponent', packages: ['@venizia/ignis'] },
+    {
+      oldName: 'IGrpcComponentConfig',
+      newName: 'IGRPCComponentConfig',
+      packages: ['@venizia/ignis'],
+    },
+    { oldName: 'GrpcBindingKeys', newName: 'GRPCBindingKeys', packages: ['@venizia/ignis'] },
+    {
+      oldName: 'IAmazonSesMailOptions',
+      newName: 'IAmazonSESMailOptions',
+      packages: ['@venizia/ignis'],
+    },
+    { oldName: 'TAmazonSesConfig', newName: 'TAmazonSESConfig', packages: ['@venizia/ignis'] },
+    { oldName: 'IAmazonSesClient', newName: 'IAmazonSESClient', packages: ['@venizia/ignis'] },
+    {
+      oldName: 'IAmazonSesSendEmailInput',
+      newName: 'IAmazonSESSendEmailInput',
+      packages: ['@venizia/ignis'],
+    },
+    { oldName: 'TAmazonSesModule', newName: 'TAmazonSESModule', packages: ['@venizia/ignis'] },
+    { oldName: 'TAmazonSesClient', newName: 'TAmazonSESClient', packages: ['@venizia/ignis'] },
+    {
+      oldName: 'AmazonSesTransportHelper',
+      newName: 'AmazonSESTransportHelper',
+      packages: ['@venizia/ignis'],
+    },
+    {
+      oldName: 'ServerInfoRestPaths',
+      newName: 'ServerInfoRESTPaths',
+      packages: ['@venizia/ignis'],
+    },
+    {
+      oldName: 'TGrpcResultCode',
+      newName: 'TGRPCResultCode',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'AbstractGrpcController',
+      newName: 'AbstractGRPCController',
+      packages: ['@venizia/ignis'],
+    },
+    { oldName: 'GrpcRequestAdapter', newName: 'GRPCRequestAdapter', packages: ['@venizia/ignis'] },
+    { oldName: 'BaseGrpcController', newName: 'BaseGRPCController', packages: ['@venizia/ignis'] },
+    { oldName: 'GrpcTimeoutGuard', newName: 'GRPCTimeoutGuard', packages: ['@venizia/ignis'] },
+    {
+      oldName: 'IGrpcListenerOptions',
+      newName: 'IGRPCListenerOptions',
+      packages: ['@venizia/ignis'],
+    },
+    { oldName: 'GrpcListenerHelper', newName: 'GRPCListenerHelper', packages: ['@venizia/ignis'] },
+    {
+      oldName: 'GrpcNativeCallStore',
+      newName: 'GRPCNativeCallStore',
+      packages: ['@venizia/ignis'],
+    },
+    { oldName: 'GrpcNativeWriter', newName: 'GRPCNativeWriter', packages: ['@venizia/ignis'] },
+    { oldName: 'TGrpcNativeTls', newName: 'TGRPCNativeTLS', packages: ['@venizia/ignis'] },
+    { oldName: 'IGrpcNativeOptions', newName: 'IGRPCNativeOptions', packages: ['@venizia/ignis'] },
+    { oldName: 'IGrpcNativeCall', newName: 'IGRPCNativeCall', packages: ['@venizia/ignis'] },
+    { oldName: 'IGrpcNativeAnswer', newName: 'IGRPCNativeAnswer', packages: ['@venizia/ignis'] },
+    { oldName: 'IConnectRpcModule', newName: 'IConnectRPCModule', packages: ['@venizia/ignis'] },
+    {
+      oldName: 'IGrpcNativeAdapterOptions',
+      newName: 'IGRPCNativeAdapterOptions',
+      packages: ['@venizia/ignis'],
+    },
+    { oldName: 'IGrpcLimits', newName: 'IGRPCLimits', packages: ['@venizia/ignis'] },
+    {
+      oldName: 'IGrpcControllerOptions',
+      newName: 'IGRPCControllerOptions',
+      packages: ['@venizia/ignis'],
+    },
+    { oldName: 'TRpcHandler', newName: 'TRPCHandler', packages: ['@venizia/ignis'] },
+    { oldName: 'TRpcMiddleware', newName: 'TRPCMiddleware', packages: ['@venizia/ignis'] },
+    { oldName: 'IRpcRegistration', newName: 'IRPCRegistration', packages: ['@venizia/ignis'] },
+    {
+      oldName: 'IGrpcDefineRouteOptions',
+      newName: 'IGRPCDefineRouteOptions',
+      packages: ['@venizia/ignis'],
+    },
+    {
+      oldName: 'IGrpcBindRouteOptions',
+      newName: 'IGRPCBindRouteOptions',
+      packages: ['@venizia/ignis'],
+    },
+    { oldName: 'IGrpcController', newName: 'IGRPCController', packages: ['@venizia/ignis'] },
+    {
+      oldName: 'TGrpcMethod',
+      newName: 'TGRPCMethod',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'IMeilisearchIndexApi',
+      newName: 'IMeilisearchIndexAPI',
+      packages: ['@venizia/ignis-connectors'],
+    },
+    {
+      oldName: 'RecursiveTreeSql',
+      newName: 'RecursiveTreeSQL',
+      packages: ['@venizia/ignis-connectors', '@venizia/ignis'],
+    },
+    {
+      oldName: 'TLibSqlDriverOptions',
+      newName: 'TLibSQLDriverOptions',
+      packages: ['@venizia/ignis-connectors'],
+    },
+    { oldName: 'LibSqlDriver', newName: 'LibSQLDriver', packages: ['@venizia/ignis-connectors'] },
+    { oldName: 'SupabaseRls', newName: 'SupabaseRLS', packages: ['@venizia/ignis-connectors'] },
+    {
+      oldName: 'TSqlFragment',
+      newName: 'TSQLFragment',
+      packages: ['@venizia/ignis-filter', '@venizia/ignis-kernel', '@venizia/ignis'],
+    },
+    {
+      oldName: 'TJsonColumnKey',
+      newName: 'TJSONColumnKey',
+      packages: ['@venizia/ignis-filter', '@venizia/ignis-kernel', '@venizia/ignis'],
+    },
+    {
+      oldName: 'TJsonPathKey',
+      newName: 'TJSONPathKey',
+      packages: ['@venizia/ignis-filter', '@venizia/ignis-kernel', '@venizia/ignis'],
+    },
+    {
+      oldName: 'WorkerBffTransport',
+      newName: 'WorkerBFFTransport',
+      packages: ['@venizia/ignis-worker'],
+    },
+    {
+      oldName: 'InProcessBffTransport',
+      newName: 'InProcessBFFTransport',
+      packages: ['@venizia/ignis-worker'],
+    },
+    {
+      oldName: 'IInstallBffFetchOptions',
+      newName: 'IInstallBFFFetchOptions',
+      packages: ['@venizia/ignis-worker'],
+    },
+    { oldName: 'BffFetchBridge', newName: 'BFFFetchBridge', packages: ['@venizia/ignis-worker'] },
+    { oldName: 'IBffTransport', newName: 'IBFFTransport', packages: ['@venizia/ignis-worker'] },
+    {
+      oldName: 'SharedBffTransport',
+      newName: 'SharedBFFTransport',
+      packages: ['@venizia/ignis-worker'],
+    },
+    { oldName: 'BffRoles', newName: 'BFFRoles', packages: ['@venizia/ignis-worker'] },
+    { oldName: 'TBffRole', newName: 'TBFFRole', packages: ['@venizia/ignis-worker'] },
+    {
+      oldName: 'ISharedBffTransportOptions',
+      newName: 'ISharedBFFTransportOptions',
+      packages: ['@venizia/ignis-worker'],
+    },
+    { oldName: 'BffEnvelope', newName: 'BFFEnvelope', packages: ['@venizia/ignis-worker'] },
+    {
+      oldName: 'IBffRequestEnvelope',
+      newName: 'IBFFRequestEnvelope',
+      packages: ['@venizia/ignis-worker'],
+    },
+    {
+      oldName: 'IBffResponseEnvelope',
+      newName: 'IBFFResponseEnvelope',
+      packages: ['@venizia/ignis-worker'],
+    },
+    {
+      oldName: 'IBffErrorEnvelope',
+      newName: 'IBFFErrorEnvelope',
+      packages: ['@venizia/ignis-worker'],
+    },
+    {
+      oldName: 'TokenUidHelper',
+      newName: 'TokenUIDHelper',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'NumericUidHelper',
+      newName: 'NumericUIDHelper',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'SnowflakeUidHelper',
+      newName: 'SnowflakeUIDHelper',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'OpaqueUidHelper',
+      newName: 'OpaqueUIDHelper',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'UuidV4Generator',
+      newName: 'UUIDV4Generator',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'UuidV7Generator',
+      newName: 'UUIDV7Generator',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'UuidV5Generator',
+      newName: 'UUIDV5Generator',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'UuidHelper',
+      newName: 'UUIDHelper',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'IUuidInspection',
+      newName: 'IUUIDInspection',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'UuidNamespaces',
+      newName: 'UUIDNamespaces',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'IUidSegment',
+      newName: 'IUIDSegment',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'IOpaqueUidOptions',
+      newName: 'IOpaqueUIDOptions',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'INextOpaqueUidOptions',
+      newName: 'INextOpaqueUIDOptions',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'ITokenUidOptions',
+      newName: 'ITokenUIDOptions',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'INextTokenUidOptions',
+      newName: 'INextTokenUIDOptions',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'INumericUidOptions',
+      newName: 'INumericUIDOptions',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'UidAlphabets',
+      newName: 'UIDAlphabets',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'UidCaseForms',
+      newName: 'UIDCaseForms',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'TUidCaseForm',
+      newName: 'TUIDCaseForm',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'UidTokenEncodings',
+      newName: 'UIDTokenEncodings',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'TUidTokenEncoding',
+      newName: 'TUIDTokenEncoding',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'IRedisJson',
+      newName: 'IRedisJSON',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'INetworkTcpClientProps',
+      newName: 'INetworkTCPClientProps',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'BaseNetworkTcpClient',
+      newName: 'BaseNetworkTCPClient',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'NetworkTlsTcpClient',
+      newName: 'NetworkTLSTCPClient',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'NetworkTcpClient',
+      newName: 'NetworkTCPClient',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'ITcpSocketServerOptions',
+      newName: 'ITCPSocketServerOptions',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'NetworkTcpServer',
+      newName: 'NetworkTCPServer',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'NetworkTlsTcpServer',
+      newName: 'NetworkTLSTCPServer',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'TcpClientStates',
+      newName: 'TCPClientStates',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'TTcpClientState',
+      newName: 'TTCPClientState',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'ITcpSocketClient',
+      newName: 'ITCPSocketClient',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'BaseNetworkTcpServer',
+      newName: 'BaseNetworkTCPServer',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'UrlBuilder',
+      newName: 'URLBuilder',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'UrlPolicy',
+      newName: 'URLPolicy',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'UrlGuard',
+      newName: 'URLGuard',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'UrlFetchError',
+      newName: 'URLFetchError',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'IUrlTrustedHosts',
+      newName: 'IURLTrustedHosts',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'UrlSchemes',
+      newName: 'URLSchemes',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'UrlSafetyDefaults',
+      newName: 'URLSafetyDefaults',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'PlatformaticWasmSpecifiers',
+      newName: 'PlatformaticWASMSpecifiers',
+      packages: ['@venizia/ignis-helpers'],
+    },
+    {
+      oldName: 'TJsonPrimitive',
+      newName: 'TJSONPrimitive',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'TJsonValue',
+      newName: 'TJSONValue',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'MimeTypes',
+      newName: 'MIMETypes',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
+    {
+      oldName: 'TMimeTypes',
+      newName: 'TMIMETypes',
+      packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+    },
     { oldName: 'CommitOutcomes', newName: 'CommitOutcome', packages: CONNECTORS },
     { oldName: 'UniqueKeys', newName: 'UniqueKey', packages: CONNECTORS },
     {
@@ -309,7 +904,7 @@ export class ClassRenameTable {
     { oldName: 'StorageUtility', newName: 'StorageResult', packages: HELPERS },
     {
       oldName: 'JsonPathUtility',
-      newName: 'JsonPath',
+      newName: 'JSONPath',
       packages: CONNECTORS,
       members: {
         isJsonPath: 'is',
@@ -345,11 +940,11 @@ export class ClassRenameTable {
     },
     {
       oldName: 'GrpcStatusUtility',
-      newName: 'GrpcStatus',
+      newName: 'GRPCStatus',
       packages: IGNIS,
       members: { fromHttp: 'fromHTTP' },
     },
-    { oldName: 'GrpcHeaderUtility', newName: 'GrpcHeader', packages: IGNIS },
+    { oldName: 'GrpcHeaderUtility', newName: 'GRPCHeader', packages: IGNIS },
     {
       oldName: 'IRelationalDataSourceOpening',
       newName: 'TRelationalDataSourceOpening',
@@ -880,7 +1475,7 @@ export class ClassRenamesCommand {
       });
 
     if (args.includes(ClassRenameFlags.HELP) || args.includes(ClassRenameFlags.HELP_SHORT)) {
-      CliOutput.log(codemod.usage);
+      CLIOutput.log(codemod.usage);
 
       return 0;
     }
@@ -896,7 +1491,7 @@ export class ClassRenamesCommand {
     });
 
     if (unknown.length > 0) {
-      CliOutput.error(
+      CLIOutput.error(
         `devz codemod: unknown option ${unknown
           .map((flag) => {
             return `"${flag}"`;
@@ -912,7 +1507,7 @@ export class ClassRenamesCommand {
     const isReverse = flags.includes(ClassRenameFlags.REVERSE);
 
     if (isReverse && !codemod.isReversible) {
-      CliOutput.error(
+      CLIOutput.error(
         `devz codemod: ${codemod.name} has no ${ClassRenameFlags.REVERSE}\n${codemod.usage}`,
       );
 
@@ -920,7 +1515,7 @@ export class ClassRenamesCommand {
     }
 
     if (isWrite && isCheck) {
-      CliOutput.error(
+      CLIOutput.error(
         `devz codemod: ${ClassRenameFlags.WRITE} and ${ClassRenameFlags.CHECK} contradict each other\n${codemod.usage}`,
       );
 
@@ -935,7 +1530,7 @@ export class ClassRenamesCommand {
     });
 
     if (refusal) {
-      CliOutput.error(`${refusal}\n${codemod.usage}`);
+      CLIOutput.error(`${refusal}\n${codemod.usage}`);
 
       return USAGE_ERROR_CODE;
     }
@@ -946,7 +1541,7 @@ export class ClassRenamesCommand {
       const loaded = await import('typescript');
       typescript = loaded.default;
     } catch {
-      CliOutput.error('devz codemod: the "typescript" package is required to read your sources');
+      CLIOutput.error('devz codemod: the "typescript" package is required to read your sources');
 
       return 1;
     }
@@ -969,7 +1564,7 @@ export class ClassRenamesCommand {
       const dirty = isWrite ? CodemodFile.dirty({ target }) : undefined;
 
       if (files.length === 0 && paths.length > 0) {
-        CliOutput.warn(
+        CLIOutput.warn(
           `devz codemod: no source files under "${relative(root, target) || target}" (git ignores the path, or it holds none): nothing was read`,
         );
       }
@@ -996,11 +1591,11 @@ export class ClassRenamesCommand {
         manualCount += result.manual.length;
 
         for (const entry of result.manual) {
-          CliOutput.log(`manual  ${shown}:${entry.line}  ${entry.note}`);
+          CLIOutput.log(`manual  ${shown}:${entry.line}  ${entry.note}`);
         }
 
         for (const entry of result.info ?? []) {
-          CliOutput.log(`review  ${shown}:${entry.line}  ${entry.note}`);
+          CLIOutput.log(`review  ${shown}:${entry.line}  ${entry.note}`);
         }
 
         if (!result.changed) {
@@ -1009,7 +1604,7 @@ export class ClassRenamesCommand {
 
         if (dirty?.has(file)) {
           refusedCount += 1;
-          CliOutput.warn(
+          CLIOutput.warn(
             `refused  ${shown}  has local changes (commit, stash or "git add" them, then run again)`,
           );
           continue;
@@ -1017,7 +1612,7 @@ export class ClassRenamesCommand {
 
         changedCount += 1;
         renamedCount += result.rewritten;
-        CliOutput.log(
+        CLIOutput.log(
           `${isWrite ? 'changed' : 'would change'}  ${shown}  (${result.rewritten} ${noun})`,
         );
 
@@ -1027,13 +1622,13 @@ export class ClassRenamesCommand {
       }
     }
 
-    CliOutput.log(
+    CLIOutput.log(
       `devz codemod ${codemod.name}: ${changedCount} file(s) ${isWrite ? 'changed' : 'would change'}, ${renamedCount} ${noun} ${isWrite ? verb : `would be ${verb}`}` +
         (refusedCount > 0 ? `, ${refusedCount} refused` : ''),
     );
 
     if (!isWrite && changedCount > 0) {
-      CliOutput.log(
+      CLIOutput.log(
         `Nothing was written. Run again with ${ClassRenameFlags.WRITE} to apply, then run your typecheck.`,
       );
     }

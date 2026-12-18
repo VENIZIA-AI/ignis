@@ -4,7 +4,7 @@ import type { TFilter, TWhere } from '@venizia/ignis-filter';
 import type { AbstractEntity } from '@/models';
 import type { AbstractRepository } from '@/repositories';
 import type { TRouteContext } from '@/controllers/common';
-import { ReadableCrudController } from '@/controllers/factory/crud';
+import { ReadableCRUDController } from '@/controllers/factory/crud';
 import { controller as controllerDecorator } from '@/decorators';
 import type { TAnyObjectSchema } from '@/controllers/common/schema-builders';
 
@@ -75,7 +75,7 @@ class RecordingRepository {
 }
 
 @controllerDecorator({ path: '/items' })
-class ItemsController extends ReadableCrudController<
+class ItemsController extends ReadableCRUDController<
   AbstractEntity<TAnyObjectSchema>,
   Env,
   {},
@@ -137,7 +137,7 @@ const callOf = (opts: { repository: RecordingRepository; method: string }) => {
   });
 };
 
-describe('ReadableCrudController base where - default', () => {
+describe('ReadableCRUDController base where - default', () => {
   test('find passes the request filter through untouched', async () => {
     const repository = new RecordingRepository();
     const controller = new ItemsController(repository);
@@ -189,7 +189,7 @@ describe('ReadableCrudController base where - default', () => {
   });
 });
 
-describe('ReadableCrudController base where - overridden', () => {
+describe('ReadableCRUDController base where - overridden', () => {
   test('find ANDs the base where with the request where', async () => {
     const repository = new RecordingRepository();
     repository.rows = [
@@ -296,7 +296,7 @@ class HidingRepository extends RecordingRepository {
   }
 }
 
-describe('ReadableCrudController - a request filter naming a hidden field', () => {
+describe('ReadableCRUDController - a request filter naming a hidden field', () => {
   const build = () => {
     const repository = new HidingRepository();
     const controller = new ItemsController(repository);

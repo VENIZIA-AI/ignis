@@ -621,14 +621,14 @@ export declare class PlatformaticRequireSpecifiers {
 
 Source: `packages/helpers/src/modules/queue/kafka/bundler/common/constants.ts`
 
-## `PlatformaticWasmSpecifiers`
+## `PlatformaticWASMSpecifiers`
 
 *class*
 
 Module specifiers and filter the WASM plugin matches for `@platformatic/wasm-utils`.
 
 ```ts
-export declare class PlatformaticWasmSpecifiers {
+export declare class PlatformaticWASMSpecifiers {
     static readonly ENTRYPOINT = "@platformatic/wasm-utils";
     static readonly BUNDLED_ENTRYPOINT = "@platformatic/wasm-utils/bundled";
     static readonly ENTRYPOINT_FILTER: RegExp;

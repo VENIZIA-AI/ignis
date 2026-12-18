@@ -59,7 +59,7 @@ interface IUserService { }
 type TUserRequest = { };
 
 // Classes use PascalCase with suffix
-class UserController extends BaseRestController { }
+class UserController extends BaseRESTController { }
 class UserService extends BaseService { }
 class UserRepository extends DefaultRelationalRepository { }
 ```

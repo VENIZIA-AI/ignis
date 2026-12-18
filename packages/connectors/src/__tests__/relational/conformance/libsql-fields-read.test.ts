@@ -15,7 +15,7 @@ import {
   text,
 } from 'drizzle-orm/sqlite-core';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
+import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
 import { BaseSqliteEntity } from '@/relational/sqlite/models';
 import {
   DefaultSqliteRepository,
@@ -117,7 +117,7 @@ const otherTable = sqliteTable('fields_read_other', {
   name: text('name'),
 });
 
-@datasource({ driver: LibSqlDriver })
+@datasource({ driver: LibSQLDriver })
 class FieldsReadDataSource extends BaseSqliteDataSource<
   { url: string },
   TAnyDataSourceSchema,

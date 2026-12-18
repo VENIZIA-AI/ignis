@@ -1,4 +1,4 @@
-import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -18,7 +18,7 @@ export class PathCases extends BaseTestCases {
       await repo.createAll({
         data: [
           {
-            code: `JSON_FILTER_A_${UuidHelper.getInstance().v4()}`,
+            code: `JSON_FILTER_A_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {
@@ -29,7 +29,7 @@ export class PathCases extends BaseTestCases {
             },
           },
           {
-            code: `JSON_FILTER_B_${UuidHelper.getInstance().v4()}`,
+            code: `JSON_FILTER_B_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {
@@ -40,7 +40,7 @@ export class PathCases extends BaseTestCases {
             },
           },
           {
-            code: `JSON_FILTER_C_${UuidHelper.getInstance().v4()}`,
+            code: `JSON_FILTER_C_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {
@@ -51,7 +51,7 @@ export class PathCases extends BaseTestCases {
             },
           },
           {
-            code: `JSON_FILTER_D_${UuidHelper.getInstance().v4()}`,
+            code: `JSON_FILTER_D_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {
@@ -62,7 +62,7 @@ export class PathCases extends BaseTestCases {
             },
           },
           {
-            code: `JSON_FILTER_E_${UuidHelper.getInstance().v4()}`,
+            code: `JSON_FILTER_E_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {
@@ -203,13 +203,13 @@ export class PathCases extends BaseTestCases {
       await repo.createAll({
         data: [
           {
-            code: `KEBAB_A_${UuidHelper.getInstance().v4()}`,
+            code: `KEBAB_A_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: { 'user-id': 'usr-001', 'api-key': 'key-abc', 'created-at': '2025-01-01' },
           },
           {
-            code: `KEBAB_B_${UuidHelper.getInstance().v4()}`,
+            code: `KEBAB_B_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: { 'user-id': 'usr-002', 'api-key': 'key-xyz', 'created-at': '2025-01-02' },

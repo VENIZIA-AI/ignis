@@ -989,7 +989,7 @@ export class ChatApp extends BaseApplication {
   private redisHelper: RedisSingleHelper;
 
   getAppInfo(): IApplicationInfo {
-    // description is required - ApiReferenceComponent reads it for the OpenAPI document.
+    // description is required - APIReferenceComponent reads it for the OpenAPI document.
     return {
       name: 'chat-api',
       version: '1.0.0',
@@ -1135,10 +1135,10 @@ Client connects → 'authenticate' event → authenticateFn() → 'authenticated
 // src/controllers/chat/chat.controller.ts
 import { z } from '@hono/zod-openapi';
 import {
-  BaseRestController,
+  BaseRESTController,
   controller,
   inject,
-  OpenApiResponse,
+  OpenAPIResponse,
   TRouteContext,
   BindingKey,
   BindingNamespaces,
@@ -1163,7 +1163,7 @@ const ChatRoutes = {
   GET_ROOMS: {
     method: HTTP.Methods.GET,
     path: '/rooms',
-    responses: OpenApiResponse.json({
+    responses: OpenAPIResponse.json({
       description: 'User rooms',
       schema: z.array(z.any()),
     }),
@@ -1172,12 +1172,12 @@ const ChatRoutes = {
     method: HTTP.Methods.POST,
     path: '/rooms',
     request: {
-      body: OpenApiResponse.jsonContent({
+      body: OpenAPIResponse.jsonContent({
         description: 'Room data',
         schema: CreateRoomSchema,
       }),
     },
-    responses: OpenApiResponse.json({
+    responses: OpenAPIResponse.json({
       description: 'Created room',
       schema: z.any(),
     }),
@@ -1189,7 +1189,7 @@ const ChatRoutes = {
       params: z.object({ roomId: z.string() }),
       query: PaginationQuerySchema,
     },
-    responses: OpenApiResponse.json({
+    responses: OpenAPIResponse.json({
       description: 'Room messages',
       schema: z.array(z.any()),
     }),
@@ -1197,7 +1197,7 @@ const ChatRoutes = {
   GET_CONVERSATIONS: {
     method: HTTP.Methods.GET,
     path: '/conversations',
-    responses: OpenApiResponse.json({
+    responses: OpenAPIResponse.json({
       description: 'User conversations',
       schema: z.array(z.any()),
     }),
@@ -1209,7 +1209,7 @@ const ChatRoutes = {
       params: z.object({ userId: z.string() }),
       query: PaginationQuerySchema,
     },
-    responses: OpenApiResponse.json({
+    responses: OpenAPIResponse.json({
       description: 'Direct messages',
       schema: z.array(z.any()),
     }),
@@ -1217,7 +1217,7 @@ const ChatRoutes = {
 } as const;
 
 @controller({ path: '/chat' })
-export class ChatController extends BaseRestController {
+export class ChatController extends BaseRESTController {
   constructor(
     @inject({
       key: BindingKey.build<ChatService>({

@@ -61,8 +61,8 @@ export const TimestampMixin = <
 Generate classes dynamically with configuration:
 
 ```typescript
-class CrudControllerFactory extends BaseHelper {
-  static crud<Repository extends TClass<IRepository>>(opts: ICrudControllerOptions<Repository>) {
+class CRUDControllerFactory extends BaseHelper {
+  static crud<Repository extends TClass<IRepository>>(opts: ICRUDControllerOptions<Repository>) {
     const { repository, routes } = opts;
 
     // The entity comes from @repository({ model }) on the repository class
@@ -81,7 +81,7 @@ class CrudControllerFactory extends BaseHelper {
       },
     });
 
-    return class extends PersistableCrudController {
+    return class extends PersistableCRUDController {
       constructor(repositoryInstance: InstanceType<Repository>) {
         super({ scope: new.target.name, repository: repositoryInstance, definitions });
       }
@@ -101,9 +101,9 @@ class CrudControllerFactory extends BaseHelper {
 }
 
 // Usage - the entity comes from the repository's @repository({ model }), the path from @controller
-const UserCrudController = CrudControllerFactory.build({
+const UserCrudController = CRUDControllerFactory.build({
   repository: UserRepository,
-  routes: CrudRoutes.READ,
+  routes: CRUDRoutes.READ,
 });
 
 @controller({ path: '/users' })

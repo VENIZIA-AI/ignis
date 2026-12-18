@@ -1,7 +1,7 @@
 import { datasource } from '@venizia/ignis-kernel';
 import type { ISqliteTransactionOptions } from '@/relational/sqlite/datasources';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
+import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
 import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
@@ -10,7 +10,7 @@ import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
  * A real in-memory libsql database behind the real SQLite datasource, so BEGIN statements are
  * asserted where they actually reach the driver.
  */
-@datasource({ driver: LibSqlDriver, autoDiscovery: false })
+@datasource({ driver: LibSQLDriver, autoDiscovery: false })
 export class SqliteDataSourceFixture extends BaseSqliteDataSource<
   { url: string },
   TAnyDataSourceSchema,

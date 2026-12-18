@@ -45,11 +45,11 @@ export type {
   ArtifactRegistry,
   ControllerRegistry,
   DatasourceRegistry,
-  GrpcControllerRegistry,
+  GRPCControllerRegistry,
   IArtifactMetadata,
   IArtifactRegistrationOptions,
   ModelRegistry,
   RepositoryRegistry,
-  RestControllerRegistry,
+  RESTControllerRegistry,
   TBindingScope,
 } from '@/helpers/inversion';

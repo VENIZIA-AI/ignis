@@ -108,15 +108,15 @@ styles can live in one application.
 
 | Import | What it gives | Extra peers |
 |---|---|---|
-| `@venizia/ignis-connectors` | The engine-neutral tiers: `BaseRelationalDataSource`, `BaseRelationalEntity`, `ModelFactory`, the relational repository chain, `RelationalMigrationRunner`, `RecursiveTreeSql`, and the search tier | `drizzle-orm`, `drizzle-zod`, `hono`, `@hono/zod-openapi` |
+| `@venizia/ignis-connectors` | The engine-neutral tiers: `BaseRelationalDataSource`, `BaseRelationalEntity`, `ModelFactory`, the relational repository chain, `RelationalMigrationRunner`, `RecursiveTreeSQL`, and the search tier | `drizzle-orm`, `drizzle-zod`, `hono`, `@hono/zod-openapi` |
 | `/relational` | The engine-neutral SQL tier alone; a datasource for an engine that only runs SQL extends its `AbstractRelationalDataSource` | `drizzle-orm`, `drizzle-zod`, `hono`, `@hono/zod-openapi` |
-| `/postgres` | `BasePostgresDataSource`, `DefaultCRUDRepository` and its chain, `ModelFactory`, `one`, `many`, the column helpers, `IsolationLevels`, `RecursiveTreeSql` | `drizzle-orm`, `drizzle-zod`, `hono`, `@hono/zod-openapi` |
+| `/postgres` | `BasePostgresDataSource`, `DefaultCRUDRepository` and its chain, `ModelFactory`, `one`, `many`, the column helpers, `IsolationLevels`, `RecursiveTreeSQL` | `drizzle-orm`, `drizzle-zod`, `hono`, `@hono/zod-openapi` |
 | `/postgres/node-postgres` | `NodePostgresDriver` | `drizzle-orm`, `pg` |
 | `/postgres/postgres-js` | `PostgresJsDriver` | `drizzle-orm`, `postgres` |
 | `/postgres/pglite` | `PGliteDriver` - Postgres in WASM, in memory or in the browser's OPFS | `drizzle-orm`, `@electric-sql/pglite` |
-| `/postgres/supabase` | `SupabaseRls`, `PoolerModes`, `SupabasePooler`, and the Supabase role and table helpers | `drizzle-orm` |
-| `/sqlite` | `BaseSqliteDataSource`, `DefaultSqliteRepository` and its chain, `ModelFactory`, `RecursiveTreeSql` | `drizzle-orm`, `drizzle-zod`, `hono`, `@hono/zod-openapi` |
-| `/sqlite/libsql` | `LibSqlDriver` | `drizzle-orm`, `drizzle-zod`, `hono`, `@hono/zod-openapi`, `@libsql/client` |
+| `/postgres/supabase` | `SupabaseRLS`, `PoolerModes`, `SupabasePooler`, and the Supabase role and table helpers | `drizzle-orm` |
+| `/sqlite` | `BaseSqliteDataSource`, `DefaultSqliteRepository` and its chain, `ModelFactory`, `RecursiveTreeSQL` | `drizzle-orm`, `drizzle-zod`, `hono`, `@hono/zod-openapi` |
+| `/sqlite/libsql` | `LibSQLDriver` | `drizzle-orm`, `drizzle-zod`, `hono`, `@hono/zod-openapi`, `@libsql/client` |
 | `/search` | The engine-neutral search tier: `BaseSearchDataSource`, `BaseSearchEntity`, `DefaultSearchRepository` and its chain | none |
 | `/search/controllers` | `AbstractSearchController`, `SearchControllerFactory` | `hono`, `@hono/zod-openapi` |
 | `/typesense` | `TypesenseDataSource`, `TypesenseConnector`, `TypesenseQueryDialect`, plus everything in `/search` | `typesense` |

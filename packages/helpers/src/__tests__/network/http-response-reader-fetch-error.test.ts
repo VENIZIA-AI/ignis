@@ -1,6 +1,6 @@
 import { HTTPResponseReader } from '@/modules/network/http-request/fetcher/common/response-reader';
 import { NativeFetcher } from '@/modules/network/http-request/fetcher/native-fetcher';
-import { UrlFetchError } from '@/modules/network/url/safety/common/errors';
+import { URLFetchError } from '@/modules/network/url/safety/common/errors';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { afterAll, describe, expect, test } from 'bun:test';
 
@@ -25,8 +25,8 @@ describe('HTTPResponseReader.fromFetchError', () => {
       task: new NativeFetcher({ name: 'n' }).get({ url: `http://127.0.0.1:${server.port}/` }),
     });
 
-    if (!(failure instanceof UrlFetchError)) {
-      throw new Error('expected a UrlFetchError');
+    if (!(failure instanceof URLFetchError)) {
+      throw new Error('expected a URLFetchError');
     }
 
     const error = await HTTPResponseReader.fromFetchError({
@@ -44,8 +44,8 @@ describe('HTTPResponseReader.fromFetchError', () => {
       task: new NativeFetcher({ name: 'n' }).get({ url: `http://127.0.0.1:${server.port}/` }),
     });
 
-    if (!(failure instanceof UrlFetchError)) {
-      throw new Error('expected a UrlFetchError');
+    if (!(failure instanceof URLFetchError)) {
+      throw new Error('expected a URLFetchError');
     }
 
     const error = await HTTPResponseReader.fromFetchError({
@@ -57,7 +57,7 @@ describe('HTTPResponseReader.fromFetchError', () => {
 
   test('an error that kept no body is described by its status alone', async () => {
     const error = await HTTPResponseReader.fromFetchError({
-      error: new UrlFetchError({ message: 'x', status: 503, url: 'http://x' }),
+      error: new URLFetchError({ message: 'x', status: 503, url: 'http://x' }),
       context: '[Client][read] 503 | /tickets',
     });
 
@@ -67,7 +67,7 @@ describe('HTTPResponseReader.fromFetchError', () => {
 
   test('a hand-built error with a status no Response takes (0) is a bad gateway, not a RangeError', async () => {
     const error = await HTTPResponseReader.fromFetchError({
-      error: new UrlFetchError({ message: 'x', status: 0, url: 'http://x' }),
+      error: new URLFetchError({ message: 'x', status: 0, url: 'http://x' }),
       context: '[Client][read] 0 | /tickets',
     });
 

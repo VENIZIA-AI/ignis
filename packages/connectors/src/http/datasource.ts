@@ -7,8 +7,8 @@ import {
   HTTPResponseReader,
   NativeFetcher,
   QueryString,
-  UrlBuilder,
-  UrlFetchError,
+  URLBuilder,
+  URLFetchError,
   Parser,
 } from '@venizia/ignis-helpers/core';
 import type {
@@ -57,7 +57,7 @@ export class HTTPDataSource extends DataSourceRoot<IHTTPDataSourceSettings> {
     const configured = HTTPHeader.merge({ layers: [settings.headers] });
     HTTPWire.assertNoRequestCountHeader({ headers: configured, name });
 
-    UrlBuilder.assertBase({ baseUrl: settings.baseUrl, scope: name });
+    URLBuilder.assertBase({ baseUrl: settings.baseUrl, scope: name });
 
     this.configuredHeaders = configured;
     this.name = name;
@@ -151,7 +151,7 @@ export class HTTPDataSource extends DataSourceRoot<IHTTPDataSourceSettings> {
 
   buildUrl(opts: { paths: Array<string>; query?: Record<string, unknown> }): string {
     const { paths, query } = opts;
-    const url = UrlBuilder.join({ baseUrl: this.settings.baseUrl, paths, scope: this.name });
+    const url = URLBuilder.join({ baseUrl: this.settings.baseUrl, paths, scope: this.name });
 
     const written = Object.entries(query ?? {})
       .map(([key, value]) => {
@@ -245,7 +245,7 @@ export class HTTPDataSource extends DataSourceRoot<IHTTPDataSourceSettings> {
               backoff: { initialDelayMs: 0, maxDelayMs: 0 },
               shouldRetry: async ({ error, attempt }) => {
                 if (
-                  !UrlFetchError.is(error) ||
+                  !URLFetchError.is(error) ||
                   error.status !== HTTP.ResultCodes.RS_4.Unauthorized
                 ) {
                   return false;
@@ -264,7 +264,7 @@ export class HTTPDataSource extends DataSourceRoot<IHTTPDataSourceSettings> {
     } catch (error) {
       // The 401 that stands is the answer: the data source reads its body into its own error.
       if (
-        error instanceof UrlFetchError &&
+        error instanceof URLFetchError &&
         error.status === HTTP.ResultCodes.RS_4.Unauthorized &&
         error.response instanceof Response
       ) {

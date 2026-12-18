@@ -1,6 +1,6 @@
 import { dirname, join, resolve } from 'node:path';
 import type TypeScript from 'typescript';
-import { CliOutput } from '../../../common/cli-output';
+import { CLIOutput } from '../../../common/cli-output';
 
 /** One tsconfig of the project, with the language service over the files it compiles. */
 export interface IZodNamesService {
@@ -56,7 +56,7 @@ export class ZodNamesProject {
 
       for (const error of broken) {
         const message = ts.flattenDiagnosticMessageText(error?.messageText, ' ');
-        CliOutput.warn(`devz codemod zod-schema-names: ${path}: ${message}`);
+        CLIOutput.warn(`devz codemod zod-schema-names: ${path}: ${message}`);
       }
 
       configs.set(path, parsed);

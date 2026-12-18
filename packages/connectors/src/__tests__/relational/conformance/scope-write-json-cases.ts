@@ -8,37 +8,37 @@ import type { TScopeResolution } from './scope-resolution';
  * database decides which rows a read, an update or a delete reaches, and both must agree on every case. Deny first.
  */
 
-export type TJsonScopeMode = 'assign' | 'reject' | 'shared';
+export type TJSONScopeMode = 'assign' | 'reject' | 'shared';
 
-export interface IJsonRow {
+export interface IJSONRow {
   meta: Record<string, unknown> | null;
   name: string;
 }
 
-export interface IJsonScopeContext {
+export interface IJSONScopeContext {
   setScope(opts: { scope: TScopeResolution }): void;
   reset(): Promise<void>;
   /** Rows written straight to the table, no scope involved. */
-  seed(opts: { rows: Array<IJsonRow> }): Promise<void>;
+  seed(opts: { rows: Array<IJSONRow> }): Promise<void>;
   /** Every row of the table, in id order. */
-  rows(): Promise<Array<IJsonRow>>;
-  names(opts: { mode: TJsonScopeMode }): Promise<Array<string>>;
-  count(opts: { mode: TJsonScopeMode }): Promise<number>;
-  create(opts: { mode: TJsonScopeMode; data: { name: string; meta?: unknown } }): Promise<unknown>;
+  rows(): Promise<Array<IJSONRow>>;
+  names(opts: { mode: TJSONScopeMode }): Promise<Array<string>>;
+  count(opts: { mode: TJSONScopeMode }): Promise<number>;
+  create(opts: { mode: TJSONScopeMode; data: { name: string; meta?: unknown } }): Promise<unknown>;
   update(opts: {
-    mode: TJsonScopeMode;
+    mode: TJSONScopeMode;
     where: Record<string, unknown>;
     data: Record<string, unknown>;
     force?: boolean;
   }): Promise<unknown>;
   remove(opts: {
-    mode: TJsonScopeMode;
+    mode: TJSONScopeMode;
     where: Record<string, unknown>;
     force?: boolean;
   }): Promise<unknown>;
 }
 
-const A_ROWS: Array<IJsonRow> = [
+const A_ROWS: Array<IJSONRow> = [
   { meta: { merchantId: 'm-a', tag: 'one' }, name: 'a1' },
   { meta: { merchantId: 'm-a', tag: 'two' }, name: 'a2' },
   { meta: { merchantId: 'm-b', tag: 'one' }, name: 'b1' },
@@ -53,7 +53,7 @@ const rejected = (task: Promise<unknown>) => {
 
 export const defineScopeWriteJsonCases = (opts: {
   engine: string;
-  context: () => IJsonScopeContext;
+  context: () => IJSONScopeContext;
 }) => {
   const { engine, context } = opts;
 

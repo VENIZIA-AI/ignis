@@ -578,7 +578,7 @@ export interface ICreatableRepository<TDataObject extends object = object, TPers
 
 Source: `packages/kernel/src/repositories/common/types/contracts.ts`
 
-## `ICrudRepository`
+## `ICRUDRepository`
 
 *interface*
 
@@ -586,7 +586,7 @@ Alias for IPersistableRepository - the name both DefaultRelationalRepository and
 DefaultSearchRepository satisfy.
 
 ```ts
-export interface ICrudRepository<TDataObject extends object = object, TPersistObject extends object = TDataObject, ExtraOptions extends IExtraOptions = IExtraOptions> extends IPersistableRepository<TDataObject, TPersistObject, ExtraOptions> {
+export interface ICRUDRepository<TDataObject extends object = object, TPersistObject extends object = TDataObject, ExtraOptions extends IExtraOptions = IExtraOptions> extends IPersistableRepository<TDataObject, TPersistObject, ExtraOptions> {
 }
 ```
 

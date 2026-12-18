@@ -1,13 +1,13 @@
 import { CommentRepository } from '@/repositories/comment.repository';
-import { controller, CrudControllerFactory, CrudRoutes } from '@venizia/ignis-kernel';
+import { controller, CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis-kernel';
 
 const BASE_PATH = '/comments';
 
 /** Generates GET /count, GET /, GET /find-one, GET /:id, POST /, PATCH /:id, PATCH /, DELETE /:id, DELETE /. */
-const BaseCrudController = CrudControllerFactory.build({
+const BaseCrudController = CRUDControllerFactory.build({
   repository: CommentRepository,
   routes: {
-    ...CrudRoutes.READ,
+    ...CRUDRoutes.READ,
     create: true,
     updateById: true,
     updateBy: true,

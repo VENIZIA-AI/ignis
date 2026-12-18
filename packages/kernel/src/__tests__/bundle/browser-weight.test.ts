@@ -163,7 +163,7 @@ describe('the repository entry stays free of the schema layer', () => {
 });
 
 /**
- * `RestApplication` is the base of the browser Worker host, and it used to `new OpenAPIHono` for its two
+ * `RESTApplication` is the base of the browser Worker host, and it used to `new OpenAPIHono` for its two
  * routers: `@hono/zod-openapi` loads at import and takes zod (about 394 KB) and zod-to-openapi (about 33 KB)
  * with it, for a worker that declares no validated or OpenAPI route at all. The routers are plain `Hono`
  * now, and the OpenAPI layer arrives only with the REST controller module (`RouterFactories`).
@@ -174,10 +174,10 @@ describe('the application entry stays free of the OpenAPI layer', () => {
   test('no zod and no zod-to-openapi reach it', async () => {
     const { text } = await bundle(APPLICATION_ENTRY);
 
-    expect(text.includes('ZodObject'), 'zod reached the RestApplication entry').toBe(false);
+    expect(text.includes('ZodObject'), 'zod reached the RESTApplication entry').toBe(false);
     expect(
       text.includes('OpenApiGeneratorV3'),
-      'zod-to-openapi reached the RestApplication entry',
+      'zod-to-openapi reached the RESTApplication entry',
     ).toBe(false);
   });
 });

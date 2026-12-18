@@ -9,7 +9,7 @@ import { Logger } from '@venizia/ignis-helpers/winston';
 import { DataRange } from '@venizia/ignis-kernel/repository';
 import { HTTPDataSource, HTTPRepository } from '@venizia/ignis-connectors/http';
 import type { TRouteContext } from '@/controllers';
-import { BaseRestController } from '@/controllers';
+import { BaseRESTController } from '@/controllers';
 import { AppErrorMiddleware } from '@/middlewares';
 
 /**
@@ -30,7 +30,7 @@ const readLimit = (context: TRouteContext): number => {
   return filter.limit ?? ROWS.length;
 };
 
-class ExtrasController extends BaseRestController {
+class ExtrasController extends BaseRESTController {
   constructor() {
     super({ scope: ExtrasController.name, path: '/', isStrict: false });
   }

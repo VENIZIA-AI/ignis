@@ -40,16 +40,16 @@ The generated `HelloController`:
 ```typescript
 import { z } from '@hono/zod-openapi';
 import {
-  BaseRestController,
+  BaseRESTController,
   controller,
   get,
-  OpenApiResponse,
+  OpenAPIResponse,
   type TRouteContext,
 } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 
 @controller({ path: '/hello' })
-export class HelloController extends BaseRestController {
+export class HelloController extends BaseRESTController {
   constructor() {
     super({ scope: HelloController.name });
   }
@@ -61,7 +61,7 @@ export class HelloController extends BaseRestController {
     configs: {
       path: '/',
       responses: {
-        [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponse.jsonContent({
+        [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.jsonContent({
           description: 'Says hello',
           schema: z.object({ message: z.string() }),
         }),

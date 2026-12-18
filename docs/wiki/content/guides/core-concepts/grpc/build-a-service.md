@@ -105,7 +105,7 @@ export class GreeterService extends BaseService {
 import { create } from '@bufbuild/protobuf';
 import type { HandlerContext } from '@connectrpc/connect';
 import {
-  BaseGrpcController,
+  BaseGRPCController,
   controller,
   ControllerTransports,
   inject,
@@ -122,7 +122,7 @@ import {
 import { GreeterService } from './greeter.service';
 
 @controller({ path: '/grpc', transport: ControllerTransports.GRPC, service: GreeterDefinition })
-export class GreeterController extends BaseGrpcController {
+export class GreeterController extends BaseGRPCController {
   constructor(@inject({ target: GreeterService }) private readonly greeterService: GreeterService) {
     super({ scope: GreeterController.name });
   }

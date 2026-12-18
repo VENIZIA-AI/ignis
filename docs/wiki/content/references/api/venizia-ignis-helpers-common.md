@@ -85,7 +85,7 @@ Source: `packages/helpers/src/common/constants/content-disposition.ts`
 
 *class*
 
-Full content types, as they go on the wire. `MimeTypes` holds only the top-level part.
+Full content types, as they go on the wire. `MIMETypes` holds only the top-level part.
 
 ```ts
 export declare class ContentTypes extends ConstClass {
@@ -684,14 +684,14 @@ export interface IFieldMapping {
 
 Source: `packages/helpers/src/common/types/field-mapping.ts`
 
-## `MimeTypes`
+## `MIMETypes`
 
 *class*
 
 The top-level part of a MIME type (`image`, `video`, `text`), plus `unknown`. For the full content type see `ContentTypes`.
 
 ```ts
-export declare class MimeTypes {
+export declare class MIMETypes {
     static readonly UNKNOWN = "unknown";
     static readonly IMAGE = "image";
     static readonly VIDEO = "video";
@@ -878,14 +878,14 @@ export type TFileExtension = TConstValue<typeof FileExtensions>;
 
 Source: `packages/helpers/src/common/constants/mime.ts`
 
-## `TGrpcMethod`
+## `TGRPCMethod`
 
 *type*
 
 A gRPC call kind from `GRPC.Methods`, lowercase.
 
 ```ts
-export type TGrpcMethod = TValueOf<typeof GRPC.Methods>;
+export type TGRPCMethod = TValueOf<typeof GRPC.Methods>;
 
 /** gRPC constants: call kinds, protocol headers and header values, and the numeric status codes by name. */
 export declare class GRPC {
@@ -948,14 +948,14 @@ export declare class GRPC {
 
 Source: `packages/helpers/src/common/constants/grpc.ts`
 
-## `TGrpcResultCode`
+## `TGRPCResultCode`
 
 *type*
 
 A numeric gRPC status code from `GRPC.ResultCodes` (`0` is OK).
 
 ```ts
-export type TGrpcResultCode = TValueOf<typeof GRPC.ResultCodes>;
+export type TGRPCResultCode = TValueOf<typeof GRPC.ResultCodes>;
 
 /** gRPC constants: call kinds, protocol headers and header values, and the numeric status codes by name. */
 export declare class GRPC {
@@ -1068,19 +1068,19 @@ export type TInjectionGetter = <T>(opts: {
 
 Source: `packages/helpers/src/common/types/injection.ts`
 
-## `TJsonPrimitive`
+## `TJSONPrimitive`
 
 *type*
 
 A JSON scalar.
 
 ```ts
-export type TJsonPrimitive = string | number | boolean | null;
+export type TJSONPrimitive = string | number | boolean | null;
 ```
 
 Source: `packages/helpers/src/common/types/json.ts`
 
-## `TJsonValue`
+## `TJSONValue`
 
 *type*
 
@@ -1092,21 +1092,21 @@ A value typed as an `interface` is not assignable, because an interface has no i
 copy each array (`[...list]`). An `as const` object of scalars is accepted.
 
 ```ts
-export type TJsonValue = TJsonPrimitive | TJsonValue[] | {
-    [key: string]: TJsonValue;
+export type TJSONValue = TJSONPrimitive | TJSONValue[] | {
+    [key: string]: TJSONValue;
 };
 ```
 
 Source: `packages/helpers/src/common/types/json.ts`
 
-## `TMimeTypes`
+## `TMIMETypes`
 
 *type*
 
-One of the `MimeTypes` values.
+One of the `MIMETypes` values.
 
 ```ts
-export type TMimeTypes = TConstValue<typeof MimeTypes>;
+export type TMIMETypes = TConstValue<typeof MIMETypes>;
 ```
 
 Source: `packages/helpers/src/common/constants/mime.ts`

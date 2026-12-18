@@ -100,7 +100,7 @@ The `PostgresIdEnricher` enricher supports multiple ID strategies:
 ```typescript
 // String ID with the default UUID v7 generator (time-ordered)
 ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } })
-// Result: id TEXT PRIMARY KEY, filled by UuidHelper.getInstance().v7()
+// Result: id TEXT PRIMARY KEY, filled by UUIDHelper.getInstance().v7()
 
 // String ID with custom generator (e.g., nanoid, ulid)
 import { nanoid } from 'nanoid';

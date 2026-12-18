@@ -1,5 +1,5 @@
 /**
- * A fetcher call with a `guard` connects to the address `UrlGuard` vetted. The name never resolves in real DNS here: `lookup`
+ * A fetcher call with a `guard` connects to the address `URLGuard` vetted. The name never resolves in real DNS here: `lookup`
  * is replaced, and the address it answers is the only way the request can reach the local server, which is the proof.
  */
 
@@ -14,14 +14,14 @@ await mock.module('node:dns/promises', () => {
   return { lookup: lookupMock };
 });
 
-const { UrlGuard } = await import('@/modules/network/url/safety/guard');
+const { URLGuard } = await import('@/modules/network/url/safety/guard');
 const { createFetchGuarded } = await import('./fixtures/guarded');
 const { NativeFetcher } = await import('@/modules/network/http-request/fetcher/native-fetcher');
-const fetchGuarded = createFetchGuarded({ engine: UrlGuard });
-const { UrlPolicy } = await import('@/modules/network/url/safety/policy');
-const { UrlSchemes } = await import('@/modules/network/url/safety/common/constants');
+const fetchGuarded = createFetchGuarded({ engine: URLGuard });
+const { URLPolicy } = await import('@/modules/network/url/safety/policy');
+const { URLSchemes } = await import('@/modules/network/url/safety/common/constants');
 
-const policy = { allowedSchemes: [UrlSchemes.HTTP, UrlSchemes.HTTPS], maxRedirects: 3 };
+const policy = { allowedSchemes: [URLSchemes.HTTP, URLSchemes.HTTPS], maxRedirects: 3 };
 const originalFetch = globalThis.fetch;
 
 interface IRecordedRequest {
@@ -57,9 +57,9 @@ const startServer = (routes: Record<string, (request: Request) => Response>) => 
 
 /** Marks only loopback as public, so a local server can stand in for a vetted public address. */
 const treatLoopbackAsPublic = () => {
-  const original = UrlPolicy.isNonPublicAddress.bind(UrlPolicy);
+  const original = URLPolicy.isNonPublicAddress.bind(URLPolicy);
 
-  return spyOn(UrlPolicy, 'isNonPublicAddress').mockImplementation((opts) => {
+  return spyOn(URLPolicy, 'isNonPublicAddress').mockImplementation((opts) => {
     return opts.address === '127.0.0.1' ? false : original(opts);
   });
 };
@@ -126,7 +126,7 @@ describe('NativeFetcher with a guard - the connect goes to the vetted address', 
 
     const error = await rejectionOf(fetchGuarded({ url: 'https://hook.example.test/in', policy }));
 
-    expect(UrlPolicy.isRefusedError({ error })).toBe(true);
+    expect(URLPolicy.isRefusedError({ error })).toBe(true);
     expect(fetched).toBe(false);
   });
 
@@ -327,7 +327,7 @@ describe('NativeFetcher with a guard - redirects are re-vetted, re-pinned and do
         fetchGuarded({ url: `http://hook.example.test:${port}/start`, policy }),
       );
 
-      expect(UrlPolicy.isRefusedError({ error })).toBe(true);
+      expect(URLPolicy.isRefusedError({ error })).toBe(true);
       expect(error.message).toContain('non-public');
     } finally {
       await server.stop(true);
@@ -354,7 +354,7 @@ describe('NativeFetcher with a guard - redirects are re-vetted, re-pinned and do
         fetchGuarded({ url: `http://hook.example.test:${port}/start`, policy }),
       );
 
-      expect(UrlPolicy.isRefusedError({ error })).toBe(true);
+      expect(URLPolicy.isRefusedError({ error })).toBe(true);
       expect(error.message).toContain('10.0.0.5');
     } finally {
       await server.stop(true);
@@ -448,7 +448,7 @@ describe('NativeFetcher with a guard - redirects are re-vetted, re-pinned and do
         }),
       );
 
-      expect(UrlPolicy.isRefusedError({ error })).toBe(true);
+      expect(URLPolicy.isRefusedError({ error })).toBe(true);
       expect(error.message).toContain('another origin');
       expect(
         seen.map((entry) => {
@@ -645,7 +645,7 @@ describe('NativeFetcher with a guard - replay, deadline and non-redirect 3xx', (
     const error = await rejectionOf(fetchGuarded({ url: 'https://hook.example.test/', policy }));
 
     expect(error.message).toContain('Request failed | status: 304');
-    expect(UrlPolicy.isRefusedError({ error })).toBe(false);
+    expect(URLPolicy.isRefusedError({ error })).toBe(false);
   });
 });
 
@@ -686,7 +686,7 @@ describe('NativeFetcher with a guard - a trusted host name is pinned, and never 
     for (const url of ['http://vault.corp.test:8201/x', 'http://other.corp.test:8200/x']) {
       const error = await rejectionOf(fetchGuarded({ url, policy: trustedPolicy }));
 
-      expect(UrlPolicy.isRefusedError({ error })).toBe(true);
+      expect(URLPolicy.isRefusedError({ error })).toBe(true);
     }
 
     expect(calls).toHaveLength(0);
@@ -702,7 +702,7 @@ describe('NativeFetcher with a guard - a trusted host name is pinned, and never 
         fetchGuarded({ url: 'http://vault.corp.test:8200/x', policy: trustedPolicy }),
       );
 
-      expect(UrlPolicy.isRefusedError({ error })).toBe(true);
+      expect(URLPolicy.isRefusedError({ error })).toBe(true);
       expect(calls).toHaveLength(0);
     },
   );
@@ -735,17 +735,17 @@ describe('NativeFetcher with a guard - a trusted host name is pinned, and never 
   test('assertReachableUrl accepts a trusted private origin and refuses an untrusted one', async () => {
     lookupMock.mockResolvedValue(answer('10.20.0.7'));
 
-    const parsed = await UrlGuard.assertReachableUrl({
+    const parsed = await URLGuard.assertReachableUrl({
       url: 'http://vault.corp.test:8200/x',
       policy: trustedPolicy,
     });
 
     expect(parsed.hostname).toBe('vault.corp.test');
     const result = await rejectionOf(
-      UrlGuard.assertReachableUrl({ url: 'http://other.corp.test/x', policy: trustedPolicy }),
+      URLGuard.assertReachableUrl({ url: 'http://other.corp.test/x', policy: trustedPolicy }),
     );
     expect(
-      UrlPolicy.isRefusedError({
+      URLPolicy.isRefusedError({
         error: result,
       }),
     ).toBe(true);
@@ -775,7 +775,7 @@ describe('the guard inside the pipeline: retries, defaults and hooks', () => {
       .mockResolvedValueOnce(answer('203.0.113.11'));
     const calls = stubFetch([503, 200]);
 
-    const fetcher = new NativeFetcher({ name: 'retry-guard', guardEngine: UrlGuard });
+    const fetcher = new NativeFetcher({ name: 'retry-guard', guardEngine: URLGuard });
     const response = await fetcher.get({
       url: 'https://hook.example.test/in',
       guard: policy,
@@ -795,7 +795,7 @@ describe('the guard inside the pipeline: retries, defaults and hooks', () => {
     lookupMock.mockResolvedValueOnce(answer('203.0.113.10')).mockResolvedValue(answer('10.0.0.5'));
     const calls = stubFetch([503, 200]);
 
-    const fetcher = new NativeFetcher({ name: 'rebind', guardEngine: UrlGuard });
+    const fetcher = new NativeFetcher({ name: 'rebind', guardEngine: URLGuard });
     const error = await Rejection.of({
       task: fetcher.get({
         url: 'https://hook.example.test/in',
@@ -804,7 +804,7 @@ describe('the guard inside the pipeline: retries, defaults and hooks', () => {
       }),
     });
 
-    expect(UrlPolicy.isRefusedError({ error })).toBe(true);
+    expect(URLPolicy.isRefusedError({ error })).toBe(true);
     expect(calls).toHaveLength(1);
     expect(lookupMock).toHaveBeenCalledTimes(2);
   });
@@ -814,14 +814,14 @@ describe('the guard inside the pipeline: retries, defaults and hooks', () => {
     stubFetch([200]);
     const fetcher = new NativeFetcher({
       name: 'default-guard',
-      guardEngine: UrlGuard,
+      guardEngine: URLGuard,
       defaults: { guard: policy },
     });
 
     const refused = await Rejection.of({
       task: fetcher.get({ url: 'https://hook.example.test/in', guard: undefined }),
     });
-    expect(UrlPolicy.isRefusedError({ error: refused })).toBe(true);
+    expect(URLPolicy.isRefusedError({ error: refused })).toBe(true);
 
     const trusted = await fetcher.get({
       url: 'http://vault.corp.test:8200/x',
@@ -836,7 +836,7 @@ describe('the guard inside the pipeline: retries, defaults and hooks', () => {
 
     const fetcher = new NativeFetcher({
       name: 'hook-guard',
-      guardEngine: UrlGuard,
+      guardEngine: URLGuard,
       hooks: {
         onRequest: ({ headers }) => {
           return headers.set('x-signed', 'yes');

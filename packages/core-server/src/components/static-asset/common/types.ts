@@ -1,5 +1,5 @@
 import type {
-  BaseRestController,
+  BaseRESTController,
   IAuthRouteConfig,
   TRouteAuthConfig,
   TRouteContext,
@@ -45,7 +45,7 @@ export type TStaticAssetObjectKeyResolver = (opts: {
 
 /** Adds routes of the application's own. Registration order decides a path collision, so the same shape serves both the before and the after hook. */
 export type TStaticAssetDefineExtraRoutes = (opts: {
-  controller: BaseRestController;
+  controller: BaseRESTController;
   helper: IStorageHelper;
   basePath: string;
 }) => void;

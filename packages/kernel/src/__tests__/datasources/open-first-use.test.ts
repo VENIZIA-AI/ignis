@@ -1,4 +1,4 @@
-import { RestApplication } from '@/applications/rest';
+import { RESTApplication } from '@/applications/rest';
 import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
 import type { IDataSourceOpening, TAnyDataSourceSchema } from '@/datasources';
 import { AbstractDataSource, DataSourceOpenModes, DataSourceRoot } from '@/datasources';
@@ -152,7 +152,7 @@ class RootOnlyDataSource extends DataSourceRoot {
   }
 }
 
-class TestApplication extends RestApplication {
+class TestApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'open-first-use-app', version: '0.0.0', description: '' };
   }

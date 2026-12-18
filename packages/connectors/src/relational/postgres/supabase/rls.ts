@@ -6,7 +6,7 @@ import { sql } from 'drizzle-orm';
 const ROLE_PATTERN = /^[a-z_][a-z0-9_]*$/;
 
 /** Row-level-security helpers for Supabase transactions. */
-export class SupabaseRls {
+export class SupabaseRLS {
   /** Sets the Supabase auth context for THIS transaction so `auth.uid()` resolves in RLS policies. `SET LOCAL` only - plain `SET` would leak the identity to the connection's next borrower under a pooler. `role` defaults to the JWT's own `role` claim, the only default that cannot contradict `request.jwt.claims`. */
   static async withAuthContext(opts: {
     transaction: IDatabaseTransaction;

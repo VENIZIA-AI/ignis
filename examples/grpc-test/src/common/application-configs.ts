@@ -10,7 +10,7 @@ export class ApplicationConfig {
       port: opts.port,
       path: { base: '/api', isStrict: false },
       transports: [ControllerTransports.REST, ControllerTransports.GRPC],
-      // The same wait on the application port as on the native one (`GrpcNativeSetting`).
+      // The same wait on the application port as on the native one (`GRPCNativeSetting`).
       server: {
         shutdownTimeout: AppEnvs.get(EnvKeys.APP_ENV_GRPC_SHUTDOWN_TIMEOUT_MS, {
           transform: (raw) => {

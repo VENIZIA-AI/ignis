@@ -4,7 +4,7 @@ import { RelationsFactory } from '@/relational/core/models/relation-factory';
 import type { TRelationConfig } from '@/relational/core/models/common';
 import type { TTableInsert, TTableObject, TTableSchemaWithId } from '@/relational/core/models';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
+import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
 import { BaseSqliteEntity } from '@/relational/sqlite/models';
 import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
 import type { ISqliteExtraOptions } from '@/relational/sqlite/repositories/common';
@@ -25,7 +25,7 @@ import { integer, SQLiteSyncDialect, sqliteTable, text } from 'drizzle-orm/sqlit
  */
 const ORDER_TABLE = 'json_path_qualified_sqlite_order';
 const SUPPLIER_TABLE = 'json_path_qualified_sqlite_supplier';
-const ORDER_MODEL_NAME = 'JsonPathSqliteOrder';
+const ORDER_MODEL_NAME = 'JSONPathSqliteOrder';
 const QUALIFIED_METADATA = `"${ORDER_TABLE}"."metadata"`;
 
 const orderTable = sqliteTable(ORDER_TABLE, {
@@ -60,7 +60,7 @@ const supplierRelationsConfig: TRelationConfig[] = [
 ];
 
 @model({ type: 'entity' })
-class JsonPathSqliteOrder extends BaseSqliteEntity<typeof orderTable> {
+class JSONPathSqliteOrder extends BaseSqliteEntity<typeof orderTable> {
   static override schema = orderTable;
   static override relations = (): TRelationConfig[] => {
     return orderRelationsConfig;
@@ -68,23 +68,23 @@ class JsonPathSqliteOrder extends BaseSqliteEntity<typeof orderTable> {
 }
 
 @model({ type: 'entity' })
-class JsonPathSqliteSupplier extends BaseSqliteEntity<typeof supplierTable> {
+class JSONPathSqliteSupplier extends BaseSqliteEntity<typeof supplierTable> {
   static override schema = supplierTable;
   static override relations = (): TRelationConfig[] => {
     return supplierRelationsConfig;
   };
 }
 
-@datasource({ driver: LibSqlDriver })
-class JsonPathSqliteDataSource extends BaseSqliteDataSource<{ url: string }, {}, {}, Client> {
+@datasource({ driver: LibSQLDriver })
+class JSONPathSqliteDataSource extends BaseSqliteDataSource<{ url: string }, {}, {}, Client> {
   constructor(opts: { client: Client }) {
     super({
-      name: JsonPathSqliteDataSource.name,
+      name: JSONPathSqliteDataSource.name,
       config: { url: ':memory:' },
       schema: {
         // Keyed by the registered model name, as auto-discovery keys a real application.
         [ORDER_MODEL_NAME]: orderTable,
-        JsonPathSqliteSupplier: supplierTable,
+        JSONPathSqliteSupplier: supplierTable,
         orderRelations: RelationsFactory.create({
           source: orderTable,
           relations: orderRelationsConfig,
@@ -107,7 +107,7 @@ type TRepository<Schema extends TTableSchemaWithId> = DefaultSqliteRepository<
   TTableObject<Schema>,
   TTableInsert<Schema>,
   ISqliteExtraOptions,
-  JsonPathSqliteDataSource
+  JSONPathSqliteDataSource
 >;
 
 interface IOrderRow {
@@ -209,21 +209,21 @@ beforeAll(async () => {
       ('o4', 1, '{"tier":"gold","priority":7}');
   `);
 
-  const dataSource = new JsonPathSqliteDataSource({ client });
+  const dataSource = new JSONPathSqliteDataSource({ client });
   orderRepository = new DefaultSqliteRepository<
     typeof orderTable,
     TTableObject<typeof orderTable>,
     TTableInsert<typeof orderTable>,
     ISqliteExtraOptions,
-    JsonPathSqliteDataSource
-  >(dataSource, { entityClass: JsonPathSqliteOrder });
+    JSONPathSqliteDataSource
+  >(dataSource, { entityClass: JSONPathSqliteOrder });
   supplierRepository = new DefaultSqliteRepository<
     typeof supplierTable,
     TTableObject<typeof supplierTable>,
     TTableInsert<typeof supplierTable>,
     ISqliteExtraOptions,
-    JsonPathSqliteDataSource
-  >(dataSource, { entityClass: JsonPathSqliteSupplier });
+    JSONPathSqliteDataSource
+  >(dataSource, { entityClass: JSONPathSqliteSupplier });
 });
 
 afterAll(() => {

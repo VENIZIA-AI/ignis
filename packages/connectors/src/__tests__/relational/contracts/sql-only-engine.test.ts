@@ -4,7 +4,7 @@ import {
   MetadataRegistry,
   repository,
   RepositoryTypes,
-  RestApplication,
+  RESTApplication,
 } from '@venizia/ignis-kernel';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
 import { captureRejection } from '../fixtures/fake-engine.fixture';
@@ -95,7 +95,7 @@ class RevenueRepository {
 @datasource({ driver: GizmoDriver, open: { on: 'first-use' } })
 class FirstUseGizmoDataSource extends GizmoDataSource {}
 
-class GizmoApplication extends RestApplication {
+class GizmoApplication extends RESTApplication {
   getAppInfo(): IApplicationInfo {
     return { name: 'gizmo-app', version: '0.0.0', description: '' };
   }

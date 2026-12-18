@@ -14,11 +14,11 @@ The old function names (`parseMultipartBody`, `createContentDispositionHeader`, 
 ## In one example
 
 ```typescript
-import { BaseRestController, controller } from '@venizia/ignis';
+import { BaseRESTController, controller } from '@venizia/ignis';
 import { Multipart, HTTP } from '@venizia/ignis-helpers';
 
 @controller({ path: '/files' })
-export class FileController extends BaseRestController {
+export class FileController extends BaseRESTController {
   override binding() {
     this.bindRoute({ configs: { path: '/upload', method: 'post' } }).to({
       handler: async (ctx) => {

@@ -2,13 +2,13 @@ import { type NoteService } from '@/services/note.service';
 import {
   Authentication,
   AuthenticateStrategy,
-  BaseRestController,
+  BaseRESTController,
   controller,
   del,
   get,
   type IAuthRouteConfig,
   inject,
-  OpenApiResponse,
+  OpenAPIResponse,
   post,
   type TRouteContext,
   BindingKey,
@@ -38,7 +38,7 @@ const RouteConfigs = {
     method: HTTP.Methods.GET,
     path: '/',
     authenticate: authenticated,
-    responses: OpenApiResponse.json({
+    responses: OpenAPIResponse.json({
       description: 'Notes visible to the caller. Scoped by RLS, not by a where clause.',
       schema: z.object({ data: z.array(NoteSchema), count: z.number().int() }),
     }),
@@ -48,12 +48,12 @@ const RouteConfigs = {
     path: '/',
     authenticate: authenticated,
     request: {
-      body: OpenApiResponse.jsonContent({
+      body: OpenAPIResponse.jsonContent({
         description: 'A new note. Ownership is not part of the payload - the database stamps it.',
         schema: CreateNoteSchema,
       }),
     },
-    responses: OpenApiResponse.json({
+    responses: OpenAPIResponse.json({
       description: 'The created note',
       schema: NoteSchema,
     }),
@@ -63,7 +63,7 @@ const RouteConfigs = {
     path: '/:id',
     authenticate: authenticated,
     request: { params: z.object({ id: z.string() }) },
-    responses: OpenApiResponse.json({
+    responses: OpenAPIResponse.json({
       description: 'Rows deleted. A note owned by someone else matches nothing, so count is 0.',
       schema: z.object({ count: z.number().int() }),
     }),
@@ -71,7 +71,7 @@ const RouteConfigs = {
   ['/unscoped']: {
     method: HTTP.Methods.GET,
     path: '/unscoped',
-    responses: OpenApiResponse.json({
+    responses: OpenAPIResponse.json({
       description:
         'EVERY note in the table. Same repository, same table - but no auth context, so the query runs as the connection role and RLS never engages. The control group.',
       schema: z.object({ data: z.array(NoteSchema), count: z.number().int() }),
@@ -80,7 +80,7 @@ const RouteConfigs = {
 } satisfies Record<string, IAuthRouteConfig>;
 
 @controller({ path: '/notes' })
-export class NoteController extends BaseRestController {
+export class NoteController extends BaseRESTController {
   constructor(
     @inject({ key: BindingKey.build<NoteService>({ key: 'services.NoteService' }) })
     private noteService: NoteService,

@@ -1,7 +1,7 @@
 import type { TAuthMode, TAuthStrategy } from '@/auth/authenticate/common/constants';
 import type { IAuthorizationSpec } from '@/auth/authorize/common/types';
 import type { TIdSchemaType } from '@/models/common';
-import { OpenApiResponse, OpenApiSchema } from '@/models/common';
+import { OpenAPIResponse, OpenAPISchema } from '@/models/common';
 import { CountSchema } from '@/repositories/common';
 import { FilterQuerySchema, WhereSchema } from '@/repositories/query-schemas';
 import type { TAnyObjectSchema } from '@/controllers/common/schema-builders';
@@ -10,7 +10,7 @@ import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import type {
   ICustomizableRoutes,
-  TCrudRoutes,
+  TCRUDRoutes,
   TRouteAuthConfig,
   TRouteAuthenticateConfig,
 } from '../common';
@@ -18,7 +18,7 @@ import {
   commonResponseHeaders,
   DefaultRequestHeadersSchema,
   findResponseHeaders,
-  RestPaths,
+  RESTPaths,
   TrackableHeadersSchema,
 } from '../common';
 
@@ -37,12 +37,12 @@ type TResolvedResponseSchema<C, D extends z.ZodType> = C extends {
  * `this.other(...)`, or `this` is `undefined` at the call site.
  */
 export class RouteConfigResolver {
-  /** Path params always reach the validator as strings, so a number-typed id must be coerced before `z.number()` sees it - `OpenApiSchema.idParams` alone rejects `/accounts/7`. */
+  /** Path params always reach the validator as strings, so a number-typed id must be coerced before `z.number()` sees it - `OpenAPISchema.idParams` alone rejects `/accounts/7`. */
   private static idPathParamsSchema(opts: { idType: TIdSchemaType }) {
     const { idType } = opts;
 
     if (idType !== 'number') {
-      return OpenApiSchema.idParams({ idType });
+      return OpenAPISchema.idParams({ idType });
     }
 
     return z.object({
@@ -488,7 +488,7 @@ export class RouteConfigResolver {
     authorize?: IAuthorizationSpec | IAuthorizationSpec[];
     schema: { select: SelectSchema; create: CreateSchema; update: UpdateSchema };
     serverStampedKeys?: string[];
-    routes?: TCrudRoutes;
+    routes?: TCRUDRoutes;
   }) {
     const {
       isStrict,
@@ -594,24 +594,24 @@ export class RouteConfigResolver {
       ...(count && {
         COUNT: {
           method: HTTP.Methods.GET,
-          path: RestPaths.COUNT,
+          path: RESTPaths.COUNT,
           description: 'Count records matching where condition',
           authenticate: resolveRouteAuth('count'),
           authorize: resolveRouteAuthorize('count'),
           request: count.request,
-          responses: OpenApiResponse.json(count.response),
+          responses: OpenAPIResponse.json(count.response),
         },
       }),
 
       ...(find && {
         FIND: {
           method: HTTP.Methods.GET,
-          path: RestPaths.ROOT,
+          path: RESTPaths.ROOT,
           description: 'Find records with filter, pagination, sorting, and relations',
           authenticate: resolveRouteAuth('find'),
           authorize: resolveRouteAuthorize('find'),
           request: find.request,
-          responses: OpenApiResponse.json(find.response),
+          responses: OpenAPIResponse.json(find.response),
         },
       }),
 
@@ -623,31 +623,31 @@ export class RouteConfigResolver {
           authenticate: resolveRouteAuth('findById'),
           authorize: resolveRouteAuthorize('findById'),
           request: findById.request,
-          responses: OpenApiResponse.json(findById.response),
+          responses: OpenAPIResponse.json(findById.response),
         },
       }),
 
       ...(findOne && {
         FIND_ONE: {
           method: HTTP.Methods.GET,
-          path: RestPaths.FIND_ONE,
+          path: RESTPaths.FIND_ONE,
           description: 'Find first record matching filter',
           authenticate: resolveRouteAuth('findOne'),
           authorize: resolveRouteAuthorize('findOne'),
           request: findOne.request,
-          responses: OpenApiResponse.json(findOne.response),
+          responses: OpenAPIResponse.json(findOne.response),
         },
       }),
 
       ...(create && {
         CREATE: {
           method: HTTP.Methods.POST,
-          path: RestPaths.ROOT,
+          path: RESTPaths.ROOT,
           description: 'Create new record',
           authenticate: resolveRouteAuth('create'),
           authorize: resolveRouteAuthorize('create'),
           request: {
-            body: OpenApiResponse.jsonContent({
+            body: OpenAPIResponse.jsonContent({
               description: 'Record data (required fields must be provided)',
               schema: create.request.body,
             }),
@@ -655,10 +655,10 @@ export class RouteConfigResolver {
           },
           responses: {
             [HTTP.ResultCodes.RS_2.Created]: {
-              ...OpenApiResponse.jsonContent(create.response),
+              ...OpenAPIResponse.jsonContent(create.response),
               headers: create.response.headers,
             },
-            ...OpenApiResponse.errors(),
+            ...OpenAPIResponse.errors(),
           },
         },
       }),
@@ -672,32 +672,32 @@ export class RouteConfigResolver {
           authorize: resolveRouteAuthorize('updateById'),
           request: {
             params: updateById.request.params,
-            body: OpenApiResponse.jsonContent({
+            body: OpenAPIResponse.jsonContent({
               description: 'Partial data (only changed fields)',
               schema: updateById.request.body,
             }),
             headers: updateById.request.headers,
           },
-          responses: OpenApiResponse.json(updateById.response),
+          responses: OpenAPIResponse.json(updateById.response),
         },
       }),
 
       ...(updateBy && {
         UPDATE_BY: {
           method: HTTP.Methods.PATCH,
-          path: RestPaths.ROOT,
+          path: RESTPaths.ROOT,
           description: 'Bulk update records matching where condition',
           authenticate: resolveRouteAuth('updateBy'),
           authorize: resolveRouteAuthorize('updateBy'),
           request: {
             query: updateBy.request.query,
-            body: OpenApiResponse.jsonContent({
+            body: OpenAPIResponse.jsonContent({
               description: 'Partial data to apply to all matches',
               schema: updateBy.request.body,
             }),
             headers: updateBy.request.headers,
           },
-          responses: OpenApiResponse.json(updateBy.response),
+          responses: OpenAPIResponse.json(updateBy.response),
         },
       }),
 
@@ -709,14 +709,14 @@ export class RouteConfigResolver {
           authenticate: resolveRouteAuth('deleteById'),
           authorize: resolveRouteAuthorize('deleteById'),
           request: deleteById.request,
-          responses: OpenApiResponse.json(deleteById.response),
+          responses: OpenAPIResponse.json(deleteById.response),
         },
       }),
 
       ...(deleteBy && {
         DELETE_BY: {
           method: HTTP.Methods.DELETE,
-          path: RestPaths.ROOT,
+          path: RESTPaths.ROOT,
           description: 'Bulk delete records matching where condition (irreversible)',
           authenticate: resolveRouteAuth('deleteBy'),
           authorize: resolveRouteAuthorize('deleteBy'),
@@ -724,7 +724,7 @@ export class RouteConfigResolver {
             query: deleteBy.request.query,
             ...(deleteBy.request.body
               ? {
-                  body: OpenApiResponse.jsonContent({
+                  body: OpenAPIResponse.jsonContent({
                     description: 'Where condition, when it does not fit in the query',
                     schema: deleteBy.request.body,
                     required: false,
@@ -733,7 +733,7 @@ export class RouteConfigResolver {
               : {}),
             headers: deleteBy.request.headers,
           },
-          responses: OpenApiResponse.json(deleteBy.response),
+          responses: OpenAPIResponse.json(deleteBy.response),
         },
       }),
 
@@ -745,19 +745,19 @@ export class RouteConfigResolver {
           authenticate: resolveRouteAuth('restoreById'),
           authorize: resolveRouteAuthorize('restoreById'),
           request: restoreById.request,
-          responses: OpenApiResponse.json(restoreById.response),
+          responses: OpenAPIResponse.json(restoreById.response),
         },
       }),
 
       ...(restoreBy && {
         RESTORE_BY: {
           method: HTTP.Methods.POST,
-          path: RestPaths.RESTORE,
+          path: RESTPaths.RESTORE,
           description: 'Restore the soft-deleted records matching where condition',
           authenticate: resolveRouteAuth('restoreBy'),
           authorize: resolveRouteAuthorize('restoreBy'),
           request: restoreBy.request,
-          responses: OpenApiResponse.json(restoreBy.response),
+          responses: OpenAPIResponse.json(restoreBy.response),
         },
       }),
     } as const;

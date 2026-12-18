@@ -1,4 +1,4 @@
-import { RestApplication } from '@/applications/rest';
+import { RESTApplication } from '@/applications/rest';
 import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
 import { AbstractDataSource } from '@/datasources';
 import { datasource, inject, repository, service } from '@/decorators';
@@ -18,7 +18,7 @@ import { BindingKey } from '@/helpers/inversion';
  * class below is named the way such a build names it.
  */
 
-class IdentityApplication extends RestApplication {
+class IdentityApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'identity-app', version: '0.0.0', description: '' };
   }

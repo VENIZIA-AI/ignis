@@ -2,11 +2,11 @@ import { describe, expect, spyOn, test } from 'bun:test';
 import assert from 'node:assert';
 import path from 'node:path';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { WorkerBffTransport } from '@/transport/worker';
+import { WorkerBFFTransport } from '@/transport/worker';
 import type {
-  IBffErrorEnvelope,
-  IBffRequestEnvelope,
-  IBffResponseEnvelope,
+  IBFFErrorEnvelope,
+  IBFFRequestEnvelope,
+  IBFFResponseEnvelope,
 } from '@/envelope/common';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { Spawn } from '@venizia/dev-configs/testing';
@@ -54,7 +54,7 @@ const settleWithin = async (opts: {
 };
 
 /**
- * A Worker-shaped stub, not a real `Worker` thread: `WorkerBffTransport` only ever calls
+ * A Worker-shaped stub, not a real `Worker` thread: `WorkerBFFTransport` only ever calls
  * `addEventListener`/`removeEventListener`/`postMessage` on it, so this is the minimal surface that
  * lets a test control both sides of the exchange directly - post a request in, inspect what was
  * sent, then answer with a response or error envelope on demand.
@@ -89,7 +89,7 @@ class FakeWorker {
   }
 
   /** Simulates the worker answering back - `WorkerApplication.listen()`'s side of this exchange. */
-  respond(data: IBffResponseEnvelope | IBffErrorEnvelope): void {
+  respond(data: IBFFResponseEnvelope | IBFFErrorEnvelope): void {
     const event = { data } as MessageEvent;
     const listenersList = this.listeners.get('message') ?? [];
 
@@ -122,17 +122,17 @@ class FakeWorker {
   }
 }
 
-describe('WorkerBffTransport', () => {
+describe('WorkerBFFTransport', () => {
   test('resolves a Response when the worker posts back a matching response envelope', async () => {
     const worker = new FakeWorker();
-    const transport = new WorkerBffTransport({ worker: worker as any });
+    const transport = new WorkerBFFTransport({ worker: worker as any });
 
     const fetchPromise = transport.fetch({ request: new Request('http://example.test/hello') });
 
     // Give `fetch()` a tick to post the encoded request before answering it.
     await flushMicrotasks();
     expect(worker.posted).toHaveLength(1);
-    const sentEnvelope = worker.posted[0] as IBffRequestEnvelope;
+    const sentEnvelope = worker.posted[0] as IBFFRequestEnvelope;
 
     // Proves `BFF_SYNTHETIC_ORIGIN` is applied - the caller built the request against
     // `http://example.test`, never `http://ignis.internal`.
@@ -153,14 +153,14 @@ describe('WorkerBffTransport', () => {
 
   test('rejects with an ApplicationError when the worker posts back an error envelope', async () => {
     const worker = new FakeWorker();
-    const transport = new WorkerBffTransport({ worker: worker as any });
+    const transport = new WorkerBFFTransport({ worker: worker as any });
 
     const fetchPromise = transport.fetch({ request: new Request('http://example.test/boom') });
 
     await flushMicrotasks();
-    const sentEnvelope = worker.posted[0] as IBffRequestEnvelope;
+    const sentEnvelope = worker.posted[0] as IBFFRequestEnvelope;
 
-    const errorEnvelope: IBffErrorEnvelope = {
+    const errorEnvelope: IBFFErrorEnvelope = {
       id: sentEnvelope.id,
       statusCode: 500,
       error: { text: 'deliberate failure', code: 'core.system_error', args: {} },
@@ -172,12 +172,12 @@ describe('WorkerBffTransport', () => {
 
   test('ignores a message whose id does not match the in-flight request', async () => {
     const worker = new FakeWorker();
-    const transport = new WorkerBffTransport({ worker: worker as any });
+    const transport = new WorkerBFFTransport({ worker: worker as any });
 
     const fetchPromise = transport.fetch({ request: new Request('http://example.test/hello') });
 
     await flushMicrotasks();
-    const sentEnvelope = worker.posted[0] as IBffRequestEnvelope;
+    const sentEnvelope = worker.posted[0] as IBFFRequestEnvelope;
 
     // A foreign / stale reply must not settle this call.
     worker.respond({
@@ -199,7 +199,7 @@ describe('WorkerBffTransport', () => {
 
   test('rejects when the worker itself errors before answering', async () => {
     const worker = new FakeWorker();
-    const transport = new WorkerBffTransport({ worker: worker as any });
+    const transport = new WorkerBFFTransport({ worker: worker as any });
 
     const fetchPromise = transport.fetch({ request: new Request('http://example.test/hello') });
 
@@ -219,7 +219,7 @@ describe('WorkerBffTransport', () => {
 
   test('times out rather than hanging forever when nothing ever answers', async () => {
     const worker = new FakeWorker();
-    const transport = new WorkerBffTransport({ worker: worker as any, timeoutMs: 20 });
+    const transport = new WorkerBFFTransport({ worker: worker as any, timeoutMs: 20 });
 
     const fetchPromise = transport.fetch({ request: new Request('http://example.test/hello') });
 
@@ -239,12 +239,12 @@ describe('WorkerBffTransport', () => {
 
   test('rejects with the status code the worker sent, not a fabricated 400', async () => {
     const worker = new FakeWorker();
-    const transport = new WorkerBffTransport({ worker: worker as any, timeoutMs: 5_000 });
+    const transport = new WorkerBFFTransport({ worker: worker as any, timeoutMs: 5_000 });
 
     const fetchPromise = transport.fetch({ request: new Request('http://example.test/boom') });
 
     await flushMicrotasks();
-    const sentEnvelope = worker.posted[0] as IBffRequestEnvelope;
+    const sentEnvelope = worker.posted[0] as IBFFRequestEnvelope;
 
     // An error envelope is only ever produced when something escaped Hono's `onError` - the
     // 500-class failures a UI must not classify as its own bad request and retry.
@@ -271,7 +271,7 @@ describe('WorkerBffTransport', () => {
 
     try {
       const worker = new FakeWorker();
-      const transport = new WorkerBffTransport({ worker: worker as any, timeoutMs: 5_000 });
+      const transport = new WorkerBFFTransport({ worker: worker as any, timeoutMs: 5_000 });
 
       const request = new Request('http://example.test/notes', {
         method: 'POST',
@@ -281,7 +281,7 @@ describe('WorkerBffTransport', () => {
       const fetchPromise = transport.fetch({ request });
       await flushMicrotasks();
 
-      const sentEnvelope = worker.posted[0] as IBffRequestEnvelope;
+      const sentEnvelope = worker.posted[0] as IBFFRequestEnvelope;
       expect(new TextDecoder().decode(sentEnvelope.body)).toBe('{"title":"a note"}');
 
       // A 10 MB upload must cost 10 MB on the UI thread, not 20: an origin rewrite that rebuilds
@@ -297,7 +297,7 @@ describe('WorkerBffTransport', () => {
 
   test('honours an AbortSignal instead of making the caller wait out the timeout', async () => {
     const worker = new FakeWorker();
-    const transport = new WorkerBffTransport({ worker: worker as any, timeoutMs: 5_000 });
+    const transport = new WorkerBFFTransport({ worker: worker as any, timeoutMs: 5_000 });
 
     const controller = new AbortController();
     const fetchPromise = transport.fetch({
@@ -313,7 +313,7 @@ describe('WorkerBffTransport', () => {
 
   test('honours a signal that aborts while the body is still being buffered', async () => {
     const worker = new FakeWorker();
-    const transport = new WorkerBffTransport({ worker: worker as any, timeoutMs: 5_000 });
+    const transport = new WorkerBFFTransport({ worker: worker as any, timeoutMs: 5_000 });
 
     const controller = new AbortController();
     const fetchPromise = transport.fetch({
@@ -335,12 +335,12 @@ describe('WorkerBffTransport', () => {
 
   test('rejects rather than hanging forever when the response envelope cannot be decoded', async () => {
     const worker = new FakeWorker();
-    const transport = new WorkerBffTransport({ worker: worker as any, timeoutMs: 5_000 });
+    const transport = new WorkerBFFTransport({ worker: worker as any, timeoutMs: 5_000 });
 
     const fetchPromise = transport.fetch({ request: new Request('http://example.test/hello') });
 
     await flushMicrotasks();
-    const sentEnvelope = worker.posted[0] as IBffRequestEnvelope;
+    const sentEnvelope = worker.posted[0] as IBFFRequestEnvelope;
 
     // 999 is outside 200-599, so `new Response(body, { status })` throws a `RangeError` - the same
     // shape a malformed header tuple gives. Teardown must not run before the settle, or the throw
@@ -361,7 +361,7 @@ describe('WorkerBffTransport', () => {
 
   test('one failed deserialisation does not reject the other in-flight requests', async () => {
     const worker = new FakeWorker();
-    const transport = new WorkerBffTransport({ worker: worker as any, timeoutMs: 5_000 });
+    const transport = new WorkerBFFTransport({ worker: worker as any, timeoutMs: 5_000 });
 
     const first = transport.fetch({ request: new Request('http://example.test/one') });
     const second = transport.fetch({ request: new Request('http://example.test/two') });
@@ -373,7 +373,7 @@ describe('WorkerBffTransport', () => {
     // are about to be answered normally.
     worker.failOneMessageDeserialisation();
 
-    const [firstEnvelope, secondEnvelope] = worker.posted as IBffRequestEnvelope[];
+    const [firstEnvelope, secondEnvelope] = worker.posted as IBFFRequestEnvelope[];
     worker.respond({
       id: firstEnvelope!.id,
       status: 200,
@@ -397,11 +397,11 @@ describe('WorkerBffTransport', () => {
 
   test('close() detaches from the worker and fails what was still in flight', async () => {
     const worker = new FakeWorker();
-    const transport = new WorkerBffTransport({ worker: worker as any, timeoutMs: 5_000 });
+    const transport = new WorkerBFFTransport({ worker: worker as any, timeoutMs: 5_000 });
 
     const fetchPromise = transport.fetch({ request: new Request('http://example.test/hello') });
     await flushMicrotasks();
-    const sentEnvelope = worker.posted[0] as IBffRequestEnvelope;
+    const sentEnvelope = worker.posted[0] as IBFFRequestEnvelope;
 
     transport.close();
 
@@ -415,7 +415,7 @@ describe('WorkerBffTransport', () => {
 
   test('a crashed worker rejects every in-flight request, after the grace window', async () => {
     const worker = new FakeWorker();
-    const transport = new WorkerBffTransport({ worker: worker as any, timeoutMs: 5_000 });
+    const transport = new WorkerBFFTransport({ worker: worker as any, timeoutMs: 5_000 });
 
     const first = transport.fetch({ request: new Request('http://example.test/one') });
     const second = transport.fetch({ request: new Request('http://example.test/two') });
@@ -438,12 +438,12 @@ describe('WorkerBffTransport', () => {
    */
   test('an answer arriving after an error event still settles its request', async () => {
     const worker = new FakeWorker();
-    const transport = new WorkerBffTransport({ worker: worker as any, timeoutMs: 5_000 });
+    const transport = new WorkerBFFTransport({ worker: worker as any, timeoutMs: 5_000 });
 
     const inFlight = transport.fetch({ request: new Request('http://example.test/one') });
 
     await flushMicrotasks();
-    const sentEnvelope = worker.posted[0] as IBffRequestEnvelope;
+    const sentEnvelope = worker.posted[0] as IBFFRequestEnvelope;
 
     worker.crash();
     worker.respond({ id: sentEnvelope.id, status: 204, headers: [] });
@@ -473,7 +473,7 @@ const lastJsonLine = (opts: { output: string }): string => {
   );
 };
 
-describe('WorkerBffTransport outside a secure context', () => {
+describe('WorkerBFFTransport outside a secure context', () => {
   // A fresh process with `crypto.randomUUID` removed BEFORE anything loads - what a page on a
   // plain-http LAN origin gets. The id generator is chosen once, at import, so removing the method
   // afterwards would leave the native path running and prove nothing.
@@ -483,10 +483,10 @@ describe('WorkerBffTransport outside a secure context', () => {
       let draws = 0;
       const getRandomValues = globalThis.crypto.getRandomValues.bind(globalThis.crypto);
       globalThis.crypto.getRandomValues = array => { draws += 1; return getRandomValues(array); };
-      const { WorkerBffTransport } = await import('${TRANSPORT_SOURCE}');
+      const { WorkerBFFTransport } = await import('${TRANSPORT_SOURCE}');
       const posted = [];
       const worker = { addEventListener() {}, removeEventListener() {}, postMessage(message) { posted.push(message); } };
-      const transport = new WorkerBffTransport({ worker, timeoutMs: 5_000 });
+      const transport = new WorkerBFFTransport({ worker, timeoutMs: 5_000 });
       transport.fetch({ request: new Request('http://example.test/one') }).catch(() => {});
       transport.fetch({ request: new Request('http://example.test/two') }).catch(() => {});
       await new Promise(resolve => setTimeout(resolve, 20));
@@ -512,16 +512,16 @@ describe('WorkerBffTransport outside a secure context', () => {
   });
 });
 
-describe('WorkerBffTransport - a malformed answer', () => {
+describe('WorkerBFFTransport - a malformed answer', () => {
   const answer = async (opts: {
     build: (id: string) => unknown;
   }): Promise<{ task: Promise<Response> }> => {
     const worker = new FakeWorker();
-    const transport = new WorkerBffTransport({ worker: worker as any, timeoutMs: 5_000 });
+    const transport = new WorkerBFFTransport({ worker: worker as any, timeoutMs: 5_000 });
     const task = transport.fetch({ request: new Request('http://example.test/hello') });
     await flushMicrotasks();
-    const sent = worker.posted[0] as IBffRequestEnvelope;
-    worker.respond(opts.build(sent.id) as IBffResponseEnvelope);
+    const sent = worker.posted[0] as IBFFRequestEnvelope;
+    worker.respond(opts.build(sent.id) as IBFFResponseEnvelope);
 
     return { task };
   };
@@ -572,7 +572,7 @@ describe('WorkerBffTransport - a malformed answer', () => {
 
   test('the rejection after a worker error names the message, file, line and column', async () => {
     const worker = new FakeWorker();
-    const transport = new WorkerBffTransport({ worker: worker as any, timeoutMs: 5_000 });
+    const transport = new WorkerBFFTransport({ worker: worker as any, timeoutMs: 5_000 });
     const task = transport.fetch({ request: new Request('http://example.test/hello') });
     await flushMicrotasks();
     worker.crash({ message: 'boom', filename: 'w.js', lineno: 3, colno: 7 });

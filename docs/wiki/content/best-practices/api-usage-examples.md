@@ -11,7 +11,7 @@ Use `@get`, `@post` decorators with `as const` route configs for full type safet
 **`src/controllers/test/definitions.ts`**
 ```typescript
 import { z } from '@hono/zod-openapi';
-import { Authentication, OpenApiResponse } from '@venizia/ignis';
+import { Authentication, OpenAPIResponse } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 
 // Define route configs as const for type inference
@@ -20,7 +20,7 @@ export const RouteConfigs = {
   GET_TEST: {
     method: HTTP.Methods.GET,
     path: '/test',
-    responses: OpenApiResponse.json({
+    responses: OpenAPIResponse.json({
       description: 'Test decorator GET endpoint',
       schema: z.object({ message: z.string(), method: z.string() }),
     }),
@@ -30,12 +30,12 @@ export const RouteConfigs = {
     path: '/items',
     authenticate: { strategies: [Authentication.STRATEGY_JWT] }, // Secure this endpoint
     request: {
-      body: OpenApiResponse.jsonContent({
+      body: OpenAPIResponse.jsonContent({
         description: 'Request body for POST',
         schema: z.object({ name: z.string(), age: z.number().int().positive() }),
       }),
     },
-    responses: OpenApiResponse.json({
+    responses: OpenAPIResponse.json({
       description: 'Test decorator POST endpoint',
       schema: z.object({ id: z.string(), name: z.string(), age: z.number() }),
     }),
@@ -48,7 +48,7 @@ Then, use the decorators in your controller class.
 **`src/controllers/test/controller.ts`**
 ```typescript
 import {
-  BaseRestController,
+  BaseRESTController,
   controller,
   get,
   post,
@@ -58,7 +58,7 @@ import { HTTP } from '@venizia/ignis-helpers';
 import { RouteConfigs } from './definitions';
 
 @controller({ path: '/test' }) // transport defaults to 'rest'
-export class TestController extends BaseRestController {
+export class TestController extends BaseRESTController {
   // ...
 
   @get({ configs: RouteConfigs.GET_TEST })
@@ -91,12 +91,12 @@ You can also define routes manually within the controller's `binding()` method u
 
 **`src/controllers/test/controller.ts`**
 ```typescript
-import { BaseRestController, controller, TValueOrPromise } from '@venizia/ignis';
+import { BaseRESTController, controller, TValueOrPromise } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 import { RouteConfigs } from './definitions';
 
 @controller({ path: '/test' })
-export class TestController extends BaseRestController {
+export class TestController extends BaseRESTController {
   // ...
   override binding(): TValueOrPromise<void> {
     // Using 'defineRoute'
@@ -126,21 +126,21 @@ export class TestController extends BaseRestController {
 
 ### Example 3: Auto-Generated CRUD Controller
 
-For standard database entities, you can use `CrudControllerFactory.build` to instantly generate a controller with the CRUD endpoints you list.
+For standard database entities, you can use `CRUDControllerFactory.build` to instantly generate a controller with the CRUD endpoints you list.
 
 **`src/controllers/configuration.controller.ts`**
 ```typescript
 import { ConfigurationRepository } from '@/repositories';
-import { controller, CrudControllerFactory, CrudRoutes } from '@venizia/ignis';
+import { controller, CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis';
 
 const BASE_PATH = '/configurations';
 
 // 1. The factory generates a controller class with the routes you list.
 //    The entity (for the OpenAPI schemas) comes from @repository({ model }) on the repository.
-const _Controller = CrudControllerFactory.build({
+const _Controller = CRUDControllerFactory.build({
   repository: ConfigurationRepository,
   routes: {
-    ...CrudRoutes.READ,
+    ...CRUDRoutes.READ,
     create: true,
     updateById: true,
     deleteById: true,
@@ -221,13 +221,13 @@ IGNIS supports server-side rendering using Hono's JSX middleware. This is useful
 
 **Usage:**
 
-Use `defineJSXRoute` in your controller and `OpenApiResponse.html` for documentation.
+Use `defineJSXRoute` in your controller and `OpenAPIResponse.html` for documentation.
 
 ```typescript
-import { BaseRestController, controller, OpenApiResponse } from '@venizia/ignis';
+import { BaseRESTController, controller, OpenAPIResponse } from '@venizia/ignis';
 
 @controller({ path: '/pages' })
-export class PageController extends BaseRestController {
+export class PageController extends BaseRESTController {
   constructor() {
     super({ scope: PageController.name, path: '/pages' });
   }
@@ -238,7 +238,7 @@ export class PageController extends BaseRestController {
         method: 'get',
         path: '/welcome',
         description: 'Welcome Page',
-        responses: OpenApiResponse.html({ description: 'HTML Welcome Page' }),
+        responses: OpenAPIResponse.html({ description: 'HTML Welcome Page' }),
       },
       handler: (context) => {
         const title = 'Welcome to IGNIS';
@@ -322,7 +322,7 @@ Apply middleware to specific routes in your controller:
 
 ```typescript
 @controller({ path: '/admin' })
-export class AdminController extends BaseRestController {
+export class AdminController extends BaseRESTController {
   constructor() {
     super({ scope: AdminController.name, path: '/admin' });
   }
@@ -406,7 +406,7 @@ export class UserService extends BaseService {
 
 ```typescript
 @controller({ path: '/users' })
-export class UserController extends BaseRestController {
+export class UserController extends BaseRESTController {
   constructor(
     @inject({
       key: BindingKey.build<UserService>({

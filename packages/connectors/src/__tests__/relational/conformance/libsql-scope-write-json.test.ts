@@ -6,14 +6,14 @@ import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-ker
 import { afterAll, beforeAll } from 'bun:test';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
+import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
 import { BaseSqliteEntity } from '@/relational/sqlite/models';
 import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
 import {
   defineScopeWriteJsonCases,
-  type IJsonRow,
-  type IJsonScopeContext,
-  type TJsonScopeMode,
+  type IJSONRow,
+  type IJSONScopeContext,
+  type TJSONScopeMode,
 } from './scope-write-json-cases';
 
 /** The write side of an access scope on a JSON member, on SQLite (libsql); the cases are shared with PGlite. */
@@ -54,8 +54,8 @@ class SharedItem extends BaseSqliteEntity<typeof itemsTable> {
   static override schema = itemsTable;
 }
 
-@datasource({ driver: LibSqlDriver })
-class JsonScopeSqliteDataSource extends BaseSqliteDataSource<
+@datasource({ driver: LibSQLDriver })
+class JSONScopeSqliteDataSource extends BaseSqliteDataSource<
   { url: string },
   TAnyDataSourceSchema,
   {},
@@ -63,7 +63,7 @@ class JsonScopeSqliteDataSource extends BaseSqliteDataSource<
 > {
   constructor(opts: { client: Client }) {
     super({
-      name: JsonScopeSqliteDataSource.name,
+      name: JSONScopeSqliteDataSource.name,
       config: { url: ':memory:' },
       schema: { [TABLE_NAME]: itemsTable },
     });
@@ -75,9 +75,9 @@ class JsonScopeSqliteDataSource extends BaseSqliteDataSource<
 }
 
 let client: Client;
-let dataSource: JsonScopeSqliteDataSource;
+let dataSource: JSONScopeSqliteDataSource;
 
-const repositoryOf = (opts: { mode: TJsonScopeMode }) => {
+const repositoryOf = (opts: { mode: TJSONScopeMode }) => {
   switch (opts.mode) {
     case 'assign': {
       return new DefaultSqliteRepository<typeof itemsTable>(dataSource, {
@@ -102,7 +102,7 @@ beforeAll(async () => {
   await client.execute(
     `CREATE TABLE ${TABLE_NAME} (id integer primary key autoincrement, name text not null, meta text)`,
   );
-  dataSource = new JsonScopeSqliteDataSource({ client });
+  dataSource = new JSONScopeSqliteDataSource({ client });
 });
 
 afterAll(() => {
@@ -113,7 +113,7 @@ const isMeta = (value: unknown): value is Record<string, unknown> => {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 };
 
-const parseMeta = (value: unknown): IJsonRow['meta'] => {
+const parseMeta = (value: unknown): IJSONRow['meta'] => {
   if (typeof value !== 'string') {
     return null;
   }
@@ -123,7 +123,7 @@ const parseMeta = (value: unknown): IJsonRow['meta'] => {
   return isMeta(parsed) ? parsed : null;
 };
 
-const context: IJsonScopeContext = {
+const context: IJSONScopeContext = {
   setScope: (opts) => {
     scope = opts.scope;
   },
@@ -141,7 +141,7 @@ const context: IJsonScopeContext = {
   rows: async () => {
     const { rows } = await client.execute(`SELECT name, meta FROM ${TABLE_NAME} ORDER BY id`);
 
-    return rows.map((row): IJsonRow => {
+    return rows.map((row): IJSONRow => {
       return { name: String(row.name), meta: parseMeta(row.meta) };
     });
   },

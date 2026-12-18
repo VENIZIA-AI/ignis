@@ -1,4 +1,4 @@
-import { CrudControllerFactory } from '@/controllers/factory/controller';
+import { CRUDControllerFactory } from '@/controllers/factory/controller';
 import { controller, repository } from '@/decorators';
 import { AbstractEntity } from '@/models';
 import { BindingNamespaces } from '@/common/bindings';
@@ -45,7 +45,7 @@ class EmptyProbeRepository extends RestorableStubRepository {
 }
 
 const open = async () => {
-  const CrudController = CrudControllerFactory.build({
+  const CrudController = CRUDControllerFactory.build({
     repository: EmptyProbeRepository,
     routes: {
       findById: true,

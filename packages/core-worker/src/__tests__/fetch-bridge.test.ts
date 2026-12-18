@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test';
-import { BffFetchBridge } from '@/transport/fetch-bridge';
-import type { IBffTransport } from '@/transport/common/types';
+import { BFFFetchBridge } from '@/transport/fetch-bridge';
+import type { IBFFTransport } from '@/transport/common/types';
 
 /** Records what reached the transport, so a test can assert the request was routed intact. */
 const createRecordingTransport = () => {
   const seen: Array<{ url: string; method: string; body: string }> = [];
 
-  const transport: IBffTransport = {
+  const transport: IBFFTransport = {
     fetch: async ({ request }) => {
       let body = '';
 
@@ -54,12 +54,12 @@ const createCarrier = () => {
   return { carrier, networkCalls };
 };
 
-describe('BffFetchBridge.install', () => {
+describe('BFFFetchBridge.install', () => {
   test('routes a matching path to the transport', async () => {
     const { transport, seen } = createRecordingTransport();
     const { carrier } = createCarrier();
 
-    const uninstall = BffFetchBridge.install({ transport, basePath: '/api', carrier });
+    const uninstall = BFFFetchBridge.install({ transport, basePath: '/api', carrier });
 
     const response = await carrier.fetch('https://app.test/api/notes');
 
@@ -75,7 +75,7 @@ describe('BffFetchBridge.install', () => {
     const { transport, seen } = createRecordingTransport();
     const { carrier, networkCalls } = createCarrier();
 
-    const uninstall = BffFetchBridge.install({ transport, basePath: '/api', carrier });
+    const uninstall = BFFFetchBridge.install({ transport, basePath: '/api', carrier });
 
     const response = await carrier.fetch('https://app.test/assets/logo.svg');
 
@@ -98,7 +98,7 @@ describe('BffFetchBridge.install', () => {
     const { transport } = createRecordingTransport();
     const { carrier, networkCalls } = createCarrier();
 
-    const uninstall = BffFetchBridge.install({ transport, basePath: '/api', carrier });
+    const uninstall = BFFFetchBridge.install({ transport, basePath: '/api', carrier });
 
     const request = new Request('https://app.test/upstream/items', {
       method: 'POST',
@@ -118,7 +118,7 @@ describe('BffFetchBridge.install', () => {
     const { transport, seen } = createRecordingTransport();
     const { carrier } = createCarrier();
 
-    const uninstall = BffFetchBridge.install({ transport, basePath: '/api', carrier });
+    const uninstall = BFFFetchBridge.install({ transport, basePath: '/api', carrier });
 
     await carrier.fetch(
       new Request('https://app.test/api/notes', {
@@ -138,7 +138,7 @@ describe('BffFetchBridge.install', () => {
     const { transport, seen } = createRecordingTransport();
     const { carrier, networkCalls } = createCarrier();
 
-    const uninstall = BffFetchBridge.install({
+    const uninstall = BFFFetchBridge.install({
       transport,
       basePath: ['/api', '/internal'],
       carrier,
@@ -159,7 +159,7 @@ describe('BffFetchBridge.install', () => {
     const { carrier } = createCarrier();
     const original = carrier.fetch;
 
-    const uninstall = BffFetchBridge.install({ transport, basePath: '/api', carrier });
+    const uninstall = BFFFetchBridge.install({ transport, basePath: '/api', carrier });
     expect(carrier.fetch).not.toBe(original);
 
     uninstall();
@@ -174,7 +174,7 @@ describe('BffFetchBridge.install', () => {
     const { transport } = createRecordingTransport();
     const { carrier } = createCarrier();
 
-    const uninstall = BffFetchBridge.install({ transport, basePath: '/api', carrier });
+    const uninstall = BFFFetchBridge.install({ transport, basePath: '/api', carrier });
 
     const laterPatch = (async () => {
       return new Response('later');
@@ -190,10 +190,10 @@ describe('BffFetchBridge.install', () => {
     const { transport } = createRecordingTransport();
     const { carrier } = createCarrier();
 
-    const uninstall = BffFetchBridge.install({ transport, basePath: '/api', carrier });
+    const uninstall = BFFFetchBridge.install({ transport, basePath: '/api', carrier });
 
     expect(() => {
-      return BffFetchBridge.install({ transport, basePath: '/other', carrier });
+      return BFFFetchBridge.install({ transport, basePath: '/other', carrier });
     }).toThrow(/already installed/);
 
     uninstall();
@@ -204,10 +204,10 @@ describe('BffFetchBridge.install', () => {
     const { carrier } = createCarrier();
 
     expect(() => {
-      return BffFetchBridge.install({ transport, basePath: '', carrier });
+      return BFFFetchBridge.install({ transport, basePath: '', carrier });
     }).toThrow(/Invalid basePath/);
     expect(() => {
-      return BffFetchBridge.install({ transport, basePath: [], carrier });
+      return BFFFetchBridge.install({ transport, basePath: [], carrier });
     }).toThrow(/Invalid basePath/);
   });
 
@@ -223,7 +223,7 @@ describe('BffFetchBridge.install', () => {
       configurable: true,
     });
 
-    const uninstall = BffFetchBridge.install({ transport, basePath: '/api', carrier });
+    const uninstall = BFFFetchBridge.install({ transport, basePath: '/api', carrier });
 
     expect((carrier.fetch as unknown as { preconnect: () => string }).preconnect()).toBe('kept');
 
@@ -231,12 +231,12 @@ describe('BffFetchBridge.install', () => {
   });
 });
 
-describe('BffFetchBridge.install - which requests it claims', () => {
+describe('BFFFetchBridge.install - which requests it claims', () => {
   test('a matching path on another origin goes to the network, not the BFF', async () => {
     const { transport, seen } = createRecordingTransport();
     const { carrier, networkCalls } = createCarrier();
 
-    const uninstall = BffFetchBridge.install({
+    const uninstall = BFFFetchBridge.install({
       transport,
       basePath: '/api',
       carrier,
@@ -257,7 +257,7 @@ describe('BffFetchBridge.install - which requests it claims', () => {
     const { transport, seen } = createRecordingTransport();
     const { carrier } = createCarrier();
 
-    const uninstall = BffFetchBridge.install({
+    const uninstall = BFFFetchBridge.install({
       transport,
       basePath: '/api',
       carrier,
@@ -275,7 +275,7 @@ describe('BffFetchBridge.install - which requests it claims', () => {
     const { transport, seen } = createRecordingTransport();
     const { carrier, networkCalls } = createCarrier();
 
-    const uninstall = BffFetchBridge.install({ transport, basePath: '/api', carrier });
+    const uninstall = BFFFetchBridge.install({ transport, basePath: '/api', carrier });
 
     await carrier.fetch('https://app.test/apix');
     await carrier.fetch('https://app.test/api-docs');
@@ -300,7 +300,7 @@ describe('BffFetchBridge.install - which requests it claims', () => {
     const { transport, seen } = createRecordingTransport();
     const { carrier, networkCalls } = createCarrier();
 
-    const uninstall = BffFetchBridge.install({ transport, basePath: '/api/', carrier });
+    const uninstall = BFFFetchBridge.install({ transport, basePath: '/api/', carrier });
 
     await carrier.fetch('https://app.test/api/notes');
     await carrier.fetch('https://app.test/apix');
@@ -312,12 +312,12 @@ describe('BffFetchBridge.install - which requests it claims', () => {
   });
 });
 
-describe('BffFetchBridge.install - origin is opt-in', () => {
+describe('BFFFetchBridge.install - origin is opt-in', () => {
   test('without an origin, a matching path on any origin is claimed, as before', async () => {
     const { transport, seen } = createRecordingTransport();
     const { carrier } = createCarrier();
 
-    const uninstall = BffFetchBridge.install({ transport, basePath: '/api', carrier });
+    const uninstall = BFFFetchBridge.install({ transport, basePath: '/api', carrier });
 
     await carrier.fetch('https://gateway.example.com/api/orders');
 
@@ -330,7 +330,7 @@ describe('BffFetchBridge.install - origin is opt-in', () => {
     const { transport, seen } = createRecordingTransport();
     const { carrier, networkCalls } = createCarrier();
 
-    const uninstall = BffFetchBridge.install({
+    const uninstall = BFFFetchBridge.install({
       transport,
       basePath: '/v1/api',
       carrier,

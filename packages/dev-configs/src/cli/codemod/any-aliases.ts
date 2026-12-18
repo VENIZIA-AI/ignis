@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { CodemodFile } from './files';
-import { CliOutput } from '../../common/cli-output';
+import { CLIOutput } from '../../common/cli-output';
 
 const USAGE = `Usage: devz codemod any-aliases [paths...] [--strict] [--write [--all] | --check]
 
@@ -619,7 +619,7 @@ export class AnyAliasesCommand {
     const { root, args } = opts;
 
     if (args.includes(AnyAliasesFlags.HELP) || args.includes(AnyAliasesFlags.HELP_SHORT)) {
-      CliOutput.log(USAGE);
+      CLIOutput.log(USAGE);
 
       return 0;
     }
@@ -635,7 +635,7 @@ export class AnyAliasesCommand {
     });
 
     if (unknown.length > 0) {
-      CliOutput.error(
+      CLIOutput.error(
         `devz codemod: unknown option ${unknown
           .map((flag) => {
             return `"${flag}"`;
@@ -651,7 +651,7 @@ export class AnyAliasesCommand {
     const isStrict = flags.includes(AnyAliasesFlags.STRICT);
 
     if (isWrite && isCheck) {
-      CliOutput.error(
+      CLIOutput.error(
         `devz codemod: ${AnyAliasesFlags.WRITE} and ${AnyAliasesFlags.CHECK} contradict each other\n${USAGE}`,
       );
 
@@ -666,7 +666,7 @@ export class AnyAliasesCommand {
     });
 
     if (refusal) {
-      CliOutput.error(`${refusal}\n${USAGE}`);
+      CLIOutput.error(`${refusal}\n${USAGE}`);
 
       return USAGE_ERROR_CODE;
     }
@@ -677,7 +677,7 @@ export class AnyAliasesCommand {
       const loaded = await import('typescript');
       typescript = loaded.default;
     } catch {
-      CliOutput.error('devz codemod: the "typescript" package is required to read your sources');
+      CLIOutput.error('devz codemod: the "typescript" package is required to read your sources');
 
       return 1;
     }
@@ -696,7 +696,7 @@ export class AnyAliasesCommand {
       const dirty = isWrite ? CodemodFile.dirty({ target }) : undefined;
 
       if (files.length === 0 && paths.length > 0) {
-        CliOutput.warn(
+        CLIOutput.warn(
           `devz codemod: no source files under "${relative(root, target) || target}" (git ignores the path, or it holds none): nothing was read`,
         );
       }
@@ -713,12 +713,12 @@ export class AnyAliasesCommand {
 
         for (const item of result.manual) {
           manualCount += 1;
-          CliOutput.warn(`manual  ${shown}:${item.line}  ${item.reason}`);
+          CLIOutput.warn(`manual  ${shown}:${item.line}  ${item.reason}`);
         }
 
         for (const item of result.local) {
           localCount += 1;
-          CliOutput.warn(
+          CLIOutput.warn(
             `local  ${shown}:${item.line}  ${item.name} is not the IGNIS alias (declared here or imported from elsewhere): left alone`,
           );
         }
@@ -729,7 +729,7 @@ export class AnyAliasesCommand {
 
         if (dirty?.has(file)) {
           refusedCount += 1;
-          CliOutput.warn(
+          CLIOutput.warn(
             `refused  ${shown}  has local changes (commit, stash or "git add" them, then run again)`,
           );
           continue;
@@ -737,7 +737,7 @@ export class AnyAliasesCommand {
 
         changedCount += 1;
         referenceCount += result.rewritten;
-        CliOutput.log(
+        CLIOutput.log(
           `${isWrite ? 'changed' : 'would change'}  ${shown}  (${result.rewritten} reference(s))`,
         );
 
@@ -747,13 +747,13 @@ export class AnyAliasesCommand {
       }
     }
 
-    CliOutput.log(
+    CLIOutput.log(
       `devz codemod any-aliases: ${changedCount} file(s) ${isWrite ? 'changed' : 'would change'}, ${referenceCount} reference(s) ${isWrite ? 'rewritten' : 'would be rewritten'}, ${manualCount} manual, ${localCount} local` +
         (refusedCount > 0 ? `, ${refusedCount} refused` : ''),
     );
 
     if (!isWrite && changedCount > 0) {
-      CliOutput.log(
+      CLIOutput.log(
         `Nothing was written. Run again with ${AnyAliasesFlags.WRITE} to apply, then run your typecheck${isStrict ? ': a value an alias used to accept may need a type alias, a spread or a narrowing' : ''}.`,
       );
     }

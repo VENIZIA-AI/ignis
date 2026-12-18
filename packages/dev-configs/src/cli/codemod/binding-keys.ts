@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { CodemodFile } from './files';
-import { CliOutput } from '../../common/cli-output';
+import { CLIOutput } from '../../common/cli-output';
 
 const USAGE = `Usage: devz codemod binding-keys [paths...] [--write [--all] | --check] [--import-from <module>]
 
@@ -1131,7 +1131,7 @@ export class BindingKeysCommand {
     const { root, args } = opts;
 
     if (args.includes(BindingKeysFlags.HELP) || args.includes(BindingKeysFlags.HELP_SHORT)) {
-      CliOutput.log(USAGE);
+      CLIOutput.log(USAGE);
 
       return 0;
     }
@@ -1160,13 +1160,13 @@ export class BindingKeysCommand {
     });
 
     if (hasImportFlag && (importFrom === undefined || importFrom.startsWith('-'))) {
-      CliOutput.error(`devz codemod: ${BindingKeysFlags.IMPORT_FROM} needs a module\n${USAGE}`);
+      CLIOutput.error(`devz codemod: ${BindingKeysFlags.IMPORT_FROM} needs a module\n${USAGE}`);
 
       return USAGE_ERROR_CODE;
     }
 
     if (unknown.length > 0) {
-      CliOutput.error(
+      CLIOutput.error(
         `devz codemod: unknown option ${unknown
           .map((flag) => {
             return `"${flag}"`;
@@ -1181,7 +1181,7 @@ export class BindingKeysCommand {
     const isCheck = flags.includes(BindingKeysFlags.CHECK);
 
     if (isWrite && isCheck) {
-      CliOutput.error(
+      CLIOutput.error(
         `devz codemod: ${BindingKeysFlags.WRITE} and ${BindingKeysFlags.CHECK} contradict each other\n${USAGE}`,
       );
 
@@ -1196,7 +1196,7 @@ export class BindingKeysCommand {
     });
 
     if (refusal) {
-      CliOutput.error(`${refusal}\n${USAGE}`);
+      CLIOutput.error(`${refusal}\n${USAGE}`);
 
       return USAGE_ERROR_CODE;
     }
@@ -1207,7 +1207,7 @@ export class BindingKeysCommand {
       const loaded = await import('typescript');
       typescript = loaded.default;
     } catch {
-      CliOutput.error('devz codemod: the "typescript" package is required to read your sources');
+      CLIOutput.error('devz codemod: the "typescript" package is required to read your sources');
 
       return 1;
     }
@@ -1279,7 +1279,7 @@ export class BindingKeysCommand {
       const dirty = isWrite ? CodemodFile.dirty({ target }) : undefined;
 
       if (files.length === 0 && paths.length > 0) {
-        CliOutput.warn(
+        CLIOutput.warn(
           `devz codemod: no source files under "${relative(root, target) || target}" (git ignores the path, or it holds none): nothing was read`,
         );
       }
@@ -1306,12 +1306,12 @@ export class BindingKeysCommand {
 
         for (const item of result.manual) {
           manualCount += 1;
-          CliOutput.warn(`manual  ${shown}:${item.line}  ${item.reason}`);
+          CLIOutput.warn(`manual  ${shown}:${item.line}  ${item.reason}`);
         }
 
         for (const line of result.unnamed) {
           unnamedCount += 1;
-          CliOutput.warn(
+          CLIOutput.warn(
             `type  ${shown}:${line}  BindingKey.build<unknown>: name the type of the value bound under this key`,
           );
         }
@@ -1322,7 +1322,7 @@ export class BindingKeysCommand {
 
         if (dirty?.has(file)) {
           refusedCount += 1;
-          CliOutput.warn(
+          CLIOutput.warn(
             `refused  ${shown}  has local changes (commit, stash or "git add" them, then run again)`,
           );
           continue;
@@ -1330,7 +1330,7 @@ export class BindingKeysCommand {
 
         changedCount += 1;
         rewrittenCount += result.rewritten;
-        CliOutput.log(
+        CLIOutput.log(
           `${isWrite ? 'changed' : 'would change'}  ${shown}  (${result.rewritten} key(s))`,
         );
 
@@ -1340,13 +1340,13 @@ export class BindingKeysCommand {
       }
     }
 
-    CliOutput.log(
+    CLIOutput.log(
       `devz codemod binding-keys: ${changedCount} file(s) ${isWrite ? 'changed' : 'would change'}, ${rewrittenCount} key(s) ${isWrite ? 'rewritten' : 'would be rewritten'}, ${unnamedCount} to type, ${manualCount} manual` +
         (refusedCount > 0 ? `, ${refusedCount} refused` : ''),
     );
 
     if (!isWrite && changedCount > 0) {
-      CliOutput.log(
+      CLIOutput.log(
         `Nothing was written. Run again with ${BindingKeysFlags.WRITE} to apply, then name each "type" site and run your typecheck.`,
       );
     }

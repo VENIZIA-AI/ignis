@@ -431,7 +431,7 @@ Source: `packages/connectors/src/relational/core/migrations/runner.ts`
 
 Splits `data` into plain columns and JSON-path writes, validating every JSON key before any of it
 becomes SQL. That validation is why this is a base and not a copied skeleton: an engine composing
-through `sql.raw` is injectable the moment it forgets `JsonPath.validateComponents`.
+through `sql.raw` is injectable the moment it forgets `JSONPath.validateComponents`.
 
 Subclasses supply only the JSON composition: `jsonb_set` on Postgres, `json_set` on SQLite.
 

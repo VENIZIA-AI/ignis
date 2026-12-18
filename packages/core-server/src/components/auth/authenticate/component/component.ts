@@ -30,7 +30,7 @@ import {
   JWSTokenService,
 } from '../services';
 import { JoseLoader } from '../services/jose-loader';
-import { JWKSUrlPolicy } from '../services/jwks-url-policy';
+import { JWKSURLPolicy } from '../services/jwks-url-policy';
 import { ServiceAssertionSignerService } from '../services/service/signer.service';
 import { ServiceAssertionVerifierService } from '../services/service/verifier.service';
 import { ServiceAuthenticationStrategy } from '../strategies/service.strategy';
@@ -235,7 +235,7 @@ export class AuthenticateComponent extends BaseComponent {
           options: verifierOpts,
         });
 
-        JWKSUrlPolicy.assertUrl({
+        JWKSURLPolicy.assertUrl({
           scope: 'defineJWKSAuth',
           label: 'jwksUrl',
           url: verifierOpts.jwksUrl,
@@ -294,7 +294,7 @@ export class AuthenticateComponent extends BaseComponent {
     }
 
     // A caller's key set decides who may call: https, loopback, or an origin listed in jwks.trusted. Checked at boot, so a bad URL never waits for its first request.
-    JWKSUrlPolicy.resolveTrustedOrigins({
+    JWKSURLPolicy.resolveTrustedOrigins({
       scope: 'defineServiceAuth',
       trusted: serviceOptions.jwks?.trusted,
     });
@@ -302,7 +302,7 @@ export class AuthenticateComponent extends BaseComponent {
     const callerEntries = Object.entries(serviceOptions.callers ?? {});
 
     for (const [caller, entry] of callerEntries) {
-      JWKSUrlPolicy.assertUrl({
+      JWKSURLPolicy.assertUrl({
         scope: 'defineServiceAuth',
         label: `callers[${JSON.stringify(caller)}].jwksUrl`,
         url: typeof entry === 'string' ? entry : entry.jwksUrl,

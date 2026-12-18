@@ -9,7 +9,7 @@ import type { IServiceAssertionClaims, IServiceAuthOptions } from '@venizia/igni
 import { getError } from '@venizia/ignis-helpers/core';
 import type { createRemoteJWKSet } from 'jose';
 import { JoseLoader } from '../jose-loader';
-import { JWKSUrlPolicy } from '../jwks-url-policy';
+import { JWKSURLPolicy } from '../jwks-url-policy';
 
 type TRemoteKeySet = ReturnType<typeof createRemoteJWKSet>;
 
@@ -112,7 +112,7 @@ export class ServiceAssertionVerifierService extends BaseService {
     );
 
     const keySet = jose.createRemoteJWKSet(
-      JWKSUrlPolicy.assertUrl({
+      JWKSURLPolicy.assertUrl({
         scope: ServiceAssertionVerifierService.name,
         label: 'the caller jwksUrl',
         url: jwksUrl,

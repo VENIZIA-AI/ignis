@@ -9,14 +9,14 @@ import type {
   TEntityPersistObject,
   TRouteContext,
 } from '../../common';
-import { BaseRestController } from '../../rest/base';
+import { BaseRESTController } from '../../rest/base';
 
 type TBulkWhereResolution<WhereType> =
   | { where: WhereType; error?: undefined }
   | { where?: undefined; error: Response };
 
-/** Base tier of a generated CRUD controller - the repository handle; the response helpers (`respond`, `setListHeaders`) live on BaseRestController so hand-written controllers share them. Read and write verbs are layered on by ReadableCrudController / PersistableCrudController. */
-export abstract class AbstractCrudController<
+/** Base tier of a generated CRUD controller - the repository handle; the response helpers (`respond`, `setListHeaders`) live on BaseRESTController so hand-written controllers share them. Read and write verbs are layered on by ReadableCRUDController / PersistableCRUDController. */
+export abstract class AbstractCRUDController<
   TEntity extends AbstractEntity<TAnyObjectSchema> = AbstractEntity<TAnyObjectSchema>,
   RouteEnv extends Env = Env,
   RouteSchema extends Schema = {},
@@ -24,7 +24,7 @@ export abstract class AbstractCrudController<
   ConfigurableOptions extends object = {},
   TDataObject extends object = TEntityDataObject<TEntity>,
   TPersistObject extends object = TEntityPersistObject<TEntity>,
-> extends BaseRestController<RouteEnv, RouteSchema, BasePath, ConfigurableOptions> {
+> extends BaseRESTController<RouteEnv, RouteSchema, BasePath, ConfigurableOptions> {
   repository: AbstractRepository<TDataObject, TPersistObject>;
 
   constructor(opts: {

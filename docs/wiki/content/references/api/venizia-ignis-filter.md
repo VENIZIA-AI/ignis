@@ -207,31 +207,31 @@ export type TIsoTimestamp = string & {
 
 Source: `packages/filter/src/common/types.ts`
 
-## `TJsonColumnKey`
+## `TJSONColumnKey`
 
 *type*
 
 The columns of `T` whose value can hold JSON - the only columns a JSON-path key may start with.
 
 ```ts
-export type TJsonColumnKey<T> = {
-    [K in keyof T & string]: TIsJsonValue<NonNullable<T[K]>> extends true ? K : never;
+export type TJSONColumnKey<T> = {
+    [K in keyof T & string]: TIsJSONValue<NonNullable<T[K]>> extends true ? K : never;
 }[keyof T & string];
 
-/** `true` when a column value can hold JSON: `unknown`, `any`, or a union with an object other than a `Date` or a `TIsoTimestamp` (a `TJsonValue` is one). */
-type TIsJsonValue<V> = unknown extends V ? true : [Exclude<Extract<V, object>, Date | TIsoTimestamp>] extends [never] ? false : true;
+/** `true` when a column value can hold JSON: `unknown`, `any`, or a union with an object other than a `Date` or a `TIsoTimestamp` (a `TJSONValue` is one). */
+type TIsJSONValue<V> = unknown extends V ? true : [Exclude<Extract<V, object>, Date | TIsoTimestamp>] extends [never] ? false : true;
 ```
 
 Source: `packages/filter/src/common/types.ts`
 
-## `TJsonPathKey`
+## `TJSONPathKey`
 
 *type*
 
 A JSON-path key on a JSON column of `T`: `metadata.a.b` or `metadata[0]`.
 
 ```ts
-export type TJsonPathKey<T> = `${TJsonColumnKey<T>}.${string}` | `${TJsonColumnKey<T>}[${string}`;
+export type TJSONPathKey<T> = `${TJSONColumnKey<T>}.${string}` | `${TJSONColumnKey<T>}[${string}`;
 ```
 
 Source: `packages/filter/src/common/types.ts`
@@ -246,7 +246,7 @@ One typed order entry, opt-in through `satisfies TOrderEntry<T>[]` - `TFilter.or
 export type TOrderEntry<T> = TOrderKey<T> | `${TOrderKey<T>} ${TOrderDirection}`;
 
 /** A column of `T` or a JSON-path key on one of its JSON columns. */
-type TOrderKey<T> = (keyof T & string) | TJsonPathKey<T>;
+type TOrderKey<T> = (keyof T & string) | TJSONPathKey<T>;
 
 /** An order direction in either case. */
 type TOrderDirection = TSortDirection | Uppercase<TSortDirection>;
@@ -333,7 +333,7 @@ export type TSortDirection = TConstValue<typeof Sorts>;
 
 Source: `packages/filter/src/common/types.ts`
 
-## `TSqlFragment`
+## `TSQLFragment`
 
 *type*
 
@@ -341,7 +341,7 @@ A SQL fragment built in code - a Drizzle `SQL` or `SQLWrapper` - named structura
 package stays free of Drizzle. JSON from a request can never satisfy it.
 
 ```ts
-export type TSqlFragment = {
+export type TSQLFragment = {
     getSQL(): unknown;
 };
 ```
@@ -361,7 +361,7 @@ Query conditions for selecting data - column keys, JSON-path keys on JSON column
 export type TWhere<T = any> = {
     [key in keyof T]?: TWhereValue<T[key]>;
 } & {
-    [key in TJsonPathKey<T>]?: unknown;
+    [key in TJSONPathKey<T>]?: unknown;
 } & {
     and?: TWhere<T>[];
     or?: TWhere<T>[];
@@ -400,8 +400,8 @@ export type TWhereOperators<V> = {
     notExists?: boolean;
     between?: [V, V];
     notBetween?: [V, V];
-    inSql?: TSqlFragment;
-    ninSql?: TSqlFragment;
+    inSql?: TSQLFragment;
+    ninSql?: TSQLFragment;
     contains?: V | V[];
     containedBy?: V | V[];
     overlaps?: V | V[];

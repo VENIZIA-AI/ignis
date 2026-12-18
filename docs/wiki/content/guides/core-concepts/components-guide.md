@@ -129,11 +129,11 @@ export class NotificationService extends BaseService {
 ```typescript
 // src/components/notification/controllers/controller.ts
 import {
-  BaseRestController,
+  BaseRESTController,
   controller,
   post,
   inject,
-  OpenApiResponse,
+  OpenAPIResponse,
   TRouteContext, BindingKey,
 } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
@@ -144,7 +144,7 @@ const NotificationRoutes = {
   SEND: {
     path: '/send',
     request: {
-      body: OpenApiResponse.jsonContent({
+      body: OpenAPIResponse.jsonContent({
         description: 'Notification to send',
         schema: z.object({
           userId: z.string(),
@@ -152,14 +152,14 @@ const NotificationRoutes = {
         }),
       }),
     },
-    responses: OpenApiResponse.json({
+    responses: OpenAPIResponse.json({
       schema: z.object({ success: z.boolean() }),
     }),
   },
 } as const;
 
 @controller({ path: '/notifications' })
-export class NotificationController extends BaseRestController {
+export class NotificationController extends BaseRESTController {
   constructor(
     @inject({ key: BindingKey.build<NotificationService>({ key: 'services.NotificationService' }) })
     private _notificationService: NotificationService,

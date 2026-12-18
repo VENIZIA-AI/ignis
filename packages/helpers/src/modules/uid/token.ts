@@ -4,15 +4,15 @@ import { getError } from '../error';
 import {
   DEFAULT_TOKEN_BYTES,
   MIN_TOKEN_BYTES,
-  UidAlphabets,
-  UidCaseForms,
-  UidTokenEncodings,
+  UIDAlphabets,
+  UIDCaseForms,
+  UIDTokenEncodings,
 } from './common/constants';
-import type { TUidTokenEncoding } from './common/constants';
+import type { TUIDTokenEncoding } from './common/constants';
 import { Crc32 } from './common/crc32';
-import { UidRandom } from './common/random';
-import { UidSegment } from './common/segments';
-import type { INextTokenUidOptions, ITokenUidOptions } from './common/types';
+import { UIDRandom } from './common/random';
+import { UIDSegment } from './common/segments';
+import type { INextTokenUIDOptions, ITokenUIDOptions } from './common/types';
 
 const BASE64URL_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const HEX_ALPHABET = '0123456789abcdef';
@@ -26,7 +26,7 @@ const BASE62_CHECKSUM_LENGTH = 6;
 const HEX_CHECKSUM_LENGTH = 8;
 
 /** Bits one BASE62 character carries. */
-const BASE62_BITS_PER_CHARACTER = Math.log2(UidAlphabets.BASE62.length);
+const BASE62_BITS_PER_CHARACTER = Math.log2(UIDAlphabets.BASE62.length);
 
 /**
  * Secret tokens: random bytes from the platform CSPRNG, written as base62 (the default), hex or
@@ -34,7 +34,7 @@ const BASE62_BITS_PER_CHARACTER = Math.log2(UidAlphabets.BASE62.length);
  *
  * - STORE A HASH, not the token. A database leak then leaks nothing a caller can replay.
  * - COMPARE IN CONSTANT TIME with `Hash.equals` (`crypto/algorithms/hash.algorithm.ts`), never `===`.
- * - Use `OpaqueUidHelper` for a short id a human reads, and `NumericUidHelper` for a code a human types.
+ * - Use `OpaqueUIDHelper` for a short id a human reads, and `NumericUIDHelper` for a code a human types.
  *
  * `bytes` is the entropy, not the text length: the constructor refuses anything under
  * {@link MIN_TOKEN_BYTES} (128 bits). The finished string is `prefix + delimiter + body`. A base62
@@ -44,72 +44,72 @@ const BASE62_BITS_PER_CHARACTER = Math.log2(UidAlphabets.BASE62.length);
  * `checksum: true` appends a CRC-32 of the body, so `isWellFormed` can reject a mistyped token before
  * any lookup. Enable it for a long-lived key a person copies, not for a one-shot link.
  *
- * The prefix and delimiter follow `OpaqueUidHelper`'s rules, with no `caseForm`: a token's case is
+ * The prefix and delimiter follow `OpaqueUIDHelper`'s rules, with no `caseForm`: a token's case is
  * its encoding's. A delimiter must sit outside the encoding's characters. `_` and `-` work with
  * base62 and hex; base64url holds both, so it takes only a delimiter such as `.`.
  */
-export class TokenUidHelper extends BaseHelper {
+export class TokenUIDHelper extends BaseHelper {
   private readonly bytes: number;
-  private readonly encoding: TUidTokenEncoding;
+  private readonly encoding: TUIDTokenEncoding;
   private readonly prefix: string;
   private readonly delimiter: string;
   private readonly checksum: boolean;
 
-  constructor(opts?: ITokenUidOptions) {
-    super({ scope: TokenUidHelper.name });
+  constructor(opts?: ITokenUIDOptions) {
+    super({ scope: TokenUIDHelper.name });
 
     this.bytes = opts?.bytes ?? DEFAULT_TOKEN_BYTES;
 
     if (!Number.isSafeInteger(this.bytes) || this.bytes < MIN_TOKEN_BYTES) {
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-        message: `[${TokenUidHelper.name}] bytes must be an integer of at least ${MIN_TOKEN_BYTES} | value: ${this.bytes} | Fewer bytes than that can be guessed offline`,
+        message: `[${TokenUIDHelper.name}] bytes must be an integer of at least ${MIN_TOKEN_BYTES} | value: ${this.bytes} | Fewer bytes than that can be guessed offline`,
       });
     }
 
-    this.encoding = opts?.encoding ?? UidTokenEncodings.BASE62;
+    this.encoding = opts?.encoding ?? UIDTokenEncodings.BASE62;
 
-    if (!UidTokenEncodings.isValid(this.encoding)) {
+    if (!UIDTokenEncodings.isValid(this.encoding)) {
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-        message: `[${TokenUidHelper.name}] Unknown encoding | value: ${this.encoding} | valid: ${UidTokenEncodings.values().join(', ')}`,
+        message: `[${TokenUIDHelper.name}] Unknown encoding | value: ${this.encoding} | valid: ${UIDTokenEncodings.values().join(', ')}`,
       });
     }
 
     if (opts?.checksum !== undefined && typeof opts.checksum !== 'boolean') {
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-        message: `[${TokenUidHelper.name}] checksum must be a boolean | value: ${String(opts.checksum)} | A config-derived "false" is truthy, so it is refused rather than read`,
+        message: `[${TokenUIDHelper.name}] checksum must be a boolean | value: ${String(opts.checksum)} | A config-derived "false" is truthy, so it is refused rather than read`,
       });
     }
 
     this.checksum = opts?.checksum ?? false;
 
-    if (this.checksum && this.encoding === UidTokenEncodings.BASE64URL) {
+    if (this.checksum && this.encoding === UIDTokenEncodings.BASE64URL) {
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-        message: `[${TokenUidHelper.name}] checksum is not available with the '${UidTokenEncodings.BASE64URL}' encoding | It has no fixed-width alphabet for the suffix | Use \`UidTokenEncodings.BASE62\` or \`HEX\``,
+        message: `[${TokenUIDHelper.name}] checksum is not available with the '${UIDTokenEncodings.BASE64URL}' encoding | It has no fixed-width alphabet for the suffix | Use \`UIDTokenEncodings.BASE62\` or \`HEX\``,
       });
     }
 
-    this.prefix = UidSegment.resolvePrefix({
-      scope: TokenUidHelper.name,
+    this.prefix = UIDSegment.resolvePrefix({
+      scope: TokenUIDHelper.name,
       prefix: opts?.prefix,
-      caseForm: UidCaseForms.MIXED,
+      caseForm: UIDCaseForms.MIXED,
     });
-    this.delimiter = UidSegment.resolveDelimiter({
-      scope: TokenUidHelper.name,
+    this.delimiter = UIDSegment.resolveDelimiter({
+      scope: TokenUIDHelper.name,
       delimiter: opts?.delimiter,
       hasPrefix: this.prefix.length > 0,
-      alphabet: TokenUidHelper.alphabetOf({ encoding: this.encoding }),
-      hint: `Use \`UidTokenEncodings.BASE62\` or \`HEX\`, or a delimiter outside the characters of '${this.encoding}'`,
+      alphabet: TokenUIDHelper.alphabetOf({ encoding: this.encoding }),
+      hint: `Use \`UIDTokenEncodings.BASE62\` or \`HEX\`, or a delimiter outside the characters of '${this.encoding}'`,
     });
   }
 
   /** `prefix` replaces the configured value for this call and turns the prefix on for it; the delimiter follows its own switch. */
-  nextId(opts?: INextTokenUidOptions): string {
-    const head = UidSegment.resolveHead({
-      scope: TokenUidHelper.name,
+  nextId(opts?: INextTokenUIDOptions): string {
+    const head = UIDSegment.resolveHead({
+      scope: TokenUIDHelper.name,
       override: opts?.prefix,
       prefix: this.prefix,
       delimiter: this.delimiter,
@@ -140,8 +140,8 @@ export class TokenUidHelper extends BaseHelper {
       return false;
     }
 
-    const head = UidSegment.resolveHead({
-      scope: TokenUidHelper.name,
+    const head = UIDSegment.resolveHead({
+      scope: TokenUIDHelper.name,
       prefix: this.prefix,
       delimiter: this.delimiter,
     });
@@ -158,7 +158,7 @@ export class TokenUidHelper extends BaseHelper {
     }
 
     const body = rest.slice(0, bodyLength);
-    const alphabet = TokenUidHelper.alphabetOf({ encoding: this.encoding });
+    const alphabet = TokenUIDHelper.alphabetOf({ encoding: this.encoding });
 
     for (const character of rest) {
       if (!alphabet.includes(character)) {
@@ -171,10 +171,10 @@ export class TokenUidHelper extends BaseHelper {
 
   private bodyLength(): number {
     switch (this.encoding) {
-      case UidTokenEncodings.HEX: {
+      case UIDTokenEncodings.HEX: {
         return this.bytes * 2;
       }
-      case UidTokenEncodings.BASE64URL: {
+      case UIDTokenEncodings.BASE64URL: {
         return Math.ceil((this.bytes * 4) / 3);
       }
       default: {
@@ -188,7 +188,7 @@ export class TokenUidHelper extends BaseHelper {
       return 0;
     }
 
-    return this.encoding === UidTokenEncodings.HEX ? HEX_CHECKSUM_LENGTH : BASE62_CHECKSUM_LENGTH;
+    return this.encoding === UIDTokenEncodings.HEX ? HEX_CHECKSUM_LENGTH : BASE62_CHECKSUM_LENGTH;
   }
 
   /** The suffix for `body`: empty when the checksum is off, otherwise the CRC-32 of the body in the token's own alphabet, left-padded to a fixed width. */
@@ -199,52 +199,52 @@ export class TokenUidHelper extends BaseHelper {
 
     let remaining = Crc32.of({ text: opts.body });
 
-    if (this.encoding === UidTokenEncodings.HEX) {
+    if (this.encoding === UIDTokenEncodings.HEX) {
       return remaining.toString(HEX_RADIX).padStart(HEX_CHECKSUM_LENGTH, '0');
     }
 
-    const base = UidAlphabets.BASE62.length;
+    const base = UIDAlphabets.BASE62.length;
     let text = '';
 
     while (remaining > 0) {
-      text = UidAlphabets.BASE62[remaining % base] + text;
+      text = UIDAlphabets.BASE62[remaining % base] + text;
       remaining = Math.floor(remaining / base);
     }
 
-    return text.padStart(BASE62_CHECKSUM_LENGTH, UidAlphabets.BASE62[0]);
+    return text.padStart(BASE62_CHECKSUM_LENGTH, UIDAlphabets.BASE62[0]);
   }
 
-  private static alphabetOf(opts: { encoding: TUidTokenEncoding }): string {
+  private static alphabetOf(opts: { encoding: TUIDTokenEncoding }): string {
     switch (opts.encoding) {
-      case UidTokenEncodings.HEX: {
+      case UIDTokenEncodings.HEX: {
         return HEX_ALPHABET;
       }
-      case UidTokenEncodings.BASE64URL: {
+      case UIDTokenEncodings.BASE64URL: {
         return BASE64URL_ALPHABET;
       }
       default: {
-        return UidAlphabets.BASE62;
+        return UIDAlphabets.BASE62;
       }
     }
   }
 
   private randomBody(): string {
-    if (this.encoding === UidTokenEncodings.BASE62) {
+    if (this.encoding === UIDTokenEncodings.BASE62) {
       // Sampled, not encoded: 62 is not a power of two, so a base conversion of the bytes would be biased.
-      return UidRandom.sample({ alphabet: UidAlphabets.BASE62, length: this.bodyLength() });
+      return UIDRandom.sample({ alphabet: UIDAlphabets.BASE62, length: this.bodyLength() });
     }
 
-    return TokenUidHelper.encode({
-      bytes: UidRandom.bytes({ count: this.bytes }),
+    return TokenUIDHelper.encode({
+      bytes: UIDRandom.bytes({ count: this.bytes }),
       encoding: this.encoding,
     });
   }
 
   /** Hand-written, not `Buffer`: this module ships to a browser, where `Buffer` does not exist. */
-  private static encode(opts: { bytes: Uint8Array; encoding: TUidTokenEncoding }): string {
+  private static encode(opts: { bytes: Uint8Array; encoding: TUIDTokenEncoding }): string {
     const { bytes, encoding } = opts;
 
-    if (encoding === UidTokenEncodings.HEX) {
+    if (encoding === UIDTokenEncodings.HEX) {
       let hex = '';
 
       for (const byte of bytes) {

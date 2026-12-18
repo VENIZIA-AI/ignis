@@ -3,28 +3,28 @@ import { describe, expect, test } from 'bun:test';
 import assert from 'node:assert';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 import {
-  BaseRestController,
+  BaseRESTController,
   controller,
-  OpenApiResponse,
-  RestApplication,
+  OpenAPIResponse,
+  RESTApplication,
 } from '@venizia/ignis-kernel';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError, ApplicationError } from '@venizia/ignis-helpers/core';
 import { z } from '@hono/zod-openapi';
-import { InProcessBffTransport } from '@/transport/in-process';
+import { InProcessBFFTransport } from '@/transport/in-process';
 
 /**
  * Nothing in the repository calls `app.fetch()` directly before this test - grepped, zero hits. The
  * whole Worker adapter design rests on that call working through a real controller, not a raw Hono
  * route poked in by hand, so this exercises the same path `WorkerApplication` will use.
  *
- * `RestComponent.binding()` (what `registerControllers()` drives) resolves a controller's mount
+ * `RESTComponent.binding()` (what `registerControllers()` drives) resolves a controller's mount
  * path from the `@controller` decorator's metadata, not from the `path` passed to the constructor -
  * the constructor fallback only serves the controller instance's own `this.path`. Without the
  * decorator here, `registerControllers()` throws "'path' is required for controller metadata".
  */
 @controller({ path: '/hello' })
-class HelloController extends BaseRestController {
+class HelloController extends BaseRESTController {
   constructor() {
     super({ scope: HelloController.name, path: '/hello' });
   }
@@ -34,7 +34,7 @@ class HelloController extends BaseRestController {
       configs: {
         method: HTTP.Methods.GET,
         path: '/',
-        responses: OpenApiResponse.json({
+        responses: OpenAPIResponse.json({
           description: 'Greeting',
           schema: z.object({ message: z.string() }),
         }),
@@ -48,16 +48,16 @@ class HelloController extends BaseRestController {
 
 /**
  * Registers `HelloController` through the application's own DI mechanism (`controller()`) and
- * mounts it via the real `registerControllers()` - inherited from `RestApplication`, unmodified -
- * which is exactly what `RestComponent.binding()` does. Not a hand-rolled imitation of it: this
- * fails if `RestApplication.registerControllers()` or `RestComponent` is ever deleted or broken.
+ * mounts it via the real `registerControllers()` - inherited from `RESTApplication`, unmodified -
+ * which is exactly what `RESTComponent.binding()` does. Not a hand-rolled imitation of it: this
+ * fails if `RESTApplication.registerControllers()` or `RESTComponent` is ever deleted or broken.
  */
-class InProcessTestApplication extends RestApplication {
+class InProcessTestApplication extends RESTApplication {
   getAppInfo(): IApplicationInfo {
     return {
       name: 'core-worker-in-process-test-app',
       version: '0.0.0',
-      description: 'Proves InProcessBffTransport calls a real app.fetch()',
+      description: 'Proves InProcessBFFTransport calls a real app.fetch()',
     };
   }
 
@@ -86,10 +86,10 @@ const buildApp = async (): Promise<InProcessTestApplication> => {
   return app;
 };
 
-describe('InProcessBffTransport drives a real app.fetch()', () => {
+describe('InProcessBFFTransport drives a real app.fetch()', () => {
   test('a controller mounted through the application mechanism answers a real request', async () => {
     const app = await buildApp();
-    const transport = new InProcessBffTransport({
+    const transport = new InProcessBFFTransport({
       handler: async (request) => {
         return app.getServer().fetch(request);
       },
@@ -106,7 +106,7 @@ describe('InProcessBffTransport drives a real app.fetch()', () => {
 
   test('an unregistered path still resolves through app.fetch(), as a 404', async () => {
     const app = await buildApp();
-    const transport = new InProcessBffTransport({
+    const transport = new InProcessBFFTransport({
       handler: async (request) => {
         return app.getServer().fetch(request);
       },
@@ -126,10 +126,10 @@ describe('InProcessBffTransport drives a real app.fetch()', () => {
  * reduced to `{ text, code, args }` - has to happen here too, or a green in-process test is a
  * promise the Worker breaks.
  */
-describe('InProcessBffTransport mirrors what the envelope does', () => {
+describe('InProcessBFFTransport mirrors what the envelope does', () => {
   test('the handler sees the synthetic origin, whatever origin the caller built against', async () => {
     const seenUrls: string[] = [];
-    const transport = new InProcessBffTransport({
+    const transport = new InProcessBFFTransport({
       handler: async (request) => {
         seenUrls.push(request.url);
 
@@ -143,7 +143,7 @@ describe('InProcessBffTransport mirrors what the envelope does', () => {
   });
 
   test('a response body is buffered, so a stream that fails is the transport failing', async () => {
-    const transport = new InProcessBffTransport({
+    const transport = new InProcessBFFTransport({
       handler: async () => {
         const stream = new ReadableStream({
           start: (streamController) => {
@@ -171,7 +171,7 @@ describe('InProcessBffTransport mirrors what the envelope does', () => {
   });
 
   test('a handler failure arrives as the same ApplicationError the Worker rebuilds', async () => {
-    const transport = new InProcessBffTransport({
+    const transport = new InProcessBFFTransport({
       handler: async () => {
         throw getError({
           statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
@@ -199,7 +199,7 @@ describe('InProcessBffTransport mirrors what the envelope does', () => {
   });
 
   test('a foreign error arrives normalised, the way the Worker delivers one', async () => {
-    const transport = new InProcessBffTransport({
+    const transport = new InProcessBFFTransport({
       handler: async () => {
         // Not an `ApplicationError`: a custom subclass loses its prototype and its own properties
         // through structured clone, so this is all a UI can ever receive over a real Worker.

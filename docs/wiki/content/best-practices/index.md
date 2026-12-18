@@ -106,7 +106,7 @@ throw getError({ statusCode: HTTP.ResultCodes.RS_4.NotFound, message: 'User not 
 this.logger.for('createUser').info('User created | id: %s', user.id);
 
 // ✅ Input Validation
-request: { body: OpenApiResponse.jsonContent({ schema: z.object({ email: z.string().email() }) }) }
+request: { body: OpenAPIResponse.jsonContent({ schema: z.object({ email: z.string().email() }) }) }
 ```
 
 ### Anti-Patterns to Avoid

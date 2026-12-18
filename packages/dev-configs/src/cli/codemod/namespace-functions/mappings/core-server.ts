@@ -95,14 +95,14 @@ export const CORE_SERVER_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ['@venizia/ignis/mail'],
     oldName: 'formatAddressHeader',
-    className: 'MailMime',
+    className: 'MailMIME',
     method: 'formatAddressHeader',
     params: [{ key: 'value' }],
   },
   {
     modules: ['@venizia/ignis/mail'],
     oldName: 'buildRawMimeMessage',
-    className: 'MailMime',
+    className: 'MailMIME',
     method: 'buildRawMessage',
     params: [{ key: 'message' }],
   },

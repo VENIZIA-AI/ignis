@@ -1,14 +1,14 @@
-// Must precede the controllers import below: avoids a circular-import TDZ error (BaseRestController not yet defined when health-check's controller extends it).
+// Must precede the controllers import below: avoids a circular-import TDZ error (BaseRESTController not yet defined when health-check's controller extends it).
 import '@/applications';
 
 import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 
 import type { TRouteContext } from '@/controllers';
-import { BaseRestController } from '@/controllers';
-import { CrudControllerFactory, CrudRoutes } from '@venizia/ignis-kernel';
+import { BaseRESTController } from '@/controllers';
+import { CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis-kernel';
 import { api, controller, del, get, model, patch, post, put, repository } from '@/metadata';
-import { OpenApiResponse } from '@venizia/ignis-kernel';
+import { OpenAPIResponse } from '@venizia/ignis-kernel';
 import {
   BasePostgresDataSource,
   BasePostgresEntity,
@@ -20,7 +20,7 @@ import { HTTP } from '@venizia/ignis-helpers/common';
 import { getDroppedRouteDecorators } from '@venizia/ignis-kernel';
 import { applyMethodDecorator, fakeCrudRepository } from './fixtures';
 
-const okResponse = OpenApiResponse.json({
+const okResponse = OpenAPIResponse.json({
   schema: z.object({ hit: z.string() }),
   description: 'ok',
 });
@@ -28,7 +28,7 @@ const okResponse = OpenApiResponse.json({
 // --- 1. The three route APIs -----------------------------------------------------------------
 
 @controller({ path: '/decorated' })
-class DecoratedRoutesController extends BaseRestController {
+class DecoratedRoutesController extends BaseRESTController {
   constructor() {
     super({ scope: DecoratedRoutesController.name });
   }
@@ -96,7 +96,7 @@ applyMethodDecorator({
 });
 
 @controller({ path: '/mixed' })
-class MixedRoutesController extends BaseRestController {
+class MixedRoutesController extends BaseRESTController {
   override binding(): TValueOrPromise<void> {
     this.defineRoute({
       configs: {
@@ -114,7 +114,7 @@ class MixedRoutesController extends BaseRestController {
         method: HTTP.Methods.POST,
         path: '/fluent',
         request: {
-          body: OpenApiResponse.jsonContent({
+          body: OpenAPIResponse.jsonContent({
             description: 'body',
             schema: z.object({ id: z.string() }),
           }),
@@ -142,7 +142,7 @@ applyMethodDecorator({
 });
 
 @controller({ path: '/duplicated' })
-class DuplicateRouteController extends BaseRestController {
+class DuplicateRouteController extends BaseRESTController {
   override binding(): TValueOrPromise<void> {
     this.defineRoute({
       configs: { method: HTTP.Methods.GET, path: '/dup', responses: okResponse },
@@ -186,9 +186,9 @@ class RouteOrderSubscriberRepository extends DefaultCRUDRepository<
   typeof RouteOrderSubscriber.schema
 > {}
 
-const SubscriberCrudController = CrudControllerFactory.build({
+const SubscriberCrudController = CRUDControllerFactory.build({
   repository: RouteOrderSubscriberRepository,
-  routes: { ...CrudRoutes.READ, create: true, updateById: true, deleteById: true },
+  routes: { ...CRUDRoutes.READ, create: true, updateById: true, deleteById: true },
 });
 
 @controller({ path: '/subscribers' })
@@ -205,7 +205,7 @@ applyMethodDecorator({
 });
 
 // The shape consumer apps use to hand-write an id endpoint: the generated findById is disabled and a decorator route takes its place, while the generated static routes (/count) stay enabled.
-const CountOnlyCrudController = CrudControllerFactory.build({
+const CountOnlyCrudController = CRUDControllerFactory.build({
   repository: RouteOrderSubscriberRepository,
   routes: { count: true },
 });

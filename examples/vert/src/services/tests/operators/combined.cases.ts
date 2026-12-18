@@ -1,4 +1,4 @@
-import { Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -474,26 +474,26 @@ export class CombinedCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[COMBO-PRODUCT] Product search: price range + tags (using Product repo)');
 
-    const testTag = `COMBO_TEST_${UuidHelper.getInstance().v4()}`;
+    const testTag = `COMBO_TEST_${UUIDHelper.getInstance().v4()}`;
 
     try {
       // Setup test products
       await repo.createAll({
         data: [
           {
-            code: `COMBO_A_${UuidHelper.getInstance().v4()}`,
+            code: `COMBO_A_${UUIDHelper.getInstance().v4()}`,
             name: 'Product A',
             price: 100,
             tags: [testTag, 'featured'],
           },
           {
-            code: `COMBO_B_${UuidHelper.getInstance().v4()}`,
+            code: `COMBO_B_${UUIDHelper.getInstance().v4()}`,
             name: 'Product B',
             price: 200,
             tags: [testTag, 'sale'],
           },
           {
-            code: `COMBO_C_${UuidHelper.getInstance().v4()}`,
+            code: `COMBO_C_${UUIDHelper.getInstance().v4()}`,
             name: 'Product C',
             price: 300,
             tags: [testTag],

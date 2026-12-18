@@ -9,7 +9,7 @@ IGNIS serves Protobuf services with [ConnectRPC](https://connectrpc.com/). A gRP
 
 ```typescript
 @controller({ path: '/grpc', transport: ControllerTransports.GRPC, service: GreeterDefinition })
-export class GreeterController extends BaseGrpcController {
+export class GreeterController extends BaseGRPCController {
   constructor() {
     super({ scope: GreeterController.name });
   }
@@ -108,7 +108,7 @@ override binding() {
 
 | Aspect | REST | gRPC |
 |---|---|---|
-| Base class | `BaseRestController` | `BaseGrpcController` |
+| Base class | `BaseRESTController` | `BaseGRPCController` |
 | Route identifier | path and HTTP method | RPC name |
 | Handler | `(context) => Response` | `({ request, context, rpc }) => message` |
 | Schema | Zod and OpenAPI | Protobuf |

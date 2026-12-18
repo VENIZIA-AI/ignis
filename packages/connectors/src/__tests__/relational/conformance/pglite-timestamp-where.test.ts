@@ -4,9 +4,9 @@ import { Rejection } from '@venizia/dev-configs/testing';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   BaseAppErrorMiddleware,
-  CrudControllerFactory,
+  CRUDControllerFactory,
   controller,
-  CrudRoutes,
+  CRUDRoutes,
   datasource,
   model,
   repository as repositoryDecorator,
@@ -152,9 +152,9 @@ describe('Postgres - a generated CRUD route', () => {
   let router: OpenAPIHono;
 
   beforeAll(async () => {
-    const RouteController = CrudControllerFactory.build({
+    const RouteController = CRUDControllerFactory.build({
       repository: TimestampEventRepository,
-      routes: CrudRoutes.READ,
+      routes: CRUDRoutes.READ,
     });
 
     @controller({ path: '/events' })

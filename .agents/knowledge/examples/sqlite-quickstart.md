@@ -18,7 +18,7 @@ end-to-end evidence that the lift worked.
 - **Two connectors, one tier** - imports come from `@venizia/ignis-connectors/sqlite` and
   `@venizia/ignis-connectors/sqlite/libsql`, never from `@venizia/ignis-connectors/postgres`. The repository is still an
   empty class under `@repository({ model, dataSource })`, and the controller is the unmodified
-  `CrudControllerFactory.build` output, because both live above the engine boundary. The
+  `CRUDControllerFactory.build` output, because both live above the engine boundary. The
   model has the same shape as PGlite's: `notes` and `comments` tables, `Comment.note` a `one()`
   reading its foreign key, `Note.comments` a `many()`.
 - **Storage classes have neighbours, not equivalents** - SQLite has five, so the model uses `text`
@@ -54,12 +54,12 @@ artifact.
 
 - Deleting a note that does not exist still answers `200`: a read for that id afterward returns
   `{ count: 0, data: null }`, not `404`.
-- `CrudControllerFactory.build` needs no constructor on the subclass - same as
+- `CRUDControllerFactory.build` needs no constructor on the subclass - same as
   `pglite-quickstart`, since both use the same factory.
 - The fourth type parameter of `BaseSqliteDataSource` is libsql's `Client`, matching the PGlite
   example's use of the slot for its own raw client type.
 - **Explicit transactions need a local database.** A remote Turso url runs every statement on its
-  own connection, so `BEGIN` cannot hold - `LibSqlDriver` refuses rather than letting it silently
+  own connection, so `BEGIN` cannot hold - `LibSQLDriver` refuses rather than letting it silently
   not apply.
 - The smoke test runs with `bun test` inside the example folder, not in CI. No docker needed.
 

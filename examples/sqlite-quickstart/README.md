@@ -18,7 +18,7 @@ The app listens on `http://localhost:3000` (set `PORT` to change it). Browse the
 |---|---|
 | `src/models/note.model.ts` | Two tables and their entities. `one(noteTable)` finds its columns from the `note_id` foreign key |
 | `src/repositories/*.repository.ts` | An empty class under `@repository({ model, dataSource })` |
-| `src/controllers/*.controller.ts` | The CRUD routes from `CrudControllerFactory.build` |
+| `src/controllers/*.controller.ts` | The CRUD routes from `CRUDControllerFactory.build` |
 | `src/datasources/sqlite.datasource.ts` | The only libsql-specific file: opens the client and applies migrations |
 | `src/models/task.model.ts` | A model with `access`: each row belongs to a tenant |
 | `src/services/task.service.ts` | `Execution.run`: a scoped job for one tenant and a system run across tenants |
@@ -139,7 +139,7 @@ emitting approximate SQL.
 deadlock with `SQLITE_BUSY`. Pass `beginMode` to choose another.
 
 Explicit transactions need a local database. A remote Turso url runs every statement on its own
-connection, so `BEGIN` cannot hold - `LibSqlDriver` refuses rather than letting it silently not
+connection, so `BEGIN` cannot hold - `LibSQLDriver` refuses rather than letting it silently not
 apply. Use `file:` or `:memory:`, or an embedded replica.
 
 ## Next

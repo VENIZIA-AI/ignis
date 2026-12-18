@@ -1,4 +1,4 @@
-import { RestApplication } from '@/applications/rest';
+import { RESTApplication } from '@/applications/rest';
 import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
 import { component, configuration, model, service } from '@/decorators';
 import { MetadataRegistry } from '@/helpers/inversion';
@@ -8,7 +8,7 @@ import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { BindingKey } from '@/helpers/inversion';
 
-class DiscoveringApplication extends RestApplication {
+class DiscoveringApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'discovering-app', version: '0.0.0', description: '' };
   }

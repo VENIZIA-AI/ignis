@@ -15,9 +15,9 @@ import {
   NativeFetcher,
   NativeFetchNetworkRequest,
 } from '@/modules/network/http-request/fetcher/native-fetcher';
-import { UrlSafetyErrors, UrlSafetyRefusal } from '@/modules/network/url/safety/common/errors';
+import { UrlSafetyErrors, URLSafetyRefusal } from '@/modules/network/url/safety/common/errors';
 import { getError } from '@/modules/error';
-import { UrlBuilder } from '@/modules/network/url/url-builder';
+import { URLBuilder } from '@/modules/network/url/url-builder';
 
 const server = Bun.serve({
   port: 0,
@@ -46,8 +46,8 @@ describe('a body over the cap has a code of its own', () => {
   test('BodyLimit.refuse answers body_too_large, which is not the refused-address code', () => {
     const error = BodyLimit.refuse({ detail: 'received: 9 | max: 5' });
 
-    expect(UrlSafetyRefusal.isBodyTooLarge({ error })).toBe(true);
-    expect(UrlSafetyRefusal.is({ error })).toBe(true);
+    expect(URLSafetyRefusal.isBodyTooLarge({ error })).toBe(true);
+    expect(URLSafetyRefusal.is({ error })).toBe(true);
     expect(error.normalized.code).toBe(UrlSafetyErrors.BODY_TOO_LARGE.message.code);
     expect(error.normalized.code).not.toBe(UrlSafetyErrors.URL_REFUSED.message.code);
   });
@@ -55,8 +55,8 @@ describe('a body over the cap has a code of its own', () => {
   test('a refused address is not a body over the cap', () => {
     const error = getError({ error: UrlSafetyErrors.URL_REFUSED, message: '[fetch] refused' });
 
-    expect(UrlSafetyRefusal.isBodyTooLarge({ error })).toBe(false);
-    expect(UrlSafetyRefusal.is({ error })).toBe(true);
+    expect(URLSafetyRefusal.isBodyTooLarge({ error })).toBe(false);
+    expect(URLSafetyRefusal.is({ error })).toBe(true);
   });
 
   test('both fetchers refuse an oversized answer with it', async () => {
@@ -70,8 +70,8 @@ describe('a body over the cap has a code of its own', () => {
       task: native.get({ url: `${origin}/big`, maxBytes: 100 }),
     });
 
-    expect(UrlSafetyRefusal.isBodyTooLarge({ error: fromAxios })).toBe(true);
-    expect(UrlSafetyRefusal.isBodyTooLarge({ error: fromNative })).toBe(true);
+    expect(URLSafetyRefusal.isBodyTooLarge({ error: fromAxios })).toBe(true);
+    expect(URLSafetyRefusal.isBodyTooLarge({ error: fromNative })).toBe(true);
   });
 });
 
@@ -266,23 +266,23 @@ describe('a FormData, URLSearchParams or Blob body under the JSON default conten
 
 describe('LOW fixes: a bare % in a path, a quoted-pair in a filename', () => {
   test('a % that is not an escape becomes %25 in the path part, a valid escape is left alone', () => {
-    expect(UrlBuilder.toText({ baseUrl: 'http://x.test/api', paths: ['100%'] })).toBe(
+    expect(URLBuilder.toText({ baseUrl: 'http://x.test/api', paths: ['100%'] })).toBe(
       'http://x.test/api/100%25',
     );
-    expect(UrlBuilder.toText({ baseUrl: 'http://x.test/api', paths: ['a%20b', 'c%3Fd'] })).toBe(
+    expect(URLBuilder.toText({ baseUrl: 'http://x.test/api', paths: ['a%20b', 'c%3Fd'] })).toBe(
       'http://x.test/api/a%20b/c%3Fd',
     );
-    expect(UrlBuilder.toText({ baseUrl: 'http://x.test/api', paths: ['50%/off?x=100%'] })).toBe(
+    expect(URLBuilder.toText({ baseUrl: 'http://x.test/api', paths: ['50%/off?x=100%'] })).toBe(
       'http://x.test/api/50%25/off?x=100%',
     );
     // A path after one that opened the query is already in the query.
-    expect(UrlBuilder.toText({ baseUrl: 'http://x.test/api', paths: ['a?x', '100%'] })).toBe(
+    expect(URLBuilder.toText({ baseUrl: 'http://x.test/api', paths: ['a?x', '100%'] })).toBe(
       'http://x.test/api/a?x/100%',
     );
   });
 
   test('a ? and a # in a segment still start the query and the fragment', () => {
-    const url = UrlBuilder.join({ baseUrl: 'http://x.test/api', paths: ['a?b#c'], scope: 'test' });
+    const url = URLBuilder.join({ baseUrl: 'http://x.test/api', paths: ['a?b#c'], scope: 'test' });
 
     expect(url.search).toBe('?b');
     expect(url.hash).toBe('#c');

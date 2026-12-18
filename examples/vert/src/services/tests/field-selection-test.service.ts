@@ -1,5 +1,5 @@
 import { service } from '@venizia/ignis';
-import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestService } from './base-test.service';
 
 // ----------------------------------------------------------------
@@ -34,7 +34,7 @@ export class FieldSelectionTestService extends BaseTestService {
       await repo.createAll({
         data: [
           {
-            code: `FIELDS_A_${UuidHelper.getInstance().v4()}`,
+            code: `FIELDS_A_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.NUMBER,
             nValue: 100,
@@ -42,7 +42,7 @@ export class FieldSelectionTestService extends BaseTestService {
             jValue: { key: 'valueA' },
           },
           {
-            code: `FIELDS_B_${UuidHelper.getInstance().v4()}`,
+            code: `FIELDS_B_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.NUMBER,
             nValue: 200,
@@ -50,7 +50,7 @@ export class FieldSelectionTestService extends BaseTestService {
             jValue: { key: 'valueB' },
           },
           {
-            code: `FIELDS_C_${UuidHelper.getInstance().v4()}`,
+            code: `FIELDS_C_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.NUMBER,
             nValue: 300,

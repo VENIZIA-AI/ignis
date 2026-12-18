@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import ts from 'typescript';
 import { CodemodCommand } from '../cli/codemod';
 import { BindingKeysCodemod } from '../cli/codemod/binding-keys';
-import { CliOutput } from '../common/cli-output';
+import { CLIOutput } from '../common/cli-output';
 
 const CONTAINER_METHODS = `
   get<T>(opts: { key: string | { namespace: string; key: string }; isOptional?: boolean }): T;
@@ -818,9 +818,9 @@ describe('devz codemod binding-keys: the command', () => {
     mkdirSync(scratch, { recursive: true });
     root = mkdtempSync(join(scratch, 'binding-keys-'));
     execFileSync('git', ['init', '-q'], { cwd: root });
-    logs = spyOn(CliOutput, 'log').mockImplementation(() => {});
-    warns = spyOn(CliOutput, 'warn').mockImplementation(() => {});
-    errors = spyOn(CliOutput, 'error').mockImplementation(() => {});
+    logs = spyOn(CLIOutput, 'log').mockImplementation(() => {});
+    warns = spyOn(CLIOutput, 'warn').mockImplementation(() => {});
+    errors = spyOn(CLIOutput, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {

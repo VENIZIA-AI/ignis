@@ -23,7 +23,7 @@ The declarations are on 2 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#awaitsupport)
 
-## `BrowserApiPatterns`
+## `BrowserAPIPatterns`
 
 *class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#browserapipatterns)
 
@@ -39,7 +39,7 @@ The declarations are on 2 pages; each export below links to its own.
 
 *const* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#eslintconfigs)
 
-## `FrameworkApiPatterns`
+## `FrameworkAPIPatterns`
 
 *class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#frameworkapipatterns)
 
@@ -63,11 +63,11 @@ The declarations are on 2 pages; each export below links to its own.
 
 *const* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#houseeslintplugin)
 
-## `IBrowserApiPattern`
+## `IBrowserAPIPattern`
 
 *interface* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#ibrowserapipattern)
 
-## `IFrameworkApiPattern`
+## `IFrameworkAPIPattern`
 
 *interface* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#iframeworkapipattern)
 
@@ -131,7 +131,7 @@ The declarations are on 2 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#nosilentcatchrule)
 
-## `NoTypedRequestJsonRule`
+## `NoTypedRequestJSONRule`
 
 *class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#notypedrequestjsonrule)
 
@@ -147,7 +147,7 @@ The declarations are on 2 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#preferexecutionsleeprule)
 
-## `PreferFrameworkApiRule`
+## `PreferFrameworkAPIRule`
 
 *class* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#preferframeworkapirule)
 
@@ -183,11 +183,11 @@ The declarations are on 2 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#staticexecutionreasonrule)
 
-## `TBrowserApiMatch`
+## `TBrowserAPIMatch`
 
 *type* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#tbrowserapimatch)
 
-## `TFrameworkApiMatch`
+## `TFrameworkAPIMatch`
 
 *type* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#tframeworkapimatch)
 

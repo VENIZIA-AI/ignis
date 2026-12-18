@@ -19,7 +19,7 @@ Quick reference for key terms in IGNIS documentation.
 Details on a few terms:
 
 - **Application:** its config sets `artifacts: AutoArtifacts`, which registers every decorated class.
-- **Controller:** REST controllers extend `BaseRestController`, gRPC controllers extend `BaseGrpcController`. Routes use the `@controller`, `@get` and `@post` decorators.
+- **Controller:** REST controllers extend `BaseRESTController`, gRPC controllers extend `BaseGRPCController`. Routes use the `@controller`, `@get` and `@post` decorators.
 
 
 ```typescript
@@ -37,12 +37,12 @@ const TodoRoutes = {
   GET_ALL: {
     method: HTTP.Methods.GET,
     path: '/',
-    responses: OpenApiResponse.json({ schema: z.array(z.object({ id: z.string() })) }),
+    responses: OpenAPIResponse.json({ schema: z.array(z.object({ id: z.string() })) }),
   },
 } as const;
 
 @controller({ path: '/todos' })
-export class TodoController extends BaseRestController {
+export class TodoController extends BaseRESTController {
   constructor(
     @inject({ key: BindingKey.build<TodoRepository>({ key: 'repositories.TodoRepository' }) })
     private repository: TodoRepository,
@@ -201,13 +201,13 @@ await repository.find({
 
 ```typescript
 const TodoRoutes = {
-  GET_ALL: { method: HTTP.Methods.GET, path: '/', responses: OpenApiResponse.json({ schema: z.array(z.any()) }) },
-  GET_BY_ID: { method: HTTP.Methods.GET, path: '/{id}', request: { params: z.object({ id: z.string() }) }, responses: OpenApiResponse.json({ schema: z.any() }) },
-  CREATE: { method: HTTP.Methods.POST, path: '/', request: { body: OpenApiResponse.jsonContent({ description: 'Todo to create', schema: z.any() }) }, responses: OpenApiResponse.json({ schema: z.any() }) },
+  GET_ALL: { method: HTTP.Methods.GET, path: '/', responses: OpenAPIResponse.json({ schema: z.array(z.any()) }) },
+  GET_BY_ID: { method: HTTP.Methods.GET, path: '/{id}', request: { params: z.object({ id: z.string() }) }, responses: OpenAPIResponse.json({ schema: z.any() }) },
+  CREATE: { method: HTTP.Methods.POST, path: '/', request: { body: OpenAPIResponse.jsonContent({ description: 'Todo to create', schema: z.any() }) }, responses: OpenAPIResponse.json({ schema: z.any() }) },
 } as const;
 
 @controller({ path: '/todos' })
-class TodoController extends BaseRestController {
+class TodoController extends BaseRESTController {
   @get({ configs: TodoRoutes.GET_ALL })
   async getAll(context: TRouteContext) { ... }
 
@@ -225,16 +225,16 @@ class TodoController extends BaseRestController {
 }
 ```
 
-Plain CRUD like this needs no hand-written controller: [`CrudControllerFactory.build`](../core-concepts/rest-controllers#crudcontrollerfactory-for-crud-operations) generates the routes you list from the model of the repository.
+Plain CRUD like this needs no hand-written controller: [`CRUDControllerFactory.build`](../core-concepts/rest-controllers#crudcontrollerfactory-for-crud-operations) generates the routes you list from the model of the repository.
 
 | Term | Description |
 |------|-------------|
 | **Endpoint** | URL path that API responds to (e.g., `GET /todos`) |
 | **Route Parameter** | Variable in URL wrapped in braces (e.g., `{id}` in OpenAPI route configs) |
 | **Request Body** | JSON data sent with POST/PATCH requests |
-| **OpenAPI/Swagger** | Auto-generated API docs, served by `ApiReferenceComponent` |
+| **OpenAPI/Swagger** | Auto-generated API docs, served by `APIReferenceComponent` |
 
-`ApiReferenceComponent` registers the explorer at `/doc/explorer` on the root router, so the browser URL is `<path.base>/doc/explorer`. The default UI is Scalar.
+`APIReferenceComponent` registers the explorer at `/doc/explorer` on the root router, so the browser URL is `<path.base>/doc/explorer`. The default UI is Scalar.
 
 ## Environment & Configuration
 

@@ -6,12 +6,12 @@
 import type { THTTPMethod } from '@/common/constants/http';
 import type { IFetchGuard } from '@/modules/network/http-request/fetcher/common/guard';
 import { NativeFetcher } from '@/modules/network/http-request/fetcher/native-fetcher';
-import type { IUrlSafetyPolicy } from '@/modules/network/url/safety/common/types';
+import type { IURLSafetyPolicy } from '@/modules/network/url/safety/common/types';
 
 export const createFetchGuarded = (opts: { engine: IFetchGuard }) => {
   return (call: {
     url: string;
-    policy?: IUrlSafetyPolicy;
+    policy?: IURLSafetyPolicy;
     method?: THTTPMethod;
     headers?: Record<string, string>;
     body?: string | Uint8Array;

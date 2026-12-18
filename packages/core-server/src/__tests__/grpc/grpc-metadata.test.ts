@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { describe, test, expect, beforeEach } from 'bun:test';
 import { MetadataRegistry } from '@venizia/ignis-kernel';
 import { GRPC } from '@venizia/ignis-helpers/common';
-import type { IRpcMetadata } from '@venizia/ignis-kernel';
+import type { IRPCMetadata } from '@venizia/ignis-kernel';
 
 describe('MetadataRegistry.controllers.grpc', () => {
   const registry = MetadataRegistry.getInstance();
@@ -14,7 +14,7 @@ describe('MetadataRegistry.controllers.grpc', () => {
   describe('addRpc / rpc', () => {
     test('should store unary RPC metadata', () => {
       class Ctrl1 {}
-      const configs: IRpcMetadata = {
+      const configs: IRPCMetadata = {
         name: 'sayHello',
         method: GRPC.Methods.UNARY,
       };
@@ -37,7 +37,7 @@ describe('MetadataRegistry.controllers.grpc', () => {
 
     test('should store streaming RPC metadata', () => {
       class Ctrl2 {}
-      const configs: IRpcMetadata = {
+      const configs: IRPCMetadata = {
         name: 'streamMessages',
         method: GRPC.Methods.SERVER_STREAMING,
       };
@@ -59,7 +59,7 @@ describe('MetadataRegistry.controllers.grpc', () => {
 
     test('should store RPC metadata with authenticate config', () => {
       class Ctrl3 {}
-      const configs: IRpcMetadata = {
+      const configs: IRPCMetadata = {
         name: 'secureMethod',
         method: GRPC.Methods.UNARY,
         authenticate: { strategies: ['jwt'], mode: 'any' },
@@ -83,7 +83,7 @@ describe('MetadataRegistry.controllers.grpc', () => {
 
     test('should store RPC metadata with authorize config', () => {
       class Ctrl4 {}
-      const configs: IRpcMetadata = {
+      const configs: IRPCMetadata = {
         name: 'authorizedMethod',
         method: GRPC.Methods.UNARY,
         authorize: { action: 'read', resource: 'users' },
@@ -106,7 +106,7 @@ describe('MetadataRegistry.controllers.grpc', () => {
 
     test('should store RPC metadata with authorize array config', () => {
       class Ctrl5 {}
-      const configs: IRpcMetadata = {
+      const configs: IRPCMetadata = {
         name: 'multiAuthMethod',
         method: GRPC.Methods.UNARY,
         authorize: [
@@ -136,7 +136,7 @@ describe('MetadataRegistry.controllers.grpc', () => {
 
     test('should store RPC metadata with both authenticate and authorize', () => {
       class Ctrl6 {}
-      const configs: IRpcMetadata = {
+      const configs: IRPCMetadata = {
         name: 'fullySecuredMethod',
         method: GRPC.Methods.UNARY,
         authenticate: { strategies: ['jwt', 'basic'], mode: 'all' },
@@ -167,21 +167,21 @@ describe('MetadataRegistry.controllers.grpc', () => {
 
   describe('controllers.grpc.rpcs', () => {
     test('should return all RPCs for a controller', () => {
-      class MultiRpcCtrl {}
+      class MultiRPCCtrl {}
 
       registry.controllers.grpc.addRpc({
-        target: MultiRpcCtrl.prototype,
+        target: MultiRPCCtrl.prototype,
         methodName: 'method1',
         configs: { name: 'Method1', method: GRPC.Methods.UNARY },
       });
 
       registry.controllers.grpc.addRpc({
-        target: MultiRpcCtrl.prototype,
+        target: MultiRPCCtrl.prototype,
         methodName: 'method2',
         configs: { name: 'Method2', method: GRPC.Methods.SERVER_STREAMING },
       });
 
-      const rpcs = registry.controllers.grpc.rpcs({ target: MultiRpcCtrl.prototype });
+      const rpcs = registry.controllers.grpc.rpcs({ target: MultiRPCCtrl.prototype });
 
       expect(rpcs).toBeDefined();
       expect(rpcs!.size).toBe(2);

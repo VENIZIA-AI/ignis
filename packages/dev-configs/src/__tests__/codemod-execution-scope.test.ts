@@ -9,7 +9,7 @@ import {
   ExecutionScopeCommand,
   type TExecutionScopeMap,
 } from '../cli/codemod/execution-scope';
-import { CliOutput } from '../common/cli-output';
+import { CLIOutput } from '../common/cli-output';
 
 const MAP: TExecutionScopeMap = {
   runElevated: { mode: 'system' },
@@ -339,11 +339,11 @@ describe('devz codemod execution-scope: the command', () => {
     writeFileSync(join(root, 'map.json'), JSON.stringify(MAP));
     logs = [];
     errors = [];
-    spyOn(CliOutput, 'log').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'log').mockImplementation((...args) => {
       logs.push(args.join(' '));
     });
-    spyOn(CliOutput, 'warn').mockImplementation(() => {});
-    spyOn(CliOutput, 'error').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'warn').mockImplementation(() => {});
+    spyOn(CLIOutput, 'error').mockImplementation((...args) => {
       errors.push(args.join(' '));
     });
   });

@@ -127,11 +127,11 @@ Tags are used by the container's `findByTag()` method to discover bindings by ca
 This makes dependencies explicit and ensures they are available right away.
 
 ```typescript
-import { BaseRestController, controller, inject, BindingKey } from '@venizia/ignis';
+import { BaseRESTController, controller, inject, BindingKey } from '@venizia/ignis';
 import { UserService } from '../services/user.service';
 
 @controller({ path: '/users' })
-export class UserController extends BaseRestController {
+export class UserController extends BaseRESTController {
   constructor(
     @inject({ key: BindingKey.build<UserService>({ key: 'services.UserService' }) })
     private userService: UserService

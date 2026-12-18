@@ -1,4 +1,4 @@
-import { Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -12,7 +12,7 @@ export class WhereCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 1] Default filter should be automatically applied');
 
-    const testCode = `DF_TEST_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_TEST_${UUIDHelper.getInstance().v4()}`;
 
     try {
       // Create products: one with price > 0, one with price = 0
@@ -59,7 +59,7 @@ export class WhereCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 3] User filter should be merged with default filter');
 
-    const testCode = `DF_MERGE_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_MERGE_${UUIDHelper.getInstance().v4()}`;
 
     try {
       // Create products with different names and prices
@@ -109,7 +109,7 @@ export class WhereCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 9] Empty user filter should still apply default filter');
 
-    const testCode = `DF_EMPTY_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_EMPTY_${UUIDHelper.getInstance().v4()}`;
 
     try {
       await repo.create({
@@ -139,7 +139,7 @@ export class WhereCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 10] Null values in filter should be handled correctly');
 
-    const testCode = `DF_NULL_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_NULL_${UUIDHelper.getInstance().v4()}`;
 
     try {
       await repo.create({
@@ -172,7 +172,7 @@ export class WhereCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 11] Operators should be merged correctly');
 
-    const testCode = `DF_OPERATOR_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_OPERATOR_${UUIDHelper.getInstance().v4()}`;
 
     try {
       await repo.create({
@@ -242,7 +242,7 @@ export class WhereCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 23] Complex AND/OR should work with default filter');
 
-    const testCode = `DF_ANDOR_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_ANDOR_${UUIDHelper.getInstance().v4()}`;
 
     try {
       await repo.createAll({
@@ -301,7 +301,7 @@ export class WhereCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 28] Original filter should not be mutated');
 
-    const testCode = `DF_INVARIANCE_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_INVARIANCE_${UUIDHelper.getInstance().v4()}`;
 
     try {
       await repo.create({

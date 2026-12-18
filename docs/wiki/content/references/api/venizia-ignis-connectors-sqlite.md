@@ -312,7 +312,7 @@ export declare class SqliteDataTypeEnricher {
         nValue: import("drizzle-orm/sqlite-core").SQLiteRealBuilderInitial<"n_value">;
         tValue: import("drizzle-orm/sqlite-core").SQLiteTextBuilderInitial<"t_value", [string, ...string[]], number | undefined>;
         bValue: import("drizzle-orm/sqlite-core").SQLiteBlobBufferBuilderInitial<"b_value">;
-        jValue: import("drizzle-orm").$Type<import("drizzle-orm/sqlite-core").SQLiteTextJsonBuilderInitial<"j_value">, TJsonValue>;
+        jValue: import("drizzle-orm").$Type<import("drizzle-orm/sqlite-core").SQLiteTextJsonBuilderInitial<"j_value">, TJSONValue>;
         boValue: import("drizzle-orm/sqlite-core").SQLiteBooleanBuilderInitial<"bo_value">;
     };
     static enrich(opts: {
@@ -323,7 +323,7 @@ export declare class SqliteDataTypeEnricher {
         nValue: import("drizzle-orm/sqlite-core").SQLiteRealBuilderInitial<"n_value">;
         tValue: import("drizzle-orm/sqlite-core").SQLiteTextBuilderInitial<"t_value", [string, ...string[]], number | undefined>;
         bValue: import("drizzle-orm/sqlite-core").SQLiteBlobBufferBuilderInitial<"b_value">;
-        jValue: import("drizzle-orm").$Type<import("drizzle-orm/sqlite-core").SQLiteTextJsonBuilderInitial<"j_value">, TJsonValue>;
+        jValue: import("drizzle-orm").$Type<import("drizzle-orm/sqlite-core").SQLiteTextJsonBuilderInitial<"j_value">, TJSONValue>;
         boValue: import("drizzle-orm/sqlite-core").SQLiteBooleanBuilderInitial<"bo_value">;
     };
 }
@@ -536,7 +536,7 @@ Drizzle-backed handlers for the neutral QueryOperators vocabulary. The operator 
 `QueryOperators` of `@venizia/ignis-filter`, shared with every connector family.
 
 ```ts
-export declare class SqliteQueryOperators extends SqlQueryOperator {
+export declare class SqliteQueryOperators extends SQLQueryOperator {
     /**
      * Refuses where it cannot translate: approximate SQL returns the wrong rows silently,
      * and a caller cannot tell that from a right answer. The message names the operator
@@ -690,8 +690,8 @@ export type TDataTypeEnricherOptions = {
         nValue: number;
         tValue: string;
         bValue: Buffer;
-        jValue: TJsonValue[] | {
-            [key: string]: TJsonValue;
+        jValue: TJSONValue[] | {
+            [key: string]: TJSONValue;
         };
         boValue: boolean;
     }>;
@@ -1049,7 +1049,7 @@ Source: `packages/connectors/src/relational/sqlite/models/enrichers/user-audit.e
 - `ModelFactory` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `one` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `RecursiveTreeDirections` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
-- `RecursiveTreeSql` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
+- `RecursiveTreeSQL` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `RelationalEntity` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `RelationDeclaration` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `TDefinedEntityClass` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)

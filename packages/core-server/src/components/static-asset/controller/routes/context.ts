@@ -1,4 +1,4 @@
-import type { BaseRestController, TRouteContext, TRouteHandler } from '@/controllers';
+import type { BaseRESTController, TRouteContext, TRouteHandler } from '@/controllers';
 import type { IAuthRouteConfig } from '@venizia/ignis-kernel';
 import type { IBucketRef, IObjectRef } from '@venizia/ignis-helpers';
 import { Resolver } from '@venizia/ignis-helpers/common';
@@ -34,7 +34,7 @@ export interface IStaticAssetRouteEnv extends Omit<
   IStaticAssetResolvedEntry<TMetaLinkCompatibleSchema>,
   'directUpload'
 > {
-  logger: BaseRestController['logger'];
+  logger: BaseRESTController['logger'];
   /** The resolved options with the services the component bound: the instances an application resolves from the container. */
   directUpload?: NonNullable<
     IStaticAssetResolvedEntry<TMetaLinkCompatibleSchema>['directUpload']

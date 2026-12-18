@@ -99,14 +99,14 @@ export declare abstract class AbstractAuthRegistry<TItem> extends BaseHelper {
 
 Source: `packages/kernel/src/auth/registry.ts`
 
-## `AbstractCrudController`
+## `AbstractCRUDController`
 
 *class*
 
-Base tier of a generated CRUD controller - the repository handle; the response helpers (`respond`, `setListHeaders`) live on BaseRestController so hand-written controllers share them. Read and write verbs are layered on by ReadableCrudController / PersistableCrudController.
+Base tier of a generated CRUD controller - the repository handle; the response helpers (`respond`, `setListHeaders`) live on BaseRESTController so hand-written controllers share them. Read and write verbs are layered on by ReadableCRUDController / PersistableCRUDController.
 
 ```ts
-export declare abstract class AbstractCrudController<TEntity extends AbstractEntity<TAnyObjectSchema> = AbstractEntity<TAnyObjectSchema>, RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, TDataObject extends object = TEntityDataObject<TEntity>, TPersistObject extends object = TEntityPersistObject<TEntity>> extends BaseRestController<RouteEnv, RouteSchema, BasePath, ConfigurableOptions> {
+export declare abstract class AbstractCRUDController<TEntity extends AbstractEntity<TAnyObjectSchema> = AbstractEntity<TAnyObjectSchema>, RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, TDataObject extends object = TEntityDataObject<TEntity>, TPersistObject extends object = TEntityPersistObject<TEntity>> extends BaseRESTController<RouteEnv, RouteSchema, BasePath, ConfigurableOptions> {
     repository: AbstractRepository<TDataObject, TPersistObject>;
     constructor(opts: {
         scope: string;
@@ -129,7 +129,7 @@ export declare abstract class AbstractCrudController<TEntity extends AbstractEnt
     bulkWhereError(opts: {
         context: TRouteContext<RouteEnv>;
         where?: object;
-    }): import("../../index.js").TJsonResponse<unknown, 400> | undefined;
+    }): import("../../index.js").TJSONResponse<unknown, 400> | undefined;
     /** Bulk `where` from the query or the JSON body (long id lists outgrow a URL). Both, or none, is a 400. */
     resolveBulkWhere<WhereType extends object>(opts: {
         context: TRouteContext<RouteEnv>;
@@ -151,14 +151,14 @@ type TBulkWhereResolution<WhereType> = {
 
 Source: `packages/kernel/src/controllers/factory/crud/abstract.ts`
 
-## `AbstractRestController`
+## `AbstractRESTController`
 
 *class*
 
 Abstract base class for all REST controllers, providing route registration and auth middleware integration.
 
 ```ts
-export declare abstract class AbstractRestController<RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, Definitions extends Record<string, IAuthRouteConfig> = Record<string, IAuthRouteConfig>> extends BaseHelper implements IController<RouteEnv, RouteSchema, BasePath, ConfigurableOptions> {
+export declare abstract class AbstractRESTController<RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, Definitions extends Record<string, IAuthRouteConfig> = Record<string, IAuthRouteConfig>> extends BaseHelper implements IController<RouteEnv, RouteSchema, BasePath, ConfigurableOptions> {
     isConfigured: boolean;
     router: OpenAPIHono<RouteEnv, RouteSchema, BasePath>;
     path: string;
@@ -281,9 +281,9 @@ internal are bound by the component from it, and a service injects them.
 
 ```ts
 export declare class AuthenticateBindingKeys {
-    static readonly REST_OPTIONS: TBindingKey<TAuthenticationRestOptions>;
-    /** The `REST_OPTIONS` key typed for your own request bodies: `bind<TAuthenticationRestOptions<SIRQ, SURQ, CPRQ>>({ key: AuthenticateBindingKeys.restOptions<SIRQ, SURQ, CPRQ>() })`. */
-    static restOptions<SIRQ = TSignInRequest, SURQ = TSignUpRequest, CPRQ = TChangePasswordRequest>(): TBindingKey<TAuthenticationRestOptions<SIRQ, SURQ, CPRQ>>;
+    static readonly REST_OPTIONS: TBindingKey<TAuthenticationRESTOptions>;
+    /** The `REST_OPTIONS` key typed for your own request bodies: `bind<TAuthenticationRESTOptions<SIRQ, SURQ, CPRQ>>({ key: AuthenticateBindingKeys.restOptions<SIRQ, SURQ, CPRQ>() })`. */
+    static restOptions<SIRQ = TSignInRequest, SURQ = TSignUpRequest, CPRQ = TChangePasswordRequest>(): TBindingKey<TAuthenticationRESTOptions<SIRQ, SURQ, CPRQ>>;
     /** What an application binds for JWT or JWKS: the options with their `standard` (JWS or JWKS). */
     static readonly JWT_OPTIONS: TBindingKey<TJWTTokenServiceOptions>;
     /** Internal. The inner options of a JWS setup, bound by the component from `JWT_OPTIONS` and injected by `JWSTokenService`. */

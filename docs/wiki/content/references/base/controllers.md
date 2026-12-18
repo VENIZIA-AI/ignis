@@ -20,16 +20,16 @@ Technical reference for REST controller classes - the foundation for creating HT
 - `packages/kernel/src/decorators/routes/controller.ts` - `@controller` decorator
 - `packages/kernel/src/controllers/factory/controller.ts` - CRUD controller factory
 - `packages/kernel/src/controllers/factory/crud/readable.ts` - CRUD read verbs and `getBaseWhere`
-- `packages/kernel/src/controllers/rest/component.ts` - RestComponent
+- `packages/kernel/src/controllers/rest/component.ts` - RESTComponent
 
 ## Quick Reference
 
 | Class | Purpose | Key Methods |
 |-------|---------|-------------|
-| **AbstractRestController** | Base class with Hono router, auth middleware, and OpenAPI integration | `binding()`, `registerRoutesFromRegistry()`, `getRouteConfigs()`, `getJSXRouteConfigs()`, `buildRouteMiddlewares()` |
-| **BaseRestController** | Concrete implementation with route registration methods | `defineRoute()`, `bindRoute()`, `defineJSXRoute()`, `toHonoHandler()` |
-| **RestComponent** | Configures and mounts all REST controllers onto the application router | `binding()` |
-| **CrudControllerFactory** | Generates typed CRUD controllers from a repository class | `crud()` |
+| **AbstractRESTController** | Base class with Hono router, auth middleware, and OpenAPI integration | `binding()`, `registerRoutesFromRegistry()`, `getRouteConfigs()`, `getJSXRouteConfigs()`, `buildRouteMiddlewares()` |
+| **BaseRESTController** | Concrete implementation with route registration methods | `defineRoute()`, `bindRoute()`, `defineJSXRoute()`, `toHonoHandler()` |
+| **RESTComponent** | Configures and mounts all REST controllers onto the application router | `binding()` |
+| **CRUDControllerFactory** | Generates typed CRUD controllers from a repository class | `crud()` |
 
 ## Controller Transport System
 
@@ -57,12 +57,12 @@ interface IBaseControllerMetadata {
   description?: string;
 }
 
-interface IRestControllerMetadata extends IBaseControllerMetadata {
+interface IRESTControllerMetadata extends IBaseControllerMetadata {
   path: string;
   transport?: typeof ControllerTransports.REST; // Optional - defaults to REST
 }
 
-interface IGrpcControllerMetadata<ServiceType = unknown> extends IBaseControllerMetadata {
+interface IGRPCControllerMetadata<ServiceType = unknown> extends IBaseControllerMetadata {
   path: string;
   transport: typeof ControllerTransports.GRPC; // Required for gRPC
   service: ServiceType;
@@ -74,8 +74,8 @@ interface IIPCControllerMetadata<ContractType = unknown> extends IBaseController
 }
 
 type TControllerMetadata =
-  | IRestControllerMetadata
-  | IGrpcControllerMetadata
+  | IRESTControllerMetadata
+  | IGRPCControllerMetadata
   | IIPCControllerMetadata;
 ```
 
@@ -101,13 +101,13 @@ class MyApplication extends BaseApplication {
 }
 ```
 
-During `registerControllers()`, the application creates a `RestComponent` for REST transport and a `GrpcComponent` for gRPC transport.
+During `registerControllers()`, the application creates a `RESTComponent` for REST transport and a `GRPCComponent` for gRPC transport.
 
-## `RestComponent`
+## `RESTComponent`
 
 **File:** `packages/kernel/src/controllers/rest/component.ts`
 
-The `RestComponent` is responsible for discovering, configuring, and mounting all REST controllers onto the application's root Hono router. It is automatically instantiated by `RestApplication.registerControllers()` when the REST transport is enabled.
+The `RESTComponent` is responsible for discovering, configuring, and mounting all REST controllers onto the application's root Hono router. It is automatically instantiated by `RESTApplication.registerControllers()` when the REST transport is enabled.
 
 ### Behavior
 
@@ -122,18 +122,18 @@ The `RestComponent` is responsible for discovering, configuring, and mounting al
 Step 7 re-scans per batch, not per controller. The per-controller form measured 3.5ms at 200 controllers, against 0.04ms for this one.
 
 ```typescript
-export class RestComponent<
+export class RESTComponent<
   AppEnv extends Env = Env,
   AppSchema extends Schema = {},
   BasePath extends string = '/',
 > extends BaseComponent {
-  constructor(private application: RestApplication<AppEnv, AppSchema, BasePath>) {
+  constructor(private application: RESTApplication<AppEnv, AppSchema, BasePath>) {
     super({
-      scope: RestComponent.name,
+      scope: RESTComponent.name,
       initDefault: { enable: true, container: application },
       bindings: {
-        [RestBindingKeys.REST_COMPONENT_OPTIONS]: Binding.bind<IRestComponentConfig>({
-          key: RestBindingKeys.REST_COMPONENT_OPTIONS,
+        [RESTBindingKeys.REST_COMPONENT_OPTIONS]: Binding.bind<IRESTComponentConfig>({
+          key: RESTBindingKeys.REST_COMPONENT_OPTIONS,
         }).toValue({}),
       },
     });
@@ -150,14 +150,14 @@ export class RestComponent<
 | **Fluent (`bindRoute`)** | Two-step route registration | `this.bindRoute({ configs }).to({ handler })` |
 | **JSX (`defineJSXRoute`)** | Server-rendered HTML pages | `this.defineJSXRoute({ configs, handler })` |
 
-## `AbstractRestController`
+## `AbstractRESTController`
 
 Base class integrating Hono routing with IGNIS DI, authentication/authorization middleware, and OpenAPI generation.
 
 **Generic Parameters:**
 
 ```typescript
-abstract class AbstractRestController<
+abstract class AbstractRESTController<
   RouteEnv extends Env = Env,
   RouteSchema extends Schema = {},
   BasePath extends string = '/',
@@ -225,9 +225,9 @@ Returns `{ restConfig, security, mws }`.
 
 Override to register routes manually using `bindRoute` or `defineRoute`.
 
-## `BaseRestController`
+## `BaseRESTController`
 
-Extends `AbstractRestController` with concrete implementations for `bindRoute`, `defineRoute`, and `defineJSXRoute`, plus the response helpers every controller shares.
+Extends `AbstractRESTController` with concrete implementations for `bindRoute`, `defineRoute`, and `defineJSXRoute`, plus the response helpers every controller shares.
 
 ### `respond<R>(opts: { context, format, payload, range?, extra? })`
 
@@ -395,7 +395,7 @@ A part answers `unknown` when the config does not declare it, when `request.head
 
 **Declaration files.** In a package that emits `.d.ts` files, an exported value whose type TypeScript infers and that holds `context.req` or `context.req.valid` fails with TS2883. Write the type: `TContextOf<typeof CONFIG>['req']`, or `TContextOf<typeof CONFIG>['req']['valid']`.
 
-`bun node_modules/.bin/devz codemod typed-route-context [paths...] --write` first writes a config declared as `IAuthRouteConfig` with `satisfies`, and lists each one it cannot prove safe (see [the codemod](/best-practices/code-style-standards/tooling#the-devz-codemod-commands)). Then it moves decorated methods, and methods that serve one route's handlers, to `TContextOf`. It leaves CRUD overrides alone. It reads your project's types: a `valid<T>()` that would answer `unknown` without its argument keeps it, and is listed. An import or a local type its rewrite leaves unused is removed. Where a context named a body type, its `json()` calls take `body satisfies Body`, so the body stays checked, and a `TJsonResponse<X>` return type becomes `TJsonResponse<unknown>`.
+`bun node_modules/.bin/devz codemod typed-route-context [paths...] --write` first writes a config declared as `IAuthRouteConfig` with `satisfies`, and lists each one it cannot prove safe (see [the codemod](/best-practices/code-style-standards/tooling#the-devz-codemod-commands)). Then it moves decorated methods, and methods that serve one route's handlers, to `TContextOf`. It leaves CRUD overrides alone. It reads your project's types: a `valid<T>()` that would answer `unknown` without its argument keeps it, and is listed. An import or a local type its rewrite leaves unused is removed. Where a context named a body type, its `json()` calls take `body satisfies Body`, so the body stays checked, and a `TJSONResponse<X>` return type becomes `TJSONResponse<unknown>`.
 
 ### `TRouteContext`
 
@@ -522,8 +522,8 @@ interface ICustomizableRoutes<
   restoreBy?: RouteConfig;
 }
 
-/** What `routes` of `CrudControllerFactory.build` takes: a listed route is `true` or a config; the restore keys only for a repository that has those methods. */
-type TCrudRoutes<Repository extends object = { restoreById: unknown; restoreBy: unknown }> = {
+/** What `routes` of `CRUDControllerFactory.build` takes: a listed route is `true` or a config; the restore keys only for a repository that has those methods. */
+type TCRUDRoutes<Repository extends object = { restoreById: unknown; restoreBy: unknown }> = {
   [Key in keyof ICustomizableRoutes]?: Key extends 'restoreById' | 'restoreBy'
     ? Repository extends { [Name in Key]: unknown }
       ? true | TCustomizableRouteConfig
@@ -545,11 +545,11 @@ Registers controller metadata (path, transport, tags, description) via the `Meta
 import { controller } from '@venizia/ignis';
 
 @controller({ path: '/users' })
-export class UserController extends BaseRestController { ... }
+export class UserController extends BaseRESTController { ... }
 
 // With additional metadata
 @controller({ path: '/users', tags: ['Users'], description: 'User management' })
-export class UserController extends BaseRestController { ... }
+export class UserController extends BaseRESTController { ... }
 ```
 
 ### `@api` Decorator
@@ -558,17 +558,17 @@ Generic route decorator. Registers route config in the metadata registry.
 
 ```typescript
 import { z } from '@hono/zod-openapi';
-import { api, BaseRestController, controller, OpenApiResponse, TRouteContext } from '@venizia/ignis';
+import { api, BaseRESTController, controller, OpenAPIResponse, TRouteContext } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 
 const MyRouteConfig = {
   method: 'get',
   path: '/data',
-  responses: OpenApiResponse.json({ schema: z.object({ success: z.boolean() }) }),
+  responses: OpenAPIResponse.json({ schema: z.object({ success: z.boolean() }) }),
 } as const;
 
 @controller({ path: '/my-feature' })
-export class MyFeatureController extends BaseRestController {
+export class MyFeatureController extends BaseRESTController {
 
   @api({ configs: MyRouteConfig })
   getData(context: TRouteContext) {
@@ -591,13 +591,13 @@ Each decorator calls `@api` internally with the appropriate `HTTP.Methods.*` val
 
 ```typescript
 import { z } from '@hono/zod-openapi';
-import { get, post, OpenApiResponse, Authentication, TRouteContext } from '@venizia/ignis';
+import { get, post, OpenAPIResponse, Authentication, TRouteContext } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 
 const UserRoutes = {
   LIST_USERS: {
     path: '/',
-    responses: OpenApiResponse.json({
+    responses: OpenAPIResponse.json({
       description: 'A list of users',
       schema: z.array(z.object({ id: z.string(), name: z.string() })),
     }),
@@ -607,7 +607,7 @@ const UserRoutes = {
     request: {
       params: z.object({ id: z.string() }),
     },
-    responses: OpenApiResponse.json({
+    responses: OpenAPIResponse.json({
       description: 'A single user',
       schema: z.object({ id: z.string(), name: z.string() }),
     }),
@@ -616,11 +616,11 @@ const UserRoutes = {
     path: '/',
     authenticate: { strategies: [Authentication.STRATEGY_JWT] },
     request: {
-      body: OpenApiResponse.jsonContent({
+      body: OpenAPIResponse.jsonContent({
         schema: z.object({ name: z.string() }),
       }),
     },
-    responses: OpenApiResponse.json({
+    responses: OpenAPIResponse.json({
       schema: z.object({ id: z.string(), name: z.string() }),
     }),
   },
@@ -667,7 +667,7 @@ this.defineRoute({
   configs: {
     method: 'get',
     path: '/status',
-    responses: OpenApiResponse.json({ schema: z.object({ ok: z.boolean() }) }),
+    responses: OpenAPIResponse.json({ schema: z.object({ ok: z.boolean() }) }),
     authenticate: { strategies: ['jwt'] },
     authorize: { action: 'read', resource: 'status' },
   },
@@ -690,9 +690,9 @@ const { configs } = this.bindRoute({
     method: 'post',
     path: '/action',
     request: {
-      body: OpenApiResponse.jsonContent({ schema: z.object({ name: z.string() }) }),
+      body: OpenAPIResponse.jsonContent({ schema: z.object({ name: z.string() }) }),
     },
-    responses: OpenApiResponse.json({ schema: z.object({ id: z.string() }) }),
+    responses: OpenAPIResponse.json({ schema: z.object({ id: z.string() }) }),
   },
 }).to({
   handler: async (context) => {
@@ -742,13 +742,13 @@ The `configs` object is an `IAuthRouteConfig`, which follows an OpenAPI operatio
 
 ```typescript
 import { z } from '@hono/zod-openapi';
-import { OpenApiResponse } from '@venizia/ignis';
+import { OpenAPIResponse } from '@venizia/ignis';
 
 // ...
 request: {
   params: z.object({ id: z.string() }),
   query: z.object({ format: z.string().optional() }),
-  body: OpenApiResponse.jsonContent({
+  body: OpenAPIResponse.jsonContent({
     schema: z.object({ name: z.string() })
   })
 }
@@ -759,10 +759,10 @@ request: {
 
 **File:** `packages/kernel/src/controllers/common/constants.ts`
 
-### `RestPaths`
+### `RESTPaths`
 
 ```typescript
-class RestPaths {
+class RESTPaths {
   static readonly ROOT = '/';
   static readonly COUNT = '/count';
   static readonly FIND_ONE = '/find-one';
@@ -779,15 +779,15 @@ class RestPaths {
 | `commonResponseHeaders` | `x-request-id` (echo), `x-response-count`, `x-response-format` |
 | `findResponseHeaders` | `commonResponseHeaders` + `content-range` for pagination |
 
-## `CrudControllerFactory`
+## `CRUDControllerFactory`
 
-`CrudControllerFactory.build` generates a CRUD controller from a repository class. The entity comes from the class's `@repository({ model })` decorator, so you name the repository once and nothing else.
+`CRUDControllerFactory.build` generates a CRUD controller from a repository class. The entity comes from the class's `@repository({ model })` decorator, so you name the repository once and nothing else.
 
 **File:** `packages/kernel/src/controllers/factory/controller.ts`
 
-### `static crud<Repository extends TClass<IRepository>>(opts: ICrudControllerOptions<Repository>)`
+### `static crud<Repository extends TClass<IRepository>>(opts: ICRUDControllerOptions<Repository>)`
 
-Returns a `BaseRestController` subclass with the routes you list. It is named after the subclass you declare on top of it, and its path comes only from that subclass's `@controller({ path })`. A route that is listed exists; a route that is not listed does not. There is no `enabled`, `enabledRoutes` or `readonly`.
+Returns a `BaseRESTController` subclass with the routes you list. It is named after the subclass you declare on top of it, and its path comes only from that subclass's `@controller({ path })`. A route that is listed exists; a route that is not listed does not. There is no `enabled`, `enabledRoutes` or `readonly`.
 
 | Route Name | Method | Path | Description |
 | :--- | :--- | :--- | :--- |
@@ -803,9 +803,9 @@ Returns a `BaseRestController` subclass with the routes you list. It is named af
 | `restoreById` | `POST` | `/{id}/restore` | Clear `deletedAt` on a soft-deleted record |
 | `restoreBy` | `POST` | `/restore` | Restore the soft-deleted records matching a `where` in the query |
 
-`CrudRoutes.READ` lists the four read routes (`count`, `find`, `findById`, `findOne`): `routes: CrudRoutes.READ`, or `routes: { ...CrudRoutes.READ, create: true }`.
+`CRUDRoutes.READ` lists the four read routes (`count`, `find`, `findById`, `findOne`): `routes: CRUDRoutes.READ`, or `routes: { ...CRUDRoutes.READ, create: true }`.
 
-The restore routes check the UPDATE scope of the model, the same one an update uses. There is no route that lists deleted rows. The repository class must have both `restoreById` and `restoreBy` (a `SoftDeletableRepository` has them): the types refuse the two routes for a class that lacks either, and `CrudControllerFactory.build` throws when it builds, for a caller the types do not reach.
+The restore routes check the UPDATE scope of the model, the same one an update uses. There is no route that lists deleted rows. The repository class must have both `restoreById` and `restoreBy` (a `SoftDeletableRepository` has them): the types refuse the two routes for a class that lacks either, and `CRUDControllerFactory.build` throws when it builds, for a caller the types do not reach.
 
 ### Default request bodies
 
@@ -830,7 +830,7 @@ An update left with nothing to write answers `400` with code `core.request.nothi
 Narrows every read of one controller. Override it to scope rows to a tenant, an owner or a status. The default returns `undefined`, and then every read verb passes the request filter through untouched.
 
 ```typescript
-class OrderController extends CrudControllerFactory.build({ ... }) {
+class OrderController extends CRUDControllerFactory.build({ ... }) {
   override async getBaseWhere(opts: { context: TRouteContext }) {
     const tenantId = opts.context.req.header('x-tenant-id');
     // Fail closed: a request with no tenant reads nothing, never every tenant.
@@ -856,7 +856,7 @@ Returning `undefined` reads every row. Write a scope that fails closed: a reques
 
 The method is public, not protected: a generated controller's declaration file cannot carry a protected member (TypeScript error TS4094).
 
-### `ICrudControllerOptions<Routes>`
+### `ICRUDControllerOptions<Routes>`
 
 | Option | Type | Description |
 | :--- | :--- | :--- |
@@ -864,7 +864,7 @@ The method is public, not protected: a generated controller's declaration file c
 | `isStrict` | `{ path?: boolean; requestSchema?: boolean }` | Strictness flags (see below) |
 | `authenticate` | `{ strategies?: TAuthStrategy[]; mode?: TAuthMode }` | Authentication default for the listed routes; a route's own `authenticate` replaces it |
 | `authorize` | `IAuthorizationSpec \| IAuthorizationSpec[]` | Authorization default for the listed routes; a route's own `authorize` replaces it |
-| `routes` | `TCrudRoutes<InstanceType<Repository>>` | The routes to generate: `true` for the defaults, or a config |
+| `routes` | `TCRUDRoutes<InstanceType<Repository>>` | The routes to generate: `true` for the defaults, or a config |
 
 `repository`: its class name is the binding the container injects into constructor parameter 0, so a subclass needs no constructor (a subclass that declares its own `@inject` at parameter 0 overrides it). Its `@repository({ model })` supplies the entity, the schemas and the id type; a class without `model` throws when the controller is built.
 
@@ -878,9 +878,9 @@ The path and the name are not options. Declare them on the subclass:
 
 ```typescript
 @controller({ path: '/configurations' })
-export class ConfigurationController extends CrudControllerFactory.build({
+export class ConfigurationController extends CRUDControllerFactory.build({
   repository: ConfigurationRepository,
-  routes: CrudRoutes.READ,
+  routes: CRUDRoutes.READ,
 }) {}
 ```
 
@@ -889,16 +889,16 @@ The generated routes are registered after the subclass's `binding()`, so a route
 To write a controller factory of your own, record the same injection on the class it generates:
 
 ```typescript
-import { CrudControllerFactory } from '@venizia/ignis';
+import { CRUDControllerFactory } from '@venizia/ignis';
 
-CrudControllerFactory.registerRepositoryInjection({
+CRUDControllerFactory.registerRepositoryInjection({
   target: GeneratedController,
   factoryName: 'defineReportController',
   repositoryName: ReportRepository.name,
 });
 ```
 
-`target` is the generated class itself, typed `TClass<unknown>` - a bare function or an abstract class is refused. `CrudControllerFactory.build` and `SearchControllerFactory.build` call it too. An empty `repositoryName` throws a message that names `factoryName`.
+`target` is the generated class itself, typed `TClass<unknown>` - a bare function or an abstract class is refused. `CRUDControllerFactory.build` and `SearchControllerFactory.build` call it too. An empty `repositoryName` throws a message that names `factoryName`.
 
 `SearchControllerFactory.build` differs from the CRUD factory in two options: `routes` entries are toggles (`routes: { search: { use: true } }`, the `TToggle` shape from `@venizia/ignis-helpers/core`), and `authenticate` is required. See [Search Controller Factory](../../guides/core-concepts/persistent/search-typesense#search-controller-factory).
 
@@ -956,22 +956,22 @@ When resolving authorization for a route:
 1. **Endpoint `authenticate: { skip: true }`** - No authorize (auth skipped entirely)
 2. **Endpoint `authorize: { skip: true }`** - No authorize (explicitly skipped)
 3. **Endpoint `authorize: { ... }`** - Override controller authorize
-4. **Controller `authorize`** - Default fallback. A write route (`create`, `updateById`, `updateBy`, `deleteById`, `deleteBy`) cannot take a controller-level spec whose action is `read`: `CrudControllerFactory.build` throws at boot unless the route declares its own `authorize` or is not listed in `routes`.
+4. **Controller `authorize`** - Default fallback. A write route (`create`, `updateById`, `updateBy`, `deleteById`, `deleteBy`) cannot take a controller-level spec whose action is `read`: `CRUDControllerFactory.build` throws at boot unless the route declares its own `authorize` or is not listed in `routes`.
 
 ### Authentication Examples
 
 ```typescript
-import { Authentication, CrudControllerFactory, CrudRoutes } from '@venizia/ignis';
+import { Authentication, CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis';
 
 // 1. JWT auth on ALL listed routes
-const UserController = CrudControllerFactory.build({
+const UserController = CRUDControllerFactory.build({
   repository: UserRepository,
   authenticate: { strategies: [Authentication.STRATEGY_JWT] },
-  routes: CrudRoutes.READ,
+  routes: CRUDRoutes.READ,
 });
 
 // 2. JWT auth on all, but skip for public read endpoints
-const ProductController = CrudControllerFactory.build({
+const ProductController = CRUDControllerFactory.build({
   repository: ProductRepository,
   authenticate: { strategies: [Authentication.STRATEGY_JWT] },
   routes: {
@@ -983,10 +983,10 @@ const ProductController = CrudControllerFactory.build({
 });
 
 // 3. No controller auth, require JWT only for write operations
-const ArticleController = CrudControllerFactory.build({
+const ArticleController = CRUDControllerFactory.build({
   repository: ArticleRepository,
   routes: {
-    ...CrudRoutes.READ,
+    ...CRUDRoutes.READ,
     create: { authenticate: { strategies: [Authentication.STRATEGY_JWT] } },
     updateById: { authenticate: { strategies: [Authentication.STRATEGY_JWT] } },
     deleteById: { authenticate: { strategies: [Authentication.STRATEGY_JWT] } },
@@ -994,7 +994,7 @@ const ArticleController = CrudControllerFactory.build({
 });
 
 // 4. Custom request/response schemas with auth and authorization
-const OrderController = CrudControllerFactory.build({
+const OrderController = CRUDControllerFactory.build({
   repository: OrderRepository,
   authenticate: { strategies: [Authentication.STRATEGY_JWT] },
   authorize: { action: 'read', resource: 'orders' },
@@ -1020,7 +1020,7 @@ const OrderController = CrudControllerFactory.build({
 ### Route Customization Examples
 
 ```typescript
-import { Authentication, CrudControllerFactory } from '@venizia/ignis';
+import { Authentication, CRUDControllerFactory } from '@venizia/ignis';
 import { z } from '@hono/zod-openapi';
 
 const CreateUserSchema = z.object({
@@ -1036,7 +1036,7 @@ const PublicUserSchema = z.object({
   createdAt: z.string(),
 });
 
-const UserController = CrudControllerFactory.build({
+const UserController = CRUDControllerFactory.build({
   repository: UserRepository,
   authenticate: { strategies: [Authentication.STRATEGY_JWT] },
   routes: {
@@ -1064,15 +1064,15 @@ const UserController = CrudControllerFactory.build({
 ```typescript
 // src/controllers/configuration.controller.ts
 import { ConfigurationRepository } from '@/repositories';
-import { controller, CrudControllerFactory, CrudRoutes } from '@venizia/ignis';
+import { controller, CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis';
 
 const BASE_PATH = '/configurations';
 
-const _ConfigurationController = CrudControllerFactory.build({
+const _ConfigurationController = CRUDControllerFactory.build({
   repository: ConfigurationRepository,
   isStrict: { path: true, requestSchema: true },
   routes: {
-    ...CrudRoutes.READ,
+    ...CRUDRoutes.READ,
     create: true,
     updateById: true,
     deleteById: true,
@@ -1089,7 +1089,7 @@ When extending a generated CRUD controller, you can override methods using `TRou
 
 ```typescript
 import { ConfigurationRepository } from '@/repositories';
-import { Authentication, controller, CrudControllerFactory, TRouteContext } from '@venizia/ignis';
+import { Authentication, controller, CRUDControllerFactory, TRouteContext } from '@venizia/ignis';
 import { z } from '@hono/zod-openapi';
 
 const BASE_PATH = '/configurations';
@@ -1108,7 +1108,7 @@ const CreateResponseSchema = z.object({
   message: z.string(),
 });
 
-const _Controller = CrudControllerFactory.build({
+const _Controller = CRUDControllerFactory.build({
   repository: ConfigurationRepository,
   authenticate: { strategies: [Authentication.STRATEGY_JWT] },
   routes: {

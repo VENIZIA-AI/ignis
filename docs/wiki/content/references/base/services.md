@@ -119,7 +119,7 @@ export class Application extends BaseApplication {
 }
 ```
 
-`this.service(Ctor)` is implemented on the kernel's `RestApplication`, which `BaseApplication` extends:
+`this.service(Ctor)` is implemented on the kernel's `RESTApplication`, which `BaseApplication` extends:
 
 ```typescript
 // packages/kernel/src/applications/rest.ts

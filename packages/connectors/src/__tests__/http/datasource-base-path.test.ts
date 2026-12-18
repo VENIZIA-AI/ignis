@@ -1,4 +1,4 @@
-import { ApplicationError, UrlBuilder } from '@venizia/ignis-helpers/core';
+import { ApplicationError, URLBuilder } from '@venizia/ignis-helpers/core';
 import { HTTPDataSource } from '@/http/datasource';
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test';
 
@@ -120,7 +120,7 @@ describe('HTTPDataSource.buildUrl keeps the request path under the base path', (
   test('the resolved URL is checked too: a builder that leaves the origin or the base path is refused', () => {
     const leaving = (url: string) => {
       const source = new HTTPDataSource({ baseUrl: 'https://api.example.com/v1/tenant' });
-      spyOn(UrlBuilder, 'toText').mockReturnValue(url);
+      spyOn(URLBuilder, 'toText').mockReturnValue(url);
 
       return source;
     };

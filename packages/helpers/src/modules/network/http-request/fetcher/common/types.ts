@@ -1,6 +1,6 @@
 import type { TValueOrPromise } from '@/common';
 import type { IRetryBackoffOptions, IRetryContext } from '@/modules/retry/common/types';
-import type { IUrlSafetyPolicy } from '@/modules/network/url/safety/common/types';
+import type { IURLSafetyPolicy } from '@/modules/network/url/safety/common/types';
 import type { AxiosInstance, AxiosResponse } from 'axios';
 import type { TFetcherVariant } from '../../common';
 import type { TNullable } from '@/common/types';
@@ -49,7 +49,7 @@ export interface IFetcherDefaults {
   retry?: IHTTPRetryOptions;
   maxBytes?: number;
   /** A call may replace this policy with its own; it cannot switch the guard off. */
-  guard?: IUrlSafetyPolicy;
+  guard?: IURLSafetyPolicy;
 }
 
 /** The request a hook sees. The url is read-only: a hook cannot send the call elsewhere, so the guard vets what is sent. */

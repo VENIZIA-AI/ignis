@@ -1,5 +1,5 @@
 /** How a hand-written browser API shows up in code. */
-export type TBrowserApiMatch =
+export type TBrowserAPIMatch =
   /** A property of the global object read or called: `window.matchMedia(...)`, `matchMedia(...)`. */
   | { type: 'global'; names: ReadonlyArray<string> }
   /** A member path under a global: `navigator.onLine`, `navigator.clipboard.writeText`. */
@@ -10,10 +10,10 @@ export type TBrowserApiMatch =
   | { type: 'listener'; events: ReadonlyArray<string>; objects?: ReadonlyArray<string> };
 
 /** One browser API the framework already wraps, and what to use instead. */
-export interface IBrowserApiPattern {
+export interface IBrowserAPIPattern {
   /** The name `ignore` takes to switch the pattern off. */
   id: string;
-  match: TBrowserApiMatch;
+  match: TBrowserAPIMatch;
   /** What to use: the hooks, named as the message prints them. */
   hooks: string;
   /** The hand-written form, as the message prints it. */
@@ -25,10 +25,10 @@ export interface IBrowserApiPattern {
  * table, so adding a pattern is adding a row here. Only forms a rule can tell apart reliably are rows: a hand-rolled
  * debounce or a draft-saving timer is not.
  */
-export class BrowserApiPatterns {
+export class BrowserAPIPatterns {
   static readonly PACKAGE = '@venizia/ardor-react';
 
-  static readonly TABLE: ReadonlyArray<IBrowserApiPattern> = [
+  static readonly TABLE: ReadonlyArray<IBrowserAPIPattern> = [
     {
       id: 'match-media',
       match: { type: 'global', names: ['matchMedia'] },

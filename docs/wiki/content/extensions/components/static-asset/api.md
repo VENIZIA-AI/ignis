@@ -204,7 +204,7 @@ Both share one shape. Registration order is the only difference, and Hono matche
 
 ```ts
 import { z } from '@hono/zod-openapi';
-import { OpenApiResponse } from '@venizia/ignis';
+import { OpenAPIResponse } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TStaticAssetEntry } from '@venizia/ignis/static-asset';
 
@@ -214,7 +214,7 @@ export const extend: TStaticAssetEntry['extend'] = {
       configs: {
         method: 'get',
         path: '/health',
-        responses: OpenApiResponse.json({ schema: z.object({ isReady: z.boolean() }) }),
+        responses: OpenAPIResponse.json({ schema: z.object({ isReady: z.boolean() }) }),
       },
       handler: async (context) => {
         const isReady = await helper.hasBucket({ bucket: { name: 'assets' } });
@@ -625,7 +625,7 @@ To use a MinIO server, point `endpoint.default` at it (`'http://localhost:9000'`
 `StaticAssetControllerFactory.build({ key, entry, policyService?, commitService? })` builds one controller class per call. It resolves the entry itself, so `entry` is the object you wrote. `key` names the controller when the entry has no `name`; `policyService` and `commitService` are required for an entry with `directUpload` on, and `StaticAssetComponent` passes the ones it bound.
 
 1. Resolves the entry once (`StaticAssetEntry.resolve`): reads every toggle, applies the defaults, derives the name and the link, and makes every cross-check.
-2. Creates a class extending `BaseRestController`, decorated `@controller({ path: basePath })`, and renames it to the resolved name so logs and DI bindings show it.
+2. Creates a class extending `BaseRESTController`, decorated `@controller({ path: basePath })`, and renames it to the resolved name so logs and DI bindings show it.
 3. Calls `extend.before` first, so a literal path of yours can win over the catch-all `rawObjectPath` registers.
 4. Binds every route in `binding()` with `this.bindRoute({ configs }).to({ handler })`, spread-merging each base definition with the route's overrides and its resolved auth.
 5. Registers each route only where [Routes](#routes) says it is registered: the route's feature is on, and its toggle is not `{ use: false }`.
@@ -640,7 +640,7 @@ StaticAssetEntry.buildDirectUploadServices    the pair bound under the service k
 StaticAssetControllerFactory.build({ key, entry, policyService, commitService })
     | creates
 @controller({ path: basePath })
-class GeneratedStaticAssetController extends BaseRestController { ... }
+class GeneratedStaticAssetController extends BaseRESTController { ... }
     | registered via
 this.application.controller(GeneratedStaticAssetController)
 ```
@@ -773,10 +773,10 @@ Hono percent-decodes a path param before the handler reads it. The controller th
 
 ```typescript
 class StaticAssetIngest {
-  static fromUrl(opts: IStaticAssetIngestFromUrlOptions): Promise<IStaticAssetIngestFromUrlResult>;
+  static fromUrl(opts: IStaticAssetIngestFromURLOptions): Promise<IStaticAssetIngestFromURLResult>;
 }
 
-interface IStaticAssetIngestFromUrlResult {
+interface IStaticAssetIngestFromURLResult {
   upload: IUploadResult;
   stat: IFileStat;
 }
@@ -790,7 +790,7 @@ interface IStaticAssetIngestFromUrlResult {
 | `normalizeLinkFn` | `(opts: { bucket: IBucketRef; object: IObjectRef }) => string` | - | **Required.** Where the object is served from. An empty return throws. |
 | `resolveKey` | `(opts: { url: URL; contentType: string }) => string` | The URL's last path segment | Decides the stored key. |
 | `folderPath` | `string` | `undefined` | Prefixed onto the derived key. Ignored when `resolveKey` is set. |
-| `policy` | `IUrlSafetyPolicy` | https only, no private address, 3 hops, 10s, 10 MB | Passed as the `guard` of a `NativeFetcher` call; `maxBytes` also caps the body. |
+| `policy` | `IURLSafetyPolicy` | https only, no private address, 3 hops, 10s, 10 MB | Passed as the `guard` of a `NativeFetcher` call; `maxBytes` also caps the body. |
 | `maxFolderDepth` | `number` | `BaseStorageHelper.DEFAULT_MAX_FOLDER_DEPTH` (`2`) | The same depth rule the upload route applies. |
 
 ```typescript
@@ -802,7 +802,7 @@ const { upload, stat } = await StaticAssetIngest.fromUrl({
 });
 ```
 
-- **The URL is guarded.** A `NativeFetcher` with a `guard` and `UrlGuard` as its engine enforces the scheme allow-list, checks every resolved address, walks redirects by hand with a per-hop re-check, and applies a timeout.
+- **The URL is guarded.** A `NativeFetcher` with a `guard` and `URLGuard` as its engine enforces the scheme allow-list, checks every resolved address, walks redirects by hand with a per-hop re-check, and applies a timeout.
 - **The body is capped twice.** A declared `content-length` over `policy.maxBytes` is refused before the write starts, with `UrlSafetyErrors.BODY_TOO_LARGE` (`core.url_safety.body_too_large`, status 413). A body that lies or omits the header is cut off mid-flight by the fetcher's `maxBytes`.
 - **The content type comes from the stored key**, never from what the remote host claimed - the same rule the asset routes apply, and for the same reason.
 - **It writes no meta link.** The columns an application attaches to an object come from its own domain, so the row stays yours. `stat` is returned because `getStat` already ran, so writing that row costs nothing extra.

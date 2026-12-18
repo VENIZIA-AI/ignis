@@ -583,7 +583,7 @@ Hono's non-strict mode strips the trailing slash from the REQUEST path only. A r
 ## drizzle refuses an empty UPDATE with `No values to set`
 
 Even when `$onUpdate` columns exist, a direct repository call with `{}` gets a plain 500 straight from
-drizzle. The generated CRUD routes catch it earlier: `PersistableCrudController.assertNonEmptyUpdate`
+drizzle. The generated CRUD routes catch it earlier: `PersistableCRUDController.assertNonEmptyUpdate`
 answers 400 `core.request.nothing_to_update` before the repository runs, for `{}`, a `where` alone on
 `PATCH /`, or a body holding only keys the CRUD factory strips. A hand-written route that calls the
 repository directly still gets the 500.

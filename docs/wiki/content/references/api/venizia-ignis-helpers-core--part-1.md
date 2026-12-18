@@ -60,9 +60,9 @@ export declare abstract class AbstractNetworkFetchableHelper<V extends TFetcherV
         worker?: W;
         defaults?: IFetcherDefaults;
         hooks?: IFetcherHooks;
-        /** The server half of the url guard (`UrlGuard`); a call that passes `guard` needs it. */
+        /** The server half of the url guard (`URLGuard`); a call that passes `guard` needs it. */
         guardEngine?: IFetchGuard;
-        /** A relative call url is joined to it (`UrlBuilder.join`: no dot segment, stays under the base); an absolute call url is sent as it is. */
+        /** A relative call url is joined to it (`URLBuilder.join`: no dot segment, stays under the base); an absolute call url is sent as it is. */
         baseUrl?: string;
     });
     /** One exchange with the server: the request as the pipeline decided it, the answer in the pipeline's terms. */
@@ -84,7 +84,7 @@ export declare abstract class AbstractNetworkFetchableHelper<V extends TFetcherV
     protected readonly refusedCallFields: Readonly<Record<string, string>>;
     /** Refuses a call the client cannot honour; `AxiosFetcher` refuses a guard it cannot pin. */
     protected assertCallSupported(_opts: {
-        guard?: IUrlSafetyPolicy;
+        guard?: IURLSafetyPolicy;
         extra: Record<string | symbol, unknown>;
     }): void;
     /** What each attempt needs to know of the call. */
@@ -298,7 +298,7 @@ export declare class BaseNetworkRequest<T extends TFetcherVariant> extends BaseH
         paths: Array<string>;
     }): string;
     /**
-     * The url of a request: the base and the paths, checked by `UrlBuilder.join`. A path may not be a dot segment, hide one,
+     * The url of a request: the base and the paths, checked by `URLBuilder.join`. A path may not be a dot segment, hide one,
      * carry a backslash or a control character; a relative base is resolved against the page.
      */
     getRequestUrl(opts: {
@@ -487,7 +487,7 @@ Source: `packages/helpers/src/modules/uid/common/constants.ts`
 
 *const*
 
-Separates the prefix from the body when both are enabled. Not in any {@link UidAlphabets} set, so an id splits back apart cleanly.
+Separates the prefix from the body when both are enabled. Not in any {@link UIDAlphabets} set, so an id splits back apart cleanly.
 
 ```ts
 export declare const DEFAULT_UID_DELIMITER = "_";
@@ -499,7 +499,7 @@ Source: `packages/helpers/src/modules/uid/common/constants.ts`
 
 *const*
 
-Six characters of {@link UidAlphabets.CROCKFORD} is 2^30 combinations, which is an airline record
+Six characters of {@link UIDAlphabets.CROCKFORD} is 2^30 combinations, which is an airline record
 locator - and it works for the same three reasons, not because 2^30 is large:
 
 1. SCOPED. A record locator is unique per carrier, not worldwide. Use `prefix` per entity type so
@@ -990,11 +990,11 @@ export declare class HTTPResponseReader {
         rootKey?: string;
     }): Promise<ApplicationError>;
     /**
-     * `toApplicationError` for a fetcher's refused answer: it reads the body the `UrlFetchError` kept (the first 64 KiB),
+     * `toApplicationError` for a fetcher's refused answer: it reads the body the `URLFetchError` kept (the first 64 KiB),
      * and an error that carries none is described by its status alone.
      */
     static fromFetchError(opts: {
-        error: UrlFetchError<Response>;
+        error: URLFetchError<Response>;
         context?: string;
         rootKey?: string;
     }): Promise<ApplicationError>;
@@ -1013,7 +1013,7 @@ export declare class HTTPResponseReader {
     static readBody(opts: {
         response: Response;
         context: string;
-    }): Promise<TJsonValue>;
+    }): Promise<TJSONValue>;
     /**
      * A download as a file: its `blob`, the `filename` of its `Content-Disposition` (`filename*` first) and its `contentType`.
      * A non-2xx answer throws what `toApplicationError({ response })` throws, so an error page is never saved as a file.
@@ -1032,7 +1032,7 @@ export declare class HTTPResponseReader {
     static readJson(opts: {
         response: Response;
         context: string;
-    }): Promise<TJsonValue>;
+    }): Promise<TJSONValue>;
     private static parseJson;
     /**
      * A body the server marked with `x-response-extra` carries `extra` beside its rows. `body` is what

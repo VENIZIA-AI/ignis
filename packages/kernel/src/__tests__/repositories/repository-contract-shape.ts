@@ -40,7 +40,7 @@ class HTTPDataSource extends AbstractDataSource<{ baseUrl: string }> {
 type TTicket = { id: string; title: string };
 
 /** The repository, on the READ contract rather than the 12-member abstract class. */
-class TicketApi implements IReadableRepository<TTicket, {}> {
+class TicketAPI implements IReadableRepository<TTicket, {}> {
   dataSource = new HTTPDataSource({ baseUrl: 'https://api.example.com' });
 
   async count(_opts: { where: TWhere<TTicket>; options?: {} }): Promise<TCount> {
@@ -80,4 +80,4 @@ class TicketApi implements IReadableRepository<TTicket, {}> {
   }
 }
 
-export { HTTPDataSource, TicketApi };
+export { HTTPDataSource, TicketAPI };

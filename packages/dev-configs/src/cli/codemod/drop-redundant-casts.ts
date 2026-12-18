@@ -3,7 +3,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import type ts from 'typescript';
 import type { TConstValue } from '../../linters/rules/common';
 import { CodemodFile } from './files';
-import { CliOutput } from '../../common/cli-output';
+import { CLIOutput } from '../../common/cli-output';
 
 type TTypeScript = typeof ts;
 
@@ -1005,7 +1005,7 @@ export class DropRedundantCastsCommand {
     const { root, args } = opts;
 
     if (args.includes(CastFlags.HELP) || args.includes(CastFlags.HELP_SHORT)) {
-      CliOutput.log(USAGE);
+      CLIOutput.log(USAGE);
 
       return 0;
     }
@@ -1022,7 +1022,7 @@ export class DropRedundantCastsCommand {
         index += 1;
 
         if (!project || project.startsWith('-')) {
-          CliOutput.error(`devz codemod: ${CastFlags.PROJECT} needs a tsconfig path\n${USAGE}`);
+          CLIOutput.error(`devz codemod: ${CastFlags.PROJECT} needs a tsconfig path\n${USAGE}`);
 
           return USAGE_ERROR_CODE;
         }
@@ -1047,7 +1047,7 @@ export class DropRedundantCastsCommand {
     });
 
     if (unknown.length > 0) {
-      CliOutput.error(
+      CLIOutput.error(
         `devz codemod: unknown option ${unknown
           .map((flag) => {
             return `"${flag}"`;
@@ -1069,7 +1069,7 @@ export class DropRedundantCastsCommand {
     });
 
     if (refusal) {
-      CliOutput.error(`${refusal}\n${USAGE}`);
+      CLIOutput.error(`${refusal}\n${USAGE}`);
 
       return USAGE_ERROR_CODE;
     }
@@ -1077,7 +1077,7 @@ export class DropRedundantCastsCommand {
     const includeTests = flags.includes(CastFlags.INCLUDE_TESTS);
 
     if (isWrite && isCheck) {
-      CliOutput.error(
+      CLIOutput.error(
         `devz codemod: ${CastFlags.WRITE} and ${CastFlags.CHECK} contradict each other\n${USAGE}`,
       );
 
@@ -1090,7 +1090,7 @@ export class DropRedundantCastsCommand {
       const result2 = await import('typescript');
       typescript = result2.default;
     } catch {
-      CliOutput.error('devz codemod: the "typescript" package is required to check your sources');
+      CLIOutput.error('devz codemod: the "typescript" package is required to check your sources');
 
       return 1;
     }
@@ -1104,7 +1104,7 @@ export class DropRedundantCastsCommand {
       const collected = CodemodFile.collect({ target });
 
       if (collected.length === 0 && paths.length > 0) {
-        CliOutput.warn(
+        CLIOutput.warn(
           `devz codemod: no source files under "${relative(root, target) || target}" (git ignores the path, or it holds none): nothing was read`,
         );
       }
@@ -1119,7 +1119,7 @@ export class DropRedundantCastsCommand {
           : RedundantCast.findTsconfig({ file, root });
 
         if (!tsconfig) {
-          CliOutput.warn(
+          CLIOutput.warn(
             `${relative(root, file)}  no tsconfig.json at or above this file; skipped`,
           );
           continue;
@@ -1148,14 +1148,14 @@ export class DropRedundantCastsCommand {
           includeTests,
         });
       } catch (error) {
-        CliOutput.error(
+        CLIOutput.error(
           `devz codemod: ${relative(root, tsconfig)}: ${error instanceof Error ? error.message : String(error)}`,
         );
 
         return 1;
       }
 
-      CliOutput.log(
+      CLIOutput.log(
         `${relative(root, tsconfig)}: ${files.length} file(s) read, typechecked ${result.checks} time(s)` +
           (result.baselineErrors > 0
             ? `, ${result.baselineErrors} error(s) were there before and are ignored`
@@ -1191,7 +1191,7 @@ export class DropRedundantCastsCommand {
             } ${reason}`;
           })
           .join(', ');
-        CliOutput.log(
+        CLIOutput.log(
           `${file.removed > 0 ? verb : 'unchanged'}  ${shown}  (${file.removed} removed, ${file.kept.length} kept${detail ? `: ${detail}` : ''}${file.importsRemoved > 0 ? `, ${file.importsRemoved} import(s) dropped` : ''})`,
         );
 
@@ -1205,7 +1205,7 @@ export class DropRedundantCastsCommand {
       }
     }
 
-    CliOutput.log(
+    CLIOutput.log(
       `devz codemod drop-redundant-casts: ${removed} cast(s) ${isWrite ? 'removed' : 'would be removed'} in ${changedFiles} file(s), ${kept} kept` +
         (reasons.size > 0
           ? ` (${[...reasons]
@@ -1218,7 +1218,7 @@ export class DropRedundantCastsCommand {
     );
 
     if (!isWrite && changedFiles > 0) {
-      CliOutput.log(
+      CLIOutput.log(
         `Nothing was written. Run again with ${CastFlags.WRITE} to apply, then run your typecheck.`,
       );
     }

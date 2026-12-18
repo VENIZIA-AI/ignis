@@ -54,7 +54,7 @@ export type TErrorLogFormatter = (opts: {
 }) => string;
 
 type TThrown = Error | HTTPResponseError;
-type TErrorLogUrlReader = (opts: { context: Context }) => string;
+type TErrorLogURLReader = (opts: { context: Context }) => string;
 type TDatabaseClientError = ReturnType<typeof DatabaseErrorHandler.isDatabaseClientError>;
 
 /**
@@ -127,7 +127,7 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
 
   /** Replaces {@link renderErrorForLog} - `@venizia/ignis` passes `ErrorPrettier`, which reaches `node:util` and so cannot live here. */
   private readonly formatErrorOverride?: TErrorLogFormatter;
-  private readonly logUrlOverride?: TErrorLogUrlReader;
+  private readonly logUrlOverride?: TErrorLogURLReader;
 
   constructor(opts?: {
     logger?: ILogger;
@@ -137,7 +137,7 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
     environment?: () => string | undefined;
     formatError?: TErrorLogFormatter;
     /** @internal The URL a log line names; the request's own without it. */
-    logUrl?: TErrorLogUrlReader;
+    logUrl?: TErrorLogURLReader;
   }) {
     // `new.target`, not a literal: a subclass logs under its own name, so `@venizia/ignis`'s
     // `AppErrorMiddleware` keeps the scope it has always logged under.

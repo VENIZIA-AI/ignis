@@ -24,13 +24,13 @@ import { EmptyPGlite } from '../fixtures/empty-pglite';
  * way: joined to a second table that also has a `metadata` column, a bare `"metadata"` is
  * ambiguous and Postgres refuses the query.
  *
- * The model name (`JsonPathOrder`) differs from the SQL table name on purpose: the `tableName` a
+ * The model name (`JSONPathOrder`) differs from the SQL table name on purpose: the `tableName` a
  * repository hands the builder is the model name, so qualifying by it names a table the SQL does
  * not have, and qualifying by the SQL table name breaks the aliased relational query.
  */
 const ORDER_TABLE = 'json_path_qualified_order';
 const SUPPLIER_TABLE = 'json_path_qualified_supplier';
-const ORDER_MODEL_NAME = 'JsonPathOrder';
+const ORDER_MODEL_NAME = 'JSONPathOrder';
 const QUALIFIED_METADATA = `"${ORDER_TABLE}"."metadata"`;
 
 const orderTable = pgTable(ORDER_TABLE, {
@@ -65,7 +65,7 @@ const supplierRelationsConfig: TRelationConfig[] = [
 ];
 
 @model({ type: 'entity' })
-class JsonPathOrder extends BasePostgresEntity<typeof orderTable> {
+class JSONPathOrder extends BasePostgresEntity<typeof orderTable> {
   static override schema = orderTable;
   static override relations = (): TRelationConfig[] => {
     return orderRelationsConfig;
@@ -73,7 +73,7 @@ class JsonPathOrder extends BasePostgresEntity<typeof orderTable> {
 }
 
 @model({ type: 'entity' })
-class JsonPathSupplier extends BasePostgresEntity<typeof supplierTable> {
+class JSONPathSupplier extends BasePostgresEntity<typeof supplierTable> {
   static override schema = supplierTable;
   static override relations = (): TRelationConfig[] => {
     return supplierRelationsConfig;
@@ -81,15 +81,15 @@ class JsonPathSupplier extends BasePostgresEntity<typeof supplierTable> {
 }
 
 @datasource({ driver: PGliteDriver })
-class JsonPathDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite> {
+class JSONPathDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite> {
   constructor(opts: { client: PGlite }) {
     super({
-      name: JsonPathDataSource.name,
+      name: JSONPathDataSource.name,
       config: {},
       schema: {
         // Keyed by the registered model name, as auto-discovery keys a real application.
         [ORDER_MODEL_NAME]: orderTable,
-        JsonPathSupplier: supplierTable,
+        JSONPathSupplier: supplierTable,
         orderRelations: RelationsFactory.create({
           source: orderTable,
           relations: orderRelationsConfig,
@@ -120,7 +120,7 @@ type TRepository<Schema extends TTableSchemaWithId> = DefaultCRUDRepository<
   TTableObject<Schema>,
   TTableInsert<Schema>,
   IDatabaseExtraOptions,
-  JsonPathDataSource
+  JSONPathDataSource
 >;
 
 interface IOrderRow {
@@ -159,7 +159,7 @@ const expectOnlyQualifiedMetadata = (statement: string) => {
 };
 
 let client: PGlite;
-let dataSource: JsonPathDataSource;
+let dataSource: JSONPathDataSource;
 let orderRepository: TRepository<typeof orderTable>;
 let supplierRepository: TRepository<typeof supplierTable>;
 
@@ -224,21 +224,21 @@ beforeAll(async () => {
       ('o4', 1, '{"tier":"gold","priority":7}');
   `);
 
-  dataSource = new JsonPathDataSource({ client });
+  dataSource = new JSONPathDataSource({ client });
   orderRepository = new DefaultCRUDRepository<
     typeof orderTable,
     TTableObject<typeof orderTable>,
     TTableInsert<typeof orderTable>,
     IDatabaseExtraOptions,
-    JsonPathDataSource
-  >(dataSource, { entityClass: JsonPathOrder });
+    JSONPathDataSource
+  >(dataSource, { entityClass: JSONPathOrder });
   supplierRepository = new DefaultCRUDRepository<
     typeof supplierTable,
     TTableObject<typeof supplierTable>,
     TTableInsert<typeof supplierTable>,
     IDatabaseExtraOptions,
-    JsonPathDataSource
-  >(dataSource, { entityClass: JsonPathSupplier });
+    JSONPathDataSource
+  >(dataSource, { entityClass: JSONPathSupplier });
 });
 
 afterAll(async () => {

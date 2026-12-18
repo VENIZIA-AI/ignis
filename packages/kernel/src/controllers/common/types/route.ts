@@ -169,7 +169,7 @@ type TRestorableMethods = { restoreById: unknown; restoreBy: unknown };
  * The routes of a CRUD controller: only a listed route exists, as `true` (on, with its defaults) or a config
  * (on, with overrides). `restoreById` and `restoreBy` are listed only for a repository that has both methods.
  */
-export type TCrudRoutes<Repository extends object = TRestorableMethods> = {
+export type TCRUDRoutes<Repository extends object = TRestorableMethods> = {
   [Key in keyof ICustomizableRoutes]?: Key extends keyof TRestorableMethods
     ? Repository extends TRestorableMethods
       ? true | TCustomizableRouteConfig

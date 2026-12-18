@@ -9,18 +9,18 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 Part 6 of 9 of [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel).
 
-## `PersistableCrudController`
+## `PersistableCRUDController`
 
 *class*
 
 Write tier: create / updateById / updateBy / deleteById / deleteBy, and the restore verbs for a repository that has them. Inherits the read verbs.
 
 ```ts
-export declare abstract class PersistableCrudController<TEntity extends AbstractEntity<TAnyObjectSchema> = AbstractEntity<TAnyObjectSchema>, RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, TDataObject extends object = TEntityDataObject<TEntity>, TPersistObject extends object = TEntityPersistObject<TEntity>> extends ReadableCrudController<TEntity, RouteEnv, RouteSchema, BasePath, ConfigurableOptions, TDataObject, TPersistObject> {
+export declare abstract class PersistableCRUDController<TEntity extends AbstractEntity<TAnyObjectSchema> = AbstractEntity<TAnyObjectSchema>, RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, TDataObject extends object = TEntityDataObject<TEntity>, TPersistObject extends object = TEntityPersistObject<TEntity>> extends ReadableCRUDController<TEntity, RouteEnv, RouteSchema, BasePath, ConfigurableOptions, TDataObject, TPersistObject> {
     /** POST / */
     create(opts: {
         context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJsonResponse<unknown, 201>>;
+    }): Promise<import("../../index.js").TJSONResponse<unknown, 201>>;
     /**
      * 400 when the validated body leaves no field to write - `{}`, or only keys the body schema drops.
      * The repository would otherwise fail with a 500.
@@ -32,7 +32,7 @@ export declare abstract class PersistableCrudController<TEntity extends Abstract
     /** PATCH /:id */
     updateById(opts: {
         context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJsonResponse<unknown, 200>>;
+    }): Promise<import("../../index.js").TJSONResponse<unknown, 200>>;
     /** PATCH / */
     updateBy(opts: {
         context: TRouteContext<RouteEnv>;
@@ -40,7 +40,7 @@ export declare abstract class PersistableCrudController<TEntity extends Abstract
     /** DELETE /:id */
     deleteById(opts: {
         context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJsonResponse<unknown, 200>>;
+    }): Promise<import("../../index.js").TJSONResponse<unknown, 200>>;
     /** DELETE / */
     deleteBy(opts: {
         context: TRouteContext<RouteEnv>;
@@ -48,7 +48,7 @@ export declare abstract class PersistableCrudController<TEntity extends Abstract
     /** POST /:id/restore */
     restoreById(opts: {
         context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJsonResponse<unknown, 200>>;
+    }): Promise<import("../../index.js").TJSONResponse<unknown, 200>>;
     /** POST /restore */
     restoreBy(opts: {
         context: TRouteContext<RouteEnv>;
@@ -153,14 +153,14 @@ export declare const put: <RestRouteConfigType extends Omit<IAuthRouteConfig, "m
 
 Source: `packages/kernel/src/decorators/routes/rest.ts`
 
-## `ReadableCrudController`
+## `ReadableCRUDController`
 
 *class*
 
 Read tier: count / find / findById / findOne. Read-only controllers can extend this directly.
 
 ```ts
-export declare abstract class ReadableCrudController<TEntity extends AbstractEntity<TAnyObjectSchema> = AbstractEntity<TAnyObjectSchema>, RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, TDataObject extends object = TEntityDataObject<TEntity>, TPersistObject extends object = TEntityPersistObject<TEntity>> extends AbstractCrudController<TEntity, RouteEnv, RouteSchema, BasePath, ConfigurableOptions, TDataObject, TPersistObject> {
+export declare abstract class ReadableCRUDController<TEntity extends AbstractEntity<TAnyObjectSchema> = AbstractEntity<TAnyObjectSchema>, RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, TDataObject extends object = TEntityDataObject<TEntity>, TPersistObject extends object = TEntityPersistObject<TEntity>> extends AbstractCRUDController<TEntity, RouteEnv, RouteSchema, BasePath, ConfigurableOptions, TDataObject, TPersistObject> {
     /** Narrows EVERY read of this controller - override it to scope rows to a tenant, an owner or a status. Public because a generated controller's declaration cannot carry a protected member (TS4094). */
     getBaseWhere(_opts: {
         context: TRouteContext<RouteEnv>;
@@ -168,19 +168,19 @@ export declare abstract class ReadableCrudController<TEntity extends AbstractEnt
     /** GET /count */
     count(opts: {
         context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJsonResponse<unknown, 200>>;
+    }): Promise<import("../../index.js").TJSONResponse<unknown, 200>>;
     /** GET / - paginated list with a Content-Range header. */
     find(opts: {
         context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJsonResponse<unknown, 200>>;
+    }): Promise<import("../../index.js").TJSONResponse<unknown, 200>>;
     /** GET /:id */
     findById(opts: {
         context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJsonResponse<unknown, 200>>;
+    }): Promise<import("../../index.js").TJSONResponse<unknown, 200>>;
     /** GET /find-one */
     findOne(opts: {
         context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJsonResponse<unknown, 200>>;
+    }): Promise<import("../../index.js").TJSONResponse<unknown, 200>>;
 }
 ```
 
@@ -481,14 +481,14 @@ export declare class ResponseFormats extends ConstClass {
 
 Source: `packages/kernel/src/controllers/common/constants.ts`
 
-## `RestApplication`
+## `RESTApplication`
 
 *class*
 
 Adds the Hono router surface on top of `AbstractApplication` - no listening server, so this is the layer a browser Worker or gRPC-only host can extend without pulling in `Bun.serve`.
 
 ```ts
-export declare abstract class RestApplication<AppEnv extends Env = Env, AppSchema extends Schema = {}, BasePath extends string = '/'> extends AbstractApplication {
+export declare abstract class RESTApplication<AppEnv extends Env = Env, AppSchema extends Schema = {}, BasePath extends string = '/'> extends AbstractApplication {
     /** The router, and nothing else. What runtime is underneath and what socket is bound are `ServerApplication`'s to know - a browser Worker has neither, and carrying the union here made `RuntimeModules.detect()` answer `'node'` inside a Worker. */
     protected server: {
         hono: Hono<AppEnv, AppSchema, BasePath>;
@@ -563,49 +563,49 @@ export declare abstract class RestApplication<AppEnv extends Env = Env, AppSchem
 
 Source: `packages/kernel/src/applications/rest.ts`
 
-## `RestBindingKeys`
+## `RESTBindingKeys`
 
 *class*
 
 Binding keys of the REST component.
 
 ```ts
-export declare class RestBindingKeys {
-    /** Untyped on purpose: `IRestComponentConfig` has no fields, so a type would check nothing. */
+export declare class RESTBindingKeys {
+    /** Untyped on purpose: `IRESTComponentConfig` has no fields, so a type would check nothing. */
     static readonly REST_COMPONENT_OPTIONS: import("@venizia/ignis-inversion").TBindingKey<unknown>;
 }
 ```
 
 Source: `packages/kernel/src/controllers/rest/component-types.ts`
 
-## `RestComponent`
+## `RESTComponent`
 
 *class*
 
-Generic over the same Hono env/schema/base-path `RestApplication` is: a bare `RestApplication`
-parameter (defaulting to `RestApplication<Env, {}, '/'>`) fails to typecheck when passed `this`
-from inside a differently-instantiated generic `RestApplication` subclass - `defaultHook`'s
+Generic over the same Hono env/schema/base-path `RESTApplication` is: a bare `RESTApplication`
+parameter (defaulting to `RESTApplication<Env, {}, '/'>`) fails to typecheck when passed `this`
+from inside a differently-instantiated generic `RESTApplication` subclass - `defaultHook`'s
 contravariance makes the defaulted instantiation incompatible with an arbitrary one. Matching the
 caller's own instantiation here removes the mismatch instead of widening to `any`.
 
 ```ts
-export declare class RestComponent<AppEnv extends Env = Env, AppSchema extends Schema = {}, BasePath extends string = '/'> extends BaseComponent {
+export declare class RESTComponent<AppEnv extends Env = Env, AppSchema extends Schema = {}, BasePath extends string = '/'> extends BaseComponent {
     private application;
-    constructor(application: RestApplication<AppEnv, AppSchema, BasePath>);
+    constructor(application: RESTApplication<AppEnv, AppSchema, BasePath>);
     binding(): Promise<void>;
 }
 ```
 
 Source: `packages/kernel/src/controllers/rest/component.ts`
 
-## `RestPaths`
+## `RESTPaths`
 
 *class*
 
 Standard REST API path constants for CRUD controllers.
 
 ```ts
-export declare class RestPaths {
+export declare class RESTPaths {
     static readonly ROOT = "/";
     static readonly COUNT = "/count";
     static readonly FIND_ONE = "/find-one";

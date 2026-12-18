@@ -4,7 +4,7 @@ import type ts from 'typescript';
 import { BindingKeysCommand } from './binding-keys';
 import { ConstClassSet } from './const-class-sets';
 import { CodemodFile } from './files';
-import { CliOutput } from '../../common/cli-output';
+import { CLIOutput } from '../../common/cli-output';
 
 type TTypeScript = typeof ts;
 
@@ -765,7 +765,7 @@ export class ConstClassesCommand {
     const { root, args } = opts;
 
     if (args.includes(ConstClassFlags.HELP) || args.includes(ConstClassFlags.HELP_SHORT)) {
-      CliOutput.log(USAGE);
+      CLIOutput.log(USAGE);
 
       return 0;
     }
@@ -786,7 +786,7 @@ export class ConstClassesCommand {
         }
 
         if (!value || value.startsWith('-')) {
-          CliOutput.error(`devz codemod: ${name} needs a value\n${USAGE}`);
+          CLIOutput.error(`devz codemod: ${name} needs a value\n${USAGE}`);
 
           return USAGE_ERROR_CODE;
         }
@@ -807,7 +807,7 @@ export class ConstClassesCommand {
     });
 
     if (unknown.length > 0) {
-      CliOutput.error(
+      CLIOutput.error(
         `devz codemod: unknown option ${unknown
           .map((flag) => {
             return `"${flag}"`;
@@ -829,7 +829,7 @@ export class ConstClassesCommand {
     });
 
     if (refusal) {
-      CliOutput.error(`${refusal}\n${USAGE}`);
+      CLIOutput.error(`${refusal}\n${USAGE}`);
 
       return USAGE_ERROR_CODE;
     }
@@ -837,7 +837,7 @@ export class ConstClassesCommand {
     const includeTests = flags.includes(ConstClassFlags.INCLUDE_TESTS);
 
     if (isWrite && isCheck) {
-      CliOutput.error(
+      CLIOutput.error(
         `devz codemod: ${ConstClassFlags.WRITE} and ${ConstClassFlags.CHECK} contradict each other\n${USAGE}`,
       );
 
@@ -853,7 +853,7 @@ export class ConstClassesCommand {
       try {
         parsed = JSON.parse(readFileSync(resolve(root, mapPath), 'utf8'));
       } catch (error) {
-        CliOutput.error(
+        CLIOutput.error(
           `devz codemod: cannot read the mapping file ${mapPath}: ${error instanceof Error ? error.message : String(error)}`,
         );
 
@@ -861,7 +861,7 @@ export class ConstClassesCommand {
       }
 
       if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-        CliOutput.error(
+        CLIOutput.error(
           `devz codemod: cannot read the mapping file ${mapPath}: the file must hold one JSON object`,
         );
 
@@ -877,7 +877,7 @@ export class ConstClassesCommand {
       const result2 = await import('typescript');
       typescript = result2.default;
     } catch {
-      CliOutput.error('devz codemod: the "typescript" package is required to read your sources');
+      CLIOutput.error('devz codemod: the "typescript" package is required to read your sources');
 
       return 1;
     }
@@ -908,7 +908,7 @@ export class ConstClassesCommand {
       const files = CodemodFile.collect({ target });
 
       if (files.length === 0 && paths.length > 0) {
-        CliOutput.warn(
+        CLIOutput.warn(
           `devz codemod: no source files under "${relative(root, target) || target}" (git ignores the path, or it holds none): nothing was read`,
         );
       }
@@ -937,7 +937,7 @@ export class ConstClassesCommand {
 
         for (const item of result.untouched) {
           untouchedCount += 1;
-          CliOutput.warn(`${relativePath}:${item.line}:${item.column}  ${item.reason}`);
+          CLIOutput.warn(`${relativePath}:${item.line}:${item.column}  ${item.reason}`);
         }
 
         for (const proposal of result.proposals) {
@@ -951,7 +951,7 @@ export class ConstClassesCommand {
               }),
             ),
           };
-          CliOutput.log(
+          CLIOutput.log(
             `${isWrite ? 'converted' : 'would convert'}  ${relativePath}:${proposal.line}  ${proposal.typeName} -> class ${proposal.className} { ${proposal.members
               .map(({ key, value }) => {
                 return `${key} = '${value}'`;
@@ -984,22 +984,22 @@ export class ConstClassesCommand {
 
     if (emitPath) {
       writeFileSync(resolve(root, emitPath), `${JSON.stringify(emitted, null, 2)}\n`);
-      CliOutput.log(
+      CLIOutput.log(
         `Wrote ${Object.keys(emitted).length} proposal(s) to ${emitPath}; edit it, then pass --map ${emitPath}.`,
       );
     }
 
-    CliOutput.log(
+    CLIOutput.log(
       `devz codemod const-classes: ${converted} union(s) ${isWrite ? 'converted' : 'would be converted'} in ${changedFiles} file(s), ${untouchedCount} left untouched`,
     );
 
-    CliOutput.log(
+    CLIOutput.log(
       `devz codemod const-classes: ${sets.classes} class(es) ${isWrite ? 'moved' : 'would move'} to ConstClass, ${sets.calls} SCHEME_SET call(s) ${isWrite ? 'rewritten' : 'would be rewritten'}, ${sets.manual} manual` +
         (sets.refused > 0 ? `, ${sets.refused} refused` : ''),
     );
 
     if (!isWrite && (changedFiles > 0 || sets.changedFiles > 0)) {
-      CliOutput.log(
+      CLIOutput.log(
         `Nothing was written. Run again with ${ConstClassFlags.WRITE} to apply (add --map to rename), then run your typecheck and lint.`,
       );
     }
@@ -1073,7 +1073,7 @@ export class ConstClassesCommand {
         // A class in a file with local changes stays, so its callers stay too.
         if (dirty.has(resolve(file))) {
           result.refused += 1;
-          CliOutput.warn(
+          CLIOutput.warn(
             `refused  ${relative(root, file).split('\\').join('/')}  has local changes (commit, stash or "git add" them, then run again)`,
           );
           break;
@@ -1103,7 +1103,7 @@ export class ConstClassesCommand {
 
       for (const item of rewrite.manual) {
         result.manual += 1;
-        CliOutput.warn(`manual  ${shown}:${item.line}  ${item.reason}`);
+        CLIOutput.warn(`manual  ${shown}:${item.line}  ${item.reason}`);
       }
 
       if (!rewrite.changed) {
@@ -1112,7 +1112,7 @@ export class ConstClassesCommand {
 
       if (dirty.has(resolve(file))) {
         result.refused += 1;
-        CliOutput.warn(
+        CLIOutput.warn(
           `refused  ${shown}  has local changes (commit, stash or "git add" them, then run again)`,
         );
         continue;
@@ -1123,7 +1123,7 @@ export class ConstClassesCommand {
       result.calls += rewrite.calls;
 
       for (const item of rewrite.classes) {
-        CliOutput.log(
+        CLIOutput.log(
           `${isWrite ? 'moved' : 'would move'}  ${shown}:${item.line}  class ${item.name} -> extends ConstClass`,
         );
       }

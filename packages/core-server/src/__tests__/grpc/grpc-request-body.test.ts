@@ -6,8 +6,8 @@ import { ControllerTransports, type IApplicationInfo } from '@venizia/ignis-kern
 import { Hono } from 'hono';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { BaseApplication } from '@/applications';
-import { BaseGrpcController } from '@/controllers/grpc/base';
-import { GrpcBindingKeys } from '@/components/controller/grpc';
+import { BaseGRPCController } from '@/controllers/grpc/base';
+import { GRPCBindingKeys } from '@/components/controller/grpc';
 import { controller } from '@/metadata';
 import { RequestSpyMiddleware } from '@/middlewares/request-spy/request-spy.middleware';
 
@@ -24,7 +24,7 @@ const GLOBAL_LIMIT = 100;
 const MESSAGE_LIMIT = 1_000;
 
 @controller({ path: '/grpc', transport: ControllerTransports.GRPC, service: GreeterService })
-class GreeterController extends BaseGrpcController {
+class GreeterController extends BaseGRPCController {
   constructor() {
     super({ scope: 'GreeterController' });
   }
@@ -49,7 +49,7 @@ class GreeterApplication extends BaseApplication {
   override staticConfigure() {}
 
   override preConfigure() {
-    this.bind({ key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
+    this.bind({ key: GRPCBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
       limits: { messageSize: MESSAGE_LIMIT },
     });
     this.controller(GreeterController);

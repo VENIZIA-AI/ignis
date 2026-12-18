@@ -58,7 +58,7 @@ six artifact-registration methods - `configuration`, `component`, `controller`, 
 `true` preserves that silent-overwrite behavior, `false` makes a same-key re-registration throw
 instead, and `configs.bootChecks.binding.allowOverride: false` makes `false` the default for the
 whole application (an explicit `true` still wins). The check is
-`RestApplication.assertNoBindingCollision()`, a protected method - a subclass adding a registration
+`RESTApplication.assertNoBindingCollision()`, a protected method - a subclass adding a registration
 method of its own calls it instead of re-wording the error, and inherits the app-wide default.
 
 **A binding's key, scope and override rule have three inputs**, resolved in this order by the private

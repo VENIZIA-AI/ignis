@@ -6,7 +6,7 @@ This document lists all test cases implemented in the `examples/vert/src/service
 
 | Service                          | Test Cases | Category                                               |
 | -------------------------------- | ---------- | ------------------------------------------------------ |
-| CrudTestService                  | 19         | Basic CRUD operations                                  |
+| CRUDTestService                  | 19         | Basic CRUD operations                                  |
 | TransactionTestService           | 20         | Transaction handling                                   |
 | InclusionTestService             | 15         | Many-to-many relations                                 |
 | ArrayOperatorTestService         | 21         | PostgreSQL array operators                             |
@@ -14,17 +14,17 @@ This document lists all test cases implemented in the `examples/vert/src/service
 | HiddenPropertiesTestService      | 18         | Hidden properties filtering                            |
 | UserAuditTestService             | 21         | User audit tracking (createdBy/modifiedBy)             |
 | AdvancedFilterQueryTestService   | 11         | Complex nested filters, stress and security edge cases |
-| JsonFilterTestService            | 20         | JSON/JSONB path filtering                              |
-| JsonUpdateTestService            | 16         | Nested JSON/JSONB field updates                        |
+| JSONFilterTestService            | 20         | JSON/JSONB path filtering                              |
+| JSONUpdateTestService            | 16         | Nested JSON/JSONB field updates                        |
 | ComprehensiveOperatorTestService | 54         | All query operators, edge cases, and combinations      |
 | RowLockingTestService            | 15         | Row-level locking (FOR UPDATE)                         |
 | FieldSelectionTestService        | 6          | toColumns/fields filtering                             |
-| JsonOrderByTestService           | 7          | JSON/JSONB ordering                                    |
+| JSONOrderByTestService           | 7          | JSON/JSONB ordering                                    |
 | **Total**                        | **274**    |                                                        |
 
 ---
 
-## 1. CrudTestService
+## 1. CRUDTestService
 
 Basic repository CRUD operations without transactions.
 
@@ -334,5 +334,5 @@ cd examples/vert
 APP_ENV_RUN_REPOSITORY_TESTS=true bun run server:dev
 ```
 
-Each case logs PASSED or FAILED. JsonUpdateTestService CASE 10 fails on a known framework defect: a
+Each case logs PASSED or FAILED. JSONUpdateTestService CASE 10 fails on a known framework defect: a
 JSON-path update does not create missing intermediate keys. It is not a regression.

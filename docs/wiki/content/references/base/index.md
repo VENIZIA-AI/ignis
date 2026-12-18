@@ -9,9 +9,9 @@ Core classes that power every IGNIS application - from the Application entry poi
 
 | Class | Purpose | Extends |
 |-------|---------|---------|
-| `BaseApplication` | Application entry point, DI container | `ServerApplication` -> `RestApplication` -> `AbstractApplication` |
-| `BaseRestController` | REST/HTTP route handlers | `AbstractRestController` |
-| `BaseGrpcController` | gRPC route handlers (ConnectRPC) | `AbstractGrpcController` |
+| `BaseApplication` | Application entry point, DI container | `ServerApplication` -> `RESTApplication` -> `AbstractApplication` |
+| `BaseRESTController` | REST/HTTP route handlers | `AbstractRESTController` |
+| `BaseGRPCController` | gRPC route handlers (ConnectRPC) | `AbstractGRPCController` |
 | `BaseService` | Business logic layer | `BaseHelper` |
 | `BaseProvider` | Factory pattern for runtime instantiation | `BaseHelper` |
 | `BaseComponent` | Pluggable feature modules | `BaseHelper` |
@@ -29,10 +29,10 @@ Core classes that power every IGNIS application - from the Application entry poi
 ├──────────────────────────────────────────────────────────────┤
 │                                                              │
 │  ┌──────────────────┐  ┌─────────────┐  ┌──────────────┐    │
-│  │BaseRestController │  │ BaseService  │  │BaseComponent │    │
+│  │BaseRESTController │  │ BaseService  │  │BaseComponent │    │
 │  │  (REST Layer)     │  │(Biz Logic)  │  │ (Plugins)    │    │
 │  ├──────────────────┤  └──────┬───────┘  └──────────────┘    │
-│  │BaseGrpcController │        │                              │
+│  │BaseGRPCController │        │                              │
 │  │  (gRPC Layer)     │        │                              │
 │  └────────┬──────────┘        │                              │
 │           └─────────┬─────────┘                              │
@@ -121,7 +121,7 @@ browser-**pure**, so the purity gate has no opinion about it; weight needs its o
 
 ```
 AbstractApplication (browser-pure, @venizia/ignis-kernel)
-└── RestApplication (browser-pure, owns the router)
+└── RESTApplication (browser-pure, owns the router)
     └── ServerApplication (opens the socket)
         └── BaseApplication ──────► Your Application
 
@@ -134,11 +134,11 @@ AbstractRepository (engine-neutral, @venizia/ignis-kernel)
 └── SearchBaseRepository (alias: TypesenseBaseRepository)
     └── ReadableSearchRepository -> ... -> DefaultSearchRepository
 
-AbstractRestController
-└── BaseRestController ──────► Your REST Controller
+AbstractRESTController
+└── BaseRESTController ──────► Your REST Controller
 
-AbstractGrpcController
-└── BaseGrpcController ──────► Your gRPC Controller
+AbstractGRPCController
+└── BaseGRPCController ──────► Your gRPC Controller
 BaseService ──────► Your Service
 BaseProvider ──────► Your Provider
 BaseComponent ──────► Your Component

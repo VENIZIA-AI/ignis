@@ -5,7 +5,7 @@
  * Need your own? Mint it ONCE (`bun -e "console.log(crypto.randomUUID())"`) and pin it as a
  * constant. Generating one at runtime makes `uuidV5` answer a different id every call, silently.
  */
-export class UuidNamespaces {
+export class UUIDNamespaces {
   /** Fully-qualified domain names. */
   static readonly DNS = '6ba7b810-9dad-11d1-80b4-00c04fd430c8';
 

@@ -6,7 +6,7 @@ difficulty: intermediate
 
 # Network - Full Reference
 
-Exhaustive reference for `BaseNetworkRequest` and its fetchers, the TCP/TLS client-server hierarchy, `NetworkUdpClient`, the `UrlPolicy`/`UrlGuard` safety guard, and every option type. For a readable introduction and the most common tasks, start with the [Network overview](/extensions/helpers/network/).
+Exhaustive reference for `BaseNetworkRequest` and its fetchers, the TCP/TLS client-server hierarchy, `NetworkUdpClient`, the `URLPolicy`/`URLGuard` safety guard, and every option type. For a readable introduction and the most common tasks, start with the [Network overview](/extensions/helpers/network/).
 
 ## Find what you need
 
@@ -19,8 +19,8 @@ Exhaustive reference for `BaseNetworkRequest` and its fetchers, the TCP/TLS clie
 | One signal out of several, also without `AbortSignal.any` | [Cancellation](#cancellation) |
 | Why the `QUERY` method must reach the wire uppercase | [HTTP.Methods](#http-methods) |
 | Secret redaction in request logs | [Request Logging and Redaction](#request-logging-and-redaction) |
-| Plain TCP or TLS server, client tracking, authentication | [BaseNetworkTcpServer](#basenetworktcpserver) |
-| Plain TCP or TLS client, auto-reconnect behavior | [BaseNetworkTcpClient](#basenetworktcpclient) |
+| Plain TCP or TLS server, client tracking, authentication | [BaseNetworkTCPServer](#basenetworktcpserver) |
+| Plain TCP or TLS client, auto-reconnect behavior | [BaseNetworkTCPClient](#basenetworktcpclient) |
 | UDP client and multicast | [NetworkUdpClient](#networkudpclient) |
 | Fetching a url a user supplied, without opening an SSRF hole | [URL Safety](#url-safety) |
 | Every option and type in one place | [Types Reference](#types-reference) |
@@ -31,16 +31,16 @@ Exhaustive reference for `BaseNetworkRequest` and its fetchers, the TCP/TLS clie
 - [`packages/helpers/src/modules/network/http-request/fetcher/base-fetcher.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/http-request/fetcher/base-fetcher.ts) - `IFetchable`, `IRequestOptions`, `AbstractNetworkFetchableHelper`
 - [`packages/helpers/src/modules/network/http-request/fetcher/native-fetcher.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/http-request/fetcher/native-fetcher.ts) - `NativeFetcher`, `NativeFetchNetworkRequest`
 - [`packages/helpers/src/modules/network/http-request/fetcher/axios-fetcher.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/http-request/fetcher/axios-fetcher.ts) - `AxiosFetcher`, `AxiosNetworkRequest` (`@venizia/ignis-helpers/axios` sub-path)
-- [`packages/helpers/src/modules/network/tcp-socket/base-tcp-server.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/base-tcp-server.ts) - `BaseNetworkTcpServer`, `ITcpSocketClient`, `ITcpSocketServerOptions`
-- [`packages/helpers/src/modules/network/tcp-socket/base-tcp-client.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/base-tcp-client.ts) - `BaseNetworkTcpClient`, `INetworkTcpClientProps`
-- [`packages/helpers/src/modules/network/tcp-socket/network-tcp-server.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/network-tcp-server.ts) - `NetworkTcpServer`
-- [`packages/helpers/src/modules/network/tcp-socket/network-tcp-client.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/network-tcp-client.ts) - `NetworkTcpClient`
-- [`packages/helpers/src/modules/network/tcp-socket/network-tls-tcp-server.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/network-tls-tcp-server.ts) - `NetworkTlsTcpServer`
-- [`packages/helpers/src/modules/network/tcp-socket/network-tls-tcp-client.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/network-tls-tcp-client.ts) - `NetworkTlsTcpClient`
+- [`packages/helpers/src/modules/network/tcp-socket/base-tcp-server.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/base-tcp-server.ts) - `BaseNetworkTCPServer`, `ITCPSocketClient`, `ITCPSocketServerOptions`
+- [`packages/helpers/src/modules/network/tcp-socket/base-tcp-client.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/base-tcp-client.ts) - `BaseNetworkTCPClient`, `INetworkTCPClientProps`
+- [`packages/helpers/src/modules/network/tcp-socket/network-tcp-server.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/network-tcp-server.ts) - `NetworkTCPServer`
+- [`packages/helpers/src/modules/network/tcp-socket/network-tcp-client.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/network-tcp-client.ts) - `NetworkTCPClient`
+- [`packages/helpers/src/modules/network/tcp-socket/network-tls-tcp-server.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/network-tls-tcp-server.ts) - `NetworkTLSTCPServer`
+- [`packages/helpers/src/modules/network/tcp-socket/network-tls-tcp-client.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/network-tls-tcp-client.ts) - `NetworkTLSTCPClient`
 - [`packages/helpers/src/modules/network/udp-socket/network-udp-client.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/udp-socket/network-udp-client.ts) - `NetworkUdpClient`, `INetworkUdpClientProps`
-- [`packages/helpers/src/modules/network/url/safety/policy.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/url/safety/policy.ts) - `UrlPolicy`
-- [`packages/helpers/src/modules/network/url/safety/guard.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/url/safety/guard.ts) - `UrlGuard`
-- [`packages/helpers/src/modules/network/url/safety/common/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/url/safety/common) - `IUrlSafetyPolicy`, `UrlSafetyDefaults`, `UrlSchemes`, `UrlSafetyErrors`
+- [`packages/helpers/src/modules/network/url/safety/policy.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/url/safety/policy.ts) - `URLPolicy`
+- [`packages/helpers/src/modules/network/url/safety/guard.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/url/safety/guard.ts) - `URLGuard`
+- [`packages/helpers/src/modules/network/url/safety/common/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/url/safety/common) - `IURLSafetyPolicy`, `URLSafetyDefaults`, `URLSchemes`, `UrlSafetyErrors`
 - [`packages/helpers/src/modules/execution/cancellation.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/execution/cancellation.ts) - `Cancellation`
 - [`packages/helpers/src/common/redact.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/redact.ts) - `Redact.secrets`, `Redact.urlCredentials`
 - [`packages/helpers/src/common/constants/http.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/http.ts) - `HTTP.Methods`, `THTTPMethod`
@@ -53,13 +53,13 @@ BaseHelper
   │     ├── AxiosNetworkRequest        (T = 'axios')
   │     └── NativeFetchNetworkRequest  (T = 'native')
   │
-  ├── BaseNetworkTcpServer<ServerOpts, ServerType, ClientType>
-  │     ├── NetworkTcpServer           (net.createServer, net.Socket)
-  │     └── NetworkTlsTcpServer        (tls.createServer, tls.TLSSocket)
+  ├── BaseNetworkTCPServer<ServerOpts, ServerType, ClientType>
+  │     ├── NetworkTCPServer           (net.createServer, net.Socket)
+  │     └── NetworkTLSTCPServer        (tls.createServer, tls.TLSSocket)
   │
-  ├── BaseNetworkTcpClient<ClientOpts, ClientType>
-  │     ├── NetworkTcpClient           (net.connect, net.Socket)
-  │     └── NetworkTlsTcpClient        (tls.connect, tls.TLSSocket)
+  ├── BaseNetworkTCPClient<ClientOpts, ClientType>
+  │     ├── NetworkTCPClient           (net.connect, net.Socket)
+  │     └── NetworkTLSTCPClient        (tls.connect, tls.TLSSocket)
   │
   └── NetworkUdpClient
 
@@ -102,7 +102,7 @@ constructor(opts: {
 
 ##### `getRequestUrl(opts)`
 
-Builds a full URL by combining a base URL with path segments, through [`UrlBuilder.join`](#urlbuilder). Throws if no base URL is available, or a path is refused.
+Builds a full URL by combining a base URL with path segments, through [`URLBuilder.join`](#urlbuilder). Throws if no base URL is available, or a path is refused.
 
 ```typescript
 getRequestUrl(opts: {
@@ -210,9 +210,9 @@ Every field is per call, and wins over the fetcher's `defaults`.
 | `schema` | `z.ZodType` | Parse the JSON body; a mismatch is a [`FetchSchemaError`](#fetchschemaerror) |
 | `acceptStatus` | `number[] \| (status: number) => boolean` | The one opt-out of "a status outside 2xx throws": a list adds to 2xx, a function decides alone. See [Status check](#status-check) |
 | `retry` | `IHTTPRetryOptions` | Present turns retrying on. See [Retry](#retry) |
-| `guard` | `IUrlSafetyPolicy` | Present turns the [url guard](#url-safety) on for this call |
+| `guard` | `IURLSafetyPolicy` | Present turns the [url guard](#url-safety) on for this call |
 | `maxBytes` | `number` | Cap on the response body |
-| `maxRedirects` | `number` | `0` returns a 3xx as a `UrlFetchError`; a positive number walks the redirects by hand |
+| `maxRedirects` | `number` | `0` returns a 3xx as a `URLFetchError`; a positive number walks the redirects by hand |
 
 ### Cancellation
 
@@ -280,7 +280,7 @@ constructor(opts: {
 |---|---|
 | `defaults` | `{ timeout, headers, retry, maxBytes, guard }` for every call, see below |
 | `hooks` | `{ onRequest, onResponse, onError }`, see [Hooks](#hooks) |
-| `guardEngine` | The server half of the url guard: pass `UrlGuard` |
+| `guardEngine` | The server half of the url guard: pass `URLGuard` |
 
 A call replaces `timeout`, `retry`, `maxBytes` and `guard`; `headers` merge per header. A call can replace a default `guard` with its own policy, never remove it. A call with `guard` and no engine fails with an error that says so.
 
@@ -290,7 +290,7 @@ For each attempt: `onRequest` → the guard vets the url and pins its addresses 
 
 #### Status check
 
-A status outside 2xx throws `UrlFetchError<RS>` with `status`, `url`, `headers`, `location` (a redirect) and the `response`, whose body (the first 64 KiB) is still readable: `await error.response.json()` reads the server's error envelope. A 3xx the client followed is judged on its final answer.
+A status outside 2xx throws `URLFetchError<RS>` with `status`, `url`, `headers`, `location` (a redirect) and the `response`, whose body (the first 64 KiB) is still readable: `await error.response.json()` reads the server's error envelope. A 3xx the client followed is judged on its final answer.
 
 `acceptStatus` is the only opt-out. A list adds to 2xx:
 
@@ -421,7 +421,7 @@ interface IAxiosNetworkRequestOptions {
 | `withCredentials` | `true` |
 | `timeout` | `60000` (1 minute), per attempt |
 
-`validateStatus` is gone: a status outside 2xx throws a `UrlFetchError`; use `acceptStatus` per call. `networkOptions.baseUrl` maps to Axios's `baseURL`.
+`validateStatus` is gone: a status outside 2xx throws a `URLFetchError`; use `acceptStatus` per call. `networkOptions.baseUrl` maps to Axios's `baseURL`.
 
 ---
 
@@ -539,10 +539,10 @@ The line holds the url, the timeout and `{ method, headerNames, body }`:
 
 ## TCP Socket API
 
-### BaseNetworkTcpServer
+### BaseNetworkTCPServer
 
 ```typescript
-class BaseNetworkTcpServer<
+class BaseNetworkTCPServer<
   SocketServerOptions extends ServerOpts = ServerOpts,
   SocketServerType extends SocketServer = SocketServer,
   SocketClientType extends SocketClient = SocketClient,
@@ -554,7 +554,7 @@ Abstract TCP server with client tracking, authentication flow, and event delegat
 #### Constructor
 
 ```typescript
-constructor(opts: ITcpSocketServerOptions<SocketServerOptions, SocketServerType, SocketClientType>)
+constructor(opts: ITCPSocketServerOptions<SocketServerOptions, SocketServerType, SocketClientType>)
 ```
 
 **Throws:** `ApplicationError` when `authenticateOptions.required` is `true` and `duration` is missing, `0`, or negative. Message: `'TCP Server | Invalid authenticate duration | Required duration for authenticateOptions'`.
@@ -568,7 +568,7 @@ The constructor calls `configure()`, which creates the server via `createServerF
 | `serverOptions` | `Partial<SocketServerOptions>` | Server creation options |
 | `listenOptions` | `Partial<ListenOptions>` | Listen configuration |
 | `authenticateOptions` | `{ required: boolean; duration?: number }` | Auth settings |
-| `clients` | `Record<string, ITcpSocketClient<SocketClientType>>` | Connected client registry |
+| `clients` | `Record<string, ITCPSocketClient<SocketClientType>>` | Connected client registry |
 | `server` | `SocketServerType` | The underlying server instance |
 | `extraEvents` | `Record<string, (opts) => TValueOrPromise<void>>` | Additional per-client socket events to register |
 
@@ -602,8 +602,8 @@ onNewConnection(opts: { socket: SocketClientType }): void
 ##### `getClients()` / `getClient(opts)` / `getServer()`
 
 ```typescript
-getClients(): Record<string, ITcpSocketClient<SocketClientType>>
-getClient(opts: { id: string }): ITcpSocketClient<SocketClientType> | undefined
+getClients(): Record<string, ITCPSocketClient<SocketClientType>>
+getClient(opts: { id: string }): ITCPSocketClient<SocketClientType> | undefined
 getServer(): SocketServerType
 ```
 
@@ -659,10 +659,10 @@ async shutdown(): Promise<void>
 
 ---
 
-### ITcpSocketClient
+### ITCPSocketClient
 
 ```typescript
-interface ITcpSocketClient<SocketClientType> {
+interface ITCPSocketClient<SocketClientType> {
   id: string;
   socket: SocketClientType;
   state: 'unauthorized' | 'authenticating' | 'authenticated';
@@ -678,10 +678,10 @@ interface ITcpSocketClient<SocketClientType> {
 
 ---
 
-### NetworkTcpServer
+### NetworkTCPServer
 
 ```typescript
-class NetworkTcpServer extends BaseNetworkTcpServer<ServerOpts, Server, Socket>
+class NetworkTCPServer extends BaseNetworkTCPServer<ServerOpts, Server, Socket>
 ```
 
 Plain TCP server using `net.createServer`.
@@ -689,10 +689,10 @@ Plain TCP server using `net.createServer`.
 #### Constructor
 
 ```typescript
-constructor(opts: Omit<ITcpSocketServerOptions, 'createServerFn'>)
+constructor(opts: Omit<ITCPSocketServerOptions, 'createServerFn'>)
 ```
 
-The `createServerFn` is pre-set to `net.createServer`. `scope` is hardcoded to `'NetworkTcpServer'`, overriding any `opts.scope`.
+The `createServerFn` is pre-set to `net.createServer`. `scope` is hardcoded to `'NetworkTCPServer'`, overriding any `opts.scope`.
 
 #### Static Methods
 
@@ -700,16 +700,16 @@ The `createServerFn` is pre-set to `net.createServer`. `scope` is hardcoded to `
 
 ```typescript
 static newInstance(
-  opts: Omit<ITcpSocketServerOptions, 'createServerFn'>
-): NetworkTcpServer
+  opts: Omit<ITCPSocketServerOptions, 'createServerFn'>
+): NetworkTCPServer
 ```
 
 ---
 
-### NetworkTlsTcpServer
+### NetworkTLSTCPServer
 
 ```typescript
-class NetworkTlsTcpServer extends BaseNetworkTcpServer<TlsOptions, tls.Server, TLSSocket>
+class NetworkTLSTCPServer extends BaseNetworkTCPServer<TlsOptions, tls.Server, TLSSocket>
 ```
 
 TLS-encrypted TCP server using `tls.createServer`.
@@ -717,10 +717,10 @@ TLS-encrypted TCP server using `tls.createServer`.
 #### Constructor
 
 ```typescript
-constructor(opts: Omit<ITcpSocketServerOptions<TlsOptions, tls.Server, TLSSocket>, 'createServerFn'>)
+constructor(opts: Omit<ITCPSocketServerOptions<TlsOptions, tls.Server, TLSSocket>, 'createServerFn'>)
 ```
 
-The `createServerFn` is pre-set to `tls.createServer`. `scope` is hardcoded to `'NetworkTlsTcpServer'`. Pass TLS certificates and keys in `serverOptions` (type `TlsOptions` from `node:tls`). Every method, including `shutdown()`, is identical to `NetworkTcpServer`.
+The `createServerFn` is pre-set to `tls.createServer`. `scope` is hardcoded to `'NetworkTLSTCPServer'`. Pass TLS certificates and keys in `serverOptions` (type `TlsOptions` from `node:tls`). Every method, including `shutdown()`, is identical to `NetworkTCPServer`.
 
 #### Static Methods
 
@@ -728,16 +728,16 @@ The `createServerFn` is pre-set to `tls.createServer`. `scope` is hardcoded to `
 
 ```typescript
 static newInstance(
-  opts: Omit<ITcpSocketServerOptions<TlsOptions, tls.Server, TLSSocket>, 'createServerFn'>
-): NetworkTlsTcpServer
+  opts: Omit<ITCPSocketServerOptions<TlsOptions, tls.Server, TLSSocket>, 'createServerFn'>
+): NetworkTLSTCPServer
 ```
 
 ---
 
-### BaseNetworkTcpClient
+### BaseNetworkTCPClient
 
 ```typescript
-class BaseNetworkTcpClient<
+class BaseNetworkTCPClient<
   SocketClientOptions extends PlainConnectionOptions | TlsConnectionOptions,
   SocketClientType extends PlainSocketClient | TlsSocketClient,
 > extends BaseHelper
@@ -748,7 +748,7 @@ Abstract TCP client with auto-reconnect, encoding support, and lifecycle hooks.
 #### Constructor
 
 ```typescript
-constructor(opts: INetworkTcpClientProps<SocketClientOptions, SocketClientType>)
+constructor(opts: INetworkTCPClientProps<SocketClientOptions, SocketClientType>)
 ```
 
 Does **not** call `connect()` automatically. Construction only stores options - call `connect({ resetReconnectCounter })` explicitly.
@@ -861,10 +861,10 @@ The reconnect delay is a **fixed 5000 ms**. There is no backoff growth on the TC
 
 ---
 
-### NetworkTcpClient
+### NetworkTCPClient
 
 ```typescript
-class NetworkTcpClient extends BaseNetworkTcpClient<TcpSocketConnectOpts, Socket>
+class NetworkTCPClient extends BaseNetworkTCPClient<TcpSocketConnectOpts, Socket>
 ```
 
 Plain TCP client using `net.connect`.
@@ -873,11 +873,11 @@ Plain TCP client using `net.connect`.
 
 ```typescript
 constructor(
-  opts: Omit<INetworkTcpClientProps<TcpSocketConnectOpts, Socket>, 'createClientFn'>
+  opts: Omit<INetworkTCPClientProps<TcpSocketConnectOpts, Socket>, 'createClientFn'>
 )
 ```
 
-The `createClientFn` is pre-set to `net.connect`. `scope` is hardcoded to `'NetworkTcpClient'`.
+The `createClientFn` is pre-set to `net.connect`. `scope` is hardcoded to `'NetworkTCPClient'`.
 
 #### Static Methods
 
@@ -885,16 +885,16 @@ The `createClientFn` is pre-set to `net.connect`. `scope` is hardcoded to `'Netw
 
 ```typescript
 static newInstance(
-  opts: Omit<INetworkTcpClientProps<TcpSocketConnectOpts, Socket>, 'createClientFn'>
-): NetworkTcpClient
+  opts: Omit<INetworkTCPClientProps<TcpSocketConnectOpts, Socket>, 'createClientFn'>
+): NetworkTCPClient
 ```
 
 ---
 
-### NetworkTlsTcpClient
+### NetworkTLSTCPClient
 
 ```typescript
-class NetworkTlsTcpClient extends BaseNetworkTcpClient<ConnectionOptions, TLSSocket>
+class NetworkTLSTCPClient extends BaseNetworkTCPClient<ConnectionOptions, TLSSocket>
 ```
 
 TLS-encrypted TCP client using `tls.connect`.
@@ -903,11 +903,11 @@ TLS-encrypted TCP client using `tls.connect`.
 
 ```typescript
 constructor(
-  opts: Omit<INetworkTcpClientProps<ConnectionOptions, TLSSocket>, 'createClientFn'>
+  opts: Omit<INetworkTCPClientProps<ConnectionOptions, TLSSocket>, 'createClientFn'>
 )
 ```
 
-The `createClientFn` is pre-set to `tls.connect`. `scope` is hardcoded to `'NetworkTlsTcpClient'`. Pass TLS certificates and keys in `options` (type `ConnectionOptions` from `node:tls`). Every method is identical to `NetworkTcpClient`.
+The `createClientFn` is pre-set to `tls.connect`. `scope` is hardcoded to `'NetworkTLSTCPClient'`. Pass TLS certificates and keys in `options` (type `ConnectionOptions` from `node:tls`). Every method is identical to `NetworkTCPClient`.
 
 #### Static Methods
 
@@ -915,8 +915,8 @@ The `createClientFn` is pre-set to `tls.connect`. `scope` is hardcoded to `'Netw
 
 ```typescript
 static newInstance(
-  opts: Omit<INetworkTcpClientProps<ConnectionOptions, TLSSocket>, 'createClientFn'>
-): NetworkTlsTcpClient
+  opts: Omit<INetworkTCPClientProps<ConnectionOptions, TLSSocket>, 'createClientFn'>
+): NetworkTLSTCPClient
 ```
 
 ---
@@ -1029,10 +1029,10 @@ type THTTPMethod = TValueOf<typeof HTTP.Methods> | Uppercase<TValueOf<typeof HTT
 // | 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS' | 'QUERY'
 ```
 
-### ITcpSocketServerOptions
+### ITCPSocketServerOptions
 
 ```typescript
-interface ITcpSocketServerOptions<
+interface ITCPSocketServerOptions<
   SocketServerOptions extends ServerOpts = ServerOpts,
   SocketServerType extends SocketServer = SocketServer,
   SocketClientType extends SocketClient = SocketClient,
@@ -1065,10 +1065,10 @@ interface ITcpSocketServerOptions<
 
 `onServerError` fires when the underlying `net`/`tls` server emits `'error'` - for example `EADDRINUSE` from a port already in use. Without this listener, the event is unhandled and takes the whole process down with it.
 
-### INetworkTcpClientProps
+### INetworkTCPClientProps
 
 ```typescript
-interface INetworkTcpClientProps<
+interface INetworkTCPClientProps<
   SocketClientOptions extends PlainConnectionOptions | TlsConnectionOptions,
   SocketClientType extends PlainSocketClient | TlsSocketClient,
 > {
@@ -1129,23 +1129,23 @@ The guard for a url your application did not choose - a webhook target, an avata
 It ships as part of the network module, so the root barrel carries it:
 
 ```typescript
-import { UrlPolicy, UrlGuard, UrlSchemes, UrlSafetyDefaults } from '@venizia/ignis-helpers';
-import type { IUrlSafetyPolicy, TTrustedOrigin } from '@venizia/ignis-helpers';
-import { UrlFetchError } from '@venizia/ignis-helpers';
+import { URLPolicy, URLGuard, URLSchemes, URLSafetyDefaults } from '@venizia/ignis-helpers';
+import type { IURLSafetyPolicy, TTrustedOrigin } from '@venizia/ignis-helpers';
+import { URLFetchError } from '@venizia/ignis-helpers';
 ```
 
 ### Two halves, split on purpose
 
 | Class | Needs | Decides |
 |---|---|---|
-| `UrlPolicy` | nothing but string and number work | The shape of a url: scheme, trusted origins, and a literal IP address |
-| `UrlGuard` | `node:dns` | What a hostname resolves to, and the per-call vetting a fetcher runs: resolve, check every address, pin, re-check each redirect hop |
+| `URLPolicy` | nothing but string and number work | The shape of a url: scheme, trusted origins, and a literal IP address |
+| `URLGuard` | `node:dns` | What a hostname resolves to, and the per-call vetting a fetcher runs: resolve, check every address, pin, re-check each redirect hop |
 
-`UrlPolicy` is re-exported from the browser-pure `@venizia/ignis-helpers/core` subpath. It never imports `guard.ts`, and `make purity` fails the build if that changes. `UrlGuard` stays out of `/core`.
+`URLPolicy` is re-exported from the browser-pure `@venizia/ignis-helpers/core` subpath. It never imports `guard.ts`, and `make purity` fails the build if that changes. `URLGuard` stays out of `/core`.
 
-The split has a consequence you must know: a hostname that **resolves** to a private address passes `UrlPolicy` on purpose. Only `UrlGuard` catches that. Call `UrlPolicy` alone only where DNS does not exist.
+The split has a consequence you must know: a hostname that **resolves** to a private address passes `URLPolicy` on purpose. Only `URLGuard` catches that. Call `URLPolicy` alone only where DNS does not exist.
 
-### IUrlSafetyPolicy
+### IURLSafetyPolicy
 
 Passed as `guard` on a fetcher call or in the fetcher's `defaults`. Every field is per call. An application that must reach plain `http` on one route says so at that call site, rather than weakening a constant for everyone.
 
@@ -1154,20 +1154,20 @@ Passed as `guard` on a fetcher call or in the fetcher's `defaults`. Every field 
 | `allowedSchemes` | `string[]` | `['https:']` | The schemes a guarded call will speak. `file:` and `gopher:` are the classic pivots, and neither is reachable |
 | `allowPrivateAddress` | `boolean` | `false` | Turning it on in a path that takes user input re-opens the hole this guard exists to close |
 | `hosts` | `{ trusted: TTrustedOrigin[]; strict?: boolean }` | - | Origins you trust, and whether to trust nothing else (see [Trusted origins](#trusted-origins)) |
-| `maxRedirects` | `number` | `3` | Hops allowed. Each one is re-checked. `0` returns the 3xx as a `UrlFetchError` |
+| `maxRedirects` | `number` | `3` | Hops allowed. Each one is re-checked. `0` returns the 3xx as a `URLFetchError` |
 | `timeout` | `IDuration` | 10 seconds | A slow host holds a worker slot for exactly this long |
 | `maxBytes` | `number` | `10485760` (10 MB) | The read stops and cancels the moment the body crosses it |
 | `proxy` | `string` | - | `http://host:port` of a proxy the guarded request goes through |
 
 `proxy`: the address check still runs, but the connection is NOT pinned, because the proxy resolves the name. The environment proxy is never used.
 
-`timeout` takes an `IDuration`, not a number of milliseconds. `UrlSafetyDefaults` holds the raw values: `ALLOWED_SCHEMES`, `ALLOW_PRIVATE_ADDRESS`, `MAX_REDIRECTS`, `TIMEOUT_MILLISECONDS`, `MAX_BYTES`. `UrlSchemes` holds `HTTP` (`'http:'`) and `HTTPS` (`'https:'`), with the trailing colon that `URL.protocol` returns.
+`timeout` takes an `IDuration`, not a number of milliseconds. `URLSafetyDefaults` holds the raw values: `ALLOWED_SCHEMES`, `ALLOW_PRIVATE_ADDRESS`, `MAX_REDIRECTS`, `TIMEOUT_MILLISECONDS`, `MAX_BYTES`. `URLSchemes` holds `HTTP` (`'http:'`) and `HTTPS` (`'https:'`), with the trailing colon that `URL.protocol` returns.
 
-### UrlPolicy
+### URLPolicy
 
 | Method | Signature | Does |
 |---|---|---|
-| `assertSafeUrl` | `(opts: { url: string; policy?: IUrlSafetyPolicy }): URL` | Parses and checks the url. Returns the parsed `URL`, or throws |
+| `assertSafeUrl` | `(opts: { url: string; policy?: IURLSafetyPolicy }): URL` | Parses and checks the url. Returns the parsed `URL`, or throws |
 | `resolveTrustedOrigins` | `(opts: { scope: string; trusted?: unknown; label?: string }): ReadonlySet<string>` | Validates a list of trusted origins and returns it as a set; throws a configuration error naming the bad entry |
 | `isMetadataAddress` | `(opts: { address: string }): boolean` | `true` for a cloud metadata address (`169.254.0.0/16`, `100.100.100.200`, `fd00:ec2::254`, `fe80::/10`) |
 | `isLoopbackHost` | `(opts: { hostname: string }): boolean` | `true` for `localhost`, `127.0.0.0/8` and `::1`, as the URL parser writes them |
@@ -1180,7 +1180,7 @@ Passed as `guard` on a fetcher call or in the fetcher's `defaults`. Every field 
 
 An IPv6 literal is expanded to its eight 16-bit groups before it is classified, so `::1`, `0:0:0:0:0:0:0:1` and `0000:0000:0000:0000:0000:0000:0000:0001` get one answer. An address that carries an IPv4 one is judged by the IPv4 rules: v4-mapped (`::ffff:0:0/96`), v4-compatible (`::a.b.c.d`), NAT64 (`64:ff9b::/96`, so `64:ff9b::a9fe:a9fe` is the metadata address) and 6to4 (`2002::/16`). Multicast (`ff00::/8`), site-local (`fec0::/10`), documentation (`2001:db8::/32`, `3fff::/20`), the IETF protocol assignments `2001::/23` (Teredo among them), discard (`100::/64`), SRv6 (`5f00::/16`), the rest of `64:ff9b::/32` and the reserved `::/8` are non-public. IPv4 text must be canonical dotted decimal: `0177.0.0.1` (octal to some parsers) and `1e2.0.0.1` answer `true`. A url is canonicalised by `new URL` first, so this matters to a caller that passes a raw string. A string longer than 45 characters is not an IPv6 address and answers `true` at once.
 
-### UrlGuard
+### URLGuard
 
 | Method | Signature | Does |
 |---|---|---|
@@ -1190,9 +1190,9 @@ An IPv6 literal is expanded to its eight 16-bit groups before it is classified, 
 
 `assertPublicHost` checks every resolved address, not the first. A host can publish one public A record beside an internal one. Called on their own, these only check: the address can change before your own connect, so send through a fetcher with `guard`.
 
-### UrlBuilder
+### URLBuilder
 
-`UrlBuilder.join({ baseUrl, paths, scope, origin? })` returns the `URL` of a request and is the one place a base and path segments are joined: `BaseNetworkRequest.getRequestUrl` and the connectors' `HTTPDataSource` both use it.
+`URLBuilder.join({ baseUrl, paths, scope, origin? })` returns the `URL` of a request and is the one place a base and path segments are joined: `BaseNetworkRequest.getRequestUrl` and the connectors' `HTTPDataSource` both use it.
 
 | Method | Does |
 |---|---|
@@ -1205,16 +1205,16 @@ A `?` or `#` inside a path segment is not escaped: it starts the query or the fr
 
 `HTTPResponseReader.readText({ response, maxBytes? })` turns a `Response` into text, the one way every reader does it: `''` for a 204, an empty body or no body, and the read fails at `maxBytes`. The fetchers' schema path uses it too.
 
-`UrlGuard` is also what you hand a fetcher as `guardEngine` (`createRoute`). The name `UrlIngest` is gone, with `fetchGuarded`, `readCappedBody` and `capStream`: the fetchers do that work now, and `BodyLimit` holds the body cap.
+`URLGuard` is also what you hand a fetcher as `guardEngine` (`createRoute`). The name `UrlIngest` is gone, with `fetchGuarded`, `readCappedBody` and `capStream`: the fetchers do that work now, and `BodyLimit` holds the body cap.
 
 ### Guarded fetching
 
 Pass `guard` to a call, or set it in the fetcher's `defaults`, and give the fetcher the engine:
 
 ```typescript
-import { NativeFetcher, UrlGuard } from '@venizia/ignis-helpers';
+import { NativeFetcher, URLGuard } from '@venizia/ignis-helpers';
 
-const fetcher = new NativeFetcher({ name: 'webhooks', guardEngine: UrlGuard });
+const fetcher = new NativeFetcher({ name: 'webhooks', guardEngine: URLGuard });
 
 const response = await fetcher.post({
   url: customerWebhookUrl,
@@ -1269,27 +1269,27 @@ An entry that is not exactly an origin - a path, a trailing slash, credentials, 
 
 ### A typed error for an answer you did not get
 
-Any status outside 2xx, and a redirect that was not followed, raise a `UrlFetchError<RS>` (`RS` is the raw response type):
+Any status outside 2xx, and a redirect that was not followed, raise a `URLFetchError<RS>` (`RS` is the raw response type):
 
 | Field | Meaning |
 |---|---|
 | `status` | The status the upstream answered with |
 | `url` | The url you asked for |
 | `headers` | The response headers |
-| `response` | The upstream's answer, with the first 64 KiB (`UrlFetchError.MAX_BODY_BYTES`) of its body still readable |
+| `response` | The upstream's answer, with the first 64 KiB (`URLFetchError.MAX_BODY_BYTES`) of its body still readable |
 | `location` | The raw `Location` header of a redirect, when it had one |
 
-`statusCode` (the status this server answers with) stays 400. `UrlFetchError.is(error)` narrows an error.
+`statusCode` (the status this server answers with) stays 400. `URLFetchError.is(error)` narrows an error.
 
 ```typescript
 try {
   await fetcher.get({ url, guard: { maxRedirects: 0 } });
 } catch (error) {
-  if (UrlFetchError.is(error) && error.status === 302) {
+  if (URLFetchError.is(error) && error.status === 302) {
     return error.location; // the redirect target, for you to judge
   }
 
-  if (UrlFetchError.is(error) && error.status === 404) {
+  if (URLFetchError.is(error) && error.status === 404) {
     return null;
   }
 
@@ -1310,11 +1310,11 @@ const response = await fetcher.get({ url, guard: policy, signal: controller.sign
 
 ### Telling a refusal from a retryable failure
 
-A refusal carries `core.url_safety.url_refused` (`UrlSafetyErrors.URL_REFUSED`), except a body over the cap: that one carries `core.url_safety.body_too_large` (`UrlSafetyErrors.BODY_TOO_LARGE`, status 413). `UrlPolicy.isRefusedError({ error })` is true for both; `UrlSafetyRefusal.isBodyTooLarge({ error })` tells the oversized body from a refused address.
+A refusal carries `core.url_safety.url_refused` (`UrlSafetyErrors.URL_REFUSED`), except a body over the cap: that one carries `core.url_safety.body_too_large` (`UrlSafetyErrors.BODY_TOO_LARGE`, status 413). `URLPolicy.isRefusedError({ error })` is true for both; `URLSafetyRefusal.isBodyTooLarge({ error })` tells the oversized body from a refused address.
 
 A refused url is refused forever. A bad scheme, a non-public address, an origin outside a strict trusted list, a malformed url, too many hops, an oversized body - retrying any of those repeats the same rejection and turns your retry loop into a repeat scanner. Drop the work instead.
 
-A timeout, a DNS failure, or a 5xx answers `false`. Those are worth another attempt, and the fetcher raises them without a refusal code (a 4xx or 5xx as a [`UrlFetchError`](#a-typed-error-for-an-answer-you-did-not-get)). The fetcher's own `retry` already applies this rule: it never retries a guard refusal.
+A timeout, a DNS failure, or a 5xx answers `false`. Those are worth another attempt, and the fetcher raises them without a refusal code (a 4xx or 5xx as a [`URLFetchError`](#a-typed-error-for-an-answer-you-did-not-get)). The fetcher's own `retry` already applies this rule: it never retries a guard refusal.
 
 ```typescript
 await fetcher.get({ url: userSuppliedUrl, guard: {}, retry: { maxAttempts: 3 } });

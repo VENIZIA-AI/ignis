@@ -14,20 +14,20 @@ await mock.module('node:dns/promises', () => {
   };
 });
 
-const { UrlGuard } = await import('@/modules/network/url/safety/guard');
+const { URLGuard } = await import('@/modules/network/url/safety/guard');
 const { createFetchGuarded } = await import('./guarded');
-const fetchGuarded = createFetchGuarded({ engine: UrlGuard });
-const { UrlPolicy } = await import('@/modules/network/url/safety/policy');
-const { UrlSchemes } = await import('@/modules/network/url/safety/common/constants');
+const fetchGuarded = createFetchGuarded({ engine: URLGuard });
+const { URLPolicy } = await import('@/modules/network/url/safety/policy');
+const { URLSchemes } = await import('@/modules/network/url/safety/common/constants');
 
-const original = UrlPolicy.isNonPublicAddress.bind(UrlPolicy);
+const original = URLPolicy.isNonPublicAddress.bind(URLPolicy);
 
-spyOn(UrlPolicy, 'isNonPublicAddress').mockImplementation((opts) => {
+spyOn(URLPolicy, 'isNonPublicAddress').mockImplementation((opts) => {
   return opts.address === '127.0.0.1' ? false : original(opts);
 });
 
 const port = process.env.PIN_PORT;
-const policy = { allowedSchemes: [UrlSchemes.HTTP, UrlSchemes.HTTPS] };
+const policy = { allowedSchemes: [URLSchemes.HTTP, URLSchemes.HTTPS] };
 
 describe('pinned fetch in a child process', () => {
   test.skipIf(process.env.PIN_MODE !== 'tls')(

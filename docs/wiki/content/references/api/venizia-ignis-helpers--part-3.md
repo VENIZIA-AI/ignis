@@ -406,17 +406,17 @@ interface IBaseSecretRegistration {
 
 Source: `packages/helpers/src/modules/secret/common/types/registration.ts`
 
-## `ITcpSocketClient`
+## `ITCPSocketClient`
 
 *interface*
 
-A client connected to `BaseNetworkTcpServer`: its `id`, `socket`, authentication `state`, `subscriptions` and `storage` (connect and authenticate times, the pending authenticate timer).
+A client connected to `BaseNetworkTCPServer`: its `id`, `socket`, authentication `state`, `subscriptions` and `storage` (connect and authenticate times, the pending authenticate timer).
 
 ```ts
-export interface ITcpSocketClient<SocketClientType> {
+export interface ITCPSocketClient<SocketClientType> {
     id: string;
     socket: SocketClientType;
-    state: TTcpClientState;
+    state: TTCPClientState;
     subscriptions: Set<string>;
     storage: {
         connectedAt: Date;
@@ -429,14 +429,14 @@ export interface ITcpSocketClient<SocketClientType> {
 
 Source: `packages/helpers/src/modules/network/tcp-socket/base-tcp-server.ts`
 
-## `ITcpSocketServerOptions`
+## `ITCPSocketServerOptions`
 
 *interface*
 
-Options of `BaseNetworkTcpServer`. With `authenticateOptions.required`, `duration` (milliseconds, greater than 0) is how long a client has to authenticate before its socket is ended; the constructor throws without it. `createServerFn` builds the server, so one class serves plain and TLS.
+Options of `BaseNetworkTCPServer`. With `authenticateOptions.required`, `duration` (milliseconds, greater than 0) is how long a client has to authenticate before its socket is ended; the constructor throws without it. `createServerFn` builds the server, so one class serves plain and TLS.
 
 ```ts
-export interface ITcpSocketServerOptions<SocketServerOptions extends ServerOpts = ServerOpts, SocketServerType extends SocketServer = SocketServer, SocketClientType extends SocketClient = SocketClient> {
+export interface ITCPSocketServerOptions<SocketServerOptions extends ServerOpts = ServerOpts, SocketServerType extends SocketServer = SocketServer, SocketClientType extends SocketClient = SocketClient> {
     scope?: string;
     identifier: string;
     serverOptions: Partial<SocketServerOptions>;
@@ -1192,64 +1192,64 @@ export declare class MultipartStorages extends ConstClass {
 
 Source: `packages/helpers/src/modules/request/multipart.ts`
 
-## `NetworkTcpClient`
+## `NetworkTCPClient`
 
 *class*
 
-`BaseNetworkTcpClient` over a plain `node:net` socket.
+`BaseNetworkTCPClient` over a plain `node:net` socket.
 
 ```ts
-export declare class NetworkTcpClient extends BaseNetworkTcpClient<TcpSocketConnectOpts, Socket> {
-    constructor(opts: Omit<INetworkTcpClientProps<TcpSocketConnectOpts, Socket>, 'createClientFn'>);
-    static newInstance(opts: Omit<INetworkTcpClientProps<TcpSocketConnectOpts, Socket>, 'createClientFn'>): NetworkTcpClient;
+export declare class NetworkTCPClient extends BaseNetworkTCPClient<TcpSocketConnectOpts, Socket> {
+    constructor(opts: Omit<INetworkTCPClientProps<TcpSocketConnectOpts, Socket>, 'createClientFn'>);
+    static newInstance(opts: Omit<INetworkTCPClientProps<TcpSocketConnectOpts, Socket>, 'createClientFn'>): NetworkTCPClient;
 }
 ```
 
 Source: `packages/helpers/src/modules/network/tcp-socket/network-tcp-client.ts`
 
-## `NetworkTcpServer`
+## `NetworkTCPServer`
 
 *class*
 
 Plain TCP server (`node:net`) on top of the shared base server; adds no behavior of its own.
 
 ```ts
-export declare class NetworkTcpServer extends BaseNetworkTcpServer<ServerOpts, SocketServer, SocketClient> {
-    constructor(opts: Omit<ITcpSocketServerOptions, 'createServerFn'>);
-    static newInstance(opts: Omit<ITcpSocketServerOptions, 'createServerFn'>): NetworkTcpServer;
+export declare class NetworkTCPServer extends BaseNetworkTCPServer<ServerOpts, SocketServer, SocketClient> {
+    constructor(opts: Omit<ITCPSocketServerOptions, 'createServerFn'>);
+    static newInstance(opts: Omit<ITCPSocketServerOptions, 'createServerFn'>): NetworkTCPServer;
 }
 ```
 
 Source: `packages/helpers/src/modules/network/tcp-socket/network-tcp-server.ts`
 
-## `NetworkTlsTcpClient`
+## `NetworkTLSTCPClient`
 
 *class*
 
 TLS TCP client (`node:tls` `connect`) on top of the shared base client; `options` are `tls.ConnectionOptions`.
 
 ```ts
-export declare class NetworkTlsTcpClient extends BaseNetworkTcpClient<ConnectionOptions, TLSSocket> {
-    constructor(opts: Omit<INetworkTcpClientProps<ConnectionOptions, TLSSocket>, 'createClientFn'>);
-    static newInstance(opts: Omit<INetworkTcpClientProps<ConnectionOptions, TLSSocket>, 'createClientFn'>): NetworkTlsTcpClient;
+export declare class NetworkTLSTCPClient extends BaseNetworkTCPClient<ConnectionOptions, TLSSocket> {
+    constructor(opts: Omit<INetworkTCPClientProps<ConnectionOptions, TLSSocket>, 'createClientFn'>);
+    static newInstance(opts: Omit<INetworkTCPClientProps<ConnectionOptions, TLSSocket>, 'createClientFn'>): NetworkTLSTCPClient;
 }
 ```
 
 Source: `packages/helpers/src/modules/network/tcp-socket/network-tls-tcp-client.ts`
 
-## `NetworkTlsTcpServer`
+## `NetworkTLSTCPServer`
 
 *class*
 
 TLS TCP server (`node:tls`) on top of the shared base server; `serverOptions` are `tls.TlsOptions`.
 
 ```ts
-export declare class NetworkTlsTcpServer extends BaseNetworkTcpServer<TlsOptions, Server, SocketClient> {
-    constructor(opts: TTlsTcpServerOptions);
-    static newInstance(opts: TTlsTcpServerOptions): NetworkTlsTcpServer;
+export declare class NetworkTLSTCPServer extends BaseNetworkTCPServer<TlsOptions, Server, SocketClient> {
+    constructor(opts: TTLSTCPServerOptions);
+    static newInstance(opts: TTLSTCPServerOptions): NetworkTLSTCPServer;
 }
 
-type TTlsTcpServerOptions = Omit<ITcpSocketServerOptions<TlsOptions, Server, SocketClient>, 'createServerFn'>;
+type TTLSTCPServerOptions = Omit<ITCPSocketServerOptions<TlsOptions, Server, SocketClient>, 'createServerFn'>;
 ```
 
 Source: `packages/helpers/src/modules/network/tcp-socket/network-tls-tcp-server.ts`

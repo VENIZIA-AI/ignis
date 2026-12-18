@@ -10,7 +10,7 @@ import {
   type IAxiosRequestOptions,
 } from '@/modules/network/http-request/fetcher/axios-fetcher';
 import { FetchSchemaError } from '@/modules/network/http-request/fetcher/common/errors';
-import { UrlFetchError } from '@/modules/network/url/safety/common/errors';
+import { URLFetchError } from '@/modules/network/url/safety/common/errors';
 
 const hits: Array<{ path: string; headers: Headers; body: string }> = [];
 let flaky = 0;
@@ -70,13 +70,13 @@ describe('AxiosFetcher - the pipeline', () => {
     expect(response.data).toEqual({ id: 7, name: 'Ada' });
   });
 
-  test('any other status throws a UrlFetchError<AxiosResponse>; acceptStatus is the opt-out', async () => {
+  test('any other status throws a URLFetchError<AxiosResponse>; acceptStatus is the opt-out', async () => {
     const fetcher = new AxiosFetcher({ name: 'a' });
     const error = await Rejection.of({ task: fetcher.get({ url: `${base}/404` }) });
 
-    expect(UrlFetchError.is(error)).toBe(true);
-    expect((error as UrlFetchError<unknown>).status).toBe(404);
-    expect((error as UrlFetchError<unknown>).headers.get('content-type')).toContain('json');
+    expect(URLFetchError.is(error)).toBe(true);
+    expect((error as URLFetchError<unknown>).status).toBe(404);
+    expect((error as URLFetchError<unknown>).headers.get('content-type')).toContain('json');
 
     const accepted = await fetcher.get({
       url: `${base}/404`,
@@ -172,14 +172,14 @@ describe('AxiosFetcher - the pipeline', () => {
     ).toHaveLength(1);
   });
 
-  test('maxRedirects: 0 hands back the 3xx as a UrlFetchError, a positive one walks by hand', async () => {
+  test('maxRedirects: 0 hands back the 3xx as a URLFetchError, a positive one walks by hand', async () => {
     const fetcher = new AxiosFetcher({ name: 'a' });
     const error = await Rejection.of({
       task: fetcher.get({ url: `${base}/redirect`, maxRedirects: 0 }),
     });
 
-    expect((error as UrlFetchError<unknown>).status).toBe(302);
-    expect((error as UrlFetchError<unknown>).location).toBe('/user');
+    expect((error as URLFetchError<unknown>).status).toBe(302);
+    expect((error as URLFetchError<unknown>).location).toBe('/user');
 
     const followed = await fetcher.get({ url: `${base}/redirect`, maxRedirects: 2 });
     expect(followed.data).toEqual({ id: 7, name: 'Ada' });
@@ -191,7 +191,7 @@ describe('AxiosFetcher - the pipeline', () => {
       task: fetcher.get({ url: `${base}/user`, guard: {} }),
     });
 
-    expect((error as Error).message).toContain('guardEngine: UrlGuard');
+    expect((error as Error).message).toContain('guardEngine: URLGuard');
   });
 
   test('a caller agent is refused with a guard: it could connect elsewhere than the vetted address', async () => {
@@ -227,7 +227,7 @@ describe('AxiosNetworkRequest', () => {
     const error = await Rejection.of({
       task: fetcher.get({ url: request.getRequestUrl({ paths: ['404'] }) }),
     });
-    expect(UrlFetchError.is(error)).toBe(true);
+    expect(URLFetchError.is(error)).toBe(true);
   });
 });
 
