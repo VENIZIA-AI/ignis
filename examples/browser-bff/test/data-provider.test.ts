@@ -1,5 +1,6 @@
 // A status outside 2xx must reach the screen as an error: the provider relies on the fetcher refusing it.
-import { describe, expect, test } from 'bun:test';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { describe, test } from 'bun:test';
 import { FetchDataProvider } from '../src/app/data-provider';
 
 describe('FetchDataProvider - a failed call', () => {
@@ -18,10 +19,10 @@ describe('FetchDataProvider - a failed call', () => {
       const provider = FetchDataProvider.build({ baseURL: `http://127.0.0.1:${server.port}/api` });
 
       const broken = provider.getOne('notes', { id: 'x' });
-      await expect(broken).rejects.toThrow('500');
+      await Rejection.expect({ task: broken, message: '500' });
 
       const missing = provider.getOne('notes', { id: 'missing' });
-      await expect(missing).rejects.toThrow('404');
+      await Rejection.expect({ task: missing, message: '404' });
     } finally {
       await server.stop(true);
     }
