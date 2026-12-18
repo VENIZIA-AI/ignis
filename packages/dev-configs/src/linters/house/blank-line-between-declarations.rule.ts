@@ -1,9 +1,11 @@
 import type { Linter, Rule } from 'eslint';
-import type { Program } from 'estree';
 import type { TRuleSeverity } from '../rules/common';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 
 const BLANK_LINE = /\n[ \t]*\n/;
+
+/** The node the `Program` visitor receives, read off the listener type: `estree` is not a dependency of this package. */
+type TProgramNode = Parameters<NonNullable<Rule.RuleListener['Program']>>[0];
 
 /**
  * `@venizia/blank-line-between-declarations`. Two statements of a module, one right after the other, have a blank line
@@ -86,7 +88,7 @@ export class BlankLineBetweenDeclarationsRule {
       };
 
       return {
-        [AstNodeTypes.PROGRAM]: (program: Program) => {
+        [AstNodeTypes.PROGRAM]: (program: TProgramNode) => {
           const body: unknown = AstNode.readField({ node: program, key: 'body' });
 
           if (!Array.isArray(body)) {
