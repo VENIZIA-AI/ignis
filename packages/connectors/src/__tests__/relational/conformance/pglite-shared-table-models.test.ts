@@ -76,6 +76,7 @@ interface IAccountRow {
 }
 
 let dataSource: SharedTableDataSource;
+
 let repository: TRepository<typeof accountTable>;
 
 beforeAll(async () => {

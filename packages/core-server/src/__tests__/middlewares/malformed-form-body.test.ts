@@ -20,6 +20,7 @@ import { FakeStorageHelper } from '../components/static-asset/fake-storage.helpe
  * form readers must give the same answer wherever the parse happens.
  */
 const ORIGINAL_NODE_ENV = process.env.NODE_ENV;
+
 const BODY_MALFORMED_CODE = 'core.request.body_malformed';
 
 const TEST_CONFIGS: IApplicationConfigs = {

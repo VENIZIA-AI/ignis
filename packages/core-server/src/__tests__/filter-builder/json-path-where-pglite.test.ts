@@ -49,6 +49,7 @@ class JSONPathWhereDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite>
 }
 
 let dataSource: JSONPathWhereDataSource;
+
 let repository: DefaultRelationalRepository<typeof table>;
 
 beforeAll(async () => {

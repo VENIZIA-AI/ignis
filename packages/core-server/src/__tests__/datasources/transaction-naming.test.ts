@@ -24,6 +24,7 @@ const namingTable = pgTable('naming_check', {
 });
 
 type TNamingCheckObject = TTableObject<typeof namingTable>;
+
 type TNamingCheckInsert = TTableInsert<typeof namingTable>;
 
 @model({ type: 'entity' })

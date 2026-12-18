@@ -17,6 +17,7 @@ import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
  * two-state behavior this file does not repeat.
  */
 const TABLE_NAME = 'scope_filter_unrestricted_e2e';
+
 const CONTROL_TABLE_NAME = 'scope_filter_unrestricted_control';
 
 const scopeTable = pgTable(TABLE_NAME, {
@@ -34,6 +35,7 @@ const controlTable = pgTable(CONTROL_TABLE_NAME, {
 });
 
 type TTenantState = TNullable<string> | typeof ScopeFilters.UNRESTRICTED;
+
 let currentTenant: TTenantState = 'tenant-a';
 
 @model({
@@ -90,8 +92,11 @@ class UnrestrictedScopeDataSource extends BasePostgresDataSource<
 }
 
 let client: PGlite;
+
 let dataSource: UnrestrictedScopeDataSource;
+
 let repository: PGliteSoftDeletableRepository<typeof scopeTable>;
+
 let controlRepository: PGliteDefaultRepository<typeof controlTable>;
 
 beforeAll(async () => {

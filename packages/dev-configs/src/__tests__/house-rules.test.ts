@@ -4,6 +4,7 @@ import tseslint from 'typescript-eslint';
 import { ConstClassValuesRule, houseConfigs, houseEslintPlugin } from '../linters/house';
 
 const CONST_CLASS_RULE = '@venizia/const-class-values';
+
 const CAST_RULE = '@typescript-eslint/consistent-type-assertions';
 
 /** Runs the house configs on `code` as if it lived in `filename`, and returns the findings of `ruleId`. */

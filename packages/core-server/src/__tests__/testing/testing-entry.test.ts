@@ -16,7 +16,9 @@ import { PostgresTransactionDouble, TransactionStates } from '#src/testing/index
  * own `dist` while a rebuild has just emptied it.
  */
 const TESTING_ENTRY: string = '@venizia/ignis/testing';
+
 const CONNECTORS_TESTING_ENTRY: string = '@venizia/ignis-connectors/testing';
+
 const ROOT_ENTRY: string = '@venizia/ignis';
 
 const TESTING_EXPORTS = [

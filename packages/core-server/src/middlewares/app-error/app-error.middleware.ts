@@ -5,6 +5,7 @@ import { GRPCNativeCallStore } from '#src/controllers/grpc/native/call.store';
 
 /** The longest host name DNS carries, and a port. */
 const MAX_LOGGED_HOST = 261;
+
 /** What no host and port is written with: names, IPv4 and IPv6 addresses need nothing else. */
 const NOT_IN_A_HOST = /[^A-Za-z0-9._:[\]-]/g;
 

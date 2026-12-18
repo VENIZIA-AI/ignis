@@ -12,11 +12,15 @@ import type { IJWKSIssuerOptions, IJWTTokenPayload } from '@venizia/ignis-kernel
  */
 
 const CLAIMS = { issuer: 'identity', audience: 'inventory' };
+
 const REFUSED = /Invalid or expired token/;
 
 let privateKey: CryptoKey;
+
 let issuerOptions: IJWKSIssuerOptions;
+
 let server: ReturnType<typeof Bun.serve>;
+
 let jwksURL: string;
 
 const buildIssuer = (overrides?: Record<string, unknown>) => {

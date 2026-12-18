@@ -15,6 +15,7 @@ class Periods {
 }
 
 type TPeriod = TStringConstValue<typeof Periods>;
+
 type TPeriodValue = TConstValue<typeof Periods>;
 
 describe('TStringConstValue / TNumberConstValue / TConstValue - literal unions', () => {

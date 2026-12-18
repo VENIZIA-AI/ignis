@@ -57,6 +57,7 @@ const buildContext = (opts: { userId?: number }): Context => {
 };
 
 const NO_CONTEXT_MESSAGE = /Invalid request context to identify user/;
+
 const NO_USER_MESSAGE = /No AUDIT_USER_ID found in request context/;
 
 const buildColumnOpts = (opts: { allowAnonymous: boolean }) => {
@@ -191,6 +192,7 @@ describe.each(TIERS)('the $name user-audit enricher - request context states', (
  * strips them from the request, and the enricher stamps the signed-in user instead.
  */
 const POSTGRES_ROUTE_TABLE = 'pg_user_audit_route';
+
 const SQLITE_ROUTE_TABLE = 'libsql_user_audit_route';
 
 const postgresRouteTable = pgTable(POSTGRES_ROUTE_TABLE, {

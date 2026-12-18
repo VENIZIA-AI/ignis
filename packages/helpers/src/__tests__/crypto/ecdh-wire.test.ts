@@ -11,6 +11,7 @@ import type { IECDHEncryptedPayload } from '#src/modules/crypto/algorithms/index
  */
 
 const CURVE = { name: 'ECDH', namedCurve: 'P-256' } as const;
+
 const INVALID_BASE64 = '[ECDH.fromBase64] Invalid base64 input';
 
 /**

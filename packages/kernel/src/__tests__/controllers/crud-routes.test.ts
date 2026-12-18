@@ -11,6 +11,7 @@ import { untyped } from '../support/untyped.ts';
 import { answer, RestorableStubRepository, StubRepository } from './stub-repository.ts';
 
 const itemSchema = z.object({ id: z.string(), title: z.string() });
+
 const schemas = { item: itemSchema };
 
 class RoutesProbeItem extends AbstractEntity<typeof itemSchema> {

@@ -4,6 +4,7 @@ import { houseConfigs } from '../linters/house';
 import { PADDING_OFF } from './padding-off';
 
 const CONFIGS = [...houseConfigs, PADDING_OFF];
+
 const RULE = '@venizia/no-await-new-chain';
 
 /** The findings of the rule on `code`, as if it lived in `filename`. */

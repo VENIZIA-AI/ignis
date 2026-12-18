@@ -5,7 +5,9 @@ import { join } from 'node:path';
 // import, relation building only through the registry) still belongs to core's suite since it is
 // what keeps the registries severable from drizzle-orm.
 const REGISTRIES_PATH = '../../../../kernel/src/helpers/inversion/registries';
+
 const MODEL_REGISTRY_PATH = join(__dirname, REGISTRIES_PATH, 'model.registry.ts');
+
 const REGISTRY_PATHS = ['model', 'datasource', 'repository', 'controller', 'artifact'].map(
   (name) => {
     return join(__dirname, REGISTRIES_PATH, `${name}.registry.ts`);

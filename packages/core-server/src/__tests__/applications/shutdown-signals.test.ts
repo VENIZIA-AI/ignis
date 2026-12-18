@@ -7,6 +7,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 
 /** SIGUSR2 and SIGUSR1: signals no test runner or the default install claims, safe to emit on `process`. */
 const SIGNAL = 'SIGUSR2';
+
 const OTHER_SIGNAL = 'SIGUSR1';
 
 class ShutdownApplication extends BaseApplication {
@@ -39,6 +40,7 @@ const build = () => {
 };
 
 const uninstallers: Array<() => void> = [];
+
 afterEach(() => {
   while (uninstallers.length > 0) {
     uninstallers.pop()?.();

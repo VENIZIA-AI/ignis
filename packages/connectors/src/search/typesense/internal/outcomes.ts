@@ -10,6 +10,7 @@ export class EntryOutcomes extends ConstClass {
   static readonly MISSING_COLLECTION = 'missingCollection';
   static readonly FAILED = 'failed';
 }
+
 export type TEntryOutcome = TConstValue<typeof EntryOutcomes>;
 
 export type TEntryClassification =

@@ -8,6 +8,7 @@ import type { IFrameworkAPIPattern } from '../linters/house';
 import { houseConfigs, houseEslintPlugin, PreferFrameworkAPIRule } from '../linters/house';
 
 const NAME = PreferFrameworkAPIRule.NAME;
+
 const roots: Array<string> = [];
 
 afterAll(() => {
@@ -36,7 +37,9 @@ const project = (opts: { name?: string; dependencies?: string[] }) => {
 };
 
 const IGNIS = project({ dependencies: ['@venizia/ignis'] });
+
 const ARDOR = project({ dependencies: ['@venizia/ardor-react'] });
+
 const BARE = project({});
 
 const lint = (

@@ -17,8 +17,11 @@ interface IOriginPattern {
 }
 
 const ANY_PORT = '*';
+
 const WILDCARD_PATTERN = /^([a-z][a-z0-9+.-]*):\/\/(\*\.)?([a-z0-9.-]+)(?::(\d{1,5}|\*))?$/;
+
 const HOST_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+
 const PORT_NUMBER = /^[1-9]\d{0,4}$/;
 
 export class Cors {

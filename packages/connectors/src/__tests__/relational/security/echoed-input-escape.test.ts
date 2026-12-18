@@ -17,6 +17,7 @@ const table = pgTable('echoed_input_escape', {
 });
 
 const dialect = new PostgresQueryDialect();
+
 const TABLE = 'echoed_input_escape';
 
 const UNSAFE: Array<{ label: string; raw: string; escaped: string }> = [

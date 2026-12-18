@@ -68,6 +68,7 @@ const waitForLoggedError = async (opts: {
 };
 
 const openClients: Array<NetworkUdpClient> = [];
+
 const openSockets: Array<dgram.Socket> = [];
 
 afterEach(() => {

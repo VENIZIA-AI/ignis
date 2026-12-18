@@ -23,10 +23,13 @@ import { Rejection } from '@venizia/dev-configs/testing';
  */
 
 const CALLER = 'commerce';
+
 const CALLEE = 'pricing';
 
 let signer: ServiceAssertionSignerService;
+
 let jwksServer: ReturnType<typeof Bun.serve>;
+
 let jwksURL: string;
 
 /** `@inject` is dropped by bun's transpiler, so options are passed positionally. */

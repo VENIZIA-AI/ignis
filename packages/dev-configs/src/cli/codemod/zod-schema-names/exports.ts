@@ -8,7 +8,9 @@ import type { IZodPlannedUnit, TTypeScript } from './types';
 
 /** The files that can import a module and are never rewritten: JavaScript, parsed, and templates, read as text. */
 const SCRIPT_PATTERN = /\.(?:js|jsx|mjs|cjs)$/;
+
 const TEMPLATE_PATTERN = /\.(?:vue|svelte|astro|mdx)$/;
+
 const OTHER_PATTERN = /\.(?:js|jsx|mjs|cjs|vue|svelte|astro|mdx)$/;
 
 /** How a file reads another module. */

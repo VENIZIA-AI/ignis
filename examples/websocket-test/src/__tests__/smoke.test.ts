@@ -9,8 +9,11 @@ import { WebSocketDefaults } from '@venizia/ignis-helpers';
 import { Application } from '../application';
 
 const HOST = '127.0.0.1';
+
 const REDIS_HOST = process.env.APP_ENV_REDIS_HOST ?? 'localhost';
+
 const REDIS_PORT = Number(process.env.APP_ENV_REDIS_PORT ?? 16381);
+
 const AUTH_TOKEN = process.env.APP_ENV_AUTH_TOKEN ?? 'demo-token';
 
 /**
@@ -41,7 +44,9 @@ const isRedisReachable = (opts: { host: string; port: number }): boolean => {
 const redisReachable = isRedisReachable({ host: REDIS_HOST, port: REDIS_PORT });
 
 const MessageResponse = z.object({ sent: z.boolean(), room: z.string() });
+
 const WireMessageSchema = z.object({ event: z.string(), data: z.unknown().optional() });
+
 const ChatMessageDataSchema = z.object({ message: z.string() });
 
 const parseMessage = (raw: unknown) => {

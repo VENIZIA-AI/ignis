@@ -5,7 +5,9 @@ import { requestId } from 'hono/request-id';
 import { describe, expect, test } from 'bun:test';
 
 const GENERIC = 'Internal Server Error';
+
 const THROWN = 'Ledger %{ledger} is closed';
+
 const CODE = 'server.sale.ledger.closed';
 
 /** Answers one thrown value through the middleware in the named environment, with what was logged. */

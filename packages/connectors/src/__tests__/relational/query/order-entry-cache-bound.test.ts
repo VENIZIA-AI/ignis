@@ -80,6 +80,7 @@ describe('toOrderBy - the parse cache does not hold long entries', () => {
 
 /** Mirrors ORDER_ENTRY_CACHE_CAP and ORDER_ENTRY_CACHE_MAX_LENGTH in core/repositories/dialect/filter.ts. */
 const CACHE_CAP = 1024;
+
 const CACHE_MAX_LENGTH = 256;
 
 /** The private cache, read by name. Renaming `_orderEntryCache` makes these tests fail loudly here. */

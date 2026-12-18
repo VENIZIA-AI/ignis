@@ -38,16 +38,19 @@ const recordTableOf = () => {
 };
 
 const softTable = sqliteTable('fields_sub_soft', columnsOf());
+
 const links = sqliteTable('fields_sub_link', {
   id: integer('id').primaryKey(),
   ref: integer('ref'),
   level: integer('level'),
 });
+
 const marks = sqliteTable('fields_sub_mark', {
   id: integer('id').primaryKey(),
   ref: integer('ref'),
   level: integer('level'),
 });
+
 const tables = { links, marks };
 
 let caller: { form: TSubqueryForm; level: TNullable<number> } = { form: 'inSql', level: 1 };
@@ -74,15 +77,25 @@ const unmarked = (level: number) => {
 
 // A schema key equal to the table name, then one that differs from it.
 const sameKey = 'fields_sub_record';
+
 const scopedSame = recordTableOf();
+
 const scopedOther = recordTableOf();
+
 const inSame = recordTableOf();
+
 const inOther = recordTableOf();
+
 const orSame = recordTableOf();
+
 const orOther = recordTableOf();
+
 const openSame = recordTableOf();
+
 const openOther = recordTableOf();
+
 const combinedTable = recordTableOf();
+
 const defaultFieldsTable = recordTableOf();
 
 @model({ name: 'ScopedRecord_libsql', type: 'entity', settings: { access: { resolve } } })
@@ -167,6 +180,7 @@ class SubqueryDataSource extends BaseSqliteDataSource<
 
   override configure(): void {}
 }
+
 const client = createClient({ url: ':memory:' });
 
 const sourceOf = (name: string, schema: TAnyDataSourceSchema) => {

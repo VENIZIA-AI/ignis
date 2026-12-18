@@ -9,6 +9,7 @@ import {
 import { StaticAssetCommitToken } from '#src/components/static-asset/commit/commit-token';
 
 const SECRET = 'a-secret-nobody-else-has';
+
 const PAYLOAD: IStaticAssetCommitTokenPayload = {
   bucket: { name: 'uploads' },
   object: { key: 'pending/2026/a.png' },
@@ -17,6 +18,7 @@ const PAYLOAD: IStaticAssetCommitTokenPayload = {
   metadata: {},
   stage: StaticAssetTokenStages.ISSUED,
 };
+
 const PIN = { etag: '"5d41402abc4b2a76b9719d911017c592"', versionId: 'v-1' };
 
 /** Signs whatever body it is given, so a test can mint a token the builder would never produce: the signature is good, only the shape is wrong. */

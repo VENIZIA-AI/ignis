@@ -34,7 +34,9 @@ import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
  * real Postgres engine (PGlite).
  */
 const PRODUCT_TABLE = 'through_product';
+
 const VARIANT_TABLE = 'through_variant';
+
 const OPTION_TABLE = 'through_option';
 
 const productTable = pgTable(PRODUCT_TABLE, {
@@ -67,6 +69,7 @@ const optionTable = pgTable(OPTION_TABLE, {
 
 /** What Product's resolver answers now; the children never see it directly. */
 let merchant: TNullable<string> | typeof ScopeFilters.UNRESTRICTED = 'm1';
+
 let operations: TScopeOperation[] = [];
 
 const ProductBase = ModelFactory.defineEntity({
@@ -178,9 +181,13 @@ class ThroughDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchema,
 }
 
 let client: PGlite;
+
 let dataSource: ThroughDataSource;
+
 let products: PGliteDefaultRepository<typeof productTable>;
+
 let variants: PGliteDefaultRepository<typeof variantTable>;
+
 let options: PGliteDefaultRepository<typeof optionTable>;
 
 beforeAll(async () => {

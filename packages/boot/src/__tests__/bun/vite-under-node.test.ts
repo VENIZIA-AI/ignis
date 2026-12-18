@@ -13,10 +13,13 @@ import { join, resolve } from 'node:path';
  * the first run scans and writes the cache, the second reads it.
  */
 const FIXTURE_APP = resolve(process.cwd(), 'src', '__tests__', 'fixtures', 'auto', 'app');
+
 const DIST = resolve(process.cwd(), 'dist', 'esm');
 
 let workspace = '';
+
 let app = '';
+
 let script = '';
 
 const runNode = () => {

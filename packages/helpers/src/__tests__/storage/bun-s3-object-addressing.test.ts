@@ -11,6 +11,7 @@ const LIST_XML =
   '<?xml version="1.0" encoding="UTF-8"?><ListBucketResult><Name>assets</Name><Prefix></Prefix><KeyCount>1</KeyCount><MaxKeys>1000</MaxKeys><IsTruncated>false</IsTruncated><Contents><Key>k.png</Key><LastModified>2026-01-01T00:00:00.000Z</LastModified><ETag>"e"</ETag><Size>1</Size></Contents></ListBucketResult>';
 
 let server: ReturnType<typeof Bun.serve>;
+
 const seen: string[] = [];
 
 beforeAll(() => {

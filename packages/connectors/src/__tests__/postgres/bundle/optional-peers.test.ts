@@ -33,10 +33,12 @@ const bundle = async (opts: { entry: string }): Promise<string> => {
 
 /** Unique to each driver module: present in the bundle if and only if that module is. */
 const NODE_POSTGRES_MARKER = 'Got a client without pool accounting';
+
 const POSTGRES_JS_MARKER = 'Got a client without reserve()/unsafe()';
 
 /** Unique to each drizzle adapter - the thing that value-imports the peer package itself. Asserted alongside the driver markers: the bug was the peer being demanded, not our module. */
 const NODE_POSTGRES_ADAPTER = 'NodePgSession';
+
 const POSTGRES_JS_ADAPTER = 'PostgresJsSession';
 
 describe('optional driver peers reach the bundle only when named', () => {

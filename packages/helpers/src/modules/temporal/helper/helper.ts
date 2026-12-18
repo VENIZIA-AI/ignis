@@ -34,6 +34,7 @@ const DAY_MILLISECONDS = 86_400_000;
 
 /** 0001-01-01T00:00:00.000Z and 9999-12-31T23:59:59.999Z. */
 const MIN_INSTANT = -62_135_596_800_000;
+
 const MAX_INSTANT = 253_402_300_799_999;
 
 /** Months in each calendar unit `diff` counts by months. */

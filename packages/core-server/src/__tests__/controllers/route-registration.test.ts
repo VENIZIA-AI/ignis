@@ -77,26 +77,31 @@ applyMethodDecorator({
   target: DecoratedRoutesController.prototype,
   methodName: 'getRoute',
 });
+
 applyMethodDecorator({
   decorator: post({ configs: { path: '/post-route', responses: okResponse } }),
   target: DecoratedRoutesController.prototype,
   methodName: 'postRoute',
 });
+
 applyMethodDecorator({
   decorator: put({ configs: { path: '/put-route', responses: okResponse } }),
   target: DecoratedRoutesController.prototype,
   methodName: 'putRoute',
 });
+
 applyMethodDecorator({
   decorator: patch({ configs: { path: '/patch-route', responses: okResponse } }),
   target: DecoratedRoutesController.prototype,
   methodName: 'patchRoute',
 });
+
 applyMethodDecorator({
   decorator: del({ configs: { path: '/delete-route', responses: okResponse } }),
   target: DecoratedRoutesController.prototype,
   methodName: 'deleteRoute',
 });
+
 applyMethodDecorator({
   decorator: api({
     configs: { method: HTTP.Methods.GET, path: '/api-route', responses: okResponse },

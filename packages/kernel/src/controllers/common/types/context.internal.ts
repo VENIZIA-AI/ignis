@@ -56,6 +56,7 @@ type TValidOf<RouteConfig, Target> = Target extends 'json'
 
 /** The context members no route changes, computed once per environment. */
 type TContextBase<RouteEnv extends Env> = Omit<Context<RouteEnv>, 'req' | 'json'>;
+
 type TRequestBase<RouteEnv extends Env> = Omit<Context<RouteEnv>['req'], 'valid'>;
 
 export interface IRouteRequest<RouteConfig, RouteEnv extends Env> extends TRequestBase<RouteEnv> {

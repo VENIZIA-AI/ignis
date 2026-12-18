@@ -55,11 +55,15 @@ const COLLECTION_FIELDS: ReadonlySet<string> = new Set([
 ]);
 
 const CATALOGUED_UNKNOWN_FIELD = 'core.search_engine.unknown_field';
+
 const CATALOGUED_UNSUPPORTED_OPERATOR = 'core.search_engine.unsupported_operator';
 
 const relational = new PostgresFilterBuilder();
+
 const pg = new PgDialect();
+
 const typesense = new TypesenseQueryDialect();
+
 const meilisearch = new MeilisearchQueryDialect();
 
 type TThrown = Error & { statusCode?: number; normalized?: { code?: string } };

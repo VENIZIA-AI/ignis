@@ -15,6 +15,7 @@ const CALLS = [
 ];
 
 const MISSING: unknown[] = [undefined, null, '', '   ', '\t\n'];
+
 const BAD: unknown[] = ['abc', '1,000', Number.NaN, Number.POSITIVE_INFINITY, {}, 10n, true];
 
 const thrownBy = (task: () => unknown): unknown => {

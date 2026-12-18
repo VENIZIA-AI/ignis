@@ -13,7 +13,9 @@ import { Spawn } from '@venizia/dev-configs/testing';
  * fails. A refusal cannot pass for an unrelated reason, because nothing else in a probe errors.
  */
 const PACKAGE_ROOT = path.resolve(__dirname, '..', '..', '..', '..');
+
 const TSC = path.resolve(PACKAGE_ROOT, '..', '..', 'node_modules', 'typescript', 'bin', 'tsc');
+
 const POSTGRES = `${PACKAGE_ROOT}/src/relational/postgres`;
 
 const PRELUDE = `
@@ -210,11 +212,14 @@ export const wrongChild: TCycleFeature = { id: 'f', policyId: 'p', parentId: nul
 
 /** Must fail: if it compiles clean, the compiler never looked, and every clean probe proves nothing. */
 const CANARY = 'canary';
+
 const CANARY_BODY = "export const canary: number = 'not a number';\n";
 
 let probeDirectory: string;
+
 /** Probe name -> the compiler's complaints about that probe's file. */
 let errorsByProbe: Record<string, Array<string>>;
+
 let compilerOutput = '';
 
 describe('defineEntity keeps the compiler strict', () => {

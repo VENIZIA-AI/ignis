@@ -56,6 +56,7 @@ export interface IParsedMultipartBody {
 
 /** Control, format (bidi overrides, zero-width space) and lone surrogate characters: a format character reorders the name a client shows, a lone surrogate makes `encodeURIComponent` throw. The zero-width joiner and non-joiner stay: they build emoji sequences and Persian words, and reorder nothing. */
 const UNENCODABLE_FILENAME_CHARACTERS = /(?![‌‍])[\p{Cc}\p{Cf}\p{Cs}]/gu;
+
 const LEADING_DOTS = /^\.+/;
 
 /** Multipart body parsing and `Content-Disposition` header building and parsing for requests and uploads. */

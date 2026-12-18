@@ -13,6 +13,7 @@ const FAST_RETRY_BACKOFF = {
 } as const;
 
 const EMPTY_RESPONSE: ISearchResult = { found: 0, isFoundExact: true, hits: [] };
+
 const HIT_RESPONSE: ISearchResult = {
   found: 1,
   isFoundExact: true,

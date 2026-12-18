@@ -7,6 +7,7 @@ import { ZodSchemaNamesCommand } from '../cli/codemod/zod-schema-names';
 import { CLIOutput } from '../common/cli-output';
 
 const Z = "import { z } from 'zod';";
+
 const ZOD = dirname(Bun.resolveSync('zod/package.json', resolve(__dirname, '../../../helpers')));
 
 const TSCONFIG = {
@@ -29,6 +30,7 @@ const lines = (...text: string[]) => {
 };
 
 let root = '';
+
 let output: string[] = [];
 
 const put = (files: Record<string, string>) => {

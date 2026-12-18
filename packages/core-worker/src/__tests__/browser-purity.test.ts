@@ -23,11 +23,16 @@ import { join, resolve } from 'node:path';
 // `__dirname`, not `import.meta`: this package emits CommonJS, and the path must not depend on the
 // CWD `bun test` runs from.
 const PACKAGE_ROOT = resolve(__dirname, '..', '..');
+
 const PACKAGE_BIN = join(PACKAGE_ROOT, 'node_modules', '.bin');
+
 const TSC = join(PACKAGE_BIN, 'tsc');
+
 const ESLINT = join(PACKAGE_BIN, 'eslint');
+
 /** The package keeps its lint configs in `.configs/`, where ESLint does not look on its own. */
 const ESLINT_CONFIG = join(PACKAGE_ROOT, '.configs', 'lints', 'eslint.config.mjs');
+
 const PRODUCTION_TSCONFIG = join(PACKAGE_ROOT, '.configs', 'builders', 'tsconfig.build.json');
 
 /** Written and removed per probe. Untracked, so a crashed run leaves something visible, not silent. */
@@ -35,6 +40,7 @@ const PROBE_CONFIG_NAME = 'tsconfig.browser-purity-probe.json';
 
 /** Paths ESLint's project service already knows, used as the identity for a `--stdin` lint. */
 const PRODUCTION_PATH = 'src/index.ts';
+
 const TEST_PATH = 'src/__tests__/envelope.test.ts';
 
 const PURITY_RULES = new Set([

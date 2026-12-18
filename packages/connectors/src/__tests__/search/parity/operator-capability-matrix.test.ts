@@ -22,6 +22,7 @@ import type { ISearchQueryDialect } from '#src/search/core/repositories/common/i
 const CATALOGUED_UNSUPPORTED_OPERATOR = 'core.search_engine.unsupported_operator';
 
 const typesense = new TypesenseQueryDialect();
+
 const meilisearch = new MeilisearchQueryDialect();
 
 type TEngineName = 'Typesense' | 'Meilisearch';

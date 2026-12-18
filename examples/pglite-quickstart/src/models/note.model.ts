@@ -48,4 +48,5 @@ export class Comment extends ModelFactory.defineEntity({
 }) {}
 
 export type TNote = TEntityObject<typeof Note>;
+
 export type TComment = TEntityObject<typeof Comment>;

@@ -38,10 +38,12 @@ const GRACE = DurationMultipliers.requireMilliseconds({
   duration: ServerShutdown.GRACE,
   name: 'ServerShutdown.GRACE',
 });
+
 const MAX_TIMER = DurationMultipliers.requireMilliseconds({
   duration: ServerShutdown.MAX_TIMER,
   name: 'ServerShutdown.MAX_TIMER',
 });
+
 const DEFAULT_DATASOURCE_CLOSE = DurationMultipliers.requireMilliseconds({
   duration: DataSourceCloseDefaults.TIMEOUT,
   name: 'DataSourceCloseDefaults.TIMEOUT',
@@ -110,7 +112,9 @@ export class BunRuntimeGuard {
 const DEFAULT_SHUTDOWN_SIGNALS: NodeJS.Signals[] = ['SIGTERM', 'SIGINT'];
 
 const DEFAULT_SERVER_HOST = 'localhost';
+
 const DEFAULT_SERVER_PORT = 3000;
+
 const MAX_SERVER_PORT = 65535;
 
 /**

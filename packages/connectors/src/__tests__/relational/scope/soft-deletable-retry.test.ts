@@ -123,6 +123,7 @@ const buildRepository = (opts: {
 };
 
 const PENDING_ROW = { id: 1, email: 'a@b.c', status: 'pending', deletedAt: null };
+
 const READY_ROW = { id: 1, email: 'a@b.c', status: 'ready', deletedAt: null };
 
 describe('SoftDeletableRelationalRepository.findById - read retry', () => {

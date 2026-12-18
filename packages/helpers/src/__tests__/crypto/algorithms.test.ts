@@ -10,7 +10,9 @@ import type { IECDHEncryptedPayload } from '#src/modules/crypto/algorithms/index
 import { Rejection } from './rejection.ts';
 
 const SECRET_32 = 'abcdefghijklmnopqrstuvwxyz012345'; // exactly 32 chars
+
 const SECRET_SHORT = 'short';
+
 const SECRET_LONG = 'this-secret-is-longer-than-thirty-two-characters-definitely';
 
 describe('Crypto Algorithms', () => {

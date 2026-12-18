@@ -3,7 +3,9 @@ import { Linter } from 'eslint';
 import { AsyncStyle } from '../cli/codemod/async-style';
 
 const linter = new Linter();
+
 let config: Linter.Config[] = [];
+
 let checks: Linter.Config[] = [];
 
 beforeAll(async () => {

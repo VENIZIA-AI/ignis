@@ -4,7 +4,9 @@ import { LoggerConfig } from '#src/modules/logger/index';
 import { WinstonLoggerFactory } from '#src/modules/logger/winston/index';
 
 const MESSAGE = Symbol.for('message');
+
 const LEVEL = Symbol.for('level');
+
 const ANSI_ESCAPE = '[';
 
 /** Every test saves and restores what it touches, so suite order never matters. */

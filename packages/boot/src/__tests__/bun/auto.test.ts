@@ -3,7 +3,9 @@ import { describe, expect, test } from 'bun:test';
 import { resolve } from 'node:path';
 
 const APP = resolve(process.cwd(), 'src', '__tests__', 'fixtures', 'auto', 'app');
+
 const STUB = resolve(process.cwd(), 'src', '__tests__', 'bun', 'kernel-stub.ts');
+
 const AUTO = resolve(process.cwd(), 'src', 'bun', 'auto.ts');
 
 describe('@venizia/ignis-boot/auto', () => {

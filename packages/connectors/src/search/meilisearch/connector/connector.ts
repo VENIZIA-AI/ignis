@@ -38,7 +38,9 @@ import {
 export type { IMeilisearchClientLike } from '../common/index.ts';
 
 const DEFAULT_TASK_TIMEOUT: IDuration = { value: 5, unit: DurationUnits.MINUTE };
+
 const DEFAULT_TASK_INTERVAL: IDuration = { value: 50, unit: DurationUnits.MILLISECOND };
+
 /** Ceiling for the exponential poll backoff - one poll per second once a task runs long. */
 const MAX_TASK_INTERVAL_MS = 1000;
 

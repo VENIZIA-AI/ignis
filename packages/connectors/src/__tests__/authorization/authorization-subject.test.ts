@@ -5,7 +5,9 @@ import { ModelFactory } from '#src/relational/postgres/models/index';
 import { BaseSearchEntity, SearchCollectionFactory, field } from '#src/search/core/models/index';
 
 const invoices = pgTable('subject_invoice', { id: integer('id').primaryKey() });
+
 const receipts = pgTable('subject_receipt', { id: integer('id').primaryKey() });
+
 const notes = pgTable('subject_note', { id: integer('id').primaryKey() });
 
 const collection = (name: string) => {

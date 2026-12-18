@@ -75,6 +75,7 @@ class JSONScopeSqliteDataSource extends BaseSqliteDataSource<
 }
 
 let client: Client;
+
 let dataSource: JSONScopeSqliteDataSource;
 
 const repositoryOf = (opts: { mode: TJSONScopeMode }) => {

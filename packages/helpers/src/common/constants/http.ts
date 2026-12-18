@@ -9,9 +9,11 @@ export { HTTP };
 
 /** An HTTP method from `HTTP.Methods`, in lowercase or uppercase. */
 export type THTTPMethod = TValueOf<typeof HTTP.Methods> | Uppercase<TValueOf<typeof HTTP.Methods>>;
+
 /** An HTTP protocol from `HTTP.Protocols`, in lowercase or uppercase. */
 export type THTTPProtocol =
   | TValueOf<typeof HTTP.Protocols>
   | Uppercase<TValueOf<typeof HTTP.Protocols>>;
+
 /** A numeric HTTP status code from any class in `HTTP.ResultCodes`. */
 export type THTTPResultCode = TValueOf<typeof HTTP.ResultCodes>;

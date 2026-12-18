@@ -12,11 +12,14 @@ import type { ITemporalParts } from '../common/types.ts';
 const MAX_CACHED_LOCALES = 32;
 
 const MONTHS = 12;
+
 const WEEKDAYS = 7;
+
 const NOON = 12;
 
 /** A Monday: ISO weekday `n` is this date plus `n - 1` days. */
 const MONDAY = Date.UTC(2024, 0, 1);
+
 const DAY_MILLISECONDS = 86_400_000;
 
 /**

@@ -136,12 +136,14 @@ const defaultPolicyDefinitionTable = pgTable(
   'policy_definitions_default',
   AuthModelColumn.buildPolicyDefinition(),
 );
+
 type TDefaultPolicyDefinitionInsert = typeof defaultPolicyDefinitionTable.$inferInsert;
 
 const extendedPolicyDefinitionTable = pgTable(
   'policy_definitions_extended',
   AuthModelColumn.buildPolicyDefinition({ idType: 'string', extraVariants: ['merchant_role'] }),
 );
+
 type TExtendedPolicyDefinitionInsert = typeof extendedPolicyDefinitionTable.$inferInsert;
 
 /** An application storing its own metadata supplies the shape rather than losing the type for everyone. */
@@ -153,6 +155,7 @@ const customMetadataPolicyDefinitionTable = pgTable(
     idType: 'string',
   }),
 );
+
 type TCustomMetadataInsert = typeof customMetadataPolicyDefinitionTable.$inferInsert;
 
 describe('AuthModelColumn.buildPolicyDefinition', () => {
@@ -356,10 +359,13 @@ const CATALOG = [
 ];
 
 const READ_OPS = ['find', 'findById', 'findOne', 'count'];
+
 const WRITE_OPS = ['create', 'updateById', 'updateBy', 'deleteById', 'deleteBy'];
+
 const ALL_ORDER_OPS = [...READ_OPS, ...WRITE_OPS, 'export'];
 
 const SUBJECT = { type: 'Role', id: 'r1' };
+
 const RESOURCE = { type: 'Permission', id: 'p-order', subject: 'Order' };
 
 describe('GrantBuilder.planGrant - tier intent', () => {

@@ -10,8 +10,10 @@ export const DEFAULT_CIPHER_BITS = 256;
  * change this: every ciphertext already encrypted under it becomes undecryptable.
  */
 export const DEFAULT_KDF_SALT = 'ignis-kdf-salt-v1';
+
 /** PBKDF2 iteration count used when `kdfIterations` is omitted. Changing it makes ciphertext encrypted under the old count undecryptable. */
 export const DEFAULT_KDF_ITERATIONS = 100_000;
+
 /** PBKDF2 digest for key derivation; it is not configurable per call. */
 export const DEFAULT_KDF_DIGEST = 'sha256';
 

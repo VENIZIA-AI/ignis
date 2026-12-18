@@ -11,12 +11,15 @@ const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({
     return 'bytea';
   },
 });
+
 const parent = pgTable('bytes_parent', { id: integer('id').primaryKey() });
+
 const child = pgTable('bytes_child', {
   id: integer('id').primaryKey(),
   up: integer('up'),
   data: bytea('data'),
 });
+
 const schema = {
   parent,
   child,

@@ -42,6 +42,7 @@ export interface IBuildIncludeOptions {
   /** SQLite: the server reads an order inside `json_group_array`, so a level keeps its order there; otherwise the rows are numbered. */
   isOrderInAggregate?: boolean;
 }
+
 /** One statement as parts of a Core select: each field's value and decoder, the root read, and its order. */
 export interface IIncludeStatement {
   fields: Array<{ property: string; value: SQL; decoder: DriverValueDecoder<unknown, unknown> }>;
@@ -54,6 +55,7 @@ interface ICodec {
   write: (opts: { reference: SQL }) => SQL;
   read: (opts: { value: unknown }) => unknown;
 }
+
 interface INode {
   table: Table;
   id: number;
@@ -124,6 +126,7 @@ const asIs: ICodec = {
     return value;
   },
 };
+
 // The type's own text, which is what the driver hands to the column's decoder.
 const asText: ICodec = {
   write: ({ reference }) => {
@@ -133,12 +136,14 @@ const asText: ICodec = {
     return value;
   },
 };
+
 const asFloat: ICodec = {
   write: asText.write,
   read: ({ value }) => {
     return Number(value);
   },
 };
+
 // Sent as text so that a JSON null (the text 'null') stays apart from a SQL NULL.
 const asJSON: ICodec = {
   write: asText.write,
@@ -146,6 +151,7 @@ const asJSON: ICodec = {
     return JSON.parse(String(value));
   },
 };
+
 const asBytes: ICodec = {
   write: ({ reference }) => {
     return sql`encode(${reference}, 'hex')`;
@@ -211,8 +217,10 @@ const POSTGRES = new Map<string, ICodec>([
   ...group({ codec: asJSON, types: ['json', 'jsonb'] }),
   ['bytea', asBytes],
 ]);
+
 /** Built-in columns whose own decoder reads the type's text. Named by column type, so a custom column of the same SQL type is not affected. */
 const TEXT_COLUMNS = ['PgPointTuple', 'PgPointObject', 'PgLine', 'PgLineABC', 'PgBinaryVector'];
+
 /** Array columns whose elements JSON keeps exactly. */
 const ARRAY_ELEMENTS = ['PgInteger', 'PgSmallInt', 'PgBoolean', 'PgText', 'PgVarchar', 'PgUUID'];
 
@@ -313,6 +321,7 @@ interface IOneParts {
   row: SQL;
   from: SQL;
 }
+
 interface IManyParts extends IOneParts {
   order: SQL;
 }

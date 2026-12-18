@@ -82,7 +82,9 @@ class ConformancePostgresDataSource extends BasePostgresDataSource<
  * ONE PGlite boot for the whole suite - it costs seconds, and every test re-seeds the single table.
  */
 let client: PGlite;
+
 let dataSource: ConformancePostgresDataSource;
+
 let harness: IConformanceHarness<IDatabaseTransaction>;
 
 beforeAll(async () => {

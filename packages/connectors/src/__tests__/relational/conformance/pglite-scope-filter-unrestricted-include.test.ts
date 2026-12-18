@@ -26,7 +26,9 @@ import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
  * engine.
  */
 const MERCHANT_TABLE = 'scope_unrestricted_merchant';
+
 const PRODUCT_TABLE = 'scope_unrestricted_product';
+
 const REVIEW_TABLE = 'scope_unrestricted_review';
 
 const merchantTable = pgTable(MERCHANT_TABLE, {
@@ -85,7 +87,9 @@ const reviewRelationsConfig: TRelationConfig[] = [
 type TScopeState = TNullable<string> | typeof ScopeFilters.UNRESTRICTED;
 
 let currentMerchantScope: TScopeState = 'tenant-a';
+
 let currentProductScope: TScopeState = 'tenant-a';
+
 let currentReviewScope: TScopeState = 'tenant-a';
 
 const resolveScope = (state: TScopeState) => {
@@ -154,10 +158,12 @@ const merchantRelationsBuilt = RelationsFactory.create({
   source: merchantTable,
   relations: merchantRelationsConfig,
 });
+
 const productRelationsBuilt = RelationsFactory.create({
   source: productTable,
   relations: productRelationsConfig,
 });
+
 const reviewRelationsBuilt = RelationsFactory.create({
   source: reviewTable,
   relations: reviewRelationsConfig,
@@ -221,7 +227,9 @@ interface IMerchantRow {
 }
 
 let client: PGlite;
+
 let dataSource: ScopeUnrestrictedIncludeDataSource;
+
 let merchantRepository: PGliteDefaultRepository<typeof merchantTable>;
 
 beforeAll(async () => {

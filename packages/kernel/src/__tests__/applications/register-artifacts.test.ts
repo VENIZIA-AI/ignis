@@ -76,7 +76,9 @@ class Cmp extends BaseComponent {
 
   override binding(): TValueOrPromise<void> {}
 }
+
 class Svc {}
+
 class Ctl {}
 
 describe('RESTApplication.registerArtifacts', () => {

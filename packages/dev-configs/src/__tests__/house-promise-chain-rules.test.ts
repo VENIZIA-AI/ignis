@@ -18,7 +18,9 @@ import { PADDING_OFF } from './padding-off';
 setDefaultTimeout(30_000);
 
 const CONFIGS = [...houseConfigs, PADDING_OFF];
+
 const CHAIN = NoAwaitPromiseChainRule.NAME;
+
 const SILENT = NoSilentCatchRule.NAME;
 
 /** The findings of `ruleId` on `code`, as if it lived in `filename`. */

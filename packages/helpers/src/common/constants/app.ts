@@ -32,6 +32,7 @@ export class RuntimeModules {
     return RuntimeModules.detect() === RuntimeModules.BUN;
   }
 }
+
 /** The runtime names `RuntimeModules` holds; only `bun` today. */
 export type TRuntimeModule = TConstValue<typeof RuntimeModules>;
 

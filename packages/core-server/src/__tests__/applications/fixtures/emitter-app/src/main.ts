@@ -18,12 +18,15 @@ const application = new EmitterApplication({
   scope: 'EmitterApplication',
   config: { path: { base: '/', isStrict: false } },
 });
+
 application.init();
 
 await application.registerArtifacts(AutoArtifacts);
 
 const first = application.get({ target: OrderEmitter });
+
 const second = application.get({ target: OrderEmitter });
+
 const service = application.get({ target: OrderService });
 
 console.log(

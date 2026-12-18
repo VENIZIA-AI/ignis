@@ -7,6 +7,7 @@ export type TOptions<T extends object = {}> = T;
 
 /** `T` with the keys `K` made optional. */
 export type ValueOptional<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
+
 /** `T` with every key optional except `K`. */
 export type ValueOptionalExcept<T, K extends keyof T> = Pick<T, K> & Partial<Omit<T, K>>;
 

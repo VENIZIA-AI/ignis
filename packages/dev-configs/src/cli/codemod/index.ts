@@ -54,6 +54,7 @@ const NAME_LIST = [
   'public-names',
   'zod-schema-names',
 ];
+
 const NAMES = NAME_LIST.join(', ');
 
 /** A usage error: nothing was read or written. */

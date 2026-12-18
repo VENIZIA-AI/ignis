@@ -55,6 +55,7 @@ export class AuthorizationActions {
     return this.SCHEME_SET.has(input);
   }
 }
+
 /** Union of the `AuthorizationActions` values. */
 export type TAuthorizationAction = TConstValue<typeof AuthorizationActions>;
 
@@ -88,6 +89,7 @@ export class AuthorizationDecisions extends ConstClass {
     return input.toLowerCase() === this.ABSTAIN;
   }
 }
+
 /** Union of the `AuthorizationDecisions` values. */
 export type TAuthorizationDecision = TConstValue<typeof AuthorizationDecisions>;
 
@@ -139,6 +141,7 @@ export class AuthorizationDomainScopes extends ConstClass {
   /** Grant applies system-wide, bypassing membership - super-admin only. */
   static readonly SYSTEM_WIDE = 'SYSTEM_WIDE';
 }
+
 /** Union of the `AuthorizationDomainScopes` values. */
 export type TAuthorizationDomainScope = TConstValue<typeof AuthorizationDomainScopes>;
 

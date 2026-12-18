@@ -20,9 +20,11 @@ import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 // A model's settings were looked up by SQL table name, but `@model` registers the class name
 // unless TABLE_NAME says otherwise - so a differently named table lost them inside `include`.
 const OWNER_TABLE = 'same_table_owner';
+
 const CHILD_TABLE = 'same_table_child';
 
 const NAMED_TABLE = 'same_table_named';
+
 const SOLO_TABLE = 'same_table_solo';
 
 const rowColumns = () => {
@@ -35,6 +37,7 @@ const rowColumns = () => {
 };
 
 const namedTable = pgTable(NAMED_TABLE, rowColumns());
+
 const soloTable = pgTable(SOLO_TABLE, rowColumns());
 
 const ownerTable = pgTable(OWNER_TABLE, {

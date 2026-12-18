@@ -15,10 +15,12 @@ import type {
 
 /** A single Drizzle column builder, whatever the engine. */
 export type TColumnDefinition = ColumnBuilderBase;
+
 /** A map of field names to column builders. */
 export type TColumnDefinitions = {
   [field: string | symbol]: TColumnDefinition;
 };
+
 /** Marks the column builder `T` as a not-null primary key. */
 export type TPrimaryKey<T extends TColumnDefinition> = IsPrimaryKey<NotNull<T>>;
 
@@ -58,8 +60,10 @@ export type TTableColumns = ReturnType<typeof getTableColumns>;
 
 /** The row shape a select returns for the table `T`. */
 export type TTableObject<T extends TTableSchemaWithId> = T['$inferSelect'];
+
 /** The row shape an insert takes for the table `T`. */
 export type TTableInsert<T extends TTableSchemaWithId> = T['$inferInsert'];
+
 /** The type of the `id` column of the table `T`. */
 export type TGetIdType<T extends TTableSchemaWithId> = TTableObject<T>['id'];
 

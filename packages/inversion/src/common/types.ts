@@ -3,6 +3,7 @@ export type TNullable<T> = T | undefined | null;
 
 /** A `T` or a `Promise` of it, for APIs that accept sync and async results. */
 export type TValueOrPromise<T> = T | Promise<T>;
+
 /** Union of the property value types of `T`. */
 export type TValueOf<T> = T[keyof T];
 
@@ -11,15 +12,19 @@ export type TValueOf<T> = T[keyof T];
  * `Reflect.construct`. Read its static members through a type that declares them, such as `typeof MyClass`.
  */
 export type TClass<T> = new (...args: never[]) => T;
+
 /** Like `TClass`, but also matches abstract classes. */
 export type TAbstractClass<T> = abstract new (...args: never[]) => T;
 
 /** A function that returns `T` when called. */
 export type TResolver<T> = (...args: never[]) => T;
+
 /** A function that returns `T` or a `Promise` of `T`. */
 export type TAsyncResolver<T> = (...args: never[]) => TValueOrPromise<T>;
+
 /** A `T` itself, or a function that returns it. */
 export type TValueOrResolver<T> = T | TResolver<T>;
+
 /** A `T` itself, or a function that returns it or a `Promise` of it. */
 export type TValueOrAsyncResolver<T> = T | TAsyncResolver<T>;
 

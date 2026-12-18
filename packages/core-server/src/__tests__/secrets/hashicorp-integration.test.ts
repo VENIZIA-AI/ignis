@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test';
 const shouldRun = Boolean(
   process.env.VAULT_ADDR && process.env.VAULT_TOKEN && process.env.PG_ADMIN_URL,
 );
+
 const suite = shouldRun ? describe : describe.skip;
 
 suite('HashiCorp Vault integration (real server)', () => {

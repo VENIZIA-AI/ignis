@@ -88,8 +88,11 @@ class ExecutionSqliteDataSource extends BaseSqliteDataSource<
 }
 
 const store = new AsyncLocalStorage<IExecutionFrame>();
+
 let client: Client;
+
 let dataSource: ExecutionSqliteDataSource;
+
 let previous: typeof globalThis.ignisExecutionRunner;
 
 const repository = (entityClass: typeof Item | typeof OpenItem = Item) => {

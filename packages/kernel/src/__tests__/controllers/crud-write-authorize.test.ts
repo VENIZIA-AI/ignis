@@ -29,7 +29,9 @@ class ItemRepository extends StubRepository {}
 class SoftItemRepository extends RestorableStubRepository {}
 
 const READ = { action: AuthorizationActions.READ, resource: 'Item' };
+
 const WRITE = { action: AuthorizationActions.WRITE, resource: 'Item' };
+
 const WRITE_VERBS = ['create', 'updateById', 'updateBy', 'deleteById', 'deleteBy'] as const;
 
 const define = (opts: {
@@ -54,6 +56,7 @@ const listed = <Value>(opts: { value: Value; verbs?: ReadonlyArray<string> }) =>
 };
 
 const ALL_TRUE = listed({ value: true });
+
 const OVERRIDE_ALL = listed({ value: { authorize: WRITE } });
 
 describe('CRUDControllerFactory.build - a write verb must not inherit a read-only authorize', () => {

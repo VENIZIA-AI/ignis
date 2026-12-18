@@ -18,6 +18,7 @@ const createDeferred = <T>(): IDeferred<T> => {
 };
 
 const openServers: Array<NetworkTCPServer> = [];
+
 const openClients: Array<NetworkTCPClient> = [];
 
 let serverCounter = 0;

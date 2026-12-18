@@ -3,6 +3,7 @@ import { MeilisearchQueryDialect } from '#src/search/meilisearch/index';
 import { TypesenseQueryDialect } from '#src/search/typesense/repositories/dialect/query-dialect';
 
 const typesense = new TypesenseQueryDialect();
+
 const meilisearch = new MeilisearchQueryDialect();
 
 describe('an engine param with no value does not replace a compiled one', () => {

@@ -57,6 +57,7 @@ const KILL_SIGNAL = 'SIGKILL';
 const BUILD_TIMEOUT_MS = 120_000;
 
 let workDirectory: string;
+
 let binary: string;
 
 const runBinary = (opts: { mode: string }): string => {

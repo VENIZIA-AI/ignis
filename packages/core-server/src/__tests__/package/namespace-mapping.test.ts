@@ -7,6 +7,7 @@ import { join } from 'node:path';
  * old name is no longer exported from any entry the table lists.
  */
 const ROOT = join(__dirname, '../../../../..');
+
 const MAPPING_SOURCE = join(
   ROOT,
   'packages/dev-configs/src/cli/codemod/namespace-functions/mappings/core-server.ts',
@@ -23,6 +24,7 @@ interface IMappingEntry {
 }
 
 const mappingModule: Record<string, unknown> = await import(MAPPING_SOURCE);
+
 const CORE_SERVER_MAPPINGS = mappingModule.CORE_SERVER_MAPPINGS as ReadonlyArray<IMappingEntry>;
 
 /** Each module specifier the table names, mapped to the source entry that `exports` points at. */

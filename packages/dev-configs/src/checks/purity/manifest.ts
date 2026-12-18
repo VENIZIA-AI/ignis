@@ -76,6 +76,7 @@ const purityError = (message: string): Error => {
 
 /** `types` describes the entry, it is not a runtime target; `./package.json` is not code. */
 const NON_RUNTIME_CONDITION = 'types';
+
 const NON_CODE_SUBPATH = './package.json';
 
 type TExportsTarget = string | Record<string, string>;

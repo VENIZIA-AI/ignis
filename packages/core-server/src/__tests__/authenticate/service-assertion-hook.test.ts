@@ -14,14 +14,21 @@ import { ServiceAssertionVerifierService } from '#src/components/auth/authentica
  */
 
 const CALLER = 'commerce';
+
 const CALLEE = 'pricing';
 
 let signer: ServiceAssertionSignerService;
+
 let jwksServer: ReturnType<typeof Bun.serve>;
+
 let calleeServer: ReturnType<typeof Bun.serve>;
+
 let calleeURL: string;
+
 const seenTokens: string[] = [];
+
 let failFirst = false;
+
 let failures = 0;
 
 beforeAll(async () => {

@@ -1,6 +1,7 @@
 import { AstNode, AstNodeTypes } from './common';
 
 const CHAIN_METHODS = new Set(['then', 'catch', 'finally']);
+
 /** Wrappers that leave the value of the expression they hold unchanged: `x!`, `x as T`, `x satisfies T`, `<T>x`, `a?.b`. */
 const VALUE_WRAPPERS = new Set([
   AstNodeTypes.AS_EXPRESSION,
@@ -9,6 +10,7 @@ const VALUE_WRAPPERS = new Set([
   AstNodeTypes.TYPE_ASSERTION,
   AstNodeTypes.CHAIN_EXPRESSION,
 ]);
+
 const CONSTANT_UNARY_OPERATORS = new Set(['-', '+', '!', 'void']);
 
 /** The shared parts of the promise chain rules: what a chain call is, what a constant is, what a silent handler body is. */

@@ -1,6 +1,7 @@
 import type { INamespaceMapping } from '../mapping';
 
 const CONNECTORS = '@venizia/ignis-connectors';
+
 const CORE_SERVER = '@venizia/ignis';
 
 /**
@@ -8,8 +9,11 @@ const CORE_SERVER = '@venizia/ignis';
  * core-server subpath mirrors the connectors subpath of the same name.
  */
 const POSTGRES_MODULES = [`${CONNECTORS}/postgres`, CORE_SERVER, `${CORE_SERVER}/postgres`];
+
 const SQLITE_MODULES = [`${CONNECTORS}/sqlite`, `${CORE_SERVER}/sqlite`];
+
 const RELATIONAL_MODULES = [CONNECTORS, `${CONNECTORS}/relational`, `${CORE_SERVER}/relational`];
+
 const RELATIONAL_AND_DIALECT_MODULES = [
   ...RELATIONAL_MODULES,
   `${CONNECTORS}/postgres`,
@@ -18,6 +22,7 @@ const RELATIONAL_AND_DIALECT_MODULES = [
   `${CORE_SERVER}/postgres`,
   `${CORE_SERVER}/sqlite`,
 ];
+
 const SEARCH_MODULES = [
   CONNECTORS,
   `${CONNECTORS}/search`,
@@ -25,6 +30,7 @@ const SEARCH_MODULES = [
   `${CORE_SERVER}/search`,
   `${CORE_SERVER}/typesense`,
 ];
+
 const SEARCH_CONTROLLER_MODULES = [
   `${CONNECTORS}/search/controllers`,
   `${CONNECTORS}/typesense/controllers`,

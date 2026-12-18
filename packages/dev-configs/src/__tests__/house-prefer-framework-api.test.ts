@@ -13,6 +13,7 @@ import {
 } from '../linters/house';
 
 const NAME = PreferFrameworkAPIRule.NAME;
+
 const roots: Array<string> = [];
 
 afterAll(() => {

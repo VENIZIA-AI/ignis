@@ -11,10 +11,12 @@ import type {
 
 /** A single SQLite column builder, as passed to `sqliteTable`. */
 export type TColumnDefinition = SQLiteColumnBuilderBase;
+
 /** A map of field names to SQLite column builders. */
 export type TColumnDefinitions = {
   [field: string | symbol]: TColumnDefinition;
 };
+
 /** Marks the column builder `T` as a not-null primary key. */
 export type TPrimaryKey<T extends TColumnDefinition> = IsPrimaryKey<NotNull<T>>;
 

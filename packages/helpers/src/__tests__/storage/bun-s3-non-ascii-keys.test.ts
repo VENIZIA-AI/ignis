@@ -14,6 +14,7 @@ import { BunS3Helper } from '#src/modules/storage/bun-s3/index';
 import { S3Signature } from '#src/modules/storage/bun-s3/s3-signature';
 
 const CREDENTIALS = { accessKey: 'AKIAEXAMPLE', secretKey: 'test-secret', region: 'us-east-1' };
+
 const BUCKET = 'uploads';
 
 interface IReceivedRequest {
@@ -148,7 +149,9 @@ const isPolicySignatureValid = (opts: { form: Record<string, string> }): boolean
 };
 
 const received: IReceivedRequest[] = [];
+
 let server: ReturnType<typeof Bun.serve>;
+
 let endpoint: string;
 
 const buildHelper = () => {

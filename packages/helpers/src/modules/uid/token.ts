@@ -15,13 +15,16 @@ import { UIDSegment } from './common/segments.ts';
 import type { INextTokenUIDOptions, ITokenUIDOptions } from './common/types.ts';
 
 const BASE64URL_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+
 const HEX_ALPHABET = '0123456789abcdef';
 
 const BITS_PER_BYTE = 8;
+
 const HEX_RADIX = 16;
 
 /** 62^6 is more than 2^32, so six base62 characters hold any CRC-32. */
 const BASE62_CHECKSUM_LENGTH = 6;
+
 /** Eight hex characters are 32 bits. */
 const HEX_CHECKSUM_LENGTH = 8;
 

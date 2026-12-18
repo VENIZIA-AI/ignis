@@ -5,7 +5,9 @@ import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 // Matches examples/typesense-search/docker-compose.yml, which maps host port 18108 to the
 // container's 8108 - a non-default port so this example never clashes with another local Typesense.
 const DEFAULT_HOST = '127.0.0.1';
+
 const DEFAULT_PORT = 18108;
+
 const DEFAULT_API_KEY = 'xyz';
 
 /**

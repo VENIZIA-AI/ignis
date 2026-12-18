@@ -10,6 +10,7 @@ const table = pgTable('json_numeric_fixture', {
 });
 
 const builder = new PostgresFilterBuilder();
+
 const dialect = new PgDialect();
 
 const compile = (where: any): string => {

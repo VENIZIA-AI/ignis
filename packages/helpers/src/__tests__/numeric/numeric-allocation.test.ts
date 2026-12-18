@@ -8,8 +8,11 @@ import { ApplicationError } from '#src/modules/error/index';
 import { describe, expect, test } from 'bun:test';
 
 const Money = Numeric.define({ digit: 4, rounding: NumericRounding.HALF_AWAY_FROM_ZERO });
+
 const Cents = Numeric.define({ digit: 2, rounding: NumericRounding.HALF_AWAY_FROM_ZERO });
+
 const Whole = Numeric.define({ digit: 0, rounding: NumericRounding.HALF_AWAY_FROM_ZERO });
+
 const Wide = Numeric.define({ digit: 128, rounding: NumericRounding.HALF_AWAY_FROM_ZERO });
 
 const texts = (values: Numeric[]): string[] => {

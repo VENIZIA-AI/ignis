@@ -4,7 +4,9 @@ import { houseConfigs } from '../linters/house';
 import { PADDING_OFF } from './padding-off';
 
 const CONFIGS = [...houseConfigs, PADDING_OFF];
+
 const INLINE = '@venizia/no-inline-await';
+
 const RETURN = '@venizia/no-return-await';
 
 /** The findings of `ruleId` on `code`, as if it lived in `filename`. */

@@ -9,7 +9,9 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const APP = resolve(process.cwd(), 'src', '__tests__', 'applications', 'fixtures', 'emitter-app');
+
 const SOURCE = join(APP, 'src');
+
 const workspace = mkdtempSync(join(tmpdir(), 'ignis-emitter-'));
 
 afterAll(() => {

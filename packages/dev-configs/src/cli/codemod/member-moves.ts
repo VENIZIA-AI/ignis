@@ -19,6 +19,7 @@ export interface IMemberMove {
 
 /** The entries of the helpers package that export `Parser` and `PerformanceUtility` (before `class-renames` runs) as values. */
 const VALUE_MODULES = ['@venizia/ignis-helpers', '@venizia/ignis-helpers/core'];
+
 /** `@venizia/ignis` re-exports the helpers as types only. */
 const MODULES = [...VALUE_MODULES, '@venizia/ignis'];
 

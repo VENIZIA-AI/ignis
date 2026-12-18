@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
  * original tree - one module graph wearing two hats.
  */
 const PACKAGE_ROOT = dirname(dirname(dirname(import.meta.dir)));
+
 const DIST_ROOT = join(PACKAGE_ROOT, 'dist', 'esm');
 
 /** Under `node_modules` so that `@venizia/ignis-helpers` and friends still resolve by walking up, and so nothing here is ever linted, type-checked or committed. */
@@ -24,6 +25,7 @@ type TSingletonName =
   | 'GrantBuilder';
 
 let copyA: TKernelModule;
+
 let copyB: TKernelModule;
 
 const installCopy = async (opts: { name: string }): Promise<TKernelModule> => {

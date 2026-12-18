@@ -12,6 +12,7 @@ const table = pgTable('exists_fixture', {
 });
 
 const builder = new PostgresFilterBuilder();
+
 const dialect = new PgDialect();
 
 const compile = (where: any): { text: string; params: unknown[] } => {

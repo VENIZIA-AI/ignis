@@ -31,11 +31,15 @@ import { FakeMailTransport, MailTestApplication, wrongShape } from './fakes.ts';
 import { Spawn } from '@venizia/dev-configs/testing';
 
 const PATH_REFUSED = 'core.mail.attachment_path_refused';
+
 const TOO_LARGE = 'core.mail.attachment_too_large';
+
 const SECRET_MARKER = 'top-secret-marker-7f3a';
 
 let scratchDirectory: string;
+
 let attachmentRoot: string;
+
 let secretFile: string;
 
 beforeAll(() => {

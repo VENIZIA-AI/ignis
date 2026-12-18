@@ -26,6 +26,7 @@ interface IWidget {
 type TWidgetInsert = { name: string };
 
 const widgetSchema = z.object({ id: z.string(), name: z.string() });
+
 class TypedProbeWidget extends AbstractEntity<typeof widgetSchema> {
   constructor() {
     super({ name: TypedProbeWidget.name });

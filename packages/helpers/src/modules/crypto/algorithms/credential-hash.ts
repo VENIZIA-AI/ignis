@@ -11,8 +11,11 @@ const BCRYPT_PREFIX = /^\$2[aby]\$/;
 
 /** bcrypt reads only the first 72 bytes of a password. */
 const BCRYPT_MAX_PASSWORD_BYTES = 72;
+
 const MIN_COST = 4;
+
 const MAX_COST = 31;
+
 const DEFAULT_COST = 10;
 
 /**

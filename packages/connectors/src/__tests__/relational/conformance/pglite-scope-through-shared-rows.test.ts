@@ -23,7 +23,9 @@ import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
  * at one hop (Variant) and at two (Option through Variant through Product).
  */
 const PRODUCT_TABLE = 'shared_through_product';
+
 const VARIANT_TABLE = 'shared_through_variant';
+
 const OPTION_TABLE = 'shared_through_option';
 
 const productTable = pgTable(PRODUCT_TABLE, {
@@ -53,6 +55,7 @@ const optionTable = pgTable(OPTION_TABLE, {
 });
 
 const SHARED_SCOPE = { or: [{ merchantId: { inq: ['m1'] } }, { merchantId: null }] };
+
 let productScope: TScopeResolution = SHARED_SCOPE;
 
 /** The parent's `access`, held by reference so a test can flip `write.sharedRows` and the scope shape. */
@@ -153,9 +156,13 @@ class SharedThroughDataSource extends BasePostgresDataSource<{}, TAnyDataSourceS
 }
 
 let client: PGlite;
+
 let dataSource: SharedThroughDataSource;
+
 let products: PGliteDefaultRepository<typeof productTable>;
+
 let variants: PGliteDefaultRepository<typeof variantTable>;
+
 let options: PGliteDefaultRepository<typeof optionTable>;
 
 beforeAll(async () => {

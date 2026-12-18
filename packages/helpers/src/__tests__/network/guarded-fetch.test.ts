@@ -8,6 +8,7 @@ import { URLSchemes } from '#src/modules/network/url/safety/common/constants';
 import { URLPolicy } from '#src/modules/network/url/safety/policy';
 
 const originalFetch = globalThis.fetch;
+
 const fetchGuarded = createFetchGuarded({ engine: URLGuard });
 
 afterEach(() => {

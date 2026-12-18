@@ -5,6 +5,7 @@ import { ApplicationError } from '#src/modules/error/index';
 import { afterEach, describe, expect, mock, test } from 'bun:test';
 
 const EVERY_SECOND = '* * * * * *';
+
 const EVERY_MINUTE = '0 * * * * *';
 
 const createdHelpers: CronHelper[] = [];

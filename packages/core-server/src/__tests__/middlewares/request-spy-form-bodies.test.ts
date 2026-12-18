@@ -12,6 +12,7 @@ import { RequestSpyMiddleware } from '#src/middlewares/request-spy/request-spy.m
  * malformed payload is a contract.
  */
 const ORIGINAL_NODE_ENV = process.env.NODE_ENV;
+
 const MALFORMED_MULTIPART = 'multipart/form-data; boundary=missing';
 
 const buildServer = (opts: { environment: string }) => {

@@ -6,6 +6,7 @@ export class BindingScopes {
   static readonly SINGLETON = 'singleton';
   static readonly TRANSIENT = 'transient';
 }
+
 /** Union of the `BindingScopes` values. */
 export type TBindingScope = TConstValue<typeof BindingScopes>;
 
@@ -15,6 +16,7 @@ export class BindingValueTypes {
   static readonly VALUE = 'value';
   static readonly PROVIDER = 'provider';
 }
+
 /** Union of the `BindingValueTypes` values. */
 export type TBindingValueType = TConstValue<typeof BindingValueTypes>;
 

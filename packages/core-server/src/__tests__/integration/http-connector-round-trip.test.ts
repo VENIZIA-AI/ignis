@@ -75,9 +75,13 @@ logger.log = () => {
 };
 
 let dataSource: HTTPRoundTripDataSource;
+
 let server: Bun.Server<undefined>;
+
 let wrappedServer: Bun.Server<undefined>;
+
 let notes: HTTPRepository<TNote>;
+
 let wrappedNotes: HTTPRepository<TNote>;
 
 beforeAll(async () => {

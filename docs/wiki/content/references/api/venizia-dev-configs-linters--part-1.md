@@ -200,6 +200,28 @@ export declare class AwaitSupport {
 
 Source: `packages/dev-configs/src/linters/house/await-support.ts`
 
+## `BlankLineBetweenDeclarationsRule`
+
+*class*
+
+`@venizia/blank-line-between-declarations`. Two statements of a module, one right after the other, have a blank line
+between them: `export type A = ...;` directly above `export type B = ...;` is read as one block, and a doc comment
+between them does not make a blank line. The fix adds the blank line. Left alone: two imports, two re-exports with a
+`from` (a barrel), two directives, two overloads of one function, and two statements on the same line. It looks at the
+top level of the module only; `@stylistic/padding-line-between-statements` pads inside a block.
+
+```ts
+export declare class BlankLineBetweenDeclarationsRule {
+    static readonly NAME = "@venizia/blank-line-between-declarations";
+    static readonly RULE: Rule.RuleModule;
+    static build(opts?: {
+        severity?: TRuleSeverity;
+    }): Linter.RuleEntry;
+}
+```
+
+Source: `packages/dev-configs/src/linters/house/blank-line-between-declarations.rule.ts`
+
 ## `BrowserAPIPatterns`
 
 *class*

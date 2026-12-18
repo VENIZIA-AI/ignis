@@ -21,6 +21,7 @@ const GreeterService = serviceDesc(
 
 /** The limit of every route, and the larger one of an RPC message. */
 const GLOBAL_LIMIT = 100;
+
 const MESSAGE_LIMIT = 1_000;
 
 @controller({ path: '/grpc', transport: ControllerTransports.GRPC, service: GreeterService })

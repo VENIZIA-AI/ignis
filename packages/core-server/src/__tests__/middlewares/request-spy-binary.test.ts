@@ -9,6 +9,7 @@ import { RequestSpyMiddleware } from '#src/middlewares/request-spy/request-spy.m
  * readable after the spy, including one an earlier middleware already read.
  */
 const ORIGINAL_NODE_ENV = process.env.NODE_ENV;
+
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 // Bytes that are not valid UTF-8, so a text round trip would change them.

@@ -275,6 +275,7 @@ conventions, `curly`, the padding rules, plus these IGNIS rules (the node-protoc
 | `max-depth` (ESLint core)            | `error`, `3` in `houseConfigs` and `reactHouseConfigs`: blocks nest at most three deep                                                       |
 | `arrow-body-style` (ESLint core)     | `error`, `always` in `houseConfigs` and `reactHouseConfigs`: an arrow function has a block body with an explicit `return`; `--fix` writes it |
 | `@venizia/no-unbraced-case`          | `error` - the ESLint twin of `unicorn/switch-case-braces` (`always`); the fix wraps the statements in `{ }`                                  |
+| `@venizia/blank-line-between-declarations` | `error` in `houseConfigs` and `reactHouseConfigs`: two statements of a module one right under the other have a blank line between them (imports, re-exports, directives and function overloads stay together); the fix adds the line |
 
 ### BrowserOxlintConfig
 

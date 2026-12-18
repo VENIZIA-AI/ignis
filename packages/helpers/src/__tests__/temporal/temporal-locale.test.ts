@@ -8,8 +8,11 @@ import {
 import type { TTemporalUnit } from '#src/modules/temporal/index';
 
 const SAIGON = 'Asia/Ho_Chi_Minh';
+
 const NEW_YORK = 'America/New_York';
+
 const LOCALES = ['vi-VN', 'en-US'];
+
 const ZONES = [SAIGON, 'UTC'];
 
 /** 20:30 UTC on Wednesday 14 October is already 03:30 on Thursday the 15th in Saigon. */

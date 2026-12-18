@@ -29,11 +29,14 @@ import {
 } from '../repositories';
 
 const HOST = '127.0.0.1';
+
 const POSTGRES_PORT = 15434;
+
 const REDIS_PORT = 16382;
 
 // The docker-compose.yml services. The key pair exists only for this run.
 const keyPair = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+
 const TEST_ENV = {
   APP_ENV_RUN_REPOSITORY_TESTS: 'false',
   APP_ENV_POSTGRES_HOST: HOST,
@@ -76,6 +79,7 @@ const isListening = async (opts: { port: number }) => {
 };
 
 const SignInResponse = z.object({ userId: z.string(), token: z.object({ value: z.string() }) });
+
 const ConfigurationResponse = z.object({ data: z.object({ id: z.string(), code: z.string() }) });
 
 // Bun awaits an async describe callback before it collects the tests, so the probe can gate skipIf.

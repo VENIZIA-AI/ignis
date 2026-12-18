@@ -78,6 +78,7 @@ class HarnessDataSource extends BaseSqliteDataSource<{ url: string }, TAnyDataSo
 }
 
 const client = createClient({ url: ':memory:' });
+
 let previous: typeof globalThis.ignisExecutionRunner;
 
 /** The suite starts with no runner, whatever ran before it in this process. */

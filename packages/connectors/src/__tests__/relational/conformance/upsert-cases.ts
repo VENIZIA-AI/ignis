@@ -93,6 +93,7 @@ export interface IUpsertContext<TTransaction extends ITransaction = ITransaction
 }
 
 const ME = 'm1';
+
 const MINE = { merchantId: ME };
 
 const codeOf = (error: unknown): unknown => {

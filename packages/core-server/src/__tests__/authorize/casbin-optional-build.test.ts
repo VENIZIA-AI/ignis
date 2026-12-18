@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import { resolve } from 'node:path';
 
 const AUTHORIZE = resolve(__dirname, '..', '..', 'components', 'auth', 'authorize');
+
 const ABSENT = 'casbin-not-installed';
 
 /** Stands in for an application without casbin: every `casbin` specifier in the authorize sources points at a package that does not exist, and every other package stays external. */

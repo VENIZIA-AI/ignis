@@ -5,6 +5,7 @@ import { ServerInfoBindingKeys, type IServerInfoOptions } from './common/index.t
 import { ServerInfoController } from './controller.ts';
 
 const DEFAULT_REST_PATH = '/server/info';
+
 const DEFAULT_OPTIONS: IServerInfoOptions = {
   restOptions: { path: DEFAULT_REST_PATH },
 };

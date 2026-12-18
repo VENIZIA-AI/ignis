@@ -13,8 +13,11 @@ import { requestId } from 'hono/request-id';
 import { describe, expect, test } from 'bun:test';
 
 const REQUEST_ID = 'req-kernel-envelope';
+
 const REQUEST_URL = 'http://ignis.internal/orders/x';
+
 const REQUEST_PATH = '/orders/x';
+
 const ORDER_NOT_FOUND_CODE = 'server.sale.order.not_found';
 
 /** The METHOD the middleware called, kept apart from the level it asked for: `logger.error(...)` and `logger.log('error', ...)` are different decisions and one of the assertions below turns on which was taken. */
@@ -808,6 +811,7 @@ describe('the log fragment the pure formatter builds', () => {
 });
 
 const ITEM_LOCKED_CODE = 'server.inventory.item.locked';
+
 const ITEM_LOCKED_TEXT = 'Item %{itemName} is locked by %{orderCount} open orders.';
 
 const throwItemLocked = (opts: { messageArgs: Record<string, unknown> }) => {

@@ -60,6 +60,7 @@ class TimestampDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite> {
 }
 
 let client: PGlite;
+
 let dataSource: TimestampDataSource;
 
 @repositoryDecorator({ model: TimestampEvent, dataSource: 'TimestampDataSource' })

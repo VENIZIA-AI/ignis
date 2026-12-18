@@ -13,10 +13,15 @@ import { Server as IOServer, type Socket as IOSocket } from 'socket.io';
 const AUTHENTICATED_USER = 'user-a';
 
 let httpServer: HTTPServer;
+
 let ioServer: IOServer;
+
 let host: string;
+
 let serverSockets: IOSocket[] = [];
+
 let received: Array<{ topic: string; payload: unknown }> = [];
+
 let shouldAuthenticate = true;
 
 const clients: SocketIOClientHelper[] = [];

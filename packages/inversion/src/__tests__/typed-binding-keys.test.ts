@@ -21,8 +21,11 @@ interface IFancyMailer extends IMailer {
 }
 
 const MAILER = BindingKey.build<IMailer>({ namespace: 'services', key: 'Mailer' });
+
 const LABEL = BindingKey.build<string | null>({ key: 'label' });
+
 const ANYTHING = BindingKey.build<unknown>({ namespace: 'services', key: 'Anything' });
+
 const mailer: IMailer = {
   send: ({ to }) => {
     return `sent:${to}`;

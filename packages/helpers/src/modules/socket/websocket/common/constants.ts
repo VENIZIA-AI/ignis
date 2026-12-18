@@ -14,6 +14,7 @@ export class WebSocketEvents extends ConstClass {
   static readonly HEARTBEAT = 'heartbeat';
   static readonly ENCRYPTED = 'encrypted';
 }
+
 /** One of the `WebSocketEvents` values. */
 export type TWebSocketEvent = TConstValue<typeof WebSocketEvents>;
 
@@ -75,6 +76,7 @@ export class WebSocketMessageTypes extends ConstClass {
   static readonly ROOM = 'room';
   static readonly BROADCAST = 'broadcast';
 }
+
 /** One of the `WebSocketMessageTypes` values. */
 export type TWebSocketMessageType = TConstValue<typeof WebSocketMessageTypes>;
 

@@ -20,6 +20,7 @@ import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 // A model's settings were looked up by SQL table name, but `@model` registers the class name
 // unless TABLE_NAME says otherwise - so a differently named table lost them inside `include`.
 const OWNER_TABLE = 'model_name_owner';
+
 const CHILD_TABLE = 'model_name_child';
 
 const ownerTable = pgTable(OWNER_TABLE, {
@@ -136,7 +137,9 @@ interface IOwnerRow {
 }
 
 let dataSource: ModelNameDataSource;
+
 let ownerRepository: TRepository<typeof ownerTable>;
+
 let childRepository: TRepository<typeof childTable>;
 
 beforeAll(async () => {

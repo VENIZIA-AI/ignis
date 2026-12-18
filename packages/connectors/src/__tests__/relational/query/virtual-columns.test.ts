@@ -6,7 +6,9 @@ import type { TVirtualColumnType } from '@venizia/ignis-kernel';
 import { VirtualColumns } from '#src/relational/core/query/virtual-columns';
 
 const people = pgTable('vc_people', { first: text('first'), last: text('last') });
+
 const dialect = new PgDialect();
+
 const virtual = {
   fullName: {
     sql: ({ table }: { table: Readonly<Record<string, unknown>> }) => {

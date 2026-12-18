@@ -20,9 +20,13 @@ const KNOWN_KEYS = [
 
 /** The HTTP error range: a wrapped value's own status counts only inside it, so a stray 200 or 0 never becomes the response status. */
 const MIN_WRAPPED_STATUS = 400;
+
 const MAX_WRAPPED_STATUS = 599;
+
 const MAX_CLIENT_STATUS = 499;
+
 const DEFAULT_WRAPPED_STATUS = 500;
+
 const NOT_SUPPORTED_STATUS = 501;
 
 /**

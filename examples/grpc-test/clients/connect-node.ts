@@ -13,13 +13,18 @@ import {
 } from '@connectrpc/connect-node';
 
 const isNative = ClientSettings.hasFlag({ name: 'native' });
+
 const isGRPCWeb = ClientSettings.hasFlag({ name: 'grpc-web' });
+
 const isTLS = ClientSettings.hasFlag({ name: 'tls' });
 
 const apiPort = ClientSettings.readPort({ key: 'APP_ENV_SERVER_PORT', fallback: '3000' });
+
 const grpcPort = ClientSettings.readPort({ key: 'APP_ENV_GRPC_PORT', fallback: '50051' });
+
 // The application port keeps the base path and the controller path.
 const apiURL = `http://127.0.0.1:${apiPort}/api/grpc`;
+
 // The native port has neither: a gRPC client calls `/package.Service/Method`.
 const nativeURL = `${isTLS ? 'https' : 'http'}://127.0.0.1:${grpcPort}`;
 
@@ -55,4 +60,5 @@ await NotesTour.run({
     return process.stdout.write(`${line}\n`);
   },
 });
+
 process.exit(0);

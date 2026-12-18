@@ -20,19 +20,26 @@ import { captureRejection } from '../../meilisearch/connector/test-helpers.ts';
  * "sales may read orders but not invoices".
  */
 const ORDER_TABLE = 'rp_order';
+
 const INVOICE_TABLE = 'rp_invoice';
+
 const PAYMENT_TABLE = 'rp_payment';
+
 const NOTE_TABLE = 'rp_note';
+
 const order = sqliteTable(ORDER_TABLE, { id: integer('id').primaryKey(), name: text('name') });
+
 const invoice = sqliteTable('rp_invoice', {
   id: integer('id').primaryKey(),
   orderId: integer('order_id'),
   amount: integer('amount'),
 });
+
 const payment = sqliteTable('rp_payment', {
   id: integer('id').primaryKey(),
   invoiceId: integer('invoice_id'),
 });
+
 const note = sqliteTable('rp_note', {
   id: integer('id').primaryKey(),
   orderId: integer('order_id'),
@@ -42,6 +49,7 @@ const receipt = sqliteTable('rp_receipt', {
   id: integer('id').primaryKey(),
   orderId: integer('order_id'),
 });
+
 const category = sqliteTable('rp_category', {
   id: integer('id').primaryKey(),
   parentId: integer('parent_id'),
@@ -55,6 +63,7 @@ const receiptRelations: TRelationConfig[] = [
     metadata: { fields: [receipt.orderId], references: [order.id] },
   },
 ];
+
 const categoryRelations: TRelationConfig[] = [
   {
     name: 'parent',
@@ -63,6 +72,7 @@ const categoryRelations: TRelationConfig[] = [
     metadata: { fields: [category.parentId], references: [category.id] },
   },
 ];
+
 const orderRelations: TRelationConfig[] = [
   {
     name: 'invoices',
@@ -72,6 +82,7 @@ const orderRelations: TRelationConfig[] = [
   },
   { name: 'notes', type: RelationTypes.MANY, schema: note, metadata: { relationName: 'order' } },
 ];
+
 const invoiceRelations: TRelationConfig[] = [
   {
     name: 'order',
@@ -86,6 +97,7 @@ const invoiceRelations: TRelationConfig[] = [
     metadata: { relationName: 'invoice' },
   },
 ];
+
 const paymentRelations: TRelationConfig[] = [
   {
     name: 'invoice',
@@ -94,6 +106,7 @@ const paymentRelations: TRelationConfig[] = [
     metadata: { fields: [payment.invoiceId], references: [invoice.id] },
   },
 ];
+
 const noteRelations: TRelationConfig[] = [
   {
     name: 'order',
@@ -109,6 +122,7 @@ class Order extends BaseSqliteEntity<typeof order> {
     return orderRelations;
   };
 }
+
 model({
   name: 'rp_order',
   type: 'entity',
@@ -121,6 +135,7 @@ class Invoice extends BaseSqliteEntity<typeof invoice> {
     return invoiceRelations;
   };
 }
+
 model({
   name: 'rp_invoice',
   type: 'entity',
@@ -133,6 +148,7 @@ class Payment extends BaseSqliteEntity<typeof payment> {
     return paymentRelations;
   };
 }
+
 model({
   name: 'rp_payment',
   type: 'entity',
@@ -146,6 +162,7 @@ class Note extends BaseSqliteEntity<typeof note> {
     return noteRelations;
   };
 }
+
 model({ name: 'rp_note', type: 'entity' })(Note);
 
 /** Reads its order by default: the include comes from the model, not from the caller. */
@@ -155,6 +172,7 @@ class Receipt extends BaseSqliteEntity<typeof receipt> {
     return receiptRelations;
   };
 }
+
 model({
   name: 'rp_receipt',
   type: 'entity',
@@ -169,6 +187,7 @@ class Category extends BaseSqliteEntity<typeof category> {
     return categoryRelations;
   };
 }
+
 model({ name: 'rp_category', type: 'entity', settings: { authorize: { principal: 'category' } } })(
   Category,
 );

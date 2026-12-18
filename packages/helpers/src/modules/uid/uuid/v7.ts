@@ -7,6 +7,7 @@ import { UUID_HEX_OCTETS } from './common/constants.ts';
 const SHARED_SLOT = Symbol.for('@venizia/ignis-helpers:uuid-v7');
 
 const POOL_SIZE = 8 * 256;
+
 const MAX_COUNTER = 0xfff;
 
 /** Time-ordered UUID v7 generator. Use `generate()` for the shared instance or `create()` for one with its own clock state and counter. */

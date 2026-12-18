@@ -10,7 +10,9 @@ import { writeSync } from 'node:fs';
 import { Glob } from 'bun';
 
 const WIKI = new URL('..', import.meta.url).pathname;
+
 const CONTENT = `${WIKI}content`;
+
 const CONFIG = `${WIKI}site/.vitepress/config.mts`;
 
 /** Author-facing skeletons, deliberately never linked from a reader-facing menu. */
@@ -29,6 +31,7 @@ const UNLISTED = [
 ];
 
 const config = await Bun.file(CONFIG).text();
+
 const linked = new Set(
   [...config.matchAll(/link:\s*'([^']+)'/g)]
     .map((m) => {

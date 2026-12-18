@@ -23,6 +23,7 @@ const table = sqliteTable('sqlite_dialect_fixture', {
 const TABLE_NAME = 'sqlite_dialect_fixture';
 
 const sqliteDialect = new SQLiteSyncDialect();
+
 const dialect = new SqliteQueryDialect();
 
 const compile = (expression: SQL | undefined) => {

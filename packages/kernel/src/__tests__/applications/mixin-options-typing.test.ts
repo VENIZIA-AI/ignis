@@ -55,7 +55,9 @@ class NarrowDataSource extends AbstractDataSource<{}, Record<string, unknown>, I
 }
 
 declare const components: IComponentMixin;
+
 declare const configurations: IConfigurationMixin;
+
 declare const dataSources: IRepositoryMixin;
 
 const typeCases = () => {

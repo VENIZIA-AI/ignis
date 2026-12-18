@@ -159,6 +159,7 @@ const check = (logger?: RecordingLogger) => {
 beforeEach(() => {
   return useExecutionRunner({ isInstalled: true });
 });
+
 afterAll(() => {
   return useExecutionRunner({ isInstalled: false });
 });

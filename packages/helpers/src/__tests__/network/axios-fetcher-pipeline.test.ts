@@ -15,6 +15,7 @@ import { FetchSchemaError } from '#src/modules/network/http-request/fetcher/comm
 import { URLFetchError } from '#src/modules/network/url/safety/common/errors';
 
 const hits: Array<{ path: string; headers: Headers; body: string }> = [];
+
 let flaky = 0;
 
 const server = Bun.serve({
@@ -56,7 +57,9 @@ const server = Bun.serve({
 });
 
 const base = `http://127.0.0.1:${server.port}`;
+
 const User = z.object({ id: z.number(), name: z.string() });
+
 const FAST: IRetryBackoffOptions = {
   initialDelay: { value: 1, unit: DurationUnits.MILLISECOND },
   maxDelay: { value: 2, unit: DurationUnits.MILLISECOND },

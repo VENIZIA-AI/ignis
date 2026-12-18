@@ -41,6 +41,7 @@ afterAll(async () => {
 });
 
 const origin = `http://127.0.0.1:${server.port}`;
+
 const Echo = z.object({ contentType: z.string().nullable(), size: z.number() });
 
 describe('a body over the cap has a code of its own', () => {

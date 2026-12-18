@@ -31,7 +31,9 @@ import type {
 } from './common/types.ts';
 
 const CONNECT_RPC_MODULES = ['@connectrpc/connect'];
+
 const CONNECT_RPC_PROTOCOL_MODULE = '@connectrpc/connect/protocol';
+
 const CONNECT_RPC_NODE_MODULE = '@connectrpc/connect-node';
 
 type TConnectHandler<RequestType = unknown, ResponseType = unknown> = (

@@ -16,6 +16,7 @@ const rewrite = (lines: string[]) => {
 };
 
 const IMPORT = `import { post, type TRouteContext } from '@venizia/ignis';`;
+
 const ROUTES = `import { Routes } from './routes';`;
 
 describe('devz codemod typed-route-context: decorated methods', () => {

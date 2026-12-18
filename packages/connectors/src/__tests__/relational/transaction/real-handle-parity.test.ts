@@ -24,8 +24,11 @@ import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
  */
 
 let pgliteClient: PGlite;
+
 let libsqlClient: Client;
+
 let postgresDataSource: TransactionPostgresDataSource;
+
 let sqliteDataSource: TransactionSqliteDataSource;
 
 beforeAll(async () => {

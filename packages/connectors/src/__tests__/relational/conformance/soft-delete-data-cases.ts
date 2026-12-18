@@ -73,7 +73,9 @@ export interface ISoftDeleteDataContext<TTransaction extends ITransaction = ITra
 }
 
 const ME = 'm1';
+
 const OTHER = 'm2';
+
 const MINE = { merchantId: ME };
 
 const MESSAGE = 'deletedAt changes only through deleteById/deleteBy and restoreById/restoreBy';

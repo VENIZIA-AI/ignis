@@ -7,6 +7,7 @@ import { HashAlgorithms, HashOutputEncodings } from '#src/modules/crypto/common/
 import type { THashAlgorithm, THashOutputEncoding } from '#src/modules/crypto/common/index';
 
 const MESSAGE = 'IGNIS hash test payload';
+
 const SECRET = 'super-secret-hmac-key';
 
 describe('Hash', () => {

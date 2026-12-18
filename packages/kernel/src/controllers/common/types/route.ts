@@ -38,6 +38,7 @@ export interface IBindRouteOptions<
 
 /** A zod schema, read by its `_zod` member and never compared structurally, or a raw OpenAPI object. */
 type TRouteSchema = { _zod: unknown } | Record<string, unknown>;
+
 /** A zod object schema of a request part. */
 type TRequestPartSchema = { _zod: unknown };
 

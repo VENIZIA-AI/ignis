@@ -89,6 +89,7 @@ class SqliteShapedDialect extends FilterBuilder {
 }
 
 const postgresBuilder = new PostgresFilterBuilder();
+
 const sqliteBuilder = new SqliteShapedDialect();
 
 const toWhere = (builder: FilterBuilder, where: TWhere) => {

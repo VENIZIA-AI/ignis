@@ -35,6 +35,7 @@ class RelationWiringParentEntity extends BasePostgresEntity<typeof parentTable> 
 }
 
 class RelationWiringParentRepository {}
+
 class RelationWiringParentDataSource extends BasePostgresDataSource {
   override configure(): void {}
 

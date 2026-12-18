@@ -17,7 +17,9 @@ import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/ind
  * at one hop (Variant) and at two (Option through Variant through Product).
  */
 const PRODUCT_TABLE = 'lite_shared_through_product';
+
 const VARIANT_TABLE = 'lite_shared_through_variant';
+
 const OPTION_TABLE = 'lite_shared_through_option';
 
 const productTable = sqliteTable(PRODUCT_TABLE, {
@@ -47,6 +49,7 @@ const optionTable = sqliteTable(OPTION_TABLE, {
 });
 
 const SHARED_SCOPE = { or: [{ merchantId: { inq: ['m1'] } }, { merchantId: null }] };
+
 let productScope: TScopeResolution = SHARED_SCOPE;
 
 /** The parent's `access`, held by reference so a test can flip `write.sharedRows` and the scope shape. */
@@ -144,8 +147,11 @@ class SharedThroughDataSource extends BaseSqliteDataSource<
 }
 
 let client: Client;
+
 let products: DefaultSqliteRepository<typeof productTable>;
+
 let variants: DefaultSqliteRepository<typeof variantTable>;
+
 let options: DefaultSqliteRepository<typeof optionTable>;
 
 beforeAll(async () => {

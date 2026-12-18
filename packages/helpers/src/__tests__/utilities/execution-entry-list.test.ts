@@ -12,6 +12,7 @@ const METHODS = new Set([
   'psubscribe',
   'subscribe',
 ]);
+
 const SCHEDULERS = new Set([
   'createClientFn',
   'createServerFn',

@@ -13,6 +13,7 @@ export * from './no-await-new-chain.rule';
 export * from './no-call-in-loop-head.rule';
 export * from './no-await-promise-chain.rule';
 export * from './no-inline-await.rule';
+export * from './blank-line-between-declarations.rule';
 export * from './no-leaked-render.rule';
 export * from './no-new-error.rule';
 export * from './no-parent-import.rule';

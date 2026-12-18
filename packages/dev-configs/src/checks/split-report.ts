@@ -10,13 +10,18 @@ import { ModuleGraph } from './module-cycles';
 import { CLIOutput } from '../common/cli-output';
 
 const SKIP = new Set(['node_modules', 'dist', '__tests__', 'generated', '.turbo']);
+
 const SOFT_LINE_MARK = 500;
+
 const HUB_EXPORT_MARK = 10;
+
 const DECLARATION_KEYWORDS = ['class', 'const', 'type', 'interface', 'function', 'enum', 'let'];
+
 const DECLARATION = new RegExp(
   `^export\\s+(?:default\\s+)?(?:abstract\\s+)?(${DECLARATION_KEYWORDS.join('|')})\\s+(\\w+)`,
   'gm',
 );
+
 const EXPORTED_CLASS = /^export\s+(?:abstract\s+)?class\s+(\w+)/gm;
 
 interface IFileFacts {

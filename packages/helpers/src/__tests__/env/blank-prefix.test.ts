@@ -11,6 +11,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
  * own: the slot has to be cleared for the constructor to run again.
  */
 const INSTANCE_SLOT = Symbol.for('ignis:application-environment');
+
 const MODULE_PATH = require.resolve('../../modules/env/app-env');
 
 const loadWithPrefix = (opts: { prefix: string | undefined }) => {

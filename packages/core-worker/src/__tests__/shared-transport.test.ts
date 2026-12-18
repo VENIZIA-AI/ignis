@@ -62,6 +62,7 @@ class AnsweringWorker {
 }
 
 type TLockCallback = (lock: unknown) => Promise<unknown>;
+
 type TLockOptions = { ifAvailable?: boolean; signal?: AbortSignal };
 
 /**

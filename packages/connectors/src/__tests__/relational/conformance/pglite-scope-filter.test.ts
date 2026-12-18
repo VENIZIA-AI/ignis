@@ -96,8 +96,11 @@ class ScopeFilterDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSch
 }
 
 let client: PGlite;
+
 let dataSource: ScopeFilterDataSource;
+
 let repository: PGliteSoftDeletableRepository<typeof scopeTable>;
+
 let allowRepository: PGliteDefaultRepository<typeof scopeTable>;
 
 beforeAll(async () => {

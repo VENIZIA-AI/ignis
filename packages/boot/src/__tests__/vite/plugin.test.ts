@@ -6,7 +6,9 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const APP = resolve(process.cwd(), 'src', '__tests__', 'fixtures', 'tsx', 'app');
+
 const GROUPS = resolve(process.cwd(), 'src', '__tests__', 'fixtures', 'groups', 'core');
+
 const AUTO = resolve(process.cwd(), 'src', 'bun', 'auto.ts');
 
 const plugin = (opts: { root?: string; viteRoot: string }) => {

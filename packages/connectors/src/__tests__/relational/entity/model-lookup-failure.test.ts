@@ -6,6 +6,7 @@ import { SqliteFilterBuilder } from '#src/relational/sqlite/query/index';
 
 /** A failed lookup is an error of the query, never a model with fewer settings or no relations. */
 const shops = sqliteTable('lookup_shops', { id: integer('id').primaryKey() });
+
 const items = sqliteTable('lookup_items', {
   id: integer('id').primaryKey(),
   shopId: integer('shop_id')
@@ -21,6 +22,7 @@ const ShopBase = ModelFactory.defineEntity({
     return { items: many(items, { relationName: 'shop' }) };
   },
 });
+
 const ItemBase = ModelFactory.defineEntity({
   table: items,
   relations: () => {
@@ -30,11 +32,14 @@ const ItemBase = ModelFactory.defineEntity({
 
 @model({ type: 'entity' })
 class Shop extends ShopBase {}
+
 @model({ type: 'entity' })
 class Item extends ItemBase {}
 
 let calls = 0;
+
 const parents = sqliteTable('lookup_parents', { id: integer('id').primaryKey() });
+
 const children = sqliteTable('lookup_children', { id: integer('id').primaryKey() });
 
 @model({ type: 'entity' })

@@ -14,6 +14,7 @@ const sharedTable = pgTable('shared_table_items', {
   id: serial('id').primaryKey(),
   name: text('name'),
 });
+
 const registry = MetadataRegistry.getInstance();
 
 const scoped = {
@@ -31,6 +32,7 @@ afterEach(() => {
 beforeEach(() => {
   return useExecutionRunner({ isInstalled: true });
 });
+
 afterAll(() => {
   return useExecutionRunner({ isInstalled: false });
 });

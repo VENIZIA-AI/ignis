@@ -1,5 +1,7 @@
 const DEFAULT_ENTRYPOINT = './dist/index.js';
+
 const DEFAULT_OUTFILE = './dist/bin';
+
 const DEFAULT_COMPILE_TARGET = 'bun-linux-x64';
 
 /** The compile targets Bun's own type names: an operating system, an architecture, and for some a libc or a SIMD level. */

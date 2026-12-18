@@ -17,13 +17,17 @@ const assertType = <Condition extends true>(): Condition | undefined => {
 const postgresTable = pgTable('json_values_pg', {
   ...PostgresDataTypeEnricher.generateColumnDefs(),
 });
+
 const sqliteTableDef = sqliteTable('json_values_sqlite', {
   ...SqliteDataTypeEnricher.generateColumnDefs(),
 });
 
 type TPostgresRow = typeof postgresTable.$inferSelect;
+
 type TPostgresInsert = typeof postgresTable.$inferInsert;
+
 type TSqliteRow = typeof sqliteTableDef.$inferSelect;
+
 type TSqliteInsert = typeof sqliteTableDef.$inferInsert;
 
 describe('the jValue column holds any JSON value, on both dialects', () => {

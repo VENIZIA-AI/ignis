@@ -8,9 +8,13 @@ import { Spawn } from '../../testing/spawn';
 setDefaultTimeout(30_000);
 
 const SCRATCH = join(__dirname, '../../../../../.agents/local/tmp');
+
 mkdirSync(SCRATCH, { recursive: true });
+
 const root = mkdtempSync(join(SCRATCH, 'repo-tmp-'));
+
 mkdirSync(join(root, '.git'));
+
 mkdirSync(join(root, 'packages/deep/src'), { recursive: true });
 
 afterAll(() => {

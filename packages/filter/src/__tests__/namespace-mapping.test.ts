@@ -8,6 +8,7 @@ import { describe, expect, test } from 'bun:test';
  * through a package import.
  */
 const ROOT = resolve(import.meta.dir, '../../../..');
+
 const MAPPING_FILE = join(
   ROOT,
   'packages/dev-configs/src/cli/codemod/namespace-functions/mappings/filter.ts',
@@ -24,6 +25,7 @@ interface IMapping {
 }
 
 const mappingModule = await import(MAPPING_FILE);
+
 const { FILTER_MAPPINGS } = mappingModule as { FILTER_MAPPINGS: ReadonlyArray<IMapping> };
 
 /** The src module behind each specifier of this package. The kernel and the core server re-export `.` with `export *`. */
@@ -35,6 +37,7 @@ const ENTRIES: Record<string, () => Promise<Record<string, unknown>>> = {
     return import('../schemas/index.ts');
   },
 };
+
 const RE_EXPORTERS = ['@venizia/ignis-kernel', '@venizia/ignis'];
 
 describe('the filter entries of the namespace-functions table', () => {

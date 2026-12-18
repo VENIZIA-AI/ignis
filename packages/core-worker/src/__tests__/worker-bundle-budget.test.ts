@@ -12,7 +12,9 @@ import { join } from 'node:path';
  * `make kernel` first). The fixtures live in `fixtures/`.
  */
 const FIXTURES = join(process.cwd(), 'src/__tests__/fixtures');
+
 const MINIMAL_WORKER = join(FIXTURES, 'minimal-worker.probe.ts');
+
 const CONTROLLER_WORKER = join(FIXTURES, 'controller-worker.probe.ts');
 
 /**
@@ -21,6 +23,7 @@ const CONTROLLER_WORKER = join(FIXTURES, 'controller-worker.probe.ts');
  * 25% over today's number, far under what zod brings back.
  */
 const MINIMAL_GZIP_CEILING_BYTES = 56 * 1024;
+
 const MINIMAL_RAW_CEILING_BYTES = 170 * 1024;
 
 const NODE_MODULES_PACKAGE = /node_modules\/(?:\.bun\/[^/]+\/node_modules\/)?((?:@[^/]+\/)?[^/]+)/;

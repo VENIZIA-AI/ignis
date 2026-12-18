@@ -9,6 +9,7 @@ import { join } from 'node:path';
  */
 // Relative to the package root: `import.meta` is unavailable in the CJS half of the dual build.
 const CONTAINER_ENTRY = join(process.cwd(), 'src/helpers/inversion/container.ts');
+
 const METADATA_ENTRY = join(process.cwd(), 'src/metadata.ts');
 
 /** Roughly double today's measurement - loose enough for ordinary growth, far under the 437 KB a re-merged zod import costs. */
@@ -210,6 +211,7 @@ describe('the statuses entry carries the status codes and nothing else', () => {
  * text: a minified bundle keeps no package names.
  */
 const FORBIDDEN_INPUT = /node_modules\/(hono|@hono|drizzle-orm)\//;
+
 const BASE_ENTRIES = [
   ['component', 'BaseComponent'],
   ['provider', 'BaseProvider'],

@@ -4,9 +4,11 @@ import type { IArtifactGroup, TArtifactIndexInput } from '#src/applications/comm
 import { afterEach, describe, expect, test } from 'bun:test';
 
 const helper = ArtifactIndexHelper.getInstance();
+
 const application = {};
 
 class StockService {}
+
 class StockController {}
 
 afterEach(() => {

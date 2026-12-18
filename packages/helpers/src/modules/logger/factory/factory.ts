@@ -98,7 +98,9 @@ class LoggerDelegator extends AbstractLogger {
 
 /** A bundle can carry two copies of this module - the application's ESM import and core's CJS require. The chosen provider, the level and a counter of choices live in these globalThis slots so `use()` in one copy is seen, on the next line, by the loggers of the other. */
 const PROVIDER_SLOT = Symbol.for('ignis:logger-provider');
+
 const LEVEL_SLOT = Symbol.for('ignis:logger-level');
+
 const GENERATION_SLOT = Symbol.for('ignis:logger-generation');
 
 /**

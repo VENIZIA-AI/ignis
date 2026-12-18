@@ -30,10 +30,13 @@ const SASL: SASLOptions | undefined =
     : undefined;
 
 const CLIENT_ID = process.env.APP_ENV_KAFKA_CLIENT_ID ?? 'ignis-it';
+
 const isLive = BROKERS.length > 0;
+
 const live = isLive ? test : test.skip;
 
 const RUN = Date.now();
+
 const TIMEOUT = 45_000;
 
 if (!isLive) {
@@ -81,6 +84,7 @@ const settleQuietly = async (opts: {
 };
 
 const createdTopics: string[] = [];
+
 let topicSeq = 0;
 
 const freshTopicName = (): string => {
@@ -92,6 +96,7 @@ const freshTopicName = (): string => {
 };
 
 let admin: KafkaAdminHelper;
+
 let producer: KafkaProducerHelper;
 
 const createTopic = async (topic: string, partitions = 1): Promise<void> => {

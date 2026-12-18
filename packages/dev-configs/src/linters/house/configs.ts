@@ -5,6 +5,7 @@ import { paddingConfigs } from '../padding';
 import { reactNamingConventionConfigs } from '../react-eslint';
 import { asyncRuleConfigs } from './async-rules';
 import { HOUSE_PLUGIN_NAMESPACE } from './common';
+import { BlankLineBetweenDeclarationsRule } from './blank-line-between-declarations.rule';
 import { ConstClassValuesRule } from './const-class-values.rule';
 import { EffectCleanupConsistencyRule } from './effect-cleanup-consistency.rule';
 import { MaxParamsOwnRule } from './max-params-own.rule';
@@ -26,6 +27,7 @@ import { ZodSchemaConventionRule } from './zod-schema-convention.rule';
 import { houseEslintPlugin } from './plugin';
 
 const SOURCE_FILES = ['**/*.{ts,tsx,mts,cts}'];
+
 const TEST_FILES = ['**/__tests__/**', '**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}'];
 
 /**
@@ -49,6 +51,7 @@ const houseRuleConfigs: Linter.Config[] = [
     files: SOURCE_FILES,
     plugins: { [HOUSE_PLUGIN_NAMESPACE]: houseEslintPlugin },
     rules: {
+      [BlankLineBetweenDeclarationsRule.NAME]: BlankLineBetweenDeclarationsRule.build(),
       [MaxParamsOwnRule.NAME]: MaxParamsOwnRule.build(),
       [NoCallInLoopHeadRule.NAME]: NoCallInLoopHeadRule.build(),
       'max-depth': ['error', 3],

@@ -5,7 +5,9 @@ import { CheckCommand } from '../../cli/check';
 import { CatalogCheck } from '../../checks/catalog';
 
 const SCRATCH = join(__dirname, '../../../../../.agents/local/tmp');
+
 mkdirSync(SCRATCH, { recursive: true });
+
 const roots: string[] = [];
 
 afterAll(() => {

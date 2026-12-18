@@ -88,11 +88,17 @@ class TypedRouteContextFlags {
 }
 
 const PACKAGES = ['@venizia/ignis', '@venizia/ignis-kernel'];
+
 const DECORATORS = new Set(['api', 'get', 'post', 'put', 'patch', 'del']);
+
 const CONTEXT = 'TRouteContext';
+
 const HANDLER = 'TRouteHandler';
+
 const TYPED = 'TContextOf';
+
 const RESPONSE = 'TJSONResponse';
+
 /** The name 0.5.0 exported, which the code this codemod migrates still imports. */
 const JSON_RESPONSE_0_5_0 = 'TJsonResponse';
 

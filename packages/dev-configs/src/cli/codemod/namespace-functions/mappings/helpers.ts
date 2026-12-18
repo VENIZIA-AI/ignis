@@ -1,11 +1,17 @@
 import type { INamespaceMapping } from '../mapping';
 
 const ROOT = '@venizia/ignis-helpers';
+
 const CORE = '@venizia/ignis-helpers/core';
+
 const COMMON = '@venizia/ignis-helpers/common';
+
 const UUID = '@venizia/ignis-helpers/uuid';
+
 const PINO = '@venizia/ignis-helpers/pino';
+
 const WINSTON = '@venizia/ignis-helpers/winston';
+
 const KAFKA = '@venizia/ignis-helpers/kafka';
 
 /** The type guards of `@venizia/ignis-helpers`, which keep their positional argument. */

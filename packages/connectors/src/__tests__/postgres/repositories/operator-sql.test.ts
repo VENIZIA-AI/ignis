@@ -14,6 +14,7 @@ const table = pgTable('operator_sql_fixture', {
 });
 
 const builder = new PostgresFilterBuilder();
+
 const dialect = new PgDialect();
 
 const compile = (where: Record<string, unknown>) => {

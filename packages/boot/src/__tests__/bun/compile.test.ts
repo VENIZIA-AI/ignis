@@ -6,8 +6,11 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const FIXTURES = resolve(process.cwd(), 'src', '__tests__', 'fixtures');
+
 const KERNEL_STUB = resolve(process.cwd(), 'src', '__tests__', 'bun', 'kernel-stub-module.ts');
+
 const AUTO_SOURCE = resolve(process.cwd(), 'src', 'bun', 'auto.ts');
+
 const workspace = mkdtempSync(join(tmpdir(), 'ignis-compile-'));
 
 afterAll(() => {

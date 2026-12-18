@@ -7,8 +7,11 @@ import { ScopeThroughLink } from '#src/relational/core/scope/through';
 import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
 
 const registry = MetadataRegistry.getInstance();
+
 const first = pgTable('guard_first', { id: integer('id').primaryKey() });
+
 const second = pgTable('guard_second', { id: integer('id').primaryKey() });
+
 const KEYS = ['GuardA', 'GuardB', 'GuardStatic', 'GuardFixed', 'GuardLazy'];
 
 describe('a name is one model', () => {

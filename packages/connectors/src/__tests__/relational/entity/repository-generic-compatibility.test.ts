@@ -12,6 +12,7 @@ const usersTable = pgTable('users', {
   id: serial('id').primaryKey(),
   email: varchar('email', { length: 255 }).notNull(),
 });
+
 type TUserSchema = typeof usersTable;
 
 /** `SoftDeletableRepository`'s schema bound requires a `deletedAt` column. */
@@ -20,6 +21,7 @@ const softUsersTable = pgTable('soft_users', {
   email: varchar('email', { length: 255 }).notNull(),
   deletedAt: timestamp('deleted_at'),
 });
+
 type TSoftUserSchema = typeof softUsersTable;
 
 describe('one explicit type argument still compiles', () => {

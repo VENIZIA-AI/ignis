@@ -3,6 +3,7 @@ import { existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 const SKIPPED_DIRECTORIES = new Set(['node_modules', 'dist', 'build', '.git']);
+
 const SOURCE_PATTERN = /\.(?:ts|tsx|mts|cts)$/;
 
 /**

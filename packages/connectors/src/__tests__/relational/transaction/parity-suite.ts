@@ -36,6 +36,7 @@ export interface ITransactionParityProbe {
 }
 
 export const ALREADY_ENDED_COMMIT = '[Transaction][commit] Transaction already ended';
+
 export const ALREADY_ENDED_ROLLBACK = '[Transaction][rollback] Transaction already ended';
 
 /** Settles a promise into the value it rejected with, or `undefined` when it resolved. */

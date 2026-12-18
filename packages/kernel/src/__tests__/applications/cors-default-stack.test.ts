@@ -15,7 +15,9 @@ class CorsApplication extends RESTApplication {
 }
 
 const ORIGIN = 'https://app.example';
+
 const OTHER_ORIGIN = 'https://other.example';
+
 const BODY = 'x'.repeat(100);
 
 const buildServer = async (opts: { middlewares?: IApplicationConfigs['middlewares'] }) => {

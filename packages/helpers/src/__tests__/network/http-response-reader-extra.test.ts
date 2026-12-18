@@ -2,6 +2,7 @@ import { HTTPResponseReader } from '#src/modules/network/http-request/fetcher/co
 import { describe, expect, test } from 'bun:test';
 
 const marked = new Headers({ 'x-response-extra': 'counts' });
+
 const rows = [{ id: 1 }];
 
 describe('HTTPResponseReader.readExtra', () => {

@@ -26,6 +26,7 @@ export type TOrigin =
   | string
   | string[]
   | ((origin: string, c: Context) => TNullable<Promise<TNullable<string>> | string>);
+
 /** Options of the CORS middleware the framework installs first. `origin` is required. */
 export interface ICORSOptions extends IBaseMiddlewareOptions {
   origin: TOrigin;
@@ -39,8 +40,10 @@ export interface ICORSOptions extends IBaseMiddlewareOptions {
 
 /** Decides whether the request `Origin` is allowed for the CSRF check. */
 export type TIsAllowedOriginHandler = (origin: string, context: Context) => boolean;
+
 /** One value of the `Sec-Fetch-Site` header, taken from `SecFetchSiteValues`. */
 export type TSecFetchSite = (typeof SecFetchSiteValues)[number];
+
 /** Decides whether the request `Sec-Fetch-Site` value is allowed for the CSRF check. */
 export type TIsAllowedSecFetchSiteHandler = (
   secFetchSite: TSecFetchSite,

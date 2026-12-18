@@ -78,6 +78,7 @@ const configs: IApplicationConfigs = {
 };
 
 let application: FrameApplication;
+
 let origin: string;
 
 beforeAll(async () => {

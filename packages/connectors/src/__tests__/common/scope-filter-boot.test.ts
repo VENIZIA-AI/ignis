@@ -47,6 +47,7 @@ const register = (opts: {
 beforeEach(() => {
   return useExecutionRunner({ isInstalled: true });
 });
+
 afterAll(() => {
   return useExecutionRunner({ isInstalled: false });
 });

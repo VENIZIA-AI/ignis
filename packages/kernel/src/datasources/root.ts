@@ -29,6 +29,7 @@ export const DATA_SOURCE_BRAND = Symbol.for('@venizia/ignis-kernel:abstract-data
 
 /** The two ways a race between the open and its timeout can end. */
 const OPEN_DONE = 'done';
+
 const OPEN_TIMED_OUT = 'timed-out';
 
 /**

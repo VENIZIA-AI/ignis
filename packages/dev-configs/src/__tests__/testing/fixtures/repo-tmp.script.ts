@@ -2,9 +2,13 @@
 import { RepoTmp } from '../../../testing/repo-tmp';
 
 const [root] = process.argv.slice(2);
+
 const first = RepoTmp.apply({ root });
+
 const second = RepoTmp.apply({ root });
+
 const child = Bun.spawnSync({ cmd: ['sh', '-c', 'printf "%s" "$TMPDIR"'] });
+
 const explicit = Bun.spawnSync({
   cmd: ['sh', '-c', 'printf "%s" "$TMPDIR"'],
   env: { ...process.env, TMPDIR: '/explicit' },

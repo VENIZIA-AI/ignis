@@ -4,17 +4,21 @@ import { MailMessage } from './message.ts';
 import { MailAttachment } from './attachment.ts';
 
 const CRLF = '\r\n';
+
 const BASE64_LINE_LENGTH = 76;
+
 /** RFC 5322 recommends folding well under its own 998-byte hard limit; 78 matches common MTA
  * practice. This is a *soft* preferred width, not a hard requirement - {@link foldHeaderLine}
  * only forces a line break past it when a natural whitespace break point exists nearby. */
 const MAX_HEADER_LINE_LENGTH = 78;
+
 /** The real hard requirement: SES rejects any raw-message physical line at or over 1000 bytes.
  * A 10-byte margin below that, and comfortably under RFC 5322's own 998-octet hard limit. Only
  * an unbroken token that would itself cross this line forces {@link foldHeaderLine}'s
  * content-altering hard-wrap fallback - below it, one long line is safer than corrupting an
  * atomic value (a single very long address, an unbroken encoded-word) by splitting it. */
 const MAX_HEADER_HARD_LIMIT = 990;
+
 /** RFC 2047 caps one encoded-word (`=?charset?B?...?=` included) at 75 characters. */
 const ENCODED_WORD_MAX_LENGTH = 75;
 

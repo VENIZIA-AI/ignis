@@ -15,7 +15,9 @@ import type { IJWSTokenServiceOptions, IJWTTokenPayload } from '@venizia/ignis-k
  */
 
 const SECRET = 'a-test-secret-that-is-long-enough-for-hs256';
+
 const KEY = new TextEncoder().encode(SECRET);
+
 const CLAIMS = { issuer: 'identity', audience: 'inventory' };
 
 const buildService = (overrides?: Partial<IJWSTokenServiceOptions>): JWSTokenService => {

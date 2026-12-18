@@ -1,7 +1,9 @@
 import type { INamespaceMapping } from '../mapping';
 
 const CHECKS = ['@venizia/dev-configs/checks'];
+
 const TESTING = ['@venizia/dev-configs/testing'];
+
 const LINTERS = ['@venizia/dev-configs', '@venizia/dev-configs/linters'];
 
 /**

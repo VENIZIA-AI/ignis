@@ -128,6 +128,7 @@ class ResolveSqliteDataSource extends BaseSqliteDataSource<
 }
 
 let client: Client;
+
 let dataSource: ResolveSqliteDataSource;
 
 /** The repository for an entity. */

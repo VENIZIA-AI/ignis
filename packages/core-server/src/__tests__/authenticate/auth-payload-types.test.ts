@@ -27,6 +27,7 @@ const PinChangePasswordSchema = z.object({
   verifyKey: z.string(),
   newCredential: z.string().min(8),
 });
+
 type TPinChangePassword = z.infer<typeof PinChangePasswordSchema>;
 
 describe('auth controller payload request schemas', () => {

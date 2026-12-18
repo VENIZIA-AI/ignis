@@ -10,6 +10,7 @@ import { BFFEnvelope } from '#src/envelope/encode';
 import type { IBFFRequestEnvelope, IBFFResponseEnvelope } from '#src/envelope/common/index';
 
 const ORIGIN = 'http://ignis.internal';
+
 const ORDER_NOT_FOUND_CODE = 'server.sale.order.not_found';
 
 @controller({ path: '/orders' })

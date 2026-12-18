@@ -16,6 +16,7 @@ interface ISeenRequest {
 }
 
 const servers: Array<{ stop: () => void }> = [];
+
 const directories: string[] = [];
 
 afterEach(() => {

@@ -21,6 +21,7 @@ const createDeferred = <T>(): IDeferred<T> => {
 };
 
 const openServers: Array<NetworkTCPServer> = [];
+
 const openSockets: Array<Socket> = [];
 
 let serverCounter = 0;

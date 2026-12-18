@@ -9,7 +9,9 @@ import { AppEnvs } from '@venizia/ignis-helpers';
 const HOST = '127.0.0.1';
 
 const SignUpResponse = z.object({ id: z.uuid({ version: 'v7' }), username: z.string() });
+
 const SignInResponse = z.object({ token: z.jwt() });
+
 const ConfigurationResponse = z.object({
   data: z.object({
     id: z.uuid({ version: 'v7' }),

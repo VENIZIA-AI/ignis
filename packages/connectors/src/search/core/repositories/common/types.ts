@@ -19,6 +19,7 @@ export class SearchFilterOutcomes extends ConstClass {
   /** Absorbing false - can never match, so the engine must not be asked. */
   static readonly MATCH_NONE = 'matchNone';
 }
+
 /** Union of the `SearchFilterOutcomes` values. */
 export type TSearchFilterOutcome = TConstValue<typeof SearchFilterOutcomes>;
 
