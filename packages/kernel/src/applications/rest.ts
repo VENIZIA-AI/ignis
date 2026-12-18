@@ -143,7 +143,7 @@ export abstract class RESTApplication<
     if (bodyLimitOptions && bodyLimitOptions.enable !== false) {
       const { maxSize, path, onError } = bodyLimitOptions;
 
-      SizeMultipliers.require({
+      SizeMultipliers.requireBytes({
         size: maxSize,
         name: '[registerDefaultMiddlewares] configs.middlewares.bodyLimit.maxSize',
       });

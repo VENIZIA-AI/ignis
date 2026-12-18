@@ -322,7 +322,7 @@ export abstract class AbstractNetworkFetchableHelper<
       (guard === undefined ? undefined : URLSafetyDefaults.MAX_SIZE);
 
     if (maxSize !== undefined) {
-      SizeMultipliers.require({ size: maxSize, name: 'maxSize' });
+      SizeMultipliers.requireBytes({ size: maxSize, name: 'maxSize' });
     }
 
     return {
@@ -598,7 +598,7 @@ export abstract class AbstractNetworkFetchableHelper<
     const { maxSize, schema } = call;
 
     if (maxSize !== undefined) {
-      const maxBytes = SizeMultipliers.require({ size: maxSize, name: 'maxSize' });
+      const maxBytes = SizeMultipliers.requireBytes({ size: maxSize, name: 'maxSize' });
       const declaredLength = BodyLimit.readDeclaredLength({ headers: exchange.headers });
 
       if (declaredLength > maxBytes) {

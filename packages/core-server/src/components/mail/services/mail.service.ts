@@ -52,7 +52,7 @@ export class MailService extends BaseService implements IMailService {
         const result2 = await MailAttachment.resolve({
           attachments: message.attachments,
           attachmentRoot: this.options.attachmentRoot,
-          maxBytes: SizeMultipliers.require({
+          maxBytes: SizeMultipliers.requireBytes({
             size: this.options.maxAttachmentSize ?? MailDefaults.MAX_ATTACHMENT_SIZE,
             name: 'maxAttachmentSize',
           }),

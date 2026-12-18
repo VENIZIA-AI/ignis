@@ -274,7 +274,7 @@ export class AxiosFetcher extends AbstractNetworkFetchableHelper<
       ...(isManualRedirect ? { maxRedirects: 0 } : {}),
       ...(maxSize === undefined
         ? {}
-        : { maxContentLength: SizeMultipliers.require({ size: maxSize, name: 'maxSize' }) }),
+        : { maxContentLength: SizeMultipliers.requireBytes({ size: maxSize, name: 'maxSize' }) }),
     };
     const isPinned = addresses.length > 0 && !proxy;
     const protocol = this.getProtocol(url.toString());

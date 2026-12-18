@@ -267,7 +267,7 @@ export abstract class ServerApplication<
       ...(maxRequestBodySize === undefined
         ? {}
         : {
-            maxRequestBodySize: SizeMultipliers.require({
+            maxRequestBodySize: SizeMultipliers.requireBytes({
               size: maxRequestBodySize,
               name: 'configs.server.maxRequestBodySize',
             }),

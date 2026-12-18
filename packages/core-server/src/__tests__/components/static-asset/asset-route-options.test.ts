@@ -109,7 +109,7 @@ describe('StaticAssetRouteOptions.appendBodyLimit', () => {
     // The limit is a route limit: the default stands aside for it.
     expect(large).toHaveLength(1);
     expect(
-      SizeMultipliers.require({ size: BodyLimits.DEFAULT_MAX_SIZE, name: 'default' }),
+      SizeMultipliers.requireBytes({ size: BodyLimits.DEFAULT_MAX_SIZE, name: 'default' }),
     ).toBeLessThan(
       StaticAssetRouteOptions.ceiling({ maxBytes: 20 * 1024 * 1024, maxFiles: 10 }).value,
     );

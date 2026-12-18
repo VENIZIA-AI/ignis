@@ -51,7 +51,7 @@ export class StaticAssetLimit {
   }): Promise<number> {
     const size = await StaticAssetLimit.resolve(opts);
 
-    return SizeMultipliers.require({
+    return SizeMultipliers.requireBytes({
       size,
       name: opts.name,
       statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
@@ -90,7 +90,7 @@ export class StaticAssetLimit {
     const { limit, name } = opts;
 
     if (typeof limit !== 'function' && !(limit instanceof Promise)) {
-      SizeMultipliers.require({ size: limit, name });
+      SizeMultipliers.requireBytes({ size: limit, name });
     }
   }
 

@@ -25,7 +25,7 @@ export class BodyLimit {
     maxBytes?: never;
   }): ReadableStream<Uint8Array> {
     const { source } = opts;
-    const maxBytes = SizeMultipliers.require({
+    const maxBytes = SizeMultipliers.requireBytes({
       size: opts.maxSize ?? DEFAULT_MAX_SIZE,
       name: 'maxSize',
     });
@@ -60,7 +60,7 @@ export class BodyLimit {
   /** At most `maxSize` of the body, then the rest released; a body that fails halfway answers what arrived. Never throws on size: a refused status must still say what it was. */
   static async readPrefix(opts: { response: Response; maxSize: ISize }): Promise<Uint8Array> {
     const { response } = opts;
-    const maxBytes = SizeMultipliers.require({ size: opts.maxSize, name: 'maxSize' });
+    const maxBytes = SizeMultipliers.requireBytes({ size: opts.maxSize, name: 'maxSize' });
     const reader = response.body?.getReader();
     const chunks: Uint8Array[] = [];
     let received = 0;
@@ -124,7 +124,7 @@ export class BodyLimit {
     maxBytes?: never;
   }): Promise<Uint8Array> {
     const { response } = opts;
-    const maxBytes = SizeMultipliers.require({
+    const maxBytes = SizeMultipliers.requireBytes({
       size: opts.maxSize ?? DEFAULT_MAX_SIZE,
       name: 'maxSize',
     });

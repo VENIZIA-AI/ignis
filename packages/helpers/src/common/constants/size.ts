@@ -51,14 +51,14 @@ export class SizeMultipliers {
    * turns into "no limit" is worse than a refused start. `name` is the option's path, for the message.
    * `statusCode` is for a size read while serving a request: the caller did not choose it, so it is the server's 500, not a 400.
    */
-  static require(opts: { size: ISize; name: string; statusCode?: number }): number {
+  static requireBytes(opts: { size: ISize; name: string; statusCode?: number }): number {
     const { size, name, statusCode } = opts;
     const bytes = this.toBytes(size);
 
     if (bytes === null || bytes < 0) {
       throw getError({
         statusCode,
-        message: `[SizeMultipliers.require] ${name} must be { value: a non-negative number, unit: one of ${SizeUnits.values().join(', ')} } | value: ${JSON.stringify(size)}`,
+        message: `[SizeMultipliers.requireBytes] ${name} must be { value: a non-negative number, unit: one of ${SizeUnits.values().join(', ')} } | value: ${JSON.stringify(size)}`,
       });
     }
 

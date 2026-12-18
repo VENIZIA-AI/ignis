@@ -105,7 +105,7 @@ export class BunS3Helper extends BaseStorageHelper {
 
     this.transfer = {
       partSize: options.partSize
-        ? SizeMultipliers.require({ size: options.partSize, name: 'partSize' })
+        ? SizeMultipliers.requireBytes({ size: options.partSize, name: 'partSize' })
         : undefined,
       queueSize: options.queueSize,
       retry: options.retry,

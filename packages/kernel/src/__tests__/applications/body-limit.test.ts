@@ -424,7 +424,7 @@ const buildRouteServer = async (opts: { middlewares?: IApplicationConfigs['middl
   return server;
 };
 
-const DEFAULT = SizeMultipliers.require({
+const DEFAULT = SizeMultipliers.requireBytes({
   size: BodyLimits.DEFAULT_MAX_SIZE,
   name: 'DEFAULT_MAX_SIZE',
 });

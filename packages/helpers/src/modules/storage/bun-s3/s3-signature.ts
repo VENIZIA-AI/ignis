@@ -331,7 +331,7 @@ export class S3Signature {
       contentType,
     } = opts;
 
-    const maxBytes = SizeMultipliers.require({ size: maxSize, name: 'maxSize' });
+    const maxBytes = SizeMultipliers.requireBytes({ size: maxSize, name: 'maxSize' });
     const now = new Date();
     const { amzDate, dateStamp } = S3Signature.toAmzDate({ now });
     const credential = `${accessKey}/${S3Signature.buildCredentialScope({ dateStamp, region })}`;

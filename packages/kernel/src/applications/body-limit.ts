@@ -35,7 +35,10 @@ export class BodyLimits {
     onError?: (context: Context) => Response | Promise<Response>;
   }): MiddlewareHandler {
     const { maxSize, onError } = opts;
-    const maxBytes = SizeMultipliers.require({ size: maxSize, name: 'BodyLimits.limiter maxSize' });
+    const maxBytes = SizeMultipliers.requireBytes({
+      size: maxSize,
+      name: 'BodyLimits.limiter maxSize',
+    });
 
     return bodyLimit({
       maxSize: maxBytes,
@@ -66,7 +69,7 @@ export class BodyLimits {
     if (typeof maxSize === 'function') {
       const resolving: MiddlewareHandler = async (context, next) => {
         const size = await maxSize(context);
-        const bytes = SizeMultipliers.require({
+        const bytes = SizeMultipliers.requireBytes({
           size,
           name: 'BodyLimits.route maxSize',
           statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
@@ -81,7 +84,10 @@ export class BodyLimits {
       return Object.assign(resolving, { [ROUTE_BODY_LIMIT]: Number.POSITIVE_INFINITY });
     }
 
-    const maxBytes = SizeMultipliers.require({ size: maxSize, name: 'BodyLimits.route maxSize' });
+    const maxBytes = SizeMultipliers.requireBytes({
+      size: maxSize,
+      name: 'BodyLimits.route maxSize',
+    });
 
     return Object.assign(BodyLimits.limiter({ maxSize, onError }), {
       [ROUTE_BODY_LIMIT]: maxBytes,

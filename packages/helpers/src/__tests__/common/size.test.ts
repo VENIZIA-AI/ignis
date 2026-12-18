@@ -58,18 +58,26 @@ describe('SizeMultipliers - converting a size to bytes', () => {
   });
 
   test('require answers whole bytes and throws, naming the option, for a size that is not one', () => {
-    expect(SizeMultipliers.require({ size: { unit: 'megabyte', value: 2 }, name: 'maxSize' })).toBe(
-      2_097_152,
-    );
-    expect(SizeMultipliers.require({ size: { unit: 'byte', value: 0 }, name: 'maxSize' })).toBe(0);
+    expect(
+      SizeMultipliers.requireBytes({ size: { unit: 'megabyte', value: 2 }, name: 'maxSize' }),
+    ).toBe(2_097_152);
+    expect(
+      SizeMultipliers.requireBytes({ size: { unit: 'byte', value: 0 }, name: 'maxSize' }),
+    ).toBe(0);
     expect(() => {
-      return SizeMultipliers.require({ size: { unit: 'megabyte', value: -1 }, name: 'maxSize' });
+      return SizeMultipliers.requireBytes({
+        size: { unit: 'megabyte', value: -1 },
+        name: 'maxSize',
+      });
     }).toThrow(/maxSize must be/);
     expect(() => {
-      return SizeMultipliers.require({ size: foreign('{"unit":"mb","value":1}'), name: 'maxSize' });
+      return SizeMultipliers.requireBytes({
+        size: foreign('{"unit":"mb","value":1}'),
+        name: 'maxSize',
+      });
     }).toThrow(/maxSize must be/);
     expect(() => {
-      return SizeMultipliers.require({ size: foreign('5'), name: 'limits.maxMessageSize' });
+      return SizeMultipliers.requireBytes({ size: foreign('5'), name: 'limits.maxMessageSize' });
     }).toThrow(/limits.maxMessageSize/);
   });
 });

@@ -498,13 +498,13 @@ export class WebSocketServerHelper<
         }
       }),
       perMessageDeflate: config.perMessageDeflate,
-      maxPayloadLength: SizeMultipliers.require({
+      maxPayloadLength: SizeMultipliers.requireBytes({
         size: config.maxPayloadSize ?? WebSocketDefaults.MAX_PAYLOAD_SIZE,
         name: 'serverOptions.maxPayloadSize',
       }),
       idleTimeout: config.idleTimeout,
       backpressureLimit: config.backpressureLimit
-        ? SizeMultipliers.require({
+        ? SizeMultipliers.requireBytes({
             size: config.backpressureLimit,
             name: 'serverOptions.backpressureLimit',
           })

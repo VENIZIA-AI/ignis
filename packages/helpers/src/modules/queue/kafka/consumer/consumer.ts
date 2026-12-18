@@ -164,11 +164,11 @@ export class KafkaConsumerHelper<
       rebalanceTimeout:
         opts.rebalanceTimeout ?? opts.sessionTimeout ?? KafkaDefaults.SESSION_TIMEOUT,
       highWaterMark: opts.highWaterMark ?? KafkaDefaults.HIGH_WATER_MARK,
-      minBytes: SizeMultipliers.require({
+      minBytes: SizeMultipliers.requireBytes({
         size: opts.minSize ?? KafkaDefaults.MIN_SIZE,
         name: 'minSize',
       }),
-      maxBytes: SizeMultipliers.require({
+      maxBytes: SizeMultipliers.requireBytes({
         size: opts.maxSize ?? KafkaDefaults.MAX_SIZE,
         name: 'maxSize',
       }),
