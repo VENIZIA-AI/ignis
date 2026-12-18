@@ -68,7 +68,8 @@ describe('@venizia/ignis-connectors/testing', () => {
 });
 
 describe('production code never imports the testing entry', () => {
-  const TESTING_IMPORT = /from\s+['"](?:#src\/testing(?:\/index)?|@venizia\/ignis-connectors\/testing)['"]/;
+  const TESTING_IMPORT =
+    /from\s+['"](?:#src\/testing(?:\/index)?|@venizia\/ignis-connectors\/testing)['"]/;
 
   const findImporters = async (opts: { pattern: string }): Promise<string[]> => {
     const importers: string[] = [];
