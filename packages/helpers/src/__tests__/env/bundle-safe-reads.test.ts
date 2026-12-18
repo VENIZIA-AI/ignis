@@ -27,7 +27,7 @@ const runBundled = async (opts: {
   const outfile = path.join(probeDirectory, `${opts.name}.bundle.js`);
   await writeFile(entryPath, opts.entrySource);
 
-  // cwd is the package: the barrel's `@/` imports resolve through this package's tsconfig.
+  // cwd is the package: the barrel's `#src/` imports resolve through this package's `package.json`.
   const build = Spawn.syncBounded({
     cmd: ['bun', 'build', '--target=bun', entryPath, '--outfile', outfile],
     cwd: PACKAGE_ROOT,

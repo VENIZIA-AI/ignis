@@ -17,7 +17,7 @@ describe('metadata registries', () => {
     for (const path of REGISTRY_PATHS) {
       const source = await Bun.file(path).text();
 
-      expect(source).not.toMatch(/from '@\/connectors\//);
+      expect(source).not.toMatch(/from '#src\/connectors\//);
     }
   });
 

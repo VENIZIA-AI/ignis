@@ -227,8 +227,8 @@ describe('Execution.isPromiseLike', () => {
 describe('Execution.fireAndForget logging a rejection', () => {
   /** A driver error carries the query it failed on: a log must not print the error's own fields. */
   const script = (opts: { logger: string }) => {
-    return `import { Execution } from '@/modules/execution';
-    import { LogFormat } from '@/modules/logger/formatting';
+    return `import { Execution } from '#src/modules/execution/index';
+    import { LogFormat } from '#src/modules/logger/formatting/index';
     const deepSplat = {
       for: () => ({
         error: (message, ...args) => console.error(LogFormat.message({ message, args })),

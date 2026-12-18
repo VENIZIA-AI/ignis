@@ -402,7 +402,7 @@ describe('the core stays portable', () => {
     expect(specifiers.length).toBeGreaterThan(0);
 
     for (const specifier of specifiers) {
-      expect(specifier.startsWith('.') || specifier.startsWith('@/')).toBe(true);
+      expect(specifier.startsWith('.') || specifier.startsWith('#src/')).toBe(true);
     }
 
     expect(source).not.toMatch(/\b(process|Bun|console|window|document|globalThis)\b/);

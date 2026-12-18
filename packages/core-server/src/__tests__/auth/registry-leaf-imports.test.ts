@@ -26,8 +26,8 @@ describe('auth providers import registry leaves, not barrels', () => {
       relative: 'authenticate/providers/authentication.provider.ts',
     });
 
-    expect(source).not.toMatch(/from '\.\.\/strategies';/);
-    expect(source).toMatch(/from '\.\.\/strategies\/strategy-registry';/);
+    expect(source).not.toMatch(/from '\.\.\/strategies(?:\/index\.ts)?';/);
+    expect(source).toMatch(/from '\.\.\/strategies\/strategy-registry\.ts';/);
   });
 
   test('AuthorizationProvider does not import the enforcers barrel', async () => {
@@ -35,8 +35,8 @@ describe('auth providers import registry leaves, not barrels', () => {
       relative: 'authorize/providers/authorization.provider.ts',
     });
 
-    expect(source).not.toMatch(/from '\.\.\/enforcers';/);
-    expect(source).toMatch(/from '\.\.\/enforcers\/enforcer-registry';/);
+    expect(source).not.toMatch(/from '\.\.\/enforcers(?:\/index\.ts)?';/);
+    expect(source).toMatch(/from '\.\.\/enforcers\/enforcer-registry\.ts';/);
   });
 
   test('AuthorizationProvider does not import IAuthUser from the authenticate barrel', async () => {
@@ -44,8 +44,8 @@ describe('auth providers import registry leaves, not barrels', () => {
       relative: 'authorize/providers/authorization.provider.ts',
     });
 
-    expect(source).not.toMatch(/from '\.\.\/\.\.\/authenticate';/);
-    expect(source).toMatch(/from '\.\.\/\.\.\/authenticate\/common\/types';/);
+    expect(source).not.toMatch(/from '\.\.\/\.\.\/authenticate(?:\/index\.ts)?';/);
+    expect(source).toMatch(/from '\.\.\/\.\.\/authenticate\/common\/types\/index\.ts';/);
   });
 
   test('AuthorizationEnforcerRegistry does not import IAuthUser from the authenticate barrel', async () => {
@@ -53,8 +53,8 @@ describe('auth providers import registry leaves, not barrels', () => {
       relative: 'authorize/enforcers/enforcer-registry.ts',
     });
 
-    expect(source).not.toMatch(/from '\.\.\/\.\.\/authenticate';/);
-    expect(source).toMatch(/from '\.\.\/\.\.\/authenticate\/common\/types';/);
+    expect(source).not.toMatch(/from '\.\.\/\.\.\/authenticate(?:\/index\.ts)?';/);
+    expect(source).toMatch(/from '\.\.\/\.\.\/authenticate\/common\/types\/index\.ts';/);
   });
 
   // authorize/common/types/ is transitively reached by both providers via '../common' - not one of
@@ -69,12 +69,12 @@ describe('auth providers import registry leaves, not barrels', () => {
     );
 
     for (const source of sources) {
-      expect(source).not.toMatch(/from '\.\.\/\.\.\/\.\.\/authenticate';/);
+      expect(source).not.toMatch(/from '\.\.\/\.\.\/\.\.\/authenticate(?:\/index\.ts)?';/);
     }
 
     expect(
       sources.some((source) => {
-        return /from '\.\.\/\.\.\/\.\.\/authenticate\/common\/types';/.test(source);
+        return /from '\.\.\/\.\.\/\.\.\/authenticate\/common\/types\/index\.ts';/.test(source);
       }),
     ).toBe(true);
   });
