@@ -1,3 +1,4 @@
+import { SizeUnits } from '@venizia/ignis-helpers/common';
 import 'reflect-metadata';
 import { BaseApplication } from '#src/applications/index';
 import { AppErrorMiddleware } from '#src/middlewares/index';
@@ -56,7 +57,7 @@ const ALLOW: TDirectUploadOptions = {
     },
   },
   secretKey: SECRET,
-  maxBytes: 1024,
+  maxSize: { value: 1024, unit: SizeUnits.BYTE },
 };
 
 /** One entry with direct upload and one without, so the key is shown to exist only where it should. */

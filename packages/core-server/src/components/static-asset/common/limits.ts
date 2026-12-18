@@ -14,7 +14,7 @@ export interface IStaticAssetServerUploadLimits {
 }
 
 /** Reads an upload limit given as a value, a `Promise` or a resolver, and answers a plain number. */
-export class StaticAssetLimits {
+export class StaticAssetLimit {
   /** One answer per request: the body limit that runs before the body and the handler that runs after it read the same one, so a resolver is called once. */
   private static readonly SERVER_UPLOAD = new WeakMap<
     TStaticAssetLimitContext,
@@ -35,7 +35,7 @@ export class StaticAssetLimits {
 
     if (context === undefined) {
       throw getError({
-        message: `[StaticAssetLimits] ${name} is a resolver and needs the request to read | call it from a route, or pass a value`,
+        message: `[StaticAssetLimit] ${name} is a resolver and needs the request to read | call it from a route, or pass a value`,
       });
     }
 
@@ -47,7 +47,7 @@ export class StaticAssetLimits {
     context?: TStaticAssetLimitContext;
     name: string;
   }): Promise<number> {
-    const size = await StaticAssetLimits.resolve(opts);
+    const size = await StaticAssetLimit.resolve(opts);
 
     return SizeMultipliers.require({ size, name: opts.name });
   }
@@ -57,9 +57,9 @@ export class StaticAssetLimits {
     context?: TStaticAssetLimitContext;
     name: string;
   }): Promise<number> {
-    const count = await StaticAssetLimits.resolve(opts);
+    const count = await StaticAssetLimit.resolve(opts);
 
-    return StaticAssetLimits.requireCount({ count, name: opts.name });
+    return StaticAssetLimit.requireCount({ count, name: opts.name });
   }
 
   private static requireCount(opts: { count: number; name: string }): number {
@@ -67,7 +67,7 @@ export class StaticAssetLimits {
 
     if (!Number.isSafeInteger(count) || count < 1) {
       throw getError({
-        message: `[StaticAssetLimits] ${name} must be a positive integer | value: ${String(count)}`,
+        message: `[StaticAssetLimit] ${name} must be a positive integer | value: ${String(count)}`,
       });
     }
 
@@ -88,7 +88,7 @@ export class StaticAssetLimits {
     const { limit, name } = opts;
 
     if (typeof limit !== 'function' && !(limit instanceof Promise)) {
-      StaticAssetLimits.requireCount({ count: limit, name });
+      StaticAssetLimit.requireCount({ count: limit, name });
     }
   }
 
@@ -98,15 +98,15 @@ export class StaticAssetLimits {
     serverUpload: Pick<TStaticAssetServerUploadOptions, 'maxSize' | 'maxFiles'>;
   }): Promise<IStaticAssetServerUploadLimits> {
     const { context, serverUpload } = opts;
-    const known = StaticAssetLimits.SERVER_UPLOAD.get(context);
+    const known = StaticAssetLimit.SERVER_UPLOAD.get(context);
 
     if (known) {
       return known;
     }
 
-    const resolved = StaticAssetLimits.readServerUpload({ context, serverUpload });
+    const resolved = StaticAssetLimit.readServerUpload({ context, serverUpload });
 
-    StaticAssetLimits.SERVER_UPLOAD.set(context, resolved);
+    StaticAssetLimit.SERVER_UPLOAD.set(context, resolved);
 
     return resolved;
   }
@@ -120,12 +120,12 @@ export class StaticAssetLimits {
     const [maxBytes, maxFiles] = await Promise.all([
       serverUpload.maxSize === undefined
         ? undefined
-        : StaticAssetLimits.resolveBytes({
+        : StaticAssetLimit.resolveBytes({
             limit: serverUpload.maxSize,
             context,
             name: 'serverUpload.maxSize',
           }),
-      StaticAssetLimits.resolveCount({
+      StaticAssetLimit.resolveCount({
         limit: serverUpload.maxFiles ?? StaticAssetDefaults.MAX_UPLOAD_FILES,
         context,
         name: 'serverUpload.maxFiles',

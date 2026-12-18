@@ -7,7 +7,7 @@ import type {
   HandlerContext,
 } from '@connectrpc/connect';
 import type { UniversalServerRequest, UniversalServerResponse } from '@connectrpc/connect/protocol';
-import type { IConfigurable, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { IConfigurable, ISize, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { Env, Hono, Next, Schema } from 'hono';
 import type { IConnectNodeModule } from '../native/common/types.ts';
 
@@ -42,8 +42,10 @@ export interface IGRPCNativeAdapterOptions {
 
 /** Size limits of the RPCs of a controller. */
 export interface IGRPCLimits {
-  /** The largest message a client may send, decoded, in bytes. Default 5 MiB (`BodyLimits.DEFAULT_MAX_SIZE`). */
-  messageSize?: number;
+  /** The largest message a client may send, decoded. Default 5 MiB (`BodyLimits.DEFAULT_MAX_SIZE`). */
+  maxMessageSize?: ISize;
+  /** Renamed `maxMessageSize`: the old key is refused. */
+  messageSize?: never;
 }
 
 /** Configuration options for gRPC controller instantiation. */

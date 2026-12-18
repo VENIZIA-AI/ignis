@@ -113,7 +113,7 @@ override binding() {
 | Handler | `(context) => Response` | `({ request, context, rpc }) => message` |
 | Schema | Zod and OpenAPI | Protobuf |
 | `binding()` | optional | required, may be empty |
-| Request body limit | `middlewares.bodyLimit` | [`limits.messageSize`](/guides/core-concepts/grpc/configuration#grpc-message-size-limit) |
+| Request body limit | `middlewares.bodyLimit` | [`limits.maxMessageSize`](/guides/core-concepts/grpc/configuration#grpc-message-size-limit) |
 
 ## See also
 

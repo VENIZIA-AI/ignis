@@ -95,7 +95,7 @@ try {
 
 | Situation | Answer |
 |---|---|
-| Message over `limits.messageSize` | `resource_exhausted` |
+| Message over `limits.maxMessageSize` | `resource_exhausted` |
 | Malformed message | `invalid_argument` |
 | Compressed request message | `unimplemented` |
 | Deadline passed, handler honoured `rpc.signal` | `deadline_exceeded` |

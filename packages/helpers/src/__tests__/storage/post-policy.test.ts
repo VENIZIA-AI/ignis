@@ -1,4 +1,6 @@
+import { SizeUnits } from '#src/common/constants/size';
 import { describe, expect, test } from 'bun:test';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { S3Signature } from '#src/modules/storage/bun-s3/s3-signature';
 
 const CREDENTIALS = {
@@ -18,7 +20,7 @@ describe('buildPostPolicy', () => {
       ...CREDENTIALS,
       bucket: 'uploads',
       key: 'pending/a.png',
-      maxBytes: 2_097_152,
+      maxSize: { value: 2_097_152, unit: SizeUnits.BYTE },
       expiresInSeconds: 900,
     });
 
@@ -34,7 +36,7 @@ describe('buildPostPolicy', () => {
       ...CREDENTIALS,
       bucket: 'uploads',
       key: 'pending/a.png',
-      maxBytes: 1024,
+      maxSize: { value: 1024, unit: SizeUnits.BYTE },
       expiresInSeconds: 900,
     });
 
@@ -49,7 +51,7 @@ describe('buildPostPolicy', () => {
       ...CREDENTIALS,
       bucket: 'uploads',
       key: 'pending/a.png',
-      maxBytes: 1024,
+      maxSize: { value: 1024, unit: SizeUnits.BYTE },
       expiresInSeconds: 900,
     });
 
@@ -61,7 +63,7 @@ describe('buildPostPolicy', () => {
       ...CREDENTIALS,
       bucket: 'uploads',
       key: 'pending/a.png',
-      maxBytes: 1024,
+      maxSize: { value: 1024, unit: SizeUnits.BYTE },
       expiresInSeconds: 900,
       contentType: 'image/png',
     });
@@ -69,7 +71,7 @@ describe('buildPostPolicy', () => {
       ...CREDENTIALS,
       bucket: 'uploads',
       key: 'pending/a.png',
-      maxBytes: 1024,
+      maxSize: { value: 1024, unit: SizeUnits.BYTE },
       expiresInSeconds: 900,
     });
 
@@ -86,7 +88,7 @@ describe('buildPostPolicy', () => {
       ...CREDENTIALS,
       bucket: 'uploads',
       key: 'pending/a.png',
-      maxBytes: 1024,
+      maxSize: { value: 1024, unit: SizeUnits.BYTE },
       expiresInSeconds: 900,
     });
 
@@ -103,7 +105,7 @@ describe('buildPostPolicy', () => {
       sessionToken: 'session-abc',
       bucket: 'uploads',
       key: 'pending/a.png',
-      maxBytes: 1024,
+      maxSize: { value: 1024, unit: SizeUnits.BYTE },
       expiresInSeconds: 900,
     });
 
@@ -119,12 +121,42 @@ describe('buildPostPolicy', () => {
       ...CREDENTIALS,
       bucket: 'uploads',
       key: 'pending/a.png',
-      maxBytes: 1024,
+      maxSize: { value: 1024, unit: SizeUnits.BYTE },
       expiresInSeconds: 900,
     });
 
     const elapsed = new Date(expiresAt).getTime() - before;
     expect(elapsed).toBeGreaterThan(890_000);
     expect(elapsed).toBeLessThan(910_000);
+  });
+
+  test('maxSize in megabytes becomes whole bytes in the policy', async () => {
+    const { formData } = await S3Signature.buildPostPolicy({
+      ...CREDENTIALS,
+      bucket: 'uploads',
+      key: 'pending/a.png',
+      maxSize: { value: 2, unit: SizeUnits.MEGABYTE },
+      expiresInSeconds: 900,
+    });
+
+    expect(decodePolicy(formData).conditions).toContainEqual([
+      'content-length-range',
+      0,
+      2_097_152,
+    ]);
+  });
+
+  test('a malformed maxSize is refused, never turned into no limit', async () => {
+    const error = await Rejection.of({
+      task: S3Signature.buildPostPolicy({
+        ...CREDENTIALS,
+        bucket: 'uploads',
+        key: 'pending/a.png',
+        maxSize: { value: -1, unit: SizeUnits.BYTE },
+        expiresInSeconds: 900,
+      }),
+    });
+
+    expect(error instanceof Error ? error.message : String(error)).toContain('maxSize must be');
   });
 });

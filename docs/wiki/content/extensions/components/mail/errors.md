@@ -21,7 +21,7 @@ The 4xx rows below come from the `MailErrors` catalog, which holds the status an
 | An attachment `path` outside `attachmentRoot`, missing, a directory, a FIFO or unreadable (one message for all) | 400 | `core.mail.attachment_path_refused` | `Mail attachment path refused \| attachment.path must name a readable file inside attachmentRoot \| ...` |
 | An attachment `content` that is not bytes, text or a stream | 400 | `core.mail.invalid_configuration` | `Invalid mail attachment \| attachment.content must be a Buffer, a Uint8Array, a string or a stream` |
 | An attachment with `href` or `raw` | 400 | `core.mail.attachment_path_refused` | `Mail attachment path refused \| attachment.href and attachment.raw are not supported \| ...` |
-| A message's attachments over `maxAttachmentBytes` | 413 | `core.mail.attachment_too_large` | `Mail attachments are over maxAttachmentBytes (<n> bytes per message) \| ...` |
+| A message's attachments over `maxAttachmentSize` | 413 | `core.mail.attachment_too_large` | `Mail attachments are over maxAttachmentSize (<n> bytes per message) \| ...` |
 | Transport throws during `send()` | 500 | `core.mail.send_failed` | `Failed to send email` (the original error is logged and rides in `cause`) |
 | Batch operation fails | 500 | `core.mail.batch_send_failed` | `Failed to send batch emails` (original in `cause`) |
 | Template engine not configured for `sendTemplate()` | 500 | `core.mail.invalid_configuration` | `Template engine not configured` |
@@ -37,7 +37,7 @@ The `invalid_header` row fires when an address, the subject or a header value ho
 | Condition | Status | Error code | Message |
 |-----------|--------|-----------|---------|
 | `MAIL_OPTIONS` still unbound when `binding()` runs | -- | -- | `Mail options not configured` |
-| `maxAttachmentBytes` is not a positive integer | 500 | `core.mail.invalid_configuration` | `Invalid mail options \| maxAttachmentBytes must be a positive integer` |
+| `maxAttachmentSize` is not a positive size | 500 | `core.mail.invalid_configuration` | `Invalid mail options \| maxAttachmentSize must be a positive size { value, unit }` |
 | `attachmentRoot` is not an absolute path | 500 | `core.mail.invalid_configuration` | `Invalid mail options \| attachmentRoot must be an absolute path` |
 | `attachmentRoot` is missing or not a directory | 500 | `core.mail.invalid_configuration` | `Invalid mail options \| attachmentRoot must be an existing directory` |
 
@@ -162,8 +162,8 @@ In `development`, the error's `cause` carries the filesystem reason (`ENOENT`, `
 
 ### `core.mail.attachment_too_large` from `send()`
 
-- **Cause.** The attachments of one message add up to more than `maxAttachmentBytes` (default 25 MB).
-- **Fix.** Send smaller attachments, or raise `maxAttachmentBytes` on the mail options. The limit counts decoded bytes; base64 adds about 37% on the wire, so stay well under your provider's own message limit - `18 * 1024 * 1024` for the 25 MB cap of Gmail and Mailgun.
+- **Cause.** The attachments of one message add up to more than `maxAttachmentSize` (default 25 MB).
+- **Fix.** Send smaller attachments, or raise `maxAttachmentSize` on the mail options. The limit counts decoded bytes; base64 adds about 37% on the wire, so stay well under your provider's own message limit - `{ value: 18, unit: SizeUnits.MEGABYTE }` for the 25 MB cap of Gmail and Mailgun.
 
 ### Emails silently fail with `success: false`
 

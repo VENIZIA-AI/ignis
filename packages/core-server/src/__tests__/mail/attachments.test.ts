@@ -26,6 +26,7 @@ import {
 } from '#src/components/mail/helpers/transporters/index';
 import { MailService } from '#src/components/mail/services/index';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
+import { SizeUnits, type ISize } from '@venizia/ignis-helpers/common';
 import { FakeMailTransport, MailTestApplication, wrongShape } from './fakes.ts';
 import { Spawn } from '@venizia/dev-configs/testing';
 
@@ -87,14 +88,14 @@ const buildMessage = (attachments: IMailMessage['attachments']): IMailMessage =>
   return { to: 'a@b.com', subject: 'Hi', text: 'body', attachments };
 };
 
-const buildService = (opts?: { attachmentRoot?: string; maxAttachmentBytes?: number }) => {
+const buildService = (opts?: { attachmentRoot?: string; maxAttachmentSize?: ISize }) => {
   const transport = new FakeMailTransport();
   const options: TMailOptions = {
     provider: 'custom',
     config: transport,
     from: 'sender@example.com',
     attachmentRoot: opts?.attachmentRoot,
-    maxAttachmentBytes: opts?.maxAttachmentBytes,
+    maxAttachmentSize: opts?.maxAttachmentSize,
   };
 
   return { service: new MailService(options, transport), transport };
@@ -278,7 +279,9 @@ describe('Mail attachments - path confinement', () => {
 
 describe('Mail attachments - size limit', () => {
   test('an oversized Buffer is refused', async () => {
-    const { service, transport } = buildService({ maxAttachmentBytes: 1024 });
+    const { service, transport } = buildService({
+      maxAttachmentSize: { value: 1024, unit: SizeUnits.BYTE },
+    });
 
     const error = await captureError(
       service.send(buildMessage([{ filename: 'x', content: Buffer.alloc(1025) }])),
@@ -289,7 +292,7 @@ describe('Mail attachments - size limit', () => {
   });
 
   test('an oversized string is refused, measured in encoded bytes', async () => {
-    const { service } = buildService({ maxAttachmentBytes: 1024 });
+    const { service } = buildService({ maxAttachmentSize: { value: 1024, unit: SizeUnits.BYTE } });
 
     // 600 two-byte characters: 600 string units, 1200 UTF-8 bytes.
     const error = await captureError(
@@ -300,7 +303,9 @@ describe('Mail attachments - size limit', () => {
   });
 
   test('an oversized stream is refused, and the drain stops as soon as the limit is passed', async () => {
-    const { service, transport } = buildService({ maxAttachmentBytes: 64 * 1024 });
+    const { service, transport } = buildService({
+      maxAttachmentSize: { value: 64, unit: SizeUnits.KILOBYTE },
+    });
     const { stream, counter } = buildCountingStream({ chunkBytes: 16 * 1024, chunkCount: 1000 });
 
     const error = await captureError(
@@ -315,7 +320,10 @@ describe('Mail attachments - size limit', () => {
   });
 
   test('a file inside the root that is over the limit is refused by its size, before any read', async () => {
-    const { service } = buildService({ attachmentRoot, maxAttachmentBytes: 1024 });
+    const { service } = buildService({
+      attachmentRoot,
+      maxAttachmentSize: { value: 1024, unit: SizeUnits.BYTE },
+    });
     const result = await spyOnFileReads();
     fileReadSpy = result;
 
@@ -328,7 +336,7 @@ describe('Mail attachments - size limit', () => {
   });
 
   test('the limit covers every attachment of one message together', async () => {
-    const { service } = buildService({ maxAttachmentBytes: 1024 });
+    const { service } = buildService({ maxAttachmentSize: { value: 1024, unit: SizeUnits.BYTE } });
 
     const error = await captureError(
       service.send(
@@ -343,7 +351,9 @@ describe('Mail attachments - size limit', () => {
   });
 
   test('attachments under the limit are sent, a stream arriving as its bytes', async () => {
-    const { service, transport } = buildService({ maxAttachmentBytes: 64 * 1024 });
+    const { service, transport } = buildService({
+      maxAttachmentSize: { value: 64, unit: SizeUnits.KILOBYTE },
+    });
     const { stream } = buildCountingStream({ chunkBytes: 1024, chunkCount: 8 });
 
     const result = await service.send(
@@ -718,7 +728,7 @@ const withTimeout = async (opts: { promise: Promise<unknown>; milliseconds: numb
 
 describe('Mail attachments - streams are released when a send is refused', () => {
   test('a later fs stream is destroyed when an earlier attachment is over the limit', async () => {
-    const { service } = buildService({ maxAttachmentBytes: 100 });
+    const { service } = buildService({ maxAttachmentSize: { value: 100, unit: SizeUnits.BYTE } });
     const laterStream = createReadStream(join(attachmentRoot, 'big.bin'));
 
     const error = await captureError(
@@ -836,7 +846,9 @@ describe('Mail attachments - review fixes', () => {
   });
 
   test('an oversized web ReadableStream answers 413 and is cancelled', async () => {
-    const { service } = buildService({ maxAttachmentBytes: 64 * 1024 });
+    const { service } = buildService({
+      maxAttachmentSize: { value: 64, unit: SizeUnits.KILOBYTE },
+    });
     const { stream, state } = buildWebStream({ chunkBytes: 16 * 1024, chunkCount: 1000 });
 
     const error = await captureError(
@@ -882,7 +894,10 @@ describe('Mail attachments - review fixes', () => {
     });
 
     try {
-      const { service } = buildService({ attachmentRoot, maxAttachmentBytes: 1024 });
+      const { service } = buildService({
+        attachmentRoot,
+        maxAttachmentSize: { value: 1024, unit: SizeUnits.BYTE },
+      });
       const error = await captureError(
         service.send(buildMessage([{ filename: 'big.bin', path: 'big.bin' }])),
       );
@@ -1008,14 +1023,14 @@ describe('Mail body - null counts as absent', () => {
   });
 });
 
-const buildComponent = (opts: { attachmentRoot?: string; maxAttachmentBytes?: unknown }) => {
+const buildComponent = (opts: { attachmentRoot?: string; maxAttachmentSize?: unknown }) => {
   const application = new MailTestApplication({ scope: 'MailAttachmentOptionsTest' });
   const transport = new FakeMailTransport();
   const options: TMailOptions = {
     provider: 'custom',
     config: transport,
     attachmentRoot: opts.attachmentRoot,
-    maxAttachmentBytes: wrongShape(opts.maxAttachmentBytes),
+    maxAttachmentSize: wrongShape(opts.maxAttachmentSize),
   };
   application.bind({ key: MailKeys.MAIL_OPTIONS }).toValue(options);
 
@@ -1023,14 +1038,25 @@ const buildComponent = (opts: { attachmentRoot?: string; maxAttachmentBytes?: un
 };
 
 describe('Mail component - attachment options are checked at setup', () => {
-  const invalidLimits: unknown[] = [Number.NaN, -1, 0, 1.5, Number.POSITIVE_INFINITY, '1024'];
+  const invalidLimits: unknown[] = [
+    1024,
+    '1024',
+    '1mb',
+    null,
+    { value: 1024 },
+    { value: Number.NaN, unit: SizeUnits.BYTE },
+    { value: -1, unit: SizeUnits.BYTE },
+    { value: 0, unit: SizeUnits.BYTE },
+    { value: Number.POSITIVE_INFINITY, unit: SizeUnits.BYTE },
+    { value: 1, unit: 'mb' },
+  ];
 
-  for (const maxAttachmentBytes of invalidLimits) {
-    test(`maxAttachmentBytes ${String(maxAttachmentBytes)} fails the setup, naming the option`, async () => {
-      const error = await captureError(buildComponent({ maxAttachmentBytes }).configure());
+  for (const maxAttachmentSize of invalidLimits) {
+    test(`maxAttachmentSize ${JSON.stringify(maxAttachmentSize)} fails the setup, naming the option`, async () => {
+      const error = await captureError(buildComponent({ maxAttachmentSize }).configure());
 
       expect(error).toBeDefined();
-      expect(messageOf(error)).toContain('maxAttachmentBytes');
+      expect(messageOf(error)).toContain('maxAttachmentSize');
     });
   }
 
@@ -1056,9 +1082,20 @@ describe('Mail component - attachment options are checked at setup', () => {
     expect(messageOf(error)).toContain('attachmentRoot');
   });
 
+  test('maxAttachmentSize in kilobytes sets up cleanly', async () => {
+    const error = await captureError(
+      buildComponent({ maxAttachmentSize: { value: 64, unit: SizeUnits.KILOBYTE } }).configure(),
+    );
+
+    expect(error).toBeUndefined();
+  });
+
   test('valid attachment options set up cleanly', async () => {
     const error = await captureError(
-      buildComponent({ attachmentRoot, maxAttachmentBytes: 1024 }).configure(),
+      buildComponent({
+        attachmentRoot,
+        maxAttachmentSize: { value: 1024, unit: SizeUnits.BYTE },
+      }).configure(),
     );
 
     expect(error).toBeUndefined();

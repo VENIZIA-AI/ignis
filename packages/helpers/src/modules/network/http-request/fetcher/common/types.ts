@@ -1,4 +1,5 @@
 import type { TValueOrPromise } from '#src/common/index';
+import type { ISize } from '#src/common/constants/size';
 import type { IRetryBackoffOptions, IRetryContext } from '#src/modules/retry/common/types';
 import type { IURLSafetyPolicy } from '#src/modules/network/url/safety/common/types';
 import type { AxiosInstance, AxiosResponse } from 'axios';
@@ -47,7 +48,7 @@ export interface IFetcherDefaults {
   timeout?: number;
   headers?: THTTPHeaders;
   retry?: IHTTPRetryOptions;
-  maxBytes?: number;
+  maxSize?: ISize;
   /** A call may replace this policy with its own; it cannot switch the guard off. */
   guard?: IURLSafetyPolicy;
 }

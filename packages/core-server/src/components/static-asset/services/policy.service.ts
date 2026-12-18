@@ -1,10 +1,16 @@
 import { Echo, type IPostPolicy, type IStorageHelper } from '@venizia/ignis-helpers';
 import type { IDuration } from '@venizia/ignis-helpers/common';
-import { DurationMultipliers, Resolver } from '@venizia/ignis-helpers/common';
+import { DurationMultipliers, Resolver, SizeUnits } from '@venizia/ignis-helpers/common';
 import type { TValueOrAsyncResolver } from '@venizia/ignis-helpers/common';
 import { getError, UUIDHelper } from '@venizia/ignis-helpers/core';
 import { BaseService } from '@venizia/ignis-kernel';
-import { StaticAssetDefaults, StaticAssetErrors, StaticAssetTokenStages } from '../common/index.ts';
+import type { TRouteContext } from '#src/controllers/index';
+import {
+  StaticAssetDefaults,
+  StaticAssetErrors,
+  StaticAssetLimit,
+  StaticAssetTokenStages,
+} from '../common/index.ts';
 import { StaticAssetCommitToken } from '../commit/commit-token.ts';
 import type {
   TStaticAssetDirectUploadOptions,
@@ -26,7 +32,7 @@ export interface IStaticAssetUploadPolicyServiceOptions {
   keyPrefix: string;
   directUpload: Pick<
     TStaticAssetDirectUploadOptions,
-    'maxBytes' | 'expires' | 'secretKey' | 'pendingPrefix'
+    'maxSize' | 'expires' | 'secretKey' | 'pendingPrefix'
   >;
 }
 
@@ -81,24 +87,33 @@ export class StaticAssetUploadPolicyService extends BaseService {
   }
 
   /**
-   * One signed policy per file. A size over `maxBytes`, a name that is not one valid key segment and
+   * One signed policy per file. A size over `maxSize`, a name that is not one valid key segment and
    * `metadata` over the cap are refused before any policy is signed. `files[].metadata` is what the
    * token signs: the caller has already decided it (the route runs `resolvers.metadata`).
    */
   async issuePolicies(opts: {
     files: TStaticAssetUploadPolicyRequest['files'];
     owner: string;
+    context?: TRouteContext;
   }): Promise<TStaticAssetUploadPolicy[]> {
     const { helper, bucket, directUpload } = this.options;
-    const bucketName = await Resolver.resolveValueAsync({ value: bucket });
+    // Resolved once for the whole request, before any file is looked at.
+    const [bucketName, maxBytes] = await Promise.all([
+      Resolver.resolveValueAsync({ value: bucket }),
+      StaticAssetLimit.resolveBytes({
+        limit: directUpload.maxSize,
+        context: opts.context,
+        name: 'directUpload.maxSize',
+      }),
+    ]);
 
     const policies: TStaticAssetUploadPolicy[] = [];
 
     for (const file of opts.files) {
-      if (file.size !== undefined && file.size > directUpload.maxBytes) {
+      if (file.size !== undefined && file.size > maxBytes) {
         throw getError({
           error: StaticAssetErrors.UPLOAD_TOO_LARGE,
-          message: `File '${file.fileName}' is ${file.size} bytes, over the ${directUpload.maxBytes} the policy allows`,
+          message: `File '${file.fileName}' is ${file.size} bytes, over the ${maxBytes} the policy allows`,
         });
       }
 
@@ -126,7 +141,7 @@ export class StaticAssetUploadPolicyService extends BaseService {
       const policy = await helper.presignPost({
         bucket: { name: bucketName },
         object: { key: objectName },
-        maxBytes: directUpload.maxBytes,
+        maxSize: { value: maxBytes, unit: SizeUnits.BYTE },
         contentType: file.contentType,
         expiresIn: directUpload.expires?.upload,
       });

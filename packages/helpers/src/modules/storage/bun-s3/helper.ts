@@ -301,7 +301,7 @@ export class BunS3Helper extends BaseStorageHelper {
     const {
       bucket,
       object,
-      maxBytes,
+      maxSize,
       contentType,
       expiresIn = StoragePresignDefaults.POST_EXPIRES_IN,
     } = opts;
@@ -316,7 +316,7 @@ export class BunS3Helper extends BaseStorageHelper {
     const { formData, expiresAt } = await S3Signature.buildPostPolicy({
       bucket: bucket.name,
       key: object.key,
-      maxBytes,
+      maxSize,
       expiresInSeconds: StorageResult.toExpirySeconds({ expiresIn, operation: 'presignPost' }),
       accessKey,
       secretKey,

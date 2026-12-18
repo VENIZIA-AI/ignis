@@ -1,4 +1,5 @@
 import { HTTP } from '#src/common/constants/http';
+import type { ISize } from '#src/common/constants/size';
 import type { TJSONValue } from '#src/common/types/index';
 import { getError } from '#src/modules/error/index';
 import type { ApplicationError, TResponsedError } from '#src/modules/error/index';
@@ -179,15 +180,15 @@ export class HTTPResponseReader {
     return HTTPResponseReader.toApplicationError({ response, context, rootKey });
   }
 
-  /** The body as text: `''` for a 204, an empty body or no body; with `maxBytes` the read stops and fails at the cap. */
-  static async readText(opts: { response: Response; maxBytes?: number }): Promise<string> {
-    const { response, maxBytes } = opts;
+  /** The body as text: `''` for a 204, an empty body or no body; with `maxSize` the read stops and fails at the cap. */
+  static async readText(opts: { response: Response; maxSize?: ISize }): Promise<string> {
+    const { response, maxSize } = opts;
 
     if (response.status === HTTP.ResultCodes.RS_2.NoContent || response.body === null) {
       return '';
     }
 
-    return maxBytes === undefined ? response.text() : BodyLimit.readText({ response, maxBytes });
+    return maxSize === undefined ? response.text() : BodyLimit.readText({ response, maxSize });
   }
 
   /**

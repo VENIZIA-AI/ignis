@@ -211,11 +211,13 @@ export interface IBaseMailOptions {
      */
     attachmentRoot?: string;
     /**
-     * Bytes of attachment content one message may carry, all attachments together.
+     * Attachment content one message may carry, all attachments together. A positive size.
      *
-     * @default MailDefaults.MAX_ATTACHMENT_BYTES
+     * @default MailDefaults.MAX_ATTACHMENT_SIZE
      */
-    maxAttachmentBytes?: number;
+    maxAttachmentSize?: ISize;
+    /** Renamed `maxAttachmentSize`: the old key is refused. */
+    maxAttachmentBytes?: never;
 }
 ```
 
@@ -755,7 +757,7 @@ Source: `packages/core-server/src/components/mail/common/constants.ts`
 
 *class*
 
-Registers the mail transport, queue executor, template engine, `MailService` and verification generators under `MailKeys`. Options come from `MailKeys.MAIL_OPTIONS` or from the options passed to `application.component`; boot throws when they are missing or when `attachmentRoot` or `maxAttachmentBytes` is invalid.
+Registers the mail transport, queue executor, template engine, `MailService` and verification generators under `MailKeys`. Options come from `MailKeys.MAIL_OPTIONS` or from the options passed to `application.component`; boot throws when they are missing or when `attachmentRoot` or `maxAttachmentSize` is invalid.
 
 ```ts
 export declare class MailComponent extends BaseComponent<TMailOptions> {
@@ -785,8 +787,8 @@ Fallbacks for mail sending: the batch concurrency, the `from` address used when 
 export declare class MailDefaults {
     static readonly BATCH_CONCURRENCY = 5;
     static readonly FALLBACK_FROM = "noreply@example.com";
-    /** Bytes of attachment content one message may carry, all attachments together. */
-    static readonly MAX_ATTACHMENT_BYTES: number;
+    /** Attachment content one message may carry, all attachments together. */
+    static readonly MAX_ATTACHMENT_SIZE: ISize;
     /** The subject of a template mail that has none of its own. */
     static readonly SUBJECT = "No Subject";
     /** Tries per queued mail, the first included, unless the job options say otherwise. */

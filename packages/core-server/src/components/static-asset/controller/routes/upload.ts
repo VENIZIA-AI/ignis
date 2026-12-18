@@ -11,6 +11,7 @@ import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError, UUIDHelper } from '@venizia/ignis-helpers/core';
 import {
   StaticAssetErrors,
+  StaticAssetLimit,
   StaticAssetMetaLinkCodes,
   StaticAssetRouteKeys,
   type TStaticAssetObjectKeyResolver,
@@ -141,12 +142,16 @@ class StaticAssetUploadHandler {
       value: env.serverUpload,
       feature: StaticAssetFeatures.SERVER_UPLOAD,
     });
-    const { bucket } = await StaticAssetRoute.resolveTarget({ ctx, env });
+    // The route's body limit already resolved the limits for this request: the same answer is read back.
+    const [{ bucket }, limits] = await Promise.all([
+      StaticAssetRoute.resolveTarget({ ctx, env }),
+      StaticAssetLimit.serverUpload({ context: ctx, serverUpload }),
+    ]);
 
     // eslint-disable-next-line @venizia/prefer-promise-all -- the target is validated before the request body is read: an upload for a rejected target is never buffered
     const { files, fields } = await Multipart.read({
       context: ctx,
-      maxFiles: serverUpload.maxFiles,
+      maxFiles: limits.maxFiles,
     });
     const labels = StaticAssetLabel.parse({ fields });
     const folderPath = fields.folderPath || undefined;
@@ -162,10 +167,10 @@ class StaticAssetUploadHandler {
       }
 
       // Authoritative: `buffer.length`, not the client-declared `size`.
-      if (serverUpload.maxBytes !== undefined && buffer.length > serverUpload.maxBytes) {
+      if (limits.maxBytes !== undefined && buffer.length > limits.maxBytes) {
         throw getError({
           error: StaticAssetErrors.UPLOAD_TOO_LARGE,
-          message: `File ${file.originalname} of ${buffer.length} bytes exceeds the maximum of ${serverUpload.maxBytes}`,
+          message: `File ${file.originalname} of ${buffer.length} bytes exceeds the maximum of ${limits.maxBytes}`,
         });
       }
 
@@ -223,12 +228,20 @@ export const uploadRoute: IStaticAssetRoute = {
   },
   // The route's body validator reads the whole multipart body, so the body limit has to run before it.
   middleware: ({ env, own }) => {
-    return env.serverUpload?.maxBytes === undefined
+    const { serverUpload } = env;
+
+    return serverUpload?.maxSize === undefined
       ? own
       : StaticAssetRouteOptions.appendBodyLimit({
           middleware: own,
-          maxBytes: env.serverUpload.maxBytes,
-          maxFiles: env.serverUpload.maxFiles,
+          resolve: async (context) => {
+            const { maxBytes, maxFiles } = await StaticAssetLimit.serverUpload({
+              context,
+              serverUpload,
+            });
+
+            return StaticAssetRouteOptions.ceiling({ maxBytes: maxBytes ?? 0, maxFiles });
+          },
         });
   },
 };

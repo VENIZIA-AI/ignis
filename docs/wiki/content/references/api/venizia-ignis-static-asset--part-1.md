@@ -778,6 +778,21 @@ export interface IStaticAssetPin {
 
 Source: `packages/core-server/src/components/static-asset/common/types.ts`
 
+## `IStaticAssetServerUploadLimits`
+
+*interface*
+
+The two limits of a server upload, resolved: `maxBytes` is absent when the route has no size limit of its own.
+
+```ts
+export interface IStaticAssetServerUploadLimits {
+    maxBytes?: number;
+    maxFiles: number;
+}
+```
+
+Source: `packages/core-server/src/components/static-asset/common/limits.ts`
+
 ## `IStaticAssetUploadCommitServiceOptions`
 
 *interface*
@@ -823,7 +838,7 @@ export interface IStaticAssetUploadPolicyServiceOptions {
     bucket: TValueOrAsyncResolver<string>;
     /** The entry's `keyPrefix` as configured; normalized here the way the controller does. Required: it keeps the pending prefix out of everything the routes serve. */
     keyPrefix: string;
-    directUpload: Pick<TStaticAssetDirectUploadOptions, 'maxBytes' | 'expires' | 'secretKey' | 'pendingPrefix'>;
+    directUpload: Pick<TStaticAssetDirectUploadOptions, 'maxSize' | 'expires' | 'secretKey' | 'pendingPrefix'>;
 }
 ```
 

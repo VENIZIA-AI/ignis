@@ -15,7 +15,7 @@ handler with the Hono context in ConnectRPC's context values.
 - Order inside a call: interceptors, then `authenticate` and `authorize` (built by `buildRPCMiddlewares`), then the
   controller method with `{ request, context, rpc }`. A gate that returns a `Response` or skips `next()` ends the call.
 - RPC routes carry `BodyLimits.stream()`: the application body limit and the request spy leave the body alone;
-  ConnectRPC enforces `limits.messageSize` per message (default 5 MiB; ConnectRPC's own default is 4 GiB).
+  ConnectRPC enforces `limits.maxMessageSize` (an `ISize`) per message (default 5 MiB; ConnectRPC's own default is 4 GiB).
 - No `acceptCompression` and no maximum timeout are passed to ConnectRPC: a compressed request is `unimplemented`.
 - An RPC name the service does not declare, a kind mismatch, or an `authenticate` that names no strategy throws at
   boot. REST routes have the same rule (see [Controller system](/architecture/controller-system.md)).

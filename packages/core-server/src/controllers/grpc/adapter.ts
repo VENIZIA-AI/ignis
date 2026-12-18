@@ -1,7 +1,7 @@
 import type { ConnectRouter, ContextKey, HandlerContext, Interceptor } from '@connectrpc/connect';
 import type { UniversalHandler } from '@connectrpc/connect/protocol';
 import { BaseHelper, Execution, getError, Parser } from '@venizia/ignis-helpers/core';
-import { GRPC, HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { GRPC, HTTP, SizeMultipliers, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { Modular } from '@venizia/ignis-helpers';
 import type { Context, Env, Schema } from 'hono';
 import { Hono } from 'hono';
@@ -440,11 +440,12 @@ export class GRPCRequestAdapter<
   >(
     opts: IAdapterOptions<RouteEnv, RouteSchema, BasePath, ServiceType, ConfigurableOptions>,
   ): Promise<IConnectAdapterResult<RouteEnv>> {
-    const messageSize = opts.limits?.messageSize ?? BodyLimits.DEFAULT_MAX_SIZE;
+    const maxMessageSize = opts.limits?.maxMessageSize ?? BodyLimits.DEFAULT_MAX_SIZE;
+    const messageBytes = SizeMultipliers.toBytes(maxMessageSize);
 
-    if (!Number.isInteger(messageSize) || messageSize <= 0) {
+    if (messageBytes === null || messageBytes <= 0) {
       throw getError({
-        message: `[${opts.controller.constructor.name}] limits.messageSize must be a positive integer of bytes | value: ${String(messageSize)}`,
+        message: `[${opts.controller.constructor.name}] limits.maxMessageSize must be a positive size { value, unit } | value: ${JSON.stringify(maxMessageSize)}`,
       });
     }
 
@@ -466,7 +467,7 @@ export class GRPCRequestAdapter<
 
     // `Bun.serve` sends no response trailers, so the gRPC protocol is off here.
     // ConnectRPC's own default accepts a message of 4 GiB.
-    const routerOpts: Record<string, unknown> = { grpc: false, readMaxBytes: messageSize };
+    const routerOpts: Record<string, unknown> = { grpc: false, readMaxBytes: messageBytes };
 
     if (opts.interceptors?.length) {
       routerOpts.interceptors = opts.interceptors;

@@ -4,7 +4,7 @@ import { BaseApplication } from '#src/applications/index';
 import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/index';
 import { ControllerTransports } from '@venizia/ignis-kernel';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { HTTP } from '@venizia/ignis-helpers/common';
+import { HTTP, SizeUnits } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 
 /** Where an application assigns its body limit: the constructor config, or (wrongly) a boot hook. */
@@ -34,7 +34,7 @@ const BASE_CONFIGS: IApplicationConfigs = {
 };
 
 const BODY_LIMIT: IApplicationConfigs['middlewares'] = {
-  bodyLimit: { enable: true, maxSize: 10 },
+  bodyLimit: { enable: true, maxSize: { value: 10, unit: SizeUnits.BYTE } },
 };
 
 describe('configs.middlewares.bodyLimit across the whole boot', () => {

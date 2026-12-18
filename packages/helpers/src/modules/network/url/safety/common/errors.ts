@@ -13,7 +13,7 @@ export const URLSafetyErrors = {
     statusCode: HTTP.ResultCodes.RS_4.BadRequest,
     category: ErrorScopes.BUSINESS,
   },
-  /** A body over the cap (`maxBytes`): its own code, so a caller tells it from a refused address without reading the message. */
+  /** A body over the cap (`maxSize`): its own code, so a caller tells it from a refused address without reading the message. */
   BODY_TOO_LARGE: {
     message: { text: 'Body exceeds the cap', code: 'core.url_safety.body_too_large' },
     statusCode: HTTP.ResultCodes.RS_4.ContentTooLarge,

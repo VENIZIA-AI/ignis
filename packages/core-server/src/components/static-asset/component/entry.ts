@@ -1,8 +1,8 @@
 import { BaseStorageHelper, StorageTypes } from '@venizia/ignis-helpers';
 import type { IObjectLocation, IStorageHelper } from '@venizia/ignis-helpers';
-import type { TValueOrAsyncResolver } from '@venizia/ignis-helpers/common';
+import type { ISize, TValueOrAsyncResolver } from '@venizia/ignis-helpers/common';
 import { getError, Toggle } from '@venizia/ignis-helpers/core';
-import { StaticAssetDefaults, StaticAssetRouteKeys } from '../common/index.ts';
+import { StaticAssetDefaults, StaticAssetLimit, StaticAssetRouteKeys } from '../common/index.ts';
 import type {
   IStaticAssetValidation,
   TMetaLinkConfig,
@@ -10,6 +10,7 @@ import type {
   TStaticAssetDefineExtraRoutes,
   TStaticAssetDirectUploadOptions,
   TStaticAssetEntry,
+  TStaticAssetLimit,
   TStaticAssetObjectKeyResolver,
   TStaticAssetRouteConfig,
   TStaticAssetRouteKey,
@@ -47,7 +48,11 @@ export interface IStaticAssetResolvedEntry<Schema extends TMetaLinkCompatibleSch
   helper: IStorageHelper;
   storage: TStaticAssetStorageType;
   link: (opts: IObjectLocation) => string;
-  serverUpload?: { maxBytes?: number; maxFiles: number; objectKey?: TStaticAssetObjectKeyResolver };
+  serverUpload?: {
+    maxSize?: TStaticAssetLimit<ISize>;
+    maxFiles: TStaticAssetLimit<number>;
+    objectKey?: TStaticAssetObjectKeyResolver;
+  };
   /** `authorize` is always present here: the entry's own, or the pass-through that `auth` makes safe. `validation` is present only when it is on. */
   directUpload?: Omit<TStaticAssetDirectUploadOptions, 'authorize' | 'validation'> & {
     authorize: NonNullable<TStaticAssetDirectUploadOptions['authorize']>;
@@ -177,6 +182,35 @@ export class StaticAssetEntry {
         ? directUpload.validation
         : undefined;
 
+    // A plain limit that is wrong fails at startup; a resolver or a promise can only fail when it answers.
+    if (serverUpload?.maxSize !== undefined) {
+      StaticAssetLimit.assertPlainSize({
+        limit: serverUpload.maxSize,
+        name: `[${name}] serverUpload.maxSize`,
+      });
+    }
+
+    if (serverUpload?.maxFiles !== undefined) {
+      StaticAssetLimit.assertPlainCount({
+        limit: serverUpload.maxFiles,
+        name: `[${name}] serverUpload.maxFiles`,
+      });
+    }
+
+    if (directUpload) {
+      StaticAssetLimit.assertPlainSize({
+        limit: directUpload.maxSize,
+        name: `[${name}] directUpload.maxSize`,
+      });
+
+      if (directUpload.maxFiles !== undefined) {
+        StaticAssetLimit.assertPlainCount({
+          limit: directUpload.maxFiles,
+          name: `[${name}] directUpload.maxFiles`,
+        });
+      }
+    }
+
     return {
       name,
       basePath,
@@ -207,7 +241,7 @@ export class StaticAssetEntry {
           });
         }),
       serverUpload: serverUpload && {
-        maxBytes: serverUpload.maxBytes,
+        maxSize: serverUpload.maxSize,
         maxFiles: serverUpload.maxFiles ?? StaticAssetDefaults.MAX_UPLOAD_FILES,
         objectKey: serverUpload.objectKey,
       },

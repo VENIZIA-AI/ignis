@@ -8,12 +8,13 @@ description: Every gRPC option of IGNIS, its default and its allowed values
 gRPC settings live in two places: the component options (below) and the application config.
 
 ```typescript
+import { SizeUnits } from '@venizia/ignis-helpers/common';
 import { GRPCBindingKeys } from '@venizia/ignis/grpc';
 
 // in preConfigure()
 this.bind({ key: GRPCBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
   interceptors: [],
-  limits: { messageSize: 5 * 1024 * 1024 },
+  limits: { maxMessageSize: { value: 5, unit: SizeUnits.MEGABYTE } },
   native: {
     use: true,
     port: 50051,
@@ -32,7 +33,7 @@ All options are optional. Absent options keep the defaults below.
 | Option | Type | Default | Meaning |
 |---|---|---|---|
 | `interceptors` | `Interceptor[]` | none | Wrap every RPC. See [order](/guides/core-concepts/grpc/authentication#server-interceptors-run-before-authentication) |
-| `limits.messageSize` | `number` (bytes) | `5 * 1024 * 1024` (5 MiB) | Largest message a client may send, decoded. Positive integer |
+| `limits.maxMessageSize` | `ISize` | `BodyLimits.DEFAULT_MAX_SIZE`, `{ value: 5, unit: SizeUnits.MEGABYTE }` | Largest message a client may send, decoded. A positive size, `{ value, unit }` |
 | `module` | `IConnectRPCModule` | none: loaded from the project | The ConnectRPC peers, for a [compiled binary](#pass-the-peers-to-a-compiled-binary) |
 | `native` | `{ use: false }` or `{ use: true, ... }` | off | The [native gRPC port](/guides/core-concepts/grpc/ports) |
 
@@ -63,7 +64,7 @@ A value outside these ranges stops the boot. `native.use` and `native.tls.use` a
 config: {
   path: { base: '/api', isStrict: false },
   transports: [ControllerTransports.REST, ControllerTransports.GRPC],
-  server: { idleTimeout: 30, maxRequestBodySize: 32 * 1024 * 1024 },
+  server: { idleTimeout: 30, maxRequestBodySize: { value: 32, unit: SizeUnits.MEGABYTE } },
 }
 ```
 
@@ -77,11 +78,13 @@ config: {
 
 ## gRPC message size limit
 
-`limits.messageSize` applies to each decoded message, on both ports. A larger one answers `resource_exhausted`.
+`limits.maxMessageSize` applies to each decoded message, on both ports. A larger one answers `resource_exhausted`.
 
 ```typescript
+import { SizeUnits } from '@venizia/ignis-helpers/common';
+
 this.bind({ key: GRPCBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
-  limits: { messageSize: 10 * 1024 * 1024 },
+  limits: { maxMessageSize: { value: 10, unit: SizeUnits.MEGABYTE } },
 });
 ```
 

@@ -1,11 +1,12 @@
 import { StaticAssetRouteOptions } from '#src/components/static-asset/controller/routes/options';
+import { SizeMultipliers } from '@venizia/ignis-helpers/common';
 import { BodyLimits } from '@venizia/ignis-kernel';
 import { Hono } from 'hono';
 import type { MiddlewareHandler } from 'hono';
 import { describe, expect, test } from 'bun:test';
 
 /**
- * The upload route holds its own body limit: `maxFiles` files of `maxBytes` plus multipart framing, so it
+ * The upload route holds its own body limit: `maxFiles` files of `maxSize` plus multipart framing, so it
  * works above the 5 MiB default and a chunked body, which declares no length, is counted too.
  */
 
@@ -19,8 +20,9 @@ const buildApp = () => {
   const app = new Hono();
   const middleware = StaticAssetRouteOptions.appendBodyLimit({
     middleware: undefined,
-    maxBytes: MAX_BYTES,
-    maxFiles: MAX_FILES,
+    resolve: () => {
+      return StaticAssetRouteOptions.ceiling({ maxBytes: MAX_BYTES, maxFiles: MAX_FILES });
+    },
   }) as unknown as MiddlewareHandler[];
 
   app.onError((error, context) => {
@@ -58,8 +60,9 @@ describe('StaticAssetRouteOptions.appendBodyLimit', () => {
   test('adds the route limit alone', () => {
     const middleware = StaticAssetRouteOptions.appendBodyLimit({
       middleware: undefined,
-      maxBytes: MAX_BYTES,
-      maxFiles: MAX_FILES,
+      resolve: () => {
+        return StaticAssetRouteOptions.ceiling({ maxBytes: MAX_BYTES, maxFiles: MAX_FILES });
+      },
     });
 
     expect(middleware).toHaveLength(1);
@@ -72,8 +75,9 @@ describe('StaticAssetRouteOptions.appendBodyLimit', () => {
 
     const list = StaticAssetRouteOptions.appendBodyLimit({
       middleware: [own],
-      maxBytes: MAX_BYTES,
-      maxFiles: MAX_FILES,
+      resolve: () => {
+        return StaticAssetRouteOptions.ceiling({ maxBytes: MAX_BYTES, maxFiles: MAX_FILES });
+      },
     }) as unknown as MiddlewareHandler[];
 
     expect(list).toHaveLength(2);
@@ -94,15 +98,20 @@ describe('StaticAssetRouteOptions.appendBodyLimit', () => {
     expect(result2.status).toBe(413);
   });
 
-  test('the ceiling is above the default limit when maxBytes is large', () => {
+  test('the ceiling is above the default limit when maxSize is large', () => {
     const large = StaticAssetRouteOptions.appendBodyLimit({
       middleware: undefined,
-      maxBytes: 20 * 1024 * 1024,
-      maxFiles: 10,
+      resolve: () => {
+        return StaticAssetRouteOptions.ceiling({ maxBytes: 20 * 1024 * 1024, maxFiles: 10 });
+      },
     });
 
     // The limit is a route limit: the default stands aside for it.
     expect(large).toHaveLength(1);
-    expect(BodyLimits.DEFAULT_MAX_SIZE).toBeLessThan(20 * 1024 * 1024);
+    expect(
+      SizeMultipliers.require({ size: BodyLimits.DEFAULT_MAX_SIZE, name: 'default' }),
+    ).toBeLessThan(
+      StaticAssetRouteOptions.ceiling({ maxBytes: 20 * 1024 * 1024, maxFiles: 10 }).value,
+    );
   });
 });

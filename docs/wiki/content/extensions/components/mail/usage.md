@@ -143,13 +143,13 @@ await this.mailService.send({
 | `path` as a URL (`https://...`, `data:...`) | Treated as a file name under the root, never fetched |
 | `href` or `raw` (Nodemailer sources) | Refused - `core.mail.attachment_path_refused` (400) |
 | `content` that is not bytes, text or a stream | Refused - `core.mail.invalid_configuration` (400) |
-| All attachments of one message over `maxAttachmentBytes` (default 25 MB) | Refused - `core.mail.attachment_too_large` (413) |
+| All attachments of one message over `maxAttachmentSize` (default 25 MB) | Refused - `core.mail.attachment_too_large` (413) |
 
 The size limit counts every attachment of the message together, so it also bounds each one. A file is sized before it is opened and counted again while it is read. A stream is counted while it drains: once the running total passes the limit, the read stops and the rest is never buffered. When a send is refused, every attachment stream it was given is destroyed.
 
-The limit counts decoded bytes, and base64 adds about 37% on the wire. The 25 MB default therefore sends about 34 MB, over the 25 MB cap of Gmail and of Mailgun - set `maxAttachmentBytes: 18 * 1024 * 1024` for those. Plan memory for about four times the limit per send in flight.
+The limit counts decoded bytes, and base64 adds about 37% on the wire. The 25 MB default therefore sends about 34 MB, over the 25 MB cap of Gmail and of Mailgun - set `maxAttachmentSize: { value: 18, unit: SizeUnits.MEGABYTE }` for those. Plan memory for about four times the limit per send in flight.
 
-Both options are checked when the component starts. `maxAttachmentBytes` must be a positive integer, and `attachmentRoot` an absolute path to an existing directory. Anything else fails the boot with `Invalid mail options`.
+Both options are checked when the component starts. `maxAttachmentSize` must be a positive size (`{ value, unit }`), and `attachmentRoot` an absolute path to an existing directory. Anything else fails the boot with `Invalid mail options`.
 
 > [!WARNING]
 > Never copy `attachments` from a request body into a message. Map what the caller uploaded to `content` yourself. `path` names a file on your server, so a caller who controls it chooses which file gets mailed. `attachmentRoot` limits that choice to one directory. It does not make `path` safe to hand over.

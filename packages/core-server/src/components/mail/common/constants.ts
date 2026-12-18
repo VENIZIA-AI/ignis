@@ -1,12 +1,12 @@
-import type { TConstValue } from '@venizia/ignis-helpers/common';
+import { SizeUnits, type ISize, type TConstValue } from '@venizia/ignis-helpers/common';
 import { MessageCode } from '@venizia/ignis-helpers/core';
 
 /** Fallbacks for mail sending: the batch concurrency, the `from` address used when neither the message nor the options set one, and the attachment size cap. */
 export class MailDefaults {
   static readonly BATCH_CONCURRENCY = 5;
   static readonly FALLBACK_FROM = 'noreply@example.com';
-  /** Bytes of attachment content one message may carry, all attachments together. */
-  static readonly MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+  /** Attachment content one message may carry, all attachments together. */
+  static readonly MAX_ATTACHMENT_SIZE: ISize = { value: 25, unit: SizeUnits.MEGABYTE };
   /** The subject of a template mail that has none of its own. */
   static readonly SUBJECT = 'No Subject';
   /** Tries per queued mail, the first included, unless the job options say otherwise. */

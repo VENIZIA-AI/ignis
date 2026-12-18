@@ -3,6 +3,7 @@
  * `defaults`, the three hooks, retries, the body cap, the deadline and the caller's signal. The guard has its own files.
  */
 
+import { SizeUnits } from '#src/common/constants/size';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { z } from 'zod';
@@ -267,12 +268,17 @@ describe('defaults', () => {
     expect(URLFetchError.is(stopped)).toBe(true);
   });
 
-  test('a default maxBytes applies to the body', async () => {
-    const fetcher = buildFetcher({ name: 'cap', defaults: { maxBytes: 100 } });
+  test('a default maxSize applies to the body', async () => {
+    const fetcher = buildFetcher({
+      name: 'cap',
+      defaults: { maxSize: { value: 100, unit: SizeUnits.BYTE } },
+    });
 
     const error = await Rejection.of({ task: fetcher.get({ url: `${base}/big` }) });
 
-    expect((error as Error).message).toContain('Body exceeds the cap');
+    expect(error instanceof Error ? error.message : String(error)).toContain(
+      'Body exceeds the cap',
+    );
   });
 });
 
@@ -615,16 +621,45 @@ describe('retry', () => {
 });
 
 describe('the body cap', () => {
-  test('a declared length over maxBytes is refused before the body is read', async () => {
+  test('a declared length over maxSize is refused before the body is read', async () => {
     const error = await Rejection.of({
-      task: buildFetcher().get({ url: `${base}/big`, maxBytes: 100 }),
+      task: buildFetcher().get({
+        url: `${base}/big`,
+        maxSize: { value: 100, unit: SizeUnits.BYTE },
+      }),
     });
 
-    expect((error as Error).message).toContain('Body exceeds the cap | declared: 5000');
+    expect(error instanceof Error ? error.message : String(error)).toContain(
+      'Body exceeds the cap | declared: 5000',
+    );
+  });
+
+  test('maxSize in kilobytes caps a body at whole bytes', async () => {
+    const response = await buildFetcher().get({
+      url: `${base}/big`,
+      maxSize: { value: 8, unit: SizeUnits.KILOBYTE },
+    });
+
+    const body = await response.text();
+    expect(body.length).toBe(5000);
+  });
+
+  test('a malformed maxSize is refused before the call is sent', async () => {
+    const error = await Rejection.of({
+      task: buildFetcher().get({
+        url: `${base}/big`,
+        maxSize: { value: -1, unit: SizeUnits.BYTE },
+      }),
+    });
+
+    expect(error instanceof Error ? error.message : String(error)).toContain('maxSize must be');
   });
 
   test('a body inside the cap is returned whole', async () => {
-    const response = await buildFetcher().get({ url: `${base}/big`, maxBytes: 10_000 });
+    const response = await buildFetcher().get({
+      url: `${base}/big`,
+      maxSize: { value: 10_000, unit: SizeUnits.BYTE },
+    });
 
     const body = await response.text();
     expect(body.length).toBe(5000);
@@ -650,11 +685,13 @@ describe('the body cap', () => {
     try {
       const response = await buildFetcher().get({
         url: `http://127.0.0.1:${liar.port}/`,
-        maxBytes: 5000,
+        maxSize: { value: 5000, unit: SizeUnits.BYTE },
       });
       const error = await Rejection.of({ task: response.text() });
 
-      expect((error as Error).message).toContain('Body exceeds the cap');
+      expect(error instanceof Error ? error.message : String(error)).toContain(
+        'Body exceeds the cap',
+      );
     } finally {
       await liar.stop(true);
     }
@@ -662,10 +699,16 @@ describe('the body cap', () => {
 
   test('with a schema the body is read inside the cap too', async () => {
     const error = await Rejection.of({
-      task: buildFetcher().get({ url: `${base}/user`, schema: User, maxBytes: 5 }),
+      task: buildFetcher().get({
+        url: `${base}/user`,
+        schema: User,
+        maxSize: { value: 5, unit: SizeUnits.BYTE },
+      }),
     });
 
-    expect((error as Error).message).toContain('Body exceeds the cap');
+    expect(error instanceof Error ? error.message : String(error)).toContain(
+      'Body exceeds the cap',
+    );
   });
 });
 
@@ -702,7 +745,7 @@ describe('the deadline and the signal', () => {
       task: buildFetcher().get({ url: `${base}/user`, signal: controller.signal }),
     });
 
-    expect((error as Error).message).toBe('before');
+    expect(error instanceof Error ? error.message : String(error)).toBe('before');
     expect(hits.length).toBe(before);
   });
 });
@@ -745,7 +788,9 @@ describe('a call with a guard and no engine', () => {
       task: buildFetcher().get({ url: `${base}/user`, guard: {} }),
     });
 
-    expect((error as Error).message).toContain('guardEngine: URLGuard');
+    expect(error instanceof Error ? error.message : String(error)).toContain(
+      'guardEngine: URLGuard',
+    );
     expect(hits.length).toBe(before);
   });
 });

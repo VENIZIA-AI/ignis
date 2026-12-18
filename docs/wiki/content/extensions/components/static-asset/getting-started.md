@@ -65,6 +65,7 @@ Anyone may view an image. Only signed-in users change them. Every upload also wr
 
 ```ts
 import { Authentication } from '@venizia/ignis';
+import { SizeUnits } from '@venizia/ignis-helpers';
 import type { BunS3Helper } from '@venizia/ignis-helpers/bun-s3';
 import type { BaseMetaLinkRepository, TStaticAssetComponentOptions } from '@venizia/ignis/static-asset';
 
@@ -80,7 +81,7 @@ export const buildProductImages = (opts: {
       authenticate: { strategies: [Authentication.STRATEGY_JWT] },
       publicRead: { use: true },
     },
-    serverUpload: { use: true, maxBytes: 5 * 1024 * 1024 },
+    serverUpload: { use: true, maxSize: { value: 5, unit: SizeUnits.MEGABYTE } },
     directUpload: { use: false },
     metaLink: { use: true, repository: opts.metaLinkRepository },
   },
@@ -105,7 +106,7 @@ A user uploads a workbook straight to S3. Your code reads it once, returns cell 
 ```ts
 import { Authentication } from '@venizia/ignis';
 import { z } from '@hono/zod-openapi';
-import { AppEnvs } from '@venizia/ignis-helpers';
+import { AppEnvs, SizeUnits } from '@venizia/ignis-helpers';
 import type { BunS3Helper } from '@venizia/ignis-helpers/bun-s3';
 import { StaticAssetValidation } from '@venizia/ignis/static-asset';
 import type { TStaticAssetComponentOptions } from '@venizia/ignis/static-asset';
@@ -138,7 +139,7 @@ export const buildOrderImport = (opts: {
     directUpload: {
       use: true,
       secretKey: AppEnvs.getRequired('APP_ENV_UPLOAD_SECRET'),
-      maxBytes: 20 * 1024 * 1024,
+      maxSize: { value: 20, unit: SizeUnits.MEGABYTE },
       resolvers: {
         owner: ({ context }) => String(context.get(Authentication.CURRENT_USER).userId),
       },
@@ -174,7 +175,7 @@ Reports are generated and stored for signed-in users only. Nothing is public, an
 
 ```ts
 import { Authentication } from '@venizia/ignis';
-import { DiskHelper } from '@venizia/ignis-helpers';
+import { DiskHelper, SizeUnits } from '@venizia/ignis-helpers';
 import type { TStaticAssetComponentOptions } from '@venizia/ignis/static-asset';
 
 export const buildReports = (): TStaticAssetComponentOptions => ({
@@ -184,7 +185,7 @@ export const buildReports = (): TStaticAssetComponentOptions => ({
     keyPrefix: 'monthly/',
     helper: new DiskHelper({ basePath: './app_data' }),
     auth: { authenticate: { strategies: [Authentication.STRATEGY_JWT] } },
-    serverUpload: { use: true, maxBytes: 50 * 1024 * 1024 },
+    serverUpload: { use: true, maxSize: { value: 50, unit: SizeUnits.MEGABYTE } },
     directUpload: { use: false },
     metaLink: { use: false },
     routes: { getObjectByName: { use: false } },
@@ -201,8 +202,12 @@ export const buildReports = (): TStaticAssetComponentOptions => ({
 
 - `routes.getObjectByName: { use: false }` removes inline viewing, so every read is an attachment.
 - `keyPrefix` keeps the entry inside `monthly/` of the `reports` bucket.
-- The whole upload body is held in memory while it is parsed, so keep `maxBytes` to what your process can hold.
+- The whole upload body is held in memory while it is parsed, so keep `maxSize` to what your process can hold.
 - A `DiskHelper` cannot take `directUpload`: a signed POST policy is an S3 feature, and the types refuse it.
+
+## A limit that follows the request
+
+`maxSize` and `maxFiles` of `serverUpload` and `directUpload` take a value, a `Promise` of one, or a resolver `({ context }) => ...` that is called once per request before the body is read. A resolver that throws sends its own error to the client, and nothing is read or stored. See [Server upload](./server-upload#a-limit-that-follows-the-request) for the three forms.
 
 ## Next
 

@@ -1,3 +1,4 @@
+import { SizeMultipliers } from '#src/common/constants/size';
 import { getError } from '#src/modules/error/index';
 import { Parser } from '#src/modules/parser/index';
 import { Execution, ExecutionFrames } from '#src/modules/execution/index';
@@ -163,8 +164,14 @@ export class KafkaConsumerHelper<
       rebalanceTimeout:
         opts.rebalanceTimeout ?? opts.sessionTimeout ?? KafkaDefaults.SESSION_TIMEOUT,
       highWaterMark: opts.highWaterMark ?? KafkaDefaults.HIGH_WATER_MARK,
-      minBytes: opts.minBytes ?? KafkaDefaults.MIN_BYTES,
-      maxBytes: opts.maxBytes ?? KafkaDefaults.MAX_BYTES,
+      minBytes: SizeMultipliers.require({
+        size: opts.minSize ?? KafkaDefaults.MIN_SIZE,
+        name: 'minSize',
+      }),
+      maxBytes: SizeMultipliers.require({
+        size: opts.maxSize ?? KafkaDefaults.MAX_SIZE,
+        name: 'maxSize',
+      }),
       maxWaitTime: opts.maxWaitTime ?? KafkaDefaults.MAX_WAIT_TIME,
       metadataMaxAge: opts.metadataMaxAge ?? KafkaDefaults.METADATA_MAX_AGE,
       registry: opts.registry,

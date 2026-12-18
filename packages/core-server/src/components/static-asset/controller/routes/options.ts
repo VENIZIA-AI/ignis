@@ -1,4 +1,6 @@
+import { type ISize, SizeUnits, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { BodyLimits, RouteConfigResolver } from '@venizia/ignis-kernel';
+import type { Context } from 'hono';
 import type { IAuthRouteConfig, TRouteAuthConfig } from '@venizia/ignis-kernel';
 import {
   StaticAssetRouteKeys,
@@ -79,26 +81,32 @@ export class StaticAssetRouteOptions {
     };
   }
 
+  /** The whole body one upload request may carry: `maxFiles` files of `maxBytes` each, plus their multipart framing. */
+  static ceiling(opts: { maxBytes: number; maxFiles: number }): ISize {
+    const { maxBytes, maxFiles } = opts;
+
+    return {
+      value:
+        maxFiles * (maxBytes + StaticAssetRouteOptions.ENVELOPE_BYTES_PER_FILE) +
+        StaticAssetRouteOptions.ENVELOPE_BYTES_BASE,
+      unit: SizeUnits.BYTE,
+    };
+  }
+
   /**
    * The route's body validator reads the whole multipart body, so a limit checked in the handler arrives
    * too late to save any memory. Appended after the application's own middleware, so a check of its own
    * still answers first.
    *
-   * The limit is `maxFiles` files of `maxBytes` each, plus their multipart framing. A chunked body, which
-   * has no declared length, is counted too. The per-file check in the handler still decides each file.
+   * `resolve` answers the limit of THIS request, once, before the body is read; see {@link ceiling}. A chunked body,
+   * which has no declared length, is counted too. The per-file check in the handler still decides each file.
    */
   static appendBodyLimit(opts: {
     middleware: TStaticAssetRouteConfig['middleware'];
-    maxBytes: number;
-    maxFiles: number;
+    resolve: (context: Context) => TValueOrPromise<ISize>;
   }): NonNullable<TStaticAssetRouteConfig['middleware']> {
-    const { middleware, maxBytes, maxFiles } = opts;
-
-    const limit = BodyLimits.route({
-      maxSize:
-        maxFiles * (maxBytes + StaticAssetRouteOptions.ENVELOPE_BYTES_PER_FILE) +
-        StaticAssetRouteOptions.ENVELOPE_BYTES_BASE,
-    });
+    const { middleware, resolve } = opts;
+    const limit = BodyLimits.resolved({ resolve });
 
     if (!middleware) {
       return [limit];

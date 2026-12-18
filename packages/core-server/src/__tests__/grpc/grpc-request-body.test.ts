@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
-import { GRPC, HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { GRPC, HTTP, SizeUnits, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { ControllerTransports, type IApplicationInfo } from '@venizia/ignis-kernel';
 import { Hono } from 'hono';
 import { Rejection } from '@venizia/dev-configs/testing';
@@ -50,7 +50,7 @@ class GreeterApplication extends BaseApplication {
 
   override preConfigure() {
     this.bind({ key: GRPCBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
-      limits: { messageSize: MESSAGE_LIMIT },
+      limits: { maxMessageSize: { value: MESSAGE_LIMIT, unit: SizeUnits.BYTE } },
     });
     this.controller(GreeterController);
   }
@@ -72,7 +72,7 @@ const application = new GreeterApplication({
     port: 0,
     path: { base: '/api', isStrict: false },
     transports: [ControllerTransports.REST, ControllerTransports.GRPC],
-    middlewares: { bodyLimit: { maxSize: GLOBAL_LIMIT } },
+    middlewares: { bodyLimit: { maxSize: { value: GLOBAL_LIMIT, unit: SizeUnits.BYTE } } },
   },
 });
 
@@ -114,14 +114,14 @@ const chunked = (text: string) => {
 };
 
 describe('an RPC route owns its request body', () => {
-  test('a message over the limit of every route, under messageSize, reaches the handler', async () => {
+  test('a message over the limit of every route, under maxMessageSize, reaches the handler', async () => {
     const result = await post({ path: RPC, body: message(500) });
 
     expect(result).toEqual({ status: 200, body: { message: '500' } });
   });
 
   for (const shape of ['sized', 'chunked'] as const) {
-    test(`a ${shape} message over messageSize is resource_exhausted`, async () => {
+    test(`a ${shape} message over maxMessageSize is resource_exhausted`, async () => {
       const text = message(MESSAGE_LIMIT);
       const result = await post({ path: RPC, body: shape === 'sized' ? text : chunked(text) });
 
@@ -222,15 +222,24 @@ describe('an RPC route owns its request body', () => {
     expect(logged).not.toContain('rpc-secret');
   });
 
-  for (const messageSize of [0, -1, 1.5, Number.NaN]) {
-    test(`messageSize ${messageSize} stops configure()`, async () => {
+  const malformedSizes = [
+    1_000,
+    '1kb',
+    { value: 0, unit: SizeUnits.BYTE },
+    { value: -1, unit: SizeUnits.BYTE },
+    { value: Number.NaN, unit: SizeUnits.BYTE },
+    { value: 1, unit: 'kb' },
+  ];
+
+  for (const maxMessageSize of malformedSizes) {
+    test(`maxMessageSize ${JSON.stringify(maxMessageSize)} stops configure()`, async () => {
       const server = new GreeterController();
       server.service = GreeterService;
-      server.limits = { messageSize };
+      server.limits = { maxMessageSize: Reflect.get(Object({ maxMessageSize }), 'maxMessageSize') };
 
       await Rejection.expect({
         task: server.configure(),
-        message: /limits\.messageSize must be a positive integer/,
+        message: /limits\.maxMessageSize must be a positive size/,
       });
     });
   }

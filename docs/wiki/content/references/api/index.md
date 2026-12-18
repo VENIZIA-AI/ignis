@@ -44,7 +44,7 @@ description: Every export of every package entry, from the built declarations (g
 | [`@venizia/ignis-helpers/axios`](/references/api/venizia-ignis-helpers-axios) | 4 | 4 |
 | [`@venizia/ignis-helpers/bullmq`](/references/api/venizia-ignis-helpers-bullmq) | 3 | 3 |
 | [`@venizia/ignis-helpers/bun-s3`](/references/api/venizia-ignis-helpers-bun-s3) | 2 | 2 |
-| [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common) | 50 | 50 |
+| [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common) | 55 | 55 |
 | [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core) | 147 | 147 |
 | [`@venizia/ignis-helpers/cron`](/references/api/venizia-ignis-helpers-cron) | 2 | 2 |
 | [`@venizia/ignis-helpers/dotenv-vault`](/references/api/venizia-ignis-helpers-dotenv-vault) | 2 | 2 |
@@ -71,6 +71,6 @@ description: Every export of every package entry, from the built declarations (g
 | [`@venizia/ignis/grpc`](/references/api/venizia-ignis-grpc) | 6 | 6 |
 | [`@venizia/ignis/mail`](/references/api/venizia-ignis-mail) | 75 | 75 |
 | [`@venizia/ignis/socket-io`](/references/api/venizia-ignis-socket-io) | 3 | 3 |
-| [`@venizia/ignis/static-asset`](/references/api/venizia-ignis-static-asset) | 57 | 57 |
+| [`@venizia/ignis/static-asset`](/references/api/venizia-ignis-static-asset) | 62 | 62 |
 | [`@venizia/ignis/testing`](/references/api/venizia-ignis-testing) | 4 | 4 |
 | [`@venizia/ignis/websocket`](/references/api/venizia-ignis-websocket) | 2 | 2 |

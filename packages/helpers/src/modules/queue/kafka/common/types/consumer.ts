@@ -1,3 +1,4 @@
+import type { ISize } from '#src/common/constants/size';
 import type {
   Deserializers,
   MessagesStreamFallbackModeValue,
@@ -21,7 +22,7 @@ import {
 } from './callbacks.ts';
 import { type IKafkaConnectionOptions } from './connection.ts';
 
-/** Options for the Kafka consumer helper. `groupId` is required; timeouts and intervals are in milliseconds and `maxBytes` is in bytes. */
+/** Options for the Kafka consumer helper. `groupId` is required; timeouts and intervals are in milliseconds. */
 export interface IKafkaConsumerOptions<
   KeyType = string,
   ValueType = string,
@@ -57,17 +58,21 @@ export interface IKafkaConsumerOptions<
    */
   highWaterMark?: number;
   /**
-   * Fewest bytes a fetch waits for before it returns.
-   * @default KafkaDefaults.MIN_BYTES
+   * Least data a fetch waits for before it returns.
+   * @default KafkaDefaults.MIN_SIZE
    */
-  minBytes?: number;
+  minSize?: ISize;
+  /** Renamed `minSize`: the old key is refused. */
+  minBytes?: never;
   /**
-   * Most bytes a fetch returns.
-   * @default KafkaDefaults.MAX_BYTES
+   * Most data a fetch returns.
+   * @default KafkaDefaults.MAX_SIZE
    */
-  maxBytes?: number;
+  maxSize?: ISize;
+  /** Renamed `maxSize`: the old key is refused. */
+  maxBytes?: never;
   /**
-   * Milliseconds a fetch waits for `minBytes` before it returns anyway.
+   * Milliseconds a fetch waits for `minSize` before it returns anyway.
    * @default KafkaDefaults.MAX_WAIT_TIME
    */
   maxWaitTime?: number;

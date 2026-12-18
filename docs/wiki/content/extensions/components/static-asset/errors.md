@@ -17,7 +17,8 @@ These carry a machine code a client can branch on, alongside the human message. 
 | `core.static_asset.object_name_invalid` | `400` | `objectName` fails `isValidObjectKey()`; a policy `fileName` or a commit `destination` key is not valid | Fix the name. Do not retry as is. |
 | `core.static_asset.bucket_name_invalid` | `400` | The entry's configured `bucket` fails `isValidBucketName()` | Nothing a client can fix: correct `bucket` on the entry. |
 | `core.static_asset.file_empty` | `400` | A file is empty after parsing | Check the file has bytes before sending. |
-| `core.static_asset.upload_too_large` | `413` | A file is over `serverUpload.maxBytes` (upload) or `directUpload.maxBytes` (policy request) | Send a smaller file. |
+| `core.static_asset.upload_too_large` | `413` | A file is over `serverUpload.maxSize` (upload) or `directUpload.maxSize` (policy request) | Send a smaller file. |
+| `core.static_asset.upload_too_many_files` | `422` | A policy request names more files than `directUpload.maxFiles` allows for this request | Ask for fewer policies in one request. |
 | `core.static_asset.upload_already_committed` | `409` | `commit` found an object at the destination | Read the link from `extra`, or ask for a new policy |
 | `core.static_asset.upload_metadata_invalid` | `400` | A file's `metadata` is over 1024 bytes of JSON, or the client sent it and no `resolvers.metadata` reads it | Send less, or no, metadata. |
 | `core.static_asset.upload_not_validated` | `422` | `validation` is on and `commit` got a token that `upload-validate` did not return, for example the one the policy issued | Call `upload-validate`, then commit with the `commitToken` it answers. |
@@ -242,7 +243,7 @@ export const bindOptions = (opts: {
 ### Large file uploads failing or timing out
 
 - **Cause:** a server upload holds the whole body in memory while it is parsed, so a large file costs that much memory per request.
-- **Fix:** bound it with `serverUpload.maxBytes`, and move large files to [direct upload](./direct-upload), where the bytes never reach your process.
+- **Fix:** bound it with `serverUpload.maxSize`, and move large files to [direct upload](./direct-upload), where the bytes never reach your process.
 
 ### `BunS3Helper` fails to construct or import
 
@@ -251,11 +252,15 @@ export const bindOptions = (opts: {
 
 ## The size ceiling, and the token errors
 
-`upload_too_large` is **one** code for both upload paths: over `serverUpload.maxBytes` on `POST {base}/objects`, and over `directUpload.maxBytes` when a policy is requested. A second code would have been the same condition wearing two names.
+`upload_too_large` is **one** code for both upload paths: over `serverUpload.maxSize` on `POST {base}/objects`, and over `directUpload.maxSize` when a policy is requested. A second code would have been the same condition wearing two names.
 
-The ordinary route checks twice. The route's body limit is `maxFiles` files of `maxBytes` each plus their multipart framing, so a body over it is refused (`core.request.body_too_large`) without being read into memory. Then each parsed file is checked against its actual byte length, which is the authoritative one. The body limit is not a per-file check: two 3 MB files pass under a `maxBytes` of 5 MB.
+The ordinary route checks twice. The route's body limit is `maxFiles` files of `maxSize` each plus their multipart framing, so a body over it is refused (`core.request.body_too_large`) without being read into memory. Then each parsed file is checked against its actual byte length, which is the authoritative one. The body limit is not a per-file check: two 3 MB files pass under a `maxSize` of 5 MB.
 
 `invalid_commit_token` and `expired_commit_token` are both `400` and neither is a `404`. A token issued to another owner answers `invalid_commit_token`, the same as a forged one. A caller learns only that the token is no good, never whether the key it names exists - the route is not a name prober, and a forged token fails before any storage call, so timing leaks nothing either.
+
+## A limit that follows the request
+
+`maxSize` and `maxFiles` may be a resolver that reads the request, see [Server upload](./server-upload#a-limit-that-follows-the-request). A resolver runs once, before the body is read. When it throws, the client gets that error as it is, and nothing is read or stored. A size that is not valid (not finite, negative, or an unknown unit) fails with an error that names the option. A policy request over `directUpload.maxFiles` answers `core.static_asset.upload_too_many_files`, `422`, the same status the count check had when it was a schema rule.
 
 ## See also
 

@@ -1,3 +1,4 @@
+import { SizeUnits } from '@venizia/ignis-helpers/common';
 import 'reflect-metadata';
 import { BaseApplication } from '#src/applications/index';
 import { AppErrorMiddleware } from '#src/middlewares/index';
@@ -68,7 +69,7 @@ const mount = async (opts: { isValidated: boolean; hasCommitRoute: boolean }) =>
     directUpload: {
       use: true,
       secretKey: 'a-secret-nobody-else-has',
-      maxBytes: 1024 * 1024,
+      maxSize: { value: 1024 * 1024, unit: SizeUnits.BYTE },
       authorize: () => {
         return true;
       },

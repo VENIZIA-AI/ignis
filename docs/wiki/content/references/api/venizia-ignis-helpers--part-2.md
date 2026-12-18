@@ -970,7 +970,7 @@ Source: `packages/helpers/src/modules/storage/common/types.ts`
 
 ```ts
 export interface IPresignPostOptions extends IObjectLocation {
-    maxBytes: number;
+    maxSize: ISize;
     contentType?: string;
     expiresIn?: IDuration;
 }

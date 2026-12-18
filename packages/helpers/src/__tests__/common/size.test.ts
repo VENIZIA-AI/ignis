@@ -34,7 +34,9 @@ describe('SizeMultipliers - converting a size to bytes', () => {
   });
 
   test('BY_UNIT covers every unit in the vocabulary', () => {
-    for (const unit of SizeUnits.values()) {
+    const units = SizeUnits.values();
+
+    for (const unit of units) {
       expect(typeof SizeMultipliers.BY_UNIT[unit]).toBe('number');
     }
   });
@@ -64,7 +66,9 @@ describe('SizeMultipliers - converting a size to bytes', () => {
   });
 
   test('require answers whole bytes and throws, naming the option, for a size that is not one', () => {
-    expect(SizeMultipliers.require({ size: { unit: 'megabyte', value: 2 }, name: 'maxSize' })).toBe(2_097_152);
+    expect(SizeMultipliers.require({ size: { unit: 'megabyte', value: 2 }, name: 'maxSize' })).toBe(
+      2_097_152,
+    );
     expect(SizeMultipliers.require({ size: { unit: 'byte', value: 0 }, name: 'maxSize' })).toBe(0);
     expect(() => {
       return SizeMultipliers.require({ size: { unit: 'megabyte', value: -1 }, name: 'maxSize' });
@@ -86,7 +90,9 @@ describe('SizeMultipliers - converting a size to bytes', () => {
   test('convert goes unit to unit through bytes', () => {
     expect(SizeMultipliers.convert({ value: 2, from: 'megabyte', to: 'kilobyte' })).toBe(2048);
     expect(SizeMultipliers.convert({ value: 512, from: 'megabyte', to: 'gigabyte' })).toBe(0.5);
-    expect(SizeMultipliers.convert(foreign('{"value":1,"from":"megabyte","to":"nope"}'))).toBeNull();
+    expect(
+      SizeMultipliers.convert(foreign('{"value":1,"from":"megabyte","to":"nope"}')),
+    ).toBeNull();
   });
 
   test('parse reads a written size, aliases and spacing included', () => {

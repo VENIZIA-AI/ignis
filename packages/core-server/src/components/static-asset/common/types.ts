@@ -5,8 +5,10 @@ import type {
   TRouteContext,
 } from '@venizia/ignis-kernel';
 import type { z } from '@hono/zod-openapi';
+import type { Context, Env } from 'hono';
 import type {
   IDuration,
+  ISize,
   TConstValue,
   TValueOrAsyncResolver,
   TValueOrPromise,
@@ -35,6 +37,25 @@ export type { TToggle };
 
 /** The storage backends a static asset entry can serve from: the helpers that declare one. */
 export type TStaticAssetStorageType = typeof StorageTypes.DISK | typeof StorageTypes.BUN_S3;
+
+/** What a limit resolver may read of the request: what both a middleware and a handler hold, so one answer serves the body limit and the handler. */
+export type TStaticAssetLimitContext = {
+  req: Omit<Context<Env>['req'], 'valid'>;
+  /** A value an earlier middleware set, such as the authenticated user. */
+  get: (key: string) => unknown;
+};
+
+/**
+ * Decides one upload limit from the request: the user, the tenant, the plan. A typed resolver with an options
+ * object, like `TStaticAssetObjectKeyResolver` and `authorize`, because the shared `TValueOrAsyncResolver` of
+ * inversion takes no arguments and so cannot see the request.
+ */
+export type TStaticAssetLimitResolver<Value> = (opts: {
+  context: TStaticAssetLimitContext;
+}) => TValueOrPromise<Value>;
+
+/** An upload limit: a value, a `Promise` of one, or a resolver run once per request: before the body is read when the route sets a `maxSize` to cap it, else in the handler. */
+export type TStaticAssetLimit<Value> = TValueOrPromise<Value> | TStaticAssetLimitResolver<Value>;
 
 /** Decides the key one uploaded file is stored under. `defaultKey` is what IGNIS would have written - the scope and the default naming - so the hook may keep it, extend it or ignore it. */
 export type TStaticAssetObjectKeyResolver = (opts: {
@@ -114,15 +135,15 @@ export type TStaticAssetDirectUploadOptions = {
   /** Signs the commit token. Keep it out of the repository and out of the client. */
   secretKey: string;
 
-  /** The ceiling the policy carries as `content-length-range`. A signed PUT cannot express this at all, which is why this is a POST policy. */
-  maxBytes: number;
+  /** The ceiling the policy carries as `content-length-range`. A signed PUT cannot express this at all, which is why this is a POST policy. A resolver sees the request, so the ceiling can follow the caller. */
+  maxSize: TStaticAssetLimit<ISize>;
 
   /**
-   * The most files one upload-policy request may name; more is a 422.
+   * The most files one upload-policy request may name; more is a 422. A resolver sees the request.
    *
    * @default StaticAssetDefaults.MAX_UPLOAD_FILES (20)
    */
-  maxFiles?: number;
+  maxFiles?: TStaticAssetLimit<number>;
 
   /**
    * Where a policy may write: not empty, ends with `/`, made of valid key segments, and neither
@@ -248,15 +269,17 @@ export type TStaticAssetRoutes = Partial<
 
 /** Uploading through the application: the browser sends the bytes to `POST /objects` and the application writes them to the storage. */
 export type TStaticAssetServerUploadOptions = {
-  /** Largest file the route accepts. Absent: the route has no limit of its own, so the application's body limit holds the whole request (`configs.middlewares.bodyLimit`, 5 MiB by default). Checked against `content-length` before the body is read, then per file after parsing. */
-  maxBytes?: number;
+  /** Largest file the route accepts. Absent: the route has no limit of its own, so the application's body limit holds the whole request (`configs.middlewares.bodyLimit`, 5 MiB by default). Checked against `content-length` before the body is read, then per file after parsing. A resolver sees the request, so the limit can follow the caller. */
+  maxSize?: TStaticAssetLimit<ISize>;
+  /** Renamed `maxSize`: the old key is refused instead of dropping the limit. */
+  maxBytes?: never;
 
   /**
-   * The most file parts one request may carry; more is refused with 413 before anything is written.
+   * The most file parts one request may carry; more is refused with 413 before anything is written. A resolver sees the request.
    *
    * @default StaticAssetDefaults.MAX_UPLOAD_FILES (20)
    */
-  maxFiles?: number;
+  maxFiles?: TStaticAssetLimit<number>;
 
   /** The one hook that decides the key an uploaded file is stored under. Absent keeps the default naming. Under a `keyPrefix` a key outside the scope is refused, never rewritten. */
   objectKey?: TStaticAssetObjectKeyResolver;

@@ -385,7 +385,7 @@ generated:
 
 ## helpers
 
-### `@venizia/ignis-helpers` (491)
+### `@venizia/ignis-helpers` (496)
 
 - `AbstractCryptoAlgorithm` class
 - `AbstractLogger` class
@@ -602,6 +602,7 @@ generated:
 - `ISecretLeaseEntry` interface
 - `ISecretRotatable` interface
 - `ISecretRotationEvent` interface
+- `ISize` interface
 - `ISnowflakeParsedId` interface
 - `IStorageHelper` interface
 - `IStorageHelperOptions` interface
@@ -708,6 +709,9 @@ generated:
 - `SecretHelperFactory` class
 - `SecretProviders` class
 - `SequentialQueueHelper` class
+- `SizeAliases` class
+- `SizeMultipliers` class
+- `SizeUnits` class
 - `SlugHelper` class
 - `SnowflakeConfig` class
 - `SnowflakeUIDHelper` class
@@ -814,6 +818,7 @@ generated:
 - `TSecretProvider` type
 - `TSecretRegistration` type
 - `TSecretRotationHandler` type
+- `TSizeUnit` type
 - `TStorageType` type
 - `TStringConstValue` type
 - `TTask` type
@@ -879,7 +884,7 @@ generated:
 - `WebSocketServerHelper` class
 - `WorkerPoolHelper` class
 
-### `@venizia/ignis-helpers/common` (62)
+### `@venizia/ignis-helpers/common` (67)
 
 - `ClassResolver` class
 - `ConstClass` class
@@ -899,11 +904,15 @@ generated:
 - `IConfigurable` interface
 - `IDuration` interface
 - `IFieldMapping` interface
+- `ISize` interface
 - `MIMETypes` class
 - `Redact` class
 - `REDACTED` const
 - `Resolver` class
 - `RuntimeModules` class
+- `SizeAliases` class
+- `SizeMultipliers` class
+- `SizeUnits` class
 - `TAbstractClass` type
 - `TAbstractMixinConstructor` type
 - `TAbstractMixinTarget` type
@@ -934,6 +943,7 @@ generated:
 - `TPrettify` type
 - `TResolver` type
 - `TRuntimeModule` type
+- `TSizeUnit` type
 - `TStringConstValue` type
 - `TToggle` type
 - `TValueOf` type
@@ -2733,7 +2743,7 @@ generated:
 
 ## core-server
 
-### `@venizia/ignis` (1165)
+### `@venizia/ignis` (1170)
 
 - `AbstractApplication` class
 - `AbstractAuthRegistry` class
@@ -3265,6 +3275,7 @@ generated:
 - `IServiceAuthOptions` interface
 - `IServiceMixin` interface
 - `IShutdownSignalsOptions` interface
+- `ISize` interface
 - `ISnowflakeParsedId` interface
 - `IsolationLevels` class
 - `isoTimestamp` const
@@ -3506,6 +3517,9 @@ generated:
 - `ServiceCertsRouteConfigs` const
 - `SignInRequestSchema` const
 - `SignUpRequestSchema` const
+- `SizeAliases` class
+- `SizeMultipliers` class
+- `SizeUnits` class
 - `SkipSchema` const
 - `SlugHelper` class
 - `SnowflakeConfig` class
@@ -3806,6 +3820,7 @@ generated:
 - `TServiceCallerEntry` type
 - `TSignInRequest` type
 - `TSignUpRequest` type
+- `TSizeUnit` type
 - `TSoftDeletableTableSchema` type
 - `TSortDirection` type
 - `TSQLFragment` type
@@ -3994,7 +4009,7 @@ generated:
 - `IGRPCLimits` interface
 - `IGRPCNativeOptions` interface
 
-### `@venizia/ignis/static-asset` (58)
+### `@venizia/ignis/static-asset` (63)
 
 - `BaseMetaLinkModel` class
 - `BaseMetaLinkRepository` class
@@ -4005,6 +4020,7 @@ generated:
 - `IStaticAssetIngestFromURLOptions` interface
 - `IStaticAssetIngestFromURLResult` interface
 - `IStaticAssetPin` interface
+- `IStaticAssetServerUploadLimits` interface
 - `IStaticAssetUploadCommitServiceOptions` interface
 - `IStaticAssetUploadPolicyServiceOptions` interface
 - `IStaticAssetValidateResult` interface
@@ -4020,6 +4036,7 @@ generated:
 - `StaticAssetErrors` const
 - `StaticAssetHeaders` class
 - `StaticAssetIngest` class
+- `StaticAssetLimit` class
 - `StaticAssetMetaLinkCodes` class
 - `StaticAssetObjectLink` class
 - `StaticAssetPinnedFile` class
@@ -4040,6 +4057,9 @@ generated:
 - `TStaticAssetDirectUploadOptions` type
 - `TStaticAssetDirectUploadResolvers` type
 - `TStaticAssetEntry` type
+- `TStaticAssetLimit` type
+- `TStaticAssetLimitContext` type
+- `TStaticAssetLimitResolver` type
 - `TStaticAssetObjectKeyResolver` type
 - `TStaticAssetObjectParams` type
 - `TStaticAssetRouteConfig` type

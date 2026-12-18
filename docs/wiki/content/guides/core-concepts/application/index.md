@@ -166,7 +166,7 @@ Application configuration is passed to the `BaseApplication` constructor via an 
 | `middlewares.bodyLimit` | `object` | 5 MiB on every route | Request body limit, installed right after the request id |
 | `server.idleTimeout` | `number` | Bun's default | Seconds a connection may sit idle before Bun closes it. Bun caps it at 255. Passed to `Bun.serve`. |
 | `server.shutdownTimeout` | `number` | `15_000` | Milliseconds requests in flight get once `stop()` starts; a second later their connections close. Keep it below your deployment's grace period |
-| `server.maxRequestBodySize` | `number` | Bun's default | Largest request body, in bytes. Passed to `Bun.serve`. |
+| `server.maxRequestBodySize` | `ISize` | Bun's default | Largest request body, as `{ value, unit }`. Passed to `Bun.serve` in bytes. |
 | `discoverArtifacts` | `boolean` | `false` | Registers every decorated class the application imports, with no index. With `artifacts` too, the union registers. |
 | `bootChecks` | `object` | `undefined` | Boot-time checks (`binding`, `allowDerivedKeyCollision`, `allowHotReload`) |
 | `dataSourceCloseTimeoutMs` | `number` | `10_000` | How long `stop()` waits for one datasource to close. `0` waits without limit. |

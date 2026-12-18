@@ -110,8 +110,10 @@ Size limits of the RPCs of a controller.
 
 ```ts
 export interface IGRPCLimits {
-    /** The largest message a client may send, decoded, in bytes. Default 5 MiB (`BodyLimits.DEFAULT_MAX_SIZE`). */
-    messageSize?: number;
+    /** The largest message a client may send, decoded. Default 5 MiB (`BodyLimits.DEFAULT_MAX_SIZE`). */
+    maxMessageSize?: ISize;
+    /** Renamed `maxMessageSize`: the old key is refused. */
+    messageSize?: never;
 }
 ```
 
@@ -133,7 +135,7 @@ export interface IGRPCNativeOptions {
     tls?: TGRPCNativeTLS;
     /** How long `stop()` waits for calls in flight before it aborts them, in milliseconds. Default 10 000. */
     shutdownTimeout?: number;
-    /** Limits of the native port alone; `limits.messageSize` of the component applies to it too. */
+    /** Limits of the native port alone; `limits.maxMessageSize` of the component applies to it too. */
     limits?: {
         /** Streams one connection may have open at once. A positive integer, default 100. */
         concurrentStreams?: number;

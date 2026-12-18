@@ -1,3 +1,5 @@
+import { SizeUnits, type ISize } from '#src/common/constants/size';
+
 /** The only schemes a guarded fetch will speak. `file:` and `gopher:` are the classic SSRF pivots. */
 export class URLSchemes {
   static readonly HTTP = 'http:';
@@ -10,5 +12,5 @@ export class URLSafetyDefaults {
   static readonly ALLOW_PRIVATE_ADDRESS = false;
   static readonly MAX_REDIRECTS = 3;
   static readonly TIMEOUT_MILLISECONDS = 10_000;
-  static readonly MAX_BYTES = 10 * 1024 * 1024;
+  static readonly MAX_SIZE: ISize = { value: 10, unit: SizeUnits.MEGABYTE };
 }

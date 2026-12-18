@@ -404,7 +404,7 @@ The thrown message names the calling class and the method, so the error tells yo
 | `presignGet` | `StoragePresignDefaults.GET_EXPIRES_IN` (1 minute) | Can override the download's response headers |
 
 - `presignPut`: `tagging` and `contentLength` are SIGNED - see [below](#signing-a-tag-set-and-a-size). `contentType` pins the stored content type; unsigned, the uploader picks it. `presignPost` is the ceiling variant: see [below](#presignpost).
-- `presignPost`: `maxBytes` is a ceiling the storage enforces, `contentType` is optional. It answers `IPostPolicy` (`postURL`, `formData`, `expiresAt`).
+- `presignPost`: `maxSize` is a ceiling the storage enforces, `contentType` is optional. It answers `IPostPolicy` (`postURL`, `formData`, `expiresAt`).
 - `presignGet`: `responseContentType` and `responseContentDisposition` override the `Content-Type` and `Content-Disposition` the download responds with.
 
 #### presignPost
@@ -413,13 +413,13 @@ The thrown message names the calling class and the method, so the error tells yo
 const policy = await storage.presignPost({
   bucket: { name: 'imports' },
   object: { key: 'pending/q1-workbook.csv' },
-  maxBytes: 5 * 1024 * 1024,
+  maxSize: { value: 5, unit: SizeUnits.MEGABYTE },
   contentType: 'text/csv',
 });
 // policy: { postURL, formData, expiresAt }
 ```
 
-A browser posts a form to `postURL` with `formData` and the file. A file over `maxBytes` is refused by the storage; use it instead of `presignPut` when you need a ceiling rather than an exact size. `BunS3Helper` implements it; the base throws.
+A browser posts a form to `postURL` with `formData` and the file. A file over `maxSize` is refused by the storage; use it instead of `presignPut` when you need a ceiling rather than an exact size. `BunS3Helper` implements it; the base throws.
 
 #### Signing a tag set, a size and a type {#signing-a-tag-set-and-a-size}
 

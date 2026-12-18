@@ -1,4 +1,5 @@
 import type { IDuration } from '#src/common/constants/duration';
+import type { ISize } from '#src/common/constants/size';
 import type { TConstValue } from '#src/common/types/index';
 import type { URLSchemes } from './constants.ts';
 
@@ -71,8 +72,10 @@ export interface IURLSafetyPolicy {
   proxy?: string;
 
   /**
-   * Largest body, in bytes. The read stops and cancels the moment the body crosses it.
-   * @default URLSafetyDefaults.MAX_BYTES
+   * Largest body. The read stops and cancels the moment the body crosses it.
+   * @default URLSafetyDefaults.MAX_SIZE
    */
-  maxBytes?: number;
+  maxSize?: ISize;
+  /** Renamed `maxSize`: the old key is refused instead of falling back to the default. */
+  maxBytes?: never;
 }

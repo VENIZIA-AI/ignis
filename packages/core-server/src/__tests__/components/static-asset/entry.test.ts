@@ -1,3 +1,4 @@
+import { SizeUnits } from '@venizia/ignis-helpers/common';
 import 'reflect-metadata';
 import { BaseApplication } from '#src/applications/index';
 import { AppErrorMiddleware } from '#src/middlewares/index';
@@ -43,7 +44,7 @@ const SECRET = 'a-secret-nobody-else-has';
 const directUpload = {
   use: true,
   secretKey: SECRET,
-  maxBytes: 1024,
+  maxSize: { value: 1024, unit: SizeUnits.BYTE },
   validation: { use: false },
   resolvers: {
     owner: () => {
@@ -160,10 +161,16 @@ describe('an entry resolves to its defaults', () => {
       helper: diskHelper,
     } as const;
 
-    const on = resolve({ ...base, serverUpload: { use: true, maxBytes: 10 } });
+    const on = resolve({
+      ...base,
+      serverUpload: { use: true, maxSize: { value: 10, unit: SizeUnits.BYTE } },
+    });
     const off = resolve({ ...base, serverUpload: { use: false } });
 
-    expect(on.serverUpload).toMatchObject({ maxBytes: 10, maxFiles: 20 });
+    expect(on.serverUpload).toMatchObject({
+      maxSize: { value: 10, unit: SizeUnits.BYTE },
+      maxFiles: 20,
+    });
     expect(off.serverUpload).toBeUndefined();
   });
 

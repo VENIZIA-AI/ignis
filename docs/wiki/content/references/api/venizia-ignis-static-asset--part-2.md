@@ -257,6 +257,15 @@ export declare const StaticAssetErrors: {
         readonly statusCode: 400;
         readonly category: "validation";
     };
+    /** A policy request names more files than `directUpload.maxFiles` allows for this request. */
+    readonly UPLOAD_TOO_MANY_FILES: {
+        readonly message: {
+            readonly text: "Too many files in one request";
+            readonly code: "core.static_asset.upload_too_many_files";
+        };
+        readonly statusCode: 422;
+        readonly category: "validation";
+    };
     /** With a `validation` on, `commit` takes the token `upload-validate` returned, not the one the policy issued. */
     readonly UPLOAD_NOT_VALIDATED: {
         readonly message: {
@@ -344,6 +353,54 @@ export declare class StaticAssetIngest {
 ```
 
 Source: `packages/core-server/src/components/static-asset/objects/ingest.ts`
+
+## `StaticAssetLimit`
+
+*class*
+
+Reads an upload limit given as a value, a `Promise` or a resolver, and answers a plain number.
+
+```ts
+export declare class StaticAssetLimit {
+    /** One answer per request: the body limit that runs before the body and the handler that runs after it read the same one, so a resolver is called once. */
+    private static readonly SERVER_UPLOAD;
+    /** The limit itself. A resolver runs with the request; with none to give, it is refused, because a limit that cannot be read must never read as no limit. */
+    static resolve<Value extends ISize | number>(opts: {
+        limit: TStaticAssetLimit<Value>;
+        context?: TStaticAssetLimitContext;
+        name: string;
+    }): Promise<Value>;
+    static resolveBytes(opts: {
+        limit: TStaticAssetLimit<ISize>;
+        context?: TStaticAssetLimitContext;
+        name: string;
+    }): Promise<number>;
+    static resolveCount(opts: {
+        limit: TStaticAssetLimit<number>;
+        context?: TStaticAssetLimitContext;
+        name: string;
+    }): Promise<number>;
+    private static requireCount;
+    /** Startup check of a plain size: a resolver and a `Promise` cannot be read before a request, so they are checked when they answer. */
+    static assertPlainSize(opts: {
+        limit: TStaticAssetLimit<ISize>;
+        name: string;
+    }): void;
+    /** Startup check of a plain count, for the reason {@link assertPlainSize} gives. */
+    static assertPlainCount(opts: {
+        limit: TStaticAssetLimit<number>;
+        name: string;
+    }): void;
+    /** The limits of this request's server upload, resolved on the first read. */
+    static serverUpload(opts: {
+        context: TStaticAssetLimitContext;
+        serverUpload: Pick<TStaticAssetServerUploadOptions, 'maxSize' | 'maxFiles'>;
+    }): Promise<IStaticAssetServerUploadLimits>;
+    private static readServerUpload;
+}
+```
+
+Source: `packages/core-server/src/components/static-asset/common/limits.ts`
 
 ## `StaticAssetMetaLinkCodes`
 
@@ -595,13 +652,14 @@ export declare class StaticAssetUploadPolicyService extends BaseService {
     /** `undefined` when `expires.commit` is not set: the token then dies with the policy. */
     private static resolveCommitLifetimeMs;
     /**
-     * One signed policy per file. A size over `maxBytes`, a name that is not one valid key segment and
+     * One signed policy per file. A size over `maxSize`, a name that is not one valid key segment and
      * `metadata` over the cap are refused before any policy is signed. `files[].metadata` is what the
      * token signs: the caller has already decided it (the route runs `resolvers.metadata`).
      */
     issuePolicies(opts: {
         files: TStaticAssetUploadPolicyRequest['files'];
         owner: string;
+        context?: TRouteContext;
     }): Promise<TStaticAssetUploadPolicy[]>;
 }
 ```

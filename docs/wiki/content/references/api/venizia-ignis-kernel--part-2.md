@@ -520,10 +520,10 @@ the bytes that arrive, so a chunked body with no `Content-Length` is held to it 
 ```ts
 export declare class BodyLimits {
     /** The default of every route: 5 MiB. */
-    static readonly DEFAULT_MAX_SIZE: number;
-    /** The limiter itself: a body over `maxSize` bytes is the framework's 413, or the `onError` answer. */
+    static readonly DEFAULT_MAX_SIZE: ISize;
+    /** The limiter itself: a body over `maxSize` is the framework's 413, or the `onError` answer. */
     static limiter(opts: {
-        maxSize: number;
+        maxSize: ISize;
         onError?: (context: Context) => Response | Promise<Response>;
     }): MiddlewareHandler;
     /**
@@ -531,7 +531,16 @@ export declare class BodyLimits {
      * A body larger than the host accepts at all (`configs.server.maxRequestBodySize`, Bun's own cap) is still refused there.
      */
     static route(opts: {
-        maxSize: number;
+        maxSize: ISize;
+        onError?: (context: Context) => Response | Promise<Response>;
+    }): MiddlewareHandler;
+    /**
+     * The limit of one route that depends on the request (the user, the tenant, the plan). `resolve` runs once per
+     * request, before the body is read; what it throws reaches the client as its own error. The default steps aside for this route
+     * the way it does for `BodyLimits.route`.
+     */
+    static resolved(opts: {
+        resolve: (context: Context) => TValueOrPromise<ISize>;
         onError?: (context: Context) => Response | Promise<Response>;
     }): MiddlewareHandler;
     /**

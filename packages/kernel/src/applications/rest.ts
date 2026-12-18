@@ -1,7 +1,7 @@
 import { BindingNamespaces, CoreBindings } from '#src/common/bindings';
 import { BindingVerifier } from '@venizia/ignis-inversion';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { HTTP } from '@venizia/ignis-helpers/common';
+import { HTTP, SizeMultipliers } from '@venizia/ignis-helpers/common';
 import { Timing, getError, RequestIdGenerator } from '@venizia/ignis-helpers/core';
 import type { Env, Hono, MiddlewareHandler, Schema } from 'hono';
 import { showRoutes as showApplicationRoutes } from 'hono/dev';
@@ -143,11 +143,10 @@ export abstract class RESTApplication<
     if (bodyLimitOptions && bodyLimitOptions.enable !== false) {
       const { maxSize, path, onError } = bodyLimitOptions;
 
-      if (typeof maxSize !== 'number' || !Number.isFinite(maxSize) || maxSize < 0) {
-        throw getError({
-          message: `[registerDefaultMiddlewares] configs.middlewares.bodyLimit.maxSize must be a non-negative number of bytes | value: ${String(maxSize)}`,
-        });
-      }
+      SizeMultipliers.require({
+        size: maxSize,
+        name: '[registerDefaultMiddlewares] configs.middlewares.bodyLimit.maxSize',
+      });
 
       const defaultLimiter = BodyLimits.limiter({ maxSize, onError });
 
@@ -201,7 +200,7 @@ export abstract class RESTApplication<
       return undefined;
     }
 
-    return { ...options };
+    return { ...options, maxSize: { ...options.maxSize } };
   }
 
   private isSameBodyLimit(opts: { left?: IBodyLimitOptions; right?: IBodyLimitOptions }): boolean {
@@ -211,7 +210,12 @@ export abstract class RESTApplication<
       return left === right;
     }
 
+    if (SizeMultipliers.toBytes(left.maxSize) !== SizeMultipliers.toBytes(right.maxSize)) {
+      return false;
+    }
+
     const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
+    keys.delete('maxSize');
 
     for (const key of keys) {
       if (!Object.is(left[key], right[key])) {
@@ -241,7 +245,7 @@ export abstract class RESTApplication<
     }
 
     throw getError({
-      message: `[${opts.step}] configs.middlewares.bodyLimit changed after registerDefaultMiddlewares() installed it | installed maxSize: ${installed?.maxSize ?? 'none'} | now maxSize: ${current?.maxSize ?? 'none'} | Pass it through the constructor config: new Application({ config: { middlewares: { bodyLimit } } })`,
+      message: `[${opts.step}] configs.middlewares.bodyLimit changed after registerDefaultMiddlewares() installed it | installed maxSize: ${installed ? JSON.stringify(installed.maxSize) : 'none'} | now maxSize: ${current ? JSON.stringify(current.maxSize) : 'none'} | Pass it through the constructor config: new Application({ config: { middlewares: { bodyLimit } } })`,
     });
   }
 
