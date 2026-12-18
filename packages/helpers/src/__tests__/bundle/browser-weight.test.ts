@@ -10,11 +10,12 @@ import { brotliCompressSync } from 'node:zlib';
 // Relative to the package root: `import.meta` is unavailable in the CJS half of the dual build.
 const PROBE_ENTRY = join(process.cwd(), 'src/__tests__/bundle/probe.ts');
 
-// Measured 2026-12-18 at 17,574 bytes minified and 5,690 brotli (about 15.5k before the duration options: every time option
-// is an `IDuration` read through `DurationMultipliers`). Raise it with the date and the new measure, never silently.
-const CEILING_BYTES = 18_100;
+// Measured 2026-12-18 at 17,879 bytes minified and 5,763 brotli (about 15.5k before the duration options: every time option
+// is an `IDuration` read through `DurationMultipliers`; 17,574 and 5,690 before the week, month and year units came back).
+// Raise it with the date and the new measure, never silently.
+const CEILING_BYTES = 18_420;
 
-const CEILING_BROTLI_BYTES = 5_870;
+const CEILING_BROTLI_BYTES = 5_940;
 
 const bundle = async () => {
   const built = await Bun.build({

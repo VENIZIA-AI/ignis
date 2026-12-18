@@ -100,7 +100,6 @@ import {
   ContentTypeTable,
   CONTENT_TYPE_BY_EXTENSION,
   DurationUnits,
-  DurationAliases,
   DurationMultipliers,
 } from '@venizia/ignis-helpers';
 
@@ -884,45 +883,22 @@ class DurationUnits extends ConstClass {
 
 type TDurationUnit = TConstValue<typeof DurationUnits>;
 
-interface IDuration {
-  unit: TDurationUnit;
-  value: number;
-}
+interface IDuration extends IUnit<TDurationUnit> {}
 ```
 
-`DurationAliases` maps written spellings onto those units. `DurationAliases.resolve(input)` returns the canonical unit, or `null`.
-
-| Unit | Spellings |
-|---|---|
-| `millisecond` | `ms`, `msec`, `millisecond`, `milliseconds` |
-| `second` | `s`, `sec`, `second`, `seconds` |
-| `minute` | `m`, `min`, `minute`, `minutes` |
-| `hour` | `h`, `hr`, `hour`, `hours` |
-| `day` | `d`, `day`, `days` |
-| `week` | `w`, `wk`, `week`, `weeks` |
-| `month` | `mo`, `mon`, `month`, `months` |
-| `year` | `y`, `yr`, `year`, `years` |
-
-> [!WARNING]
-> `m` is minute and `mo` is month. There is no single-letter month. This is the one ambiguity readers trip on, and it matches what every duration library does.
-
-`DurationMultipliers` does the arithmetic. Every method answers `null` rather than throwing, so a caller raises its own error with its own context.
+`DurationMultipliers` does the arithmetic: the lengths as constants (`MILLISECOND` to `YEAR`), the table `BY_UNIT`, and the methods below. `toMilliseconds` answers `null` rather than throwing, so a caller raises its own error with its own context; the `require` methods throw an error that names the option.
 
 | Method | Signature | Returns |
 |---|---|---|
-| `parse` | `(input: string): IDuration \| null` | `'30d'`, `'1500 ms'`, `'-2 Hours'` read into `{ unit, value }` |
-| `parseToMilliseconds` | `(input: string): number \| null` | `parse` straight to milliseconds |
 | `toMilliseconds` | `(opts: IDuration \| null): number \| null` | Rounded to a whole millisecond |
-| `fromMilliseconds` | `(opts: { milliseconds: number; unit: TDurationUnit }): number \| null` | Fractional on purpose |
-| `convert` | `(opts: { value: number; from: TDurationUnit; to: TDurationUnit }): number \| null` | Unit to unit, through milliseconds |
+| `requireMilliseconds` | `(opts: { duration: IDuration; name: string }): number` | Milliseconds of a required option; throws on an invalid one |
+| `requireSeconds` | `(opts: { duration: IDuration; name: string }): number` | Whole seconds, at least 1 for a positive duration |
 
 ```typescript
 import { DurationMultipliers } from '@venizia/ignis-helpers';
 
-DurationMultipliers.parseToMilliseconds('30d');   // 2592000000
-DurationMultipliers.parse('2 hours');             // { unit: 'hour', value: 2 }
-DurationMultipliers.parseToMilliseconds('30 xy'); // null
-DurationMultipliers.convert({ value: 36, from: 'hour', to: 'day' }); // 1.5
+DurationMultipliers.toMilliseconds({ value: 30, unit: 'day' }); // 2592000000
+DurationMultipliers.toMilliseconds(null); // null
 ```
 
 > [!WARNING]

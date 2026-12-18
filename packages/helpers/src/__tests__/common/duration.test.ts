@@ -7,7 +7,7 @@ describe('DurationUnits - the unit vocabulary', () => {
       return typeof value === 'string';
     });
 
-    expect(declared.length).toBe(5);
+    expect(declared.length).toBe(8);
 
     for (const unit of declared) {
       expect(DurationUnits.isValid(unit as string)).toBe(true);
@@ -47,6 +47,44 @@ describe('DurationMultipliers - converting a window to milliseconds', () => {
 
   test('a negative window converts rather than being silently dropped - the caller decides', () => {
     expect(DurationMultipliers.toMilliseconds({ unit: 'day', value: -1 })).toBe(-86_400_000);
+  });
+});
+
+describe('DurationMultipliers - the multipliers a consumer reads directly', () => {
+  test('each constant has the 0.5.0 value', () => {
+    expect(DurationMultipliers.MILLISECOND).toBe(1);
+    expect(DurationMultipliers.SECOND).toBe(1000);
+    expect(DurationMultipliers.MINUTE).toBe(60_000);
+    expect(DurationMultipliers.HOUR).toBe(3_600_000);
+    expect(DurationMultipliers.DAY).toBe(86_400_000);
+    expect(DurationMultipliers.WEEK).toBe(604_800_000);
+    expect(DurationMultipliers.MONTH).toBe(2_592_000_000);
+    expect(DurationMultipliers.YEAR).toBe(31_536_000_000);
+  });
+
+  test('BY_UNIT has one multiplier per unit, and toMilliseconds reads it', () => {
+    const units = DurationUnits.values();
+
+    expect(Object.keys(DurationMultipliers.BY_UNIT).sort()).toEqual([...units].sort());
+
+    expect(DurationMultipliers.toMilliseconds({ unit: DurationUnits.WEEK, value: 2 })).toBe(
+      1_209_600_000,
+    );
+    expect(DurationMultipliers.toMilliseconds({ unit: DurationUnits.MONTH, value: 1 })).toBe(
+      DurationMultipliers.MONTH,
+    );
+    expect(DurationMultipliers.toMilliseconds({ unit: DurationUnits.YEAR, value: 1 })).toBe(
+      DurationMultipliers.YEAR,
+    );
+  });
+
+  test('requireMilliseconds and requireSeconds accept the restored units', () => {
+    expect(
+      DurationMultipliers.requireMilliseconds({ duration: { unit: 'week', value: 1 }, name: 'x' }),
+    ).toBe(604_800_000);
+    expect(
+      DurationMultipliers.requireSeconds({ duration: { unit: 'month', value: 1 }, name: 'x' }),
+    ).toBe(2_592_000);
   });
 });
 

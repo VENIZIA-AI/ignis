@@ -196,10 +196,21 @@ Source: `packages/helpers/src/common/constants/app.ts`
 
 Converts an {@link IDuration} to whole milliseconds.
 
+A month is 30 days and a year 365, nominal. These size a WINDOW (a grace period, a cache TTL, a near-expiry horizon) and
+must never compute a calendar date: adding `MONTH` to 31 January lands on 2 March in a leap year and 3 March otherwise.
+Use a date library for calendar arithmetic.
+
 ```ts
 export declare class DurationMultipliers {
-    static readonly SECOND = 1000;
-    private static readonly BY_UNIT;
+    static readonly MILLISECOND = 1;
+    static readonly SECOND: number;
+    static readonly MINUTE: number;
+    static readonly HOUR: number;
+    static readonly DAY: number;
+    static readonly WEEK: number;
+    static readonly MONTH: number;
+    static readonly YEAR: number;
+    static readonly BY_UNIT: Record<string, number>;
     /**
      * `null` for an unknown unit or a non-finite value, rather than a throw, so a caller that wants an error raises its own.
      * The unit is checked against {@link DurationUnits.isValid} first: a plain-object read alone would answer
@@ -241,6 +252,9 @@ export declare class DurationUnits extends ConstClass {
     static readonly MINUTE = "minute";
     static readonly HOUR = "hour";
     static readonly DAY = "day";
+    static readonly WEEK = "week";
+    static readonly MONTH = "month";
+    static readonly YEAR = "year";
 }
 ```
 
