@@ -4,11 +4,54 @@ Practical examples for defining endpoints and working with data in IGNIS applica
 
 ## Routing Patterns
 
-### Decorator-Based Routing (Recommended)
+### `bindRoute` in `binding()` (Recommended)
 
-Use `@get`, `@post` decorators with `as const` route configs for full type safety:
+Register routes in the controller's `binding()` method with `bindRoute({ configs }).to({ handler })`. The handler's context is inferred from the config, so it needs no annotation and no `valid<...>()` type argument. `defineRoute` (one call) and the decorators below stay supported.
+
+**`src/controllers/test/controller.ts`**
+
+```typescript
+import { BaseRESTController, controller, TValueOrPromise } from '@venizia/ignis';
+import { HTTP } from '@venizia/ignis-helpers';
+import { RouteConfigs } from './definitions';
+
+@controller({ path: '/test' })
+export class TestController extends BaseRESTController {
+  // ...
+  override binding(): TValueOrPromise<void> {
+    this.bindRoute({ configs: RouteConfigs.GET_TEST }).to({
+      handler: (context) => {
+        return context.json({ message: 'Hello', method: 'GET' }, HTTP.ResultCodes.RS_2.Ok);
+      },
+    });
+
+    this.bindRoute({ configs: RouteConfigs.CREATE_ITEM }).to({
+      handler: (context) => {
+        const body = context.req.valid('json');
+        return context.json({ id: crypto.randomUUID(), ...body }, HTTP.ResultCodes.RS_2.Ok);
+      },
+    });
+
+    // The same route with 'defineRoute', in one call
+    this.defineRoute({
+      configs: RouteConfigs.GET_TEST,
+      handler: (context) => {
+        return context.json({ message: 'Hello', method: 'GET' }, HTTP.ResultCodes.RS_2.Ok);
+      },
+    });
+  }
+  // ...
+}
+```
+
+The route configs below are shared by every form.
+
+### Route Configs and Decorator-Based Routing
+
+Define route configs with `as const`; `@get`, `@post` decorators take them directly. A decorated method names its route with `TContextOf<typeof RouteConfigs.KEY>`:
 
 **`src/controllers/test/definitions.ts`**
+
 ```typescript
 import { z } from '@hono/zod-openapi';
 import { Authentication, OpenAPIResponse } from '@venizia/ignis';
@@ -46,14 +89,9 @@ export const RouteConfigs = {
 Then, use the decorators in your controller class.
 
 **`src/controllers/test/controller.ts`**
+
 ```typescript
-import {
-  BaseRESTController,
-  controller,
-  get,
-  post,
-  TRouteContext,
-} from '@venizia/ignis';
+import { BaseRESTController, controller, get, post, TContextOf } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 import { RouteConfigs } from './definitions';
 
@@ -62,15 +100,17 @@ export class TestController extends BaseRESTController {
   // ...
 
   @get({ configs: RouteConfigs.GET_TEST })
-  getWithDecorator(context: TRouteContext) {
-    // context is fully typed!
-    return context.json({ message: 'Hello from decorator', method: 'GET' }, HTTP.ResultCodes.RS_2.Ok);
+  getWithDecorator(context: TContextOf<typeof RouteConfigs.GET_TEST>) {
+    return context.json(
+      { message: 'Hello from decorator', method: 'GET' },
+      HTTP.ResultCodes.RS_2.Ok,
+    );
   }
 
   @post({ configs: RouteConfigs.CREATE_ITEM })
-  createWithDecorator(context: TRouteContext) {
-    // context.req.valid('json') can be explicitly typed
-    const body = context.req.valid<{ name: string; age: number }>('json');
+  createWithDecorator(context: TContextOf<typeof RouteConfigs.CREATE_ITEM>) {
+    // typed from the route config: { name: string; age: number }
+    const body = context.req.valid('json');
 
     // The response is validated against the schema
     return context.json(
@@ -85,50 +125,12 @@ export class TestController extends BaseRESTController {
 }
 ```
 
-### Example 2: Manual Route Definition in `binding()`
-
-You can also define routes manually within the controller's `binding()` method using `defineRoute` or `bindRoute`. This is useful for more complex scenarios or for developers who prefer a non-decorator syntax.
-
-**`src/controllers/test/controller.ts`**
-```typescript
-import { BaseRESTController, controller, TValueOrPromise } from '@venizia/ignis';
-import { HTTP } from '@venizia/ignis-helpers';
-import { RouteConfigs } from './definitions';
-
-@controller({ path: '/test' })
-export class TestController extends BaseRESTController {
-  // ...
-  override binding(): TValueOrPromise<void> {
-    // Using 'defineRoute'
-    this.defineRoute({
-      configs: RouteConfigs.GET_TEST,
-      handler: context => {
-        return context.json({ message: 'Hello', method: 'GET' }, HTTP.ResultCodes.RS_2.Ok);
-      },
-    });
-
-    // Using 'bindRoute' for a fluent API
-    this.bindRoute({
-      configs: RouteConfigs.CREATE_ITEM,
-    }).to({
-      handler: context => {
-        const body = context.req.valid('json');
-        return context.json(
-          { id: crypto.randomUUID(), ...body },
-          HTTP.ResultCodes.RS_2.Ok,
-        );
-      },
-    });
-  }
-  // ...
-}
-```
-
-### Example 3: Auto-Generated CRUD Controller
+### Auto-Generated CRUD Controller
 
 For standard database entities, you can use `CRUDControllerFactory.build` to instantly generate a controller with the CRUD endpoints you list.
 
 **`src/controllers/configuration.controller.ts`**
+
 ```typescript
 import { ConfigurationRepository } from '#src/repositories';
 import { controller, CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis';
@@ -151,6 +153,7 @@ const _Controller = CRUDControllerFactory.build({
 @controller({ path: BASE_PATH })
 export class ConfigurationController extends _Controller {}
 ```
+
 This creates `GET /configurations`, `POST /configurations`, `GET /configurations/:id`, and the other listed routes. A route you do not list does not exist.
 
 ## Repository (Data Access) Usage
@@ -332,8 +335,8 @@ export class AdminController extends BaseRESTController {
     this.getRouter().use('*', adminOnlyMiddleware());
 
     this.defineRoute({
-      configs: { method: 'get', path: '/dashboard', /* ... */ },
-      handler: (context) => context.json({ /* ... */ }, HTTP.ResultCodes.RS_2.Ok),
+      configs: { method: 'get', path: '/dashboard' /* ... */ },
+      handler: (context) => context.json({/* ... */}, HTTP.ResultCodes.RS_2.Ok),
     });
   }
 }
@@ -449,9 +452,9 @@ const result = await userRepository.updateBy({
 
 // Update ALL records (requires force flag)
 await userRepository.updateBy({
-  where: {},  // Empty = all records
+  where: {}, // Empty = all records
   data: { notificationSent: true },
-  options: { force: true },  // Required for safety
+  options: { force: true }, // Required for safety
 });
 ```
 

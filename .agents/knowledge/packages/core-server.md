@@ -84,9 +84,10 @@ were deleted on 2026-09-11: they fed one log line and selected no datasource.
 ## Controllers
 
 `BaseRESTController` (`packages/kernel/src/controllers/rest/`) wraps an `OpenAPIHono` router.
-Routes can be defined three ways in the same controller: decorator (`@get`, `@post`, `@put`,
-`@patch`, `@del`), imperative (`this.defineRoute({ configs, handler })`), or fluent
-(`this.bindRoute({ configs }).to({ handler })`). `CRUDControllerFactory.build()`
+Routes can be defined three ways in the same controller: fluent, the preferred form
+(`this.bindRoute({ configs }).to({ handler })`), imperative (`this.defineRoute({ configs, handler })`),
+or decorator (`@get`, `@post`, `@put`, `@patch`, `@del`). A bindRoute or defineRoute handler infers its
+context from the config; a decorated method types it `TContextOf<typeof RouteConfigs.KEY>`. `CRUDControllerFactory.build()`
 (`packages/kernel/src/controllers/factory/`) generates a full CRUD controller from an entity and
 repository. gRPC controllers (ConnectRPC) are the one controller tier left in core
 (`src/controllers/grpc/`) and register through the same `@controller` decorator with
