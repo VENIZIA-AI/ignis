@@ -1,7 +1,7 @@
 // End to end: boots the real application (in-memory PGlite, a free port for each server) and calls it
 // with real clients over Connect, gRPC-Web and native gRPC.
 import { GRPCBindingKeys } from '@venizia/ignis/grpc';
-import { AppEnvs, Execution, getError, HTTP } from '@venizia/ignis-helpers';
+import { AppEnvs, Execution, getError, HTTP, DurationUnits } from '@venizia/ignis-helpers';
 import { BindingKey, BindingNamespaces } from '@venizia/ignis';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
 import { Code, ConnectError, createClient, type Transport } from '@connectrpc/connect';
@@ -116,7 +116,7 @@ const until = async (check: () => boolean) => {
       return;
     }
 
-    await Execution.sleep({ ms: 10 });
+    await Execution.sleep({ duration: { value: 10, unit: DurationUnits.MILLISECOND } });
   }
 
   throw getError({ message: 'The condition did not hold within five seconds' });
@@ -406,7 +406,7 @@ describe('bidirectional stream', () => {
 
     async function* quiet() {
       yield { clientRef: 'a', title: 't' };
-      await Execution.sleep({ ms: 1_500 });
+      await Execution.sleep({ duration: { value: 1_500, unit: DurationUnits.MILLISECOND } });
     }
 
     await expectCode({

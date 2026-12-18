@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 
 import { BaseApplication } from '#src/applications/index';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { type TValueOrPromise, DurationUnits } from '@venizia/ignis-helpers/common';
 import { Execution, ExecutionModes, getError } from '@venizia/ignis-helpers/core';
 import { CoreBindings, inject, type IApplicationInfo } from '@venizia/ignis-kernel';
 import { timed } from '../helpers/timed.ts';
@@ -27,7 +27,10 @@ class DrainApplication extends BaseApplication {
         host: '127.0.0.1',
         port: 0,
         path: { base: '/', isStrict: false },
-        server: { idleTimeout: 60, shutdownTimeout: 5_000 },
+        server: {
+          idleTimeout: { value: 60, unit: DurationUnits.SECOND },
+          shutdownTimeout: { value: 5_000, unit: DurationUnits.MILLISECOND },
+        },
       },
     });
   }
@@ -81,7 +84,7 @@ class DrainApplication extends BaseApplication {
       });
     });
     this.getServer().get('/slow', async (context) => {
-      await Execution.sleep({ ms: 300 });
+      await Execution.sleep({ duration: { value: 300, unit: DurationUnits.MILLISECOND } });
 
       return context.text(String(this.get({ target: DrainService }).shutdownSignal.aborted));
     });
@@ -109,7 +112,7 @@ describe('the application shutdown signal', () => {
     const application = await start();
     const response = await fetch(urlOf({ application, path: '/events' }));
     const body = response.text();
-    await Execution.sleep({ ms: 100 });
+    await Execution.sleep({ duration: { value: 100, unit: DurationUnits.MILLISECOND } });
 
     const took = await timed(() => {
       return application.stop();
@@ -139,7 +142,7 @@ describe('the application shutdown signal', () => {
     };
 
     const signalsAlive = async () => {
-      await Execution.sleep({ ms: 50 });
+      await Execution.sleep({ duration: { value: 50, unit: DurationUnits.MILLISECOND } });
       Bun.gc(true);
 
       return heapStats().objectTypeCounts.AbortSignal ?? 0;
@@ -183,7 +186,7 @@ describe('the application shutdown signal', () => {
   test('a request that ends in time answers, and reads the signal aborted', async () => {
     const application = await start();
     const request = fetch(urlOf({ application, path: '/slow' }));
-    await Execution.sleep({ ms: 100 });
+    await Execution.sleep({ duration: { value: 100, unit: DurationUnits.MILLISECOND } });
 
     await application.stop();
 

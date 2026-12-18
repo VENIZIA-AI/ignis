@@ -1,5 +1,7 @@
 import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import type { PGlite } from '@electric-sql/pglite';
+import type { IDuration } from '@venizia/ignis-helpers/common';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import type { ILogger, IPoolControlOptions } from '@venizia/ignis-helpers/core';
 import { BaseHelper, BasePoolHelper, getError, Parser } from '@venizia/ignis-helpers/core';
 import { DuckTyping } from '#src/common/internal/index';
@@ -44,7 +46,7 @@ export class PGliteDriver<
    * in the process hangs forever and silently. 30s outlasts any honest transaction on an in-process
    * database with no network in it, and turns a leak into a named error instead of a dead process.
    */
-  static readonly DEFAULT_ACQUIRE_TIMEOUT_MS = 30_000;
+  static readonly DEFAULT_ACQUIRE_TIMEOUT: IDuration = { value: 30, unit: DurationUnits.SECOND };
 
   /**
    * PGlite's Emscripten runtime plants this status on the HOST process during ordinary operation -
@@ -58,7 +60,7 @@ export class PGliteDriver<
   private static readonly WASM_HOST_EXIT_STATUS = 99;
 
   constructor(opts: TPGliteDriverOptions) {
-    const { client, acquireTimeoutMs, maxWaitingClients, scope } = opts;
+    const { client, acquireTimeout, maxWaitingClients, scope } = opts;
 
     // PGlite is not a connection pool: it has no connect()/totalCount, which is what a `pg.Pool`
     // leads with. Probing its own verbs names the mistake here instead of at the first query.
@@ -81,7 +83,7 @@ export class PGliteDriver<
 
     this.slot = new BasePoolHelper<PGlite>({
       size: 1,
-      acquireTimeoutMs: acquireTimeoutMs ?? PGliteDriver.DEFAULT_ACQUIRE_TIMEOUT_MS,
+      acquireTimeout: acquireTimeout ?? PGliteDriver.DEFAULT_ACQUIRE_TIMEOUT,
       maxWaitingClients,
       scope: scope ?? PGliteDriver.name,
       create: async () => {
@@ -109,7 +111,7 @@ export class PGliteDriver<
       client = result2;
     } catch (error) {
       throw getError({
-        message: `[${PGliteDriver.name}][acquire] Could not borrow the single PGlite session | ${(Parser.isRecord(error) ? error.message : undefined) ?? String(error)} | An unreleased transaction still holds it - commit/rollback it, or raise \`acquireTimeoutMs\``,
+        message: `[${PGliteDriver.name}][acquire] Could not borrow the single PGlite session | ${(Parser.isRecord(error) ? error.message : undefined) ?? String(error)} | An unreleased transaction still holds it - commit/rollback it, or raise \`acquireTimeout\``,
       });
     }
 

@@ -230,7 +230,7 @@ export declare class URLSafetyDefaults {
     static readonly ALLOWED_SCHEMES: string[];
     static readonly ALLOW_PRIVATE_ADDRESS = false;
     static readonly MAX_REDIRECTS = 3;
-    static readonly TIMEOUT_MILLISECONDS = 10000;
+    static readonly TIMEOUT: IDuration;
     static readonly MAX_SIZE: ISize;
 }
 ```

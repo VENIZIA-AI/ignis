@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import {
   AuthorizationDecisions,
   AuthorizationEnforcerTypes,
@@ -148,7 +149,7 @@ const redisOptions = (opts: {
             return opts.client.del(...keys);
           },
         } as any,
-        expiresIn: 60_000,
+        expiresIn: { value: 60_000, unit: DurationUnits.MILLISECOND },
         keyFn: ({ user }) => {
           return `casbin:User:${user.userId}`;
         },
@@ -224,7 +225,7 @@ describe('CasbinAuthorizationEnforcer — cache invalidation', () => {
                 return client.del(...keys);
               },
             } as any,
-            expiresIn: 60_000,
+            expiresIn: { value: 60_000, unit: DurationUnits.MILLISECOND },
             keyFn: () => {
               return '';
             },

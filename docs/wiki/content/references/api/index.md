@@ -12,7 +12,7 @@ description: Every export of every package entry, from the built declarations (g
 | [`@venizia/dev-configs`](/references/api/venizia-dev-configs) | 0 | 0 |
 | [`@venizia/dev-configs/checks`](/references/api/venizia-dev-configs-checks) | 43 | 43 |
 | [`@venizia/dev-configs/compilers`](/references/api/venizia-dev-configs-compilers) | 1 | 1 |
-| [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters) | 47 | 47 |
+| [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters) | 49 | 49 |
 | [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint) | 30 | 30 |
 | [`@venizia/dev-configs/testing`](/references/api/venizia-dev-configs-testing) | 5 | 5 |
 | [`@venizia/ignis`](/references/api/venizia-ignis) | 122 | 122 |
@@ -40,7 +40,7 @@ description: Every export of every package entry, from the built declarations (g
 | [`@venizia/ignis-connectors/typesense/controllers`](/references/api/venizia-ignis-connectors-typesense-controllers) | 33 | 33 |
 | [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter) | 20 | 20 |
 | [`@venizia/ignis-filter/schemas`](/references/api/venizia-ignis-filter-schemas) | 11 | 11 |
-| [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers) | 223 | 223 |
+| [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers) | 224 | 224 |
 | [`@venizia/ignis-helpers/axios`](/references/api/venizia-ignis-helpers-axios) | 4 | 4 |
 | [`@venizia/ignis-helpers/bullmq`](/references/api/venizia-ignis-helpers-bullmq) | 3 | 3 |
 | [`@venizia/ignis-helpers/bun-s3`](/references/api/venizia-ignis-helpers-bun-s3) | 2 | 2 |

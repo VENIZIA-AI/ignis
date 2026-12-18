@@ -57,7 +57,7 @@ import { OpenAPIResponse, OpenAPISchema, Statuses } from '@venizia/ignis';
 import { Execution, Parser, Timing } from '@venizia/ignis-helpers';
 
 // Timing
-await Execution.sleep({ ms: 1000 });
+await Execution.sleep({ duration: { value: 1000, unit: DurationUnits.MILLISECOND } });
 
 // Parse
 const myInt = Parser.toInteger({ input: '1000' }); // 1000
@@ -88,14 +88,14 @@ Two small methods with no page of their own. Both ship from the root of `@venizi
 
 | Method | Signature | What it does |
 |---|---|---|
-| `Execution.sleep` | `sleep({ ms: number }): Promise<void>` | Resolves after `ms` milliseconds, through `setTimeout` |
+| `Execution.sleep` | `sleep({ duration: IDuration }): Promise<void>` | Resolves after `duration`, through `setTimeout` |
 | `Timing.seconds` | `seconds(): number` | Seconds from `performance.now()`, to nine decimals - for measuring, not for dates. Starts at zero in each worker thread |
 
 ```typescript
 import { Execution, Timing } from '@venizia/ignis-helpers';
 
 const startedAt = Timing.seconds();
-await Execution.sleep({ ms: 250 });
+await Execution.sleep({ duration: { value: 250, unit: DurationUnits.MILLISECOND } });
 const elapsedSeconds = Timing.seconds() - startedAt; // about 0.25
 ```
 

@@ -1,9 +1,14 @@
 import { RESTApplication } from '#src/applications/rest';
 import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/common/index';
-import type { IDataSourceOpening, TAnyDataSourceSchema } from '#src/datasources/index';
+import type {
+  IDataSourceOpening,
+  IDataSourceOpenOptions,
+  TAnyDataSourceSchema,
+} from '#src/datasources/index';
 import { AbstractDataSource, DataSourceOpenModes, DataSourceRoot } from '#src/datasources/index';
 import { datasource } from '#src/decorators/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { AbstractLogger } from '@venizia/ignis-helpers';
 import { Rejection } from '@venizia/dev-configs/testing';
@@ -115,7 +120,7 @@ abstract class CountingDataSource extends AbstractDataSource<
 @datasource({ open: { on: 'first-use' } })
 class LazyDataSource extends CountingDataSource {}
 
-@datasource({ open: { on: 'first-use', timeoutMs: 40 } })
+@datasource({ open: { on: 'first-use', timeout: { value: 40, unit: DurationUnits.MILLISECOND } } })
 class ShortTimeoutDataSource extends CountingDataSource {}
 
 @datasource({ open: { on: 'start' } })
@@ -614,17 +619,31 @@ describe('the timeout of the open', () => {
     expect(new ShortTimeoutDataSource().getOpenTimeoutMs()).toBe(40);
   });
 
-  test.each([[-1], [1.5], ['40' as never], [Number.NaN]])(
-    'a timeoutMs of %p is refused where @datasource is written',
-    (timeoutMs) => {
-      expect(() => {
-        @datasource({ open: { on: 'first-use', timeoutMs } })
-        class BadTimeout extends CountingDataSource {}
+  test.each([
+    [{ value: -1, unit: DurationUnits.MILLISECOND }],
+    [{ value: Number.NaN, unit: DurationUnits.MILLISECOND }],
+    [JSON.parse('{ "value": 40, "unit": "fortnight" }')],
+    [JSON.parse('"40"')],
+  ])('a timeout of %p is refused where @datasource is written', (timeout) => {
+    expect(() => {
+      @datasource({ open: { on: 'first-use', timeout } })
+      class BadTimeout extends CountingDataSource {}
 
-        return BadTimeout;
-      }).toThrow(/open.timeoutMs/);
-    },
-  );
+      return BadTimeout;
+    }).toThrow(/open.timeout/);
+  });
+
+  test('the old timeoutMs key is refused by the types, and the unit is converted', () => {
+    // @ts-expect-error timeoutMs was renamed timeout
+    const open: IDataSourceOpenOptions = { on: 'first-use', timeoutMs: 40 };
+
+    expect(open.on).toBe('first-use');
+
+    @datasource({ open: { on: 'first-use', timeout: { value: 2, unit: DurationUnits.SECOND } } })
+    class TwoSecondTimeout extends CountingDataSource {}
+
+    expect(new TwoSecondTimeout().getOpenTimeoutMs()).toBe(2000);
+  });
 
   test('an open that does not finish rejects every waiter with a named error, and the datasource stays closed', async () => {
     const application = new TestApplication({ scope: TestApplication.name, config: CONFIGS });

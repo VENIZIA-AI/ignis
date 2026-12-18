@@ -1,3 +1,4 @@
+import { DurationUnits, type IDuration } from '#src/common/constants/duration';
 /** WebSocket Helpers Test Suite */
 
 import { describe, test, expect, beforeEach, afterEach, mock } from 'bun:test';
@@ -293,7 +294,7 @@ describe('WebSocketDefaults', () => {
   });
 
   test('should have correct default idle timeout (60 seconds)', () => {
-    expect(WebSocketDefaults.IDLE_TIMEOUT).toBe(60);
+    expect(WebSocketDefaults.IDLE_TIMEOUT).toEqual({ value: 60, unit: DurationUnits.SECOND });
   });
 
   test('should have correct default backpressure limit (1MB)', () => {
@@ -309,15 +310,15 @@ describe('WebSocketDefaults', () => {
   });
 
   test('should have correct default auth timeout (5 seconds)', () => {
-    expect(WebSocketDefaults.AUTH_TIMEOUT).toBe(5_000);
+    expect(WebSocketDefaults.AUTH_TIMEOUT).toEqual({ value: 5, unit: DurationUnits.SECOND });
   });
 
   test('should have correct default heartbeat interval (30 seconds)', () => {
-    expect(WebSocketDefaults.HEARTBEAT_INTERVAL).toBe(30_000);
+    expect(WebSocketDefaults.HEARTBEAT_INTERVAL).toEqual({ value: 30, unit: DurationUnits.SECOND });
   });
 
   test('should have correct default heartbeat timeout (90 seconds)', () => {
-    expect(WebSocketDefaults.HEARTBEAT_TIMEOUT).toBe(90_000);
+    expect(WebSocketDefaults.HEARTBEAT_TIMEOUT).toEqual({ value: 90, unit: DurationUnits.SECOND });
   });
 });
 
@@ -1010,7 +1011,7 @@ describe('WebSocketServerHelper', () => {
         serverOptions: {
           perMessageDeflate: true,
           maxPayloadSize: { value: 1, unit: SizeUnits.KILOBYTE },
-          idleTimeout: 60,
+          idleTimeout: { value: 60, unit: DurationUnits.SECOND },
           backpressureLimit: { value: 512, unit: SizeUnits.BYTE },
           closeOnBackpressureLimit: true,
           sendPings: false,
@@ -1033,7 +1034,7 @@ describe('WebSocketServerHelper', () => {
       const handler = helper.getBunWebSocketHandler();
 
       expect(handler.sendPings).toBe(WebSocketDefaults.SEND_PINGS);
-      expect(handler.idleTimeout).toBe(WebSocketDefaults.IDLE_TIMEOUT);
+      expect(handler.idleTimeout).toBe(60);
       expect(handler.perMessageDeflate).toBeUndefined();
       expect(handler.maxPayloadLength).toBe(128 * 1024);
     });
@@ -2246,8 +2247,8 @@ describe('Heartbeat — Application-Level Liveness Check', () => {
           };
         }),
       },
-      heartbeatInterval: 100, // Fast interval for testing
-      heartbeatTimeout: 250, // Fast timeout for testing
+      heartbeatInterval: { value: 100, unit: DurationUnits.MILLISECOND }, // Fast interval for testing
+      heartbeatTimeout: { value: 250, unit: DurationUnits.MILLISECOND }, // Fast timeout for testing
     };
 
     helper = new WebSocketServerHelper(opts);
@@ -2263,13 +2264,13 @@ describe('Heartbeat — Application-Level Liveness Check', () => {
   });
 
   test('custom heartbeatInterval/heartbeatTimeout options are respected', () => {
-    // Verify the helper was constructed without error using custom values
-    expect(helper).toBeDefined();
+    expect(helper['heartbeatInterval']).toBe(100);
+    expect(helper['heartbeatTimeout']).toBe(250);
   });
 
   test('HEARTBEAT_INTERVAL and HEARTBEAT_TIMEOUT defaults exist', () => {
-    expect(WebSocketDefaults.HEARTBEAT_INTERVAL).toBe(30_000);
-    expect(WebSocketDefaults.HEARTBEAT_TIMEOUT).toBe(90_000);
+    expect(WebSocketDefaults.HEARTBEAT_INTERVAL).toEqual({ value: 30, unit: DurationUnits.SECOND });
+    expect(WebSocketDefaults.HEARTBEAT_TIMEOUT).toEqual({ value: 90, unit: DurationUnits.SECOND });
   });
 
   test('heartbeatAll disconnects authenticated clients whose lastActivity exceeds heartbeatTimeout', async () => {
@@ -2546,7 +2547,7 @@ describe('WebSocketEmitter', () => {
 });
 
 describe('WebSocketServerHelper - the window of an encryption handshake', () => {
-  const build = (handshake: { resolve?: (value: unknown) => void }, authTimeout?: number) => {
+  const build = (handshake: { resolve?: (value: unknown) => void }, authTimeout?: IDuration) => {
     const messageHandler = mock(() => {});
     const helper = new WebSocketServerHelper({
       identifier: 'handshake-ws-server',
@@ -2634,7 +2635,7 @@ describe('WebSocketServerHelper - the window of an encryption handshake', () => 
   test('a handshake that never completes is closed by the in-progress timeout, with the timeout close code', async () => {
     const handshake: { resolve?: (value: unknown) => void } = {};
     // The in-progress window is three times the authentication timeout: 3 x 20 ms.
-    const { helper } = build(handshake, 20);
+    const { helper } = build(handshake, { value: 20, unit: DurationUnits.MILLISECOND });
     const socket = createMockSocket('c1');
 
     try {

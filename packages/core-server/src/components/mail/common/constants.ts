@@ -1,4 +1,10 @@
-import { SizeUnits, type ISize, type TConstValue } from '@venizia/ignis-helpers/common';
+import {
+  DurationUnits,
+  SizeUnits,
+  type IDuration,
+  type ISize,
+  type TConstValue,
+} from '@venizia/ignis-helpers/common';
 import { MessageCode } from '@venizia/ignis-helpers/core';
 
 /** Fallbacks for mail sending: the batch concurrency, the `from` address used when neither the message nor the options set one, and the attachment size cap. */
@@ -11,7 +17,8 @@ export class MailDefaults {
   static readonly SUBJECT = 'No Subject';
   /** Tries per queued mail, the first included, unless the job options say otherwise. */
   static readonly ATTEMPTS = 3;
-  static readonly BACKOFF_DELAY_MS = 1000;
+  /** The delay between two tries of a queued mail, unless the job options say otherwise. */
+  static readonly BACKOFF_DELAY: IDuration = { value: 1, unit: DurationUnits.SECOND };
   /** How long a failed BullMQ mail job stays in Redis (it holds a recipient address), and the most that stay. */
   static readonly FAILED_JOB_RETENTION = { age: 7 * 24 * 60 * 60, count: 1000 };
 }

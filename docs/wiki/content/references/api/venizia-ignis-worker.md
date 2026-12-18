@@ -310,7 +310,10 @@ export interface ISharedBFFTransportOptions {
     createWorker: () => Worker;
     /** Distinguishes independent BFFs on one origin. The lock name is derived from it. */
     channelName?: string;
-    timeoutMs?: number;
+    /** How long a request may wait for its response (30 s when unset). */
+    timeout?: IDuration;
+    /** Renamed `timeout` (a duration object); refused only at compile time. */
+    timeoutMs?: never;
     scope?: string;
 }
 ```
@@ -568,7 +571,9 @@ export declare class WorkerBFFTransport extends BaseHelper implements IBFFTransp
     private readonly graceTimers;
     constructor(opts: {
         worker: Worker;
-        timeoutMs?: number;
+        timeout?: IDuration;
+        /** Renamed `timeout` (a duration object); refused only at compile time. */
+        timeoutMs?: never;
     });
     /** Removes a pending request from the map and releases its timer and abort listener, so nothing can settle it twice. */
     private readonly takePending;

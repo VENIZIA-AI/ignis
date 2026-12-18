@@ -1,3 +1,4 @@
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { IRelationalTransaction } from '#src/relational/core/datasources/common/types';
 import type {
   ITransactionEnd,
@@ -18,7 +19,7 @@ import type { TConstValue } from '@venizia/ignis-helpers/common';
  * A hook a test passes to see an end statement; it may be async. It reads `state` as the end settles it
  * (COMMITTED or ROLLED_BACK). A throw from it fails the end, and its error is thrown in place of `commitError`/`rollbackError`.
  */
-export type TTransactionDoubleHook = () => void | Promise<void>;
+export type TTransactionDoubleHook = () => TValueOrPromise<void>;
 
 /** The events `TransactionDouble.events` records. */
 export class TransactionDoubleEvents {

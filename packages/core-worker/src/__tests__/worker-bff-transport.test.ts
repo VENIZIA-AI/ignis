@@ -1,6 +1,7 @@
 import { describe, expect, spyOn, test } from 'bun:test';
 import assert from 'node:assert';
 import path from 'node:path';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { WorkerBFFTransport } from '#src/transport/worker';
 import type {
@@ -219,7 +220,10 @@ describe('WorkerBFFTransport', () => {
 
   test('times out rather than hanging forever when nothing ever answers', async () => {
     const worker = new FakeWorker();
-    const transport = new WorkerBFFTransport({ worker: worker as any, timeoutMs: 20 });
+    const transport = new WorkerBFFTransport({
+      worker: worker as any,
+      timeout: { value: 20, unit: DurationUnits.MILLISECOND },
+    });
 
     const fetchPromise = transport.fetch({ request: new Request('http://example.test/hello') });
 
@@ -239,7 +243,10 @@ describe('WorkerBFFTransport', () => {
 
   test('rejects with the status code the worker sent, not a fabricated 400', async () => {
     const worker = new FakeWorker();
-    const transport = new WorkerBFFTransport({ worker: worker as any, timeoutMs: 5_000 });
+    const transport = new WorkerBFFTransport({
+      worker: worker as any,
+      timeout: { value: 5_000, unit: DurationUnits.MILLISECOND },
+    });
 
     const fetchPromise = transport.fetch({ request: new Request('http://example.test/boom') });
 
@@ -271,7 +278,10 @@ describe('WorkerBFFTransport', () => {
 
     try {
       const worker = new FakeWorker();
-      const transport = new WorkerBFFTransport({ worker: worker as any, timeoutMs: 5_000 });
+      const transport = new WorkerBFFTransport({
+        worker: worker as any,
+        timeout: { value: 5_000, unit: DurationUnits.MILLISECOND },
+      });
 
       const request = new Request('http://example.test/notes', {
         method: 'POST',
@@ -297,7 +307,10 @@ describe('WorkerBFFTransport', () => {
 
   test('honours an AbortSignal instead of making the caller wait out the timeout', async () => {
     const worker = new FakeWorker();
-    const transport = new WorkerBFFTransport({ worker: worker as any, timeoutMs: 5_000 });
+    const transport = new WorkerBFFTransport({
+      worker: worker as any,
+      timeout: { value: 5_000, unit: DurationUnits.MILLISECOND },
+    });
 
     const controller = new AbortController();
     const fetchPromise = transport.fetch({
@@ -313,7 +326,10 @@ describe('WorkerBFFTransport', () => {
 
   test('honours a signal that aborts while the body is still being buffered', async () => {
     const worker = new FakeWorker();
-    const transport = new WorkerBFFTransport({ worker: worker as any, timeoutMs: 5_000 });
+    const transport = new WorkerBFFTransport({
+      worker: worker as any,
+      timeout: { value: 5_000, unit: DurationUnits.MILLISECOND },
+    });
 
     const controller = new AbortController();
     const fetchPromise = transport.fetch({
@@ -335,7 +351,10 @@ describe('WorkerBFFTransport', () => {
 
   test('rejects rather than hanging forever when the response envelope cannot be decoded', async () => {
     const worker = new FakeWorker();
-    const transport = new WorkerBFFTransport({ worker: worker as any, timeoutMs: 5_000 });
+    const transport = new WorkerBFFTransport({
+      worker: worker as any,
+      timeout: { value: 5_000, unit: DurationUnits.MILLISECOND },
+    });
 
     const fetchPromise = transport.fetch({ request: new Request('http://example.test/hello') });
 
@@ -361,7 +380,10 @@ describe('WorkerBFFTransport', () => {
 
   test('one failed deserialisation does not reject the other in-flight requests', async () => {
     const worker = new FakeWorker();
-    const transport = new WorkerBFFTransport({ worker: worker as any, timeoutMs: 5_000 });
+    const transport = new WorkerBFFTransport({
+      worker: worker as any,
+      timeout: { value: 5_000, unit: DurationUnits.MILLISECOND },
+    });
 
     const first = transport.fetch({ request: new Request('http://example.test/one') });
     const second = transport.fetch({ request: new Request('http://example.test/two') });
@@ -397,7 +419,10 @@ describe('WorkerBFFTransport', () => {
 
   test('close() detaches from the worker and fails what was still in flight', async () => {
     const worker = new FakeWorker();
-    const transport = new WorkerBFFTransport({ worker: worker as any, timeoutMs: 5_000 });
+    const transport = new WorkerBFFTransport({
+      worker: worker as any,
+      timeout: { value: 5_000, unit: DurationUnits.MILLISECOND },
+    });
 
     const fetchPromise = transport.fetch({ request: new Request('http://example.test/hello') });
     await flushMicrotasks();
@@ -415,7 +440,10 @@ describe('WorkerBFFTransport', () => {
 
   test('a crashed worker rejects every in-flight request, after the grace window', async () => {
     const worker = new FakeWorker();
-    const transport = new WorkerBFFTransport({ worker: worker as any, timeoutMs: 5_000 });
+    const transport = new WorkerBFFTransport({
+      worker: worker as any,
+      timeout: { value: 5_000, unit: DurationUnits.MILLISECOND },
+    });
 
     const first = transport.fetch({ request: new Request('http://example.test/one') });
     const second = transport.fetch({ request: new Request('http://example.test/two') });
@@ -438,7 +466,10 @@ describe('WorkerBFFTransport', () => {
    */
   test('an answer arriving after an error event still settles its request', async () => {
     const worker = new FakeWorker();
-    const transport = new WorkerBFFTransport({ worker: worker as any, timeoutMs: 5_000 });
+    const transport = new WorkerBFFTransport({
+      worker: worker as any,
+      timeout: { value: 5_000, unit: DurationUnits.MILLISECOND },
+    });
 
     const inFlight = transport.fetch({ request: new Request('http://example.test/one') });
 
@@ -486,7 +517,7 @@ describe('WorkerBFFTransport outside a secure context', () => {
       const { WorkerBFFTransport } = await import('${TRANSPORT_SOURCE}');
       const posted = [];
       const worker = { addEventListener() {}, removeEventListener() {}, postMessage(message) { posted.push(message); } };
-      const transport = new WorkerBFFTransport({ worker, timeoutMs: 5_000 });
+      const transport = new WorkerBFFTransport({ worker, timeout: { value: 5, unit: 'second' } });
       transport.fetch({ request: new Request('http://example.test/one') }).catch(() => {});
       transport.fetch({ request: new Request('http://example.test/two') }).catch(() => {});
       await new Promise(resolve => setTimeout(resolve, 20));
@@ -517,7 +548,10 @@ describe('WorkerBFFTransport - a malformed answer', () => {
     build: (id: string) => unknown;
   }): Promise<{ task: Promise<Response> }> => {
     const worker = new FakeWorker();
-    const transport = new WorkerBFFTransport({ worker: worker as any, timeoutMs: 5_000 });
+    const transport = new WorkerBFFTransport({
+      worker: worker as any,
+      timeout: { value: 5_000, unit: DurationUnits.MILLISECOND },
+    });
     const task = transport.fetch({ request: new Request('http://example.test/hello') });
     await flushMicrotasks();
     const sent = worker.posted[0] as IBFFRequestEnvelope;
@@ -572,7 +606,10 @@ describe('WorkerBFFTransport - a malformed answer', () => {
 
   test('the rejection after a worker error names the message, file, line and column', async () => {
     const worker = new FakeWorker();
-    const transport = new WorkerBFFTransport({ worker: worker as any, timeoutMs: 5_000 });
+    const transport = new WorkerBFFTransport({
+      worker: worker as any,
+      timeout: { value: 5_000, unit: DurationUnits.MILLISECOND },
+    });
     const task = transport.fetch({ request: new Request('http://example.test/hello') });
     await flushMicrotasks();
     worker.crash({ message: 'boom', filename: 'w.js', lineno: 3, colno: 7 });

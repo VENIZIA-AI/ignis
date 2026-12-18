@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { SearchFilterOutcomes, SearchModes } from '#src/search/core/repositories/common/index';
 import type { ITypesenseSearchQuery } from '#src/search/typesense/repositories/common/index';
 import { TypesenseQueryDialect } from '#src/search/typesense/repositories/dialect/query-dialect';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 describe('TypesenseQueryDialect.toWhere - translation table (spec 7.2)', () => {
   const dialect = new TypesenseQueryDialect();
@@ -762,7 +763,7 @@ describe('TypesenseQueryDialect.toWireParams - typed tuning', () => {
         textMatchType: 'max_weight',
         rerankHybridMatches: true,
         useCache: true,
-        cacheTTL: 120,
+        cacheTTL: { value: 2, unit: DurationUnits.MINUTE },
         maxCandidates: 8,
       } as ITypesenseSearchQuery,
     });
@@ -817,7 +818,7 @@ describe('TypesenseQueryDialect.toWireParams - typed tuning', () => {
     expect(wire).toEqual({ q: 'sho' });
   });
 
-  test.each(['numTypos', 'dropTokensThreshold', 'typoTokensThreshold', 'cacheTTL'])(
+  test.each(['numTypos', 'dropTokensThreshold', 'typoTokensThreshold'])(
     '%s must be a non-negative integer, as a field and inside engineParams',
     (key) => {
       for (const bad of [-1, 1.5, Number.NaN, '2']) {
@@ -832,6 +833,30 @@ describe('TypesenseQueryDialect.toWireParams - typed tuning', () => {
       }
     },
   );
+
+  test('cacheTTL is a duration: any unit reaches the wire as whole seconds', () => {
+    const wire = dialect.toWireParams({
+      query: {
+        query: 'sho',
+        cacheTTL: { value: 1500, unit: DurationUnits.MILLISECOND },
+      } as ITypesenseSearchQuery,
+    });
+
+    expect(wire['cache_ttl']).toBe(2);
+  });
+
+  test('cacheTTL that is not a duration is refused, as a field and inside engineParams', () => {
+    for (const bad of [120, '2', Number.NaN, { value: -1, unit: DurationUnits.SECOND }]) {
+      expect(() => {
+        return dialect.toWireParams({
+          query: { query: 'sho', cacheTTL: bad } as ITypesenseSearchQuery,
+        });
+      }).toThrow(/cacheTTL/);
+      expect(() => {
+        return dialect.toWireParams({ query: { query: 'sho', engineParams: { cacheTTL: bad } } });
+      }).toThrow(/cacheTTL/);
+    }
+  });
 
   test('the old key cacheTtl is refused in engineParams, not sent', () => {
     expect(() => {

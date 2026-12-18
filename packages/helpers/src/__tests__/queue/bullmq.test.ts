@@ -1,3 +1,4 @@
+import { DurationUnits } from '#src/common/constants/duration';
 import { getError } from '#src/modules/error/index';
 import { BullMQHelper } from '#src/modules/queue/bullmq/index';
 import type { IRedisHelper } from '#src/modules/redis/index';
@@ -453,7 +454,7 @@ describe('BullMQHelper — role dispatch, worker hooks, close', () => {
       role: 'worker',
       redisConnection: buildRedisConnection({ client }),
       numberOfWorker: 7,
-      lockDuration: 12345,
+      lockDuration: { value: 12345, unit: DurationUnits.MILLISECOND },
       workerOptions: { autorun: false },
     });
 

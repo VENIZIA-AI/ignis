@@ -1,4 +1,4 @@
-import { HTTP, SizeMultipliers } from '@venizia/ignis-helpers/common';
+import { HTTP } from '@venizia/ignis-helpers/common';
 import { BaseService } from '@venizia/ignis-kernel';
 import type {
   IMailMessage,
@@ -52,10 +52,7 @@ export class MailService extends BaseService implements IMailService {
         const result2 = await MailAttachment.resolve({
           attachments: message.attachments,
           attachmentRoot: this.options.attachmentRoot,
-          maxBytes: SizeMultipliers.requireBytes({
-            size: this.options.maxAttachmentSize ?? MailDefaults.MAX_ATTACHMENT_SIZE,
-            name: 'maxAttachmentSize',
-          }),
+          maxSize: this.options.maxAttachmentSize ?? MailDefaults.MAX_ATTACHMENT_SIZE,
         });
         emailMessage.attachments = result2;
       }

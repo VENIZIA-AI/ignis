@@ -1,4 +1,10 @@
-import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import {
+  HTTP,
+  type ISize,
+  SizeMultipliers,
+  SizeUnits,
+  type TValueOrPromise,
+} from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import {
   AuthenticateBindingKeys,
@@ -15,25 +21,29 @@ import { AbstractBearerTokenService } from './abstract.service.ts';
 /** Symmetric JWT (JWS) token service with optional AES-encrypted payloads. */
 export class JWSTokenService<E extends Env = Env> extends AbstractBearerTokenService<E> {
   /** The shortest `jwtSecret` accepted, in bytes: an HMAC key is as strong as it is long, and 32 bytes is the size of a SHA-256 output. */
-  static readonly MIN_SECRET_BYTES = 32;
+  private static readonly MIN_SECRET_SIZE: ISize = { value: 32, unit: SizeUnits.BYTE };
 
   protected jwtSecret: Uint8Array;
 
   /**
-   * Refuses a `jwtSecret` shorter than {@link JWSTokenService.MIN_SECRET_BYTES} (counted in UTF-8 bytes, not
+   * Refuses a `jwtSecret` shorter than `MIN_SECRET_SIZE` (counted in UTF-8 bytes, not
    * characters), saying how to make one. The secret is never echoed. The component calls it at boot and the
    * service when it is built.
    */
   static assertSecretStrength(opts: { scope: string; secret: string }): void {
     const bytes = new TextEncoder().encode(opts.secret).length;
+    const minBytes = SizeMultipliers.requireBytes({
+      size: JWSTokenService.MIN_SECRET_SIZE,
+      name: 'JWSTokenService.MIN_SECRET_SIZE',
+    });
 
-    if (bytes >= JWSTokenService.MIN_SECRET_BYTES) {
+    if (bytes >= minBytes) {
       return;
     }
 
     throw getError({
       statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-      message: `[${opts.scope}] jwtSecret is too short: ${bytes} bytes, at least ${JWSTokenService.MIN_SECRET_BYTES} are required | Generate one with: openssl rand -base64 48`,
+      message: `[${opts.scope}] jwtSecret is too short: ${bytes} bytes, at least ${minBytes} are required | Generate one with: openssl rand -base64 48`,
     });
   }
 

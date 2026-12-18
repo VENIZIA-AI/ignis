@@ -1,4 +1,5 @@
 import { describe, test, expect } from 'bun:test';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { makeHelper } from './fake-client.ts';
 
 describe('TypesenseConnector search', () => {
@@ -41,7 +42,7 @@ describe('TypesenseConnector search', () => {
     });
 
     expect(result.outOf).toBe(10);
-    expect(result.searchTimeMs).toBe(3);
+    expect(result.searchTime).toEqual({ value: 3, unit: DurationUnits.MILLISECOND });
     expect(result.facetCounts).toEqual([
       { fieldName: 'brand', counts: [{ value: 'nike', count: 1 }] },
     ]);
@@ -137,7 +138,7 @@ describe('TypesenseConnector search', () => {
     expect(result.found).toBe(0);
     expect(result.hits).toEqual([]);
     expect(typeof result.outOf).toBe('number');
-    expect(typeof result.searchTimeMs).toBe('number');
+    expect(typeof result.searchTime?.value).toBe('number');
   });
 
   test('search rethrows sanitized 503 on real failure', async () => {

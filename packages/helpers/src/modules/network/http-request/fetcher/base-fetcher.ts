@@ -1,3 +1,4 @@
+import { DurationMultipliers, DurationUnits, type IDuration } from '#src/common/constants/duration';
 import { HTTP, type THTTPMethod } from '#src/common/constants/http';
 import { SizeMultipliers, SizeUnits, type ISize } from '#src/common/constants/size';
 import { getError } from '#src/modules/error/index';
@@ -9,6 +10,7 @@ import { URLFetchError, URLSafetyErrors } from '#src/modules/network/url/safety/
 import type { IURLSafetyPolicy } from '#src/modules/network/url/safety/common/types';
 import { URLBuilder } from '#src/modules/network/url/url-builder';
 import { Cancellation } from '#src/modules/execution/cancellation';
+import { RetryDefaults } from '#src/modules/retry/common/constants';
 import { Retry } from '#src/modules/retry/retry';
 import type { z } from 'zod';
 import { type TFetcherVariant } from '../common/index.ts';
@@ -28,10 +30,16 @@ import { HTTPHeader, HTTPRedirect, HTTPRetry, HTTPStatus } from './common/utilit
 /** The attempts a call makes when its `retry` names no `maxAttempts` (the retry helper's own default). */
 const DEFAULT_MAX_ATTEMPTS = 3;
 
+/** The per-attempt timeout of a guarded call that names none, converted once. */
+const GUARD_TIMEOUT_MS = DurationMultipliers.requireMilliseconds({
+  duration: URLSafetyDefaults.TIMEOUT,
+  name: 'URLSafetyDefaults.TIMEOUT',
+});
+
 /** What a fetcher calls on the logger it is handed, so a host logger with only these two (a browser app's) is accepted as is. */
 export type TFetcherLogger = Pick<ILogger, 'debug' | 'info'>;
 
-/** Options every fetcher accepts. `timeout` is in milliseconds and counts per attempt; other keys pass through to the underlying client. */
+/** Options every fetcher accepts. `timeout` counts per attempt; other keys pass through to the underlying client. */
 export interface IRequestOptions {
   url: string;
   method?: THTTPMethod | (string & Record<never, never>);
@@ -40,7 +48,7 @@ export interface IRequestOptions {
   headers?: THTTPHeaders;
   body?: unknown;
   signal?: AbortSignal;
-  timeout?: number;
+  timeout?: IDuration;
   /** Presence turns retrying on; replaces the fetcher's default retry whole. `{ maxAttempts: 1 }` stops it. */
   retry?: IHTTPRetryOptions;
   /** Presence turns the url guard on (`{}` is the default policy). A fetcher default guard can be replaced here, never removed. */
@@ -160,9 +168,9 @@ interface IResolvedCall {
   headers: Headers;
   body: unknown;
   signal?: AbortSignal;
-  /** The call's own `timeout`. When unset, each attempt takes the guard policy's, then `defaultTimeout`, then (guarded) the 10 s default. */
-  timeout?: number;
-  defaultTimeout?: number;
+  /** The call's own `timeout`, in milliseconds. When unset, each attempt takes the guard policy's, then `defaultTimeoutMs`, then (guarded) the 10 s default. */
+  timeoutMs?: number;
+  defaultTimeoutMs?: number;
   retry?: IHTTPRetryOptions;
   guard?: IURLSafetyPolicy;
   maxSize?: ISize;
@@ -191,6 +199,8 @@ export abstract class AbstractNetworkFetchableHelper<
   protected guardEngine?: IFetchGuard;
   /** The base a relative call url is joined to; unset, a call url must be absolute. */
   protected baseURL?: string;
+  /** `defaults.timeout` in milliseconds, converted once at construction. */
+  private readonly defaultTimeoutMs?: number;
 
   constructor(opts: {
     name: string;
@@ -211,6 +221,13 @@ export abstract class AbstractNetworkFetchableHelper<
     this.hooks = opts.hooks ?? {};
     this.guardEngine = opts.guardEngine;
     this.baseURL = opts.baseURL;
+    this.defaultTimeoutMs =
+      this.defaults.timeout === undefined
+        ? undefined
+        : DurationMultipliers.requireMilliseconds({
+            duration: this.defaults.timeout,
+            name: 'defaults.timeout',
+          });
 
     if (opts.worker !== undefined) {
       this.worker = opts.worker;
@@ -341,8 +358,11 @@ export abstract class AbstractNetworkFetchableHelper<
       }),
       body: request.body,
       signal: request.signal,
-      timeout: request.timeout,
-      defaultTimeout: this.defaults.timeout,
+      timeoutMs:
+        request.timeout === undefined
+          ? undefined
+          : DurationMultipliers.requireMilliseconds({ duration: request.timeout, name: 'timeout' }),
+      defaultTimeoutMs: this.defaultTimeoutMs,
       retry,
       guard,
       maxSize,
@@ -435,10 +455,10 @@ export abstract class AbstractNetworkFetchableHelper<
       call.guard === undefined ? undefined : this.guardEngine?.createRoute({ policy: call.guard });
     // The call's own, else the guard policy's, else the fetcher's default; a guarded call always has one.
     const timeout =
-      call.timeout ??
+      call.timeoutMs ??
       route?.timeoutMs ??
-      call.defaultTimeout ??
-      (route === undefined ? undefined : URLSafetyDefaults.TIMEOUT_MILLISECONDS);
+      call.defaultTimeoutMs ??
+      (route === undefined ? undefined : GUARD_TIMEOUT_MS);
     const signal = this.attemptSignal({ call, timeout });
     const isManual = route !== undefined || call.maxRedirects !== undefined;
     const maxRedirects = call.maxRedirects ?? URLSafetyDefaults.MAX_REDIRECTS;
@@ -571,7 +591,7 @@ export abstract class AbstractNetworkFetchableHelper<
         request,
         status: exchange.status,
         headers: exchange.headers,
-        durationMs: Date.now() - startedAt,
+        duration: { value: Date.now() - startedAt, unit: DurationUnits.MILLISECOND },
       });
     } catch (hookError) {
       // The hook failed the call; the body that was never read is released before the error goes on.
@@ -741,23 +761,29 @@ export abstract class AbstractNetworkFetchableHelper<
         return single;
       }
 
-      const { maxAttempts, maxTotalMs, backoff, shouldRetry, onRetry } = call.retry;
+      const { maxAttempts, maxTotal, backoff, shouldRetry, onRetry } = call.retry;
+      const maxDelayMs = DurationMultipliers.requireMilliseconds({
+        duration: backoff?.maxDelay ?? RetryDefaults.MAX_DELAY,
+        name: 'retry.backoff.maxDelay',
+      });
 
       const retried = await Retry.run({
         operation: `${this.name}.${call.method}`,
         signal: call.signal,
         maxAttempts,
-        maxTotalMs,
+        maxTotal,
         backoff,
         shouldRetry: async (context) => {
           // A server that asks for a longer wait than the backoff allows ends the retries: the last error is the answer.
-          const asked = HTTPRetry.readRetryAfterMs({ error: context.error });
+          const asked = HTTPRetry.readRetryAfter({ error: context.error });
 
-          if (
-            asked !== undefined &&
-            asked > (backoff?.maxDelayMs ?? HTTPRetry.DEFAULT_MAX_DELAY_MS)
-          ) {
-            return false;
+          if (asked !== undefined) {
+            // The header is the server's, not an option: a value past the safe range ends the retries (the HTTP error is the answer) instead of throwing an option error.
+            const askedMs = DurationMultipliers.toMilliseconds(asked);
+
+            if (askedMs === null || !Number.isSafeInteger(askedMs) || askedMs > maxDelayMs) {
+              return false;
+            }
           }
 
           if (shouldRetry) {
@@ -768,8 +794,8 @@ export abstract class AbstractNetworkFetchableHelper<
 
           return HTTPRetry.isRetryable({ error: context.error, signal: call.signal });
         },
-        getDelayMs: ({ error }) => {
-          return HTTPRetry.readRetryAfterMs({ error });
+        getDelay: ({ error }) => {
+          return HTTPRetry.readRetryAfter({ error });
         },
         onRetry,
         execution: ({ attempt }) => {

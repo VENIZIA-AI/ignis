@@ -4,6 +4,8 @@
  */
 
 import { afterAll, afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
+import type { IRetryBackoffOptions } from '#src/modules/retry/common/types';
+import { DurationUnits } from '#src/common/constants/duration';
 import { Rejection } from '@venizia/dev-configs/testing';
 
 const lookupMock = mock(async (_hostname: string, _options?: unknown): Promise<unknown[]> => {
@@ -753,7 +755,10 @@ describe('NativeFetcher with a guard - a trusted host name is pinned, and never 
 });
 
 describe('the guard inside the pipeline: retries, defaults and hooks', () => {
-  const FAST = { initialDelayMs: 1, maxDelayMs: 2 };
+  const FAST: IRetryBackoffOptions = {
+    initialDelay: { value: 1, unit: DurationUnits.MILLISECOND },
+    maxDelay: { value: 2, unit: DurationUnits.MILLISECOND },
+  };
 
   const stubFetch = (statuses: number[]) => {
     const calls: Array<{ url: string; headers: Headers }> = [];

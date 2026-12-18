@@ -1,5 +1,5 @@
 import type { TContext } from '#src/controllers/common/types/index';
-import { type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { type IDuration, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { type IRedisHelper, type TToggle } from '@venizia/ignis-helpers/core';
 import type { Adapter } from 'casbin';
 import type { Env } from 'hono';
@@ -89,7 +89,7 @@ export interface ICasbinEnforcerCachedRedis {
   driver: typeof CasbinEnforcerCachedDrivers.REDIS;
   options: {
     connection: IRedisHelper;
-    expiresIn: number;
+    expiresIn: IDuration;
     keyFn: (opts: { user: IAuthorizationUser }) => TValueOrPromise<string>;
   };
 }
@@ -139,11 +139,13 @@ export interface ICasbinEnforcerOptions<
   poolSize?: number;
 
   /**
-   * Max ms to wait for a free pooled enforcer before failing closed.
+   * Max wait for a free pooled enforcer before failing closed.
    *
-   * @default 5000
+   * @default { value: 5, unit: DurationUnits.SECOND }
    */
-  poolAcquireTimeoutMs?: number;
+  poolAcquireTimeout?: IDuration;
+  /** Renamed `poolAcquireTimeout`: the old key is refused at compile time only. */
+  poolAcquireTimeoutMs?: never;
 }
 
 /** Application-wide authorize options. `defaultDecision` applies when an enforcer abstains and when no enforcer is registered (a `deny` default then fails the request). */

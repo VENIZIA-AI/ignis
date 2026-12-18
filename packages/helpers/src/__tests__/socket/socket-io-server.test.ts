@@ -1,3 +1,4 @@
+import { DurationUnits } from '#src/common/constants/duration';
 /** SocketIOServerHelper Test Suite */
 
 import { RuntimeModules } from '#src/common/constants/index';
@@ -271,8 +272,8 @@ describe('SocketIOServerHelper | constructor', () => {
 
   test('honours custom timeouts and rooms', () => {
     const { helper } = createHelper({
-      authenticateTimeout: 50,
-      pingInterval: 60,
+      authenticateTimeout: { value: 50, unit: DurationUnits.MILLISECOND },
+      pingInterval: { value: 60, unit: DurationUnits.MILLISECOND },
       defaultRooms: ['room-a'],
     });
 
@@ -362,7 +363,9 @@ describe('SocketIOServerHelper | connection lifecycle', () => {
   });
 
   test('disconnects the client when the authenticate timeout elapses', async () => {
-    const { helper } = createHelper({ authenticateTimeout: 20 });
+    const { helper } = createHelper({
+      authenticateTimeout: { value: 20, unit: DurationUnits.MILLISECOND },
+    });
     const socket = createMockSocket('client-a');
 
     helper.onClientConnect({ socket });
@@ -385,7 +388,7 @@ describe('SocketIOServerHelper | connection lifecycle', () => {
 
   test('a client dropping mid-authentication does not leave the auth timer armed', async () => {
     const { helper } = createHelper({
-      authenticateTimeout: 20,
+      authenticateTimeout: { value: 20, unit: DurationUnits.MILLISECOND },
       authenticateFn: () => {
         return new Promise<boolean>(() => {});
       },
@@ -418,7 +421,9 @@ describe('SocketIOServerHelper | connection lifecycle', () => {
 
 describe('SocketIOServerHelper | authentication', () => {
   test('authenticates a client, joins the default rooms and emits AUTHENTICATED', async () => {
-    const { helper, sent } = createHelper({ pingInterval: 10_000 });
+    const { helper, sent } = createHelper({
+      pingInterval: { value: 10, unit: DurationUnits.SECOND },
+    });
     const socket = createMockSocket('client-a');
 
     helper.onClientConnect({ socket });
@@ -449,7 +454,9 @@ describe('SocketIOServerHelper | authentication', () => {
   });
 
   test('clears the authenticate timeout once the client is authenticated', async () => {
-    const { helper } = createHelper({ authenticateTimeout: 20 });
+    const { helper } = createHelper({
+      authenticateTimeout: { value: 20, unit: DurationUnits.MILLISECOND },
+    });
     const socket = createMockSocket('client-a');
 
     helper.onClientConnect({ socket });
@@ -464,7 +471,9 @@ describe('SocketIOServerHelper | authentication', () => {
   });
 
   test('starts the ping interval after authentication and clears it on disconnect', async () => {
-    const { helper } = createHelper({ pingInterval: 20 });
+    const { helper } = createHelper({
+      pingInterval: { value: 20, unit: DurationUnits.MILLISECOND },
+    });
     const socket = createMockSocket('client-a');
 
     helper.onClientConnect({ socket });

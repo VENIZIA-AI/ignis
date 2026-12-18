@@ -190,100 +190,39 @@ export declare class Defaults {
 
 Source: `packages/helpers/src/common/constants/app.ts`
 
-## `DurationAliases`
-
-*class*
-
-Written spellings that resolve to a unit. Member names are the spelling, upper-cased - so
-{@link resolve} upper-cases its input and reads one property, with no second table to keep in step.
-
-`M` is MINUTE and `MO` is MONTH - the same choice every duration library makes, and the one
-ambiguity a reader will trip on. There is no single-letter month.
-
-```ts
-export declare class DurationAliases {
-    static readonly MS = "millisecond";
-    static readonly MSEC = "millisecond";
-    static readonly MILLISECOND = "millisecond";
-    static readonly MILLISECONDS = "millisecond";
-    static readonly S = "second";
-    static readonly SEC = "second";
-    static readonly SECOND = "second";
-    static readonly SECONDS = "second";
-    static readonly M = "minute";
-    static readonly MIN = "minute";
-    static readonly MINUTE = "minute";
-    static readonly MINUTES = "minute";
-    static readonly H = "hour";
-    static readonly HR = "hour";
-    static readonly HOUR = "hour";
-    static readonly HOURS = "hour";
-    static readonly D = "day";
-    static readonly DAY = "day";
-    static readonly DAYS = "day";
-    static readonly W = "week";
-    static readonly WK = "week";
-    static readonly WEEK = "week";
-    static readonly WEEKS = "week";
-    static readonly MO = "month";
-    static readonly MON = "month";
-    static readonly MONTH = "month";
-    static readonly MONTHS = "month";
-    static readonly Y = "year";
-    static readonly YR = "year";
-    static readonly YEAR = "year";
-    static readonly YEARS = "year";
-    /** Resolves a written unit - `'d'`, `'days'`, `'DAY'` - to its canonical name, or `null`. */
-    static resolve(input: string): TDurationUnit | null;
-}
-```
-
-Source: `packages/helpers/src/common/constants/duration.ts`
-
 ## `DurationMultipliers`
 
 *class*
 
-A month is 30 days and a year 365, nominal. These size a WINDOW - a grace period, a cache TTL, a
-near-expiry horizon - and must never compute a calendar date: adding `MONTH` to 31 January lands
-on 2 March in a leap year and 3 March otherwise. Use a date library for calendar arithmetic.
+Converts an {@link IDuration} to whole milliseconds.
 
 ```ts
 export declare class DurationMultipliers {
-    static readonly MILLISECOND = 1;
-    static readonly SECOND: number;
-    static readonly MINUTE: number;
-    static readonly HOUR: number;
-    static readonly DAY: number;
-    static readonly WEEK: number;
-    static readonly MONTH: number;
-    static readonly YEAR: number;
-    static readonly BY_UNIT: Record<string, number>;
-    /** The multiplier of a known unit, `null` for anything else - inherited property names included. */
-    private static multiplierOf;
+    static readonly SECOND = 1000;
+    private static readonly BY_UNIT;
     /**
-     * `null` rather than a throw, so a caller that wants an error raises its own with its own context.
-     * Every method here answers the same way.
-     *
-     * The unit is checked against {@link DurationUnits.isValid} first: a plain-object read alone
-     * would answer `'constructor'` or `'toString'` with a member of `Object.prototype`, not `undefined`.
+     * `null` for an unknown unit or a non-finite value, rather than a throw, so a caller that wants an error raises its own.
+     * The unit is checked against {@link DurationUnits.isValid} first: a plain-object read alone would answer
+     * `'constructor'` or `'toString'` with a member of `Object.prototype`, not `undefined`.
      */
     static toMilliseconds(opts: IDuration | null): number | null;
-    /** The inverse of {@link toMilliseconds}. Fractional on purpose - rounding here would silently lose a 36-hour window asked for in days. */
-    static fromMilliseconds(opts: {
-        milliseconds: number;
-        unit: TDurationUnit;
-    }): number | null;
-    /** Unit to unit, through milliseconds. Fractional, for the reason {@link fromMilliseconds} gives. */
-    static convert(opts: {
-        value: number;
-        from: TDurationUnit;
-        to: TDurationUnit;
-    }): number | null;
-    /** Reads a written duration - `'30d'`, `'1500 ms'`, `'2 hours'` - into {@link IDuration}. Aliases and the `M`/`MO` rule are on {@link DurationAliases}. */
-    static parse(input: string): IDuration | null;
-    /** `'30d'` straight to milliseconds - the shape a TTL or a grace period is usually configured in. */
-    static parseToMilliseconds(input: string): number | null;
+    /**
+     * The milliseconds of a duration an option must carry: a throw instead of `null`, because a timeout that quietly turns
+     * into "none" is worse than a refused start. `name` is the option's path, for the message.
+     * A positive value never rounds down to 0 (a library often reads 0 as "none"), so 0.4 ms is 1 ms.
+     */
+    static requireMilliseconds(opts: {
+        duration: IDuration;
+        name: string;
+    }): number;
+    /**
+     * Whole seconds, for an option a library reads in seconds: rounded to the nearest second, and a positive duration never
+     * becomes 0, so 200 ms is 1 second. Same refusal as {@link requireMilliseconds}.
+     */
+    static requireSeconds(opts: {
+        duration: IDuration;
+        name: string;
+    }): number;
 }
 ```
 
@@ -302,9 +241,6 @@ export declare class DurationUnits extends ConstClass {
     static readonly MINUTE = "minute";
     static readonly HOUR = "hour";
     static readonly DAY = "day";
-    static readonly WEEK = "week";
-    static readonly MONTH = "month";
-    static readonly YEAR = "year";
 }
 ```
 
@@ -657,12 +593,10 @@ Source: `packages/helpers/src/common/types/injection.ts`
 
 *interface*
 
-A parsed duration: a `value` counted in `unit`. The value may be negative or fractional.
+A duration: a `value` counted in `unit`. The value may be fractional.
 
 ```ts
-export interface IDuration {
-    unit: TDurationUnit;
-    value: number;
+export interface IDuration extends IUnit<TDurationUnit> {
 }
 ```
 
@@ -691,13 +625,26 @@ Source: `packages/helpers/src/common/types/field-mapping.ts`
 A size: a `value` counted in `unit`. The value may be fractional.
 
 ```ts
-export interface ISize {
-    unit: TSizeUnit;
-    value: number;
+export interface ISize extends IUnit<TSizeUnit> {
 }
 ```
 
 Source: `packages/helpers/src/common/constants/size.ts`
+
+## `IUnit`
+
+*interface*
+
+A measured quantity: a `value` counted in a `unit`. `IDuration` and `ISize` extend it, and every option that carries a unit takes one of them.
+
+```ts
+export interface IUnit<TUnitLabel, TUnitValue = number> {
+    unit: TUnitLabel;
+    value: TUnitValue;
+}
+```
+
+Source: `packages/helpers/src/common/types/unit.ts`
 
 ## `MIMETypes`
 

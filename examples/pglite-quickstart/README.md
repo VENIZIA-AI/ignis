@@ -102,7 +102,7 @@ migrate` cannot run while the app is open.
 ## Two PGlite limits
 
 **One connection.** Transactions wait for each other. `PGliteDriver` hands out its single session
-one transaction at a time, and gives up after 30 seconds (`acquireTimeoutMs`).
+one transaction at a time, and gives up after 30 seconds (`acquireTimeout`).
 
 **A write outside a transaction can land inside one.** While a transaction is open, a repository
 write joins it, and a rollback discards the write. Under concurrency, send writes through a

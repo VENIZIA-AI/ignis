@@ -1,5 +1,5 @@
 import { Value } from '@venizia/ignis-inversion';
-import { ContentTypeTable, MIMETypes } from '#src/common/index';
+import { ContentTypeTable, MIMETypes, SizeMultipliers } from '#src/common/index';
 import { BaseHelper } from '#src/modules/base';
 import { getError } from '#src/modules/error/index';
 import { Echo } from '#src/modules/parser/echo';
@@ -42,6 +42,15 @@ export abstract class BaseStorageHelper extends BaseHelper implements IStorageHe
   static readonly DEFAULT_MAX_FOLDER_DEPTH = 2;
 
   private static readonly UTF8 = new TextEncoder();
+  private static readonly MAX_SEGMENT_BYTES = SizeMultipliers.requireBytes({
+    size: StorageLimits.MAX_SEGMENT_SIZE,
+    name: 'StorageLimits.MAX_SEGMENT_SIZE',
+  });
+
+  private static readonly MAX_KEY_BYTES = SizeMultipliers.requireBytes({
+    size: StorageLimits.MAX_KEY_SIZE,
+    name: 'StorageLimits.MAX_KEY_SIZE',
+  });
 
   private static readonly DANGEROUS_NAME_CHARACTERS = /[;|&$`<>{}[\]!#]/;
 
@@ -85,9 +94,9 @@ export abstract class BaseStorageHelper extends BaseHelper implements IStorageHe
       },
     },
     {
-      reason: `Name is longer than ${StorageLimits.MAX_SEGMENT_BYTES} bytes`,
+      reason: `Name is longer than ${BaseStorageHelper.MAX_SEGMENT_BYTES} bytes`,
       isViolated: (name) => {
-        return BaseStorageHelper.UTF8.encode(name).byteLength > StorageLimits.MAX_SEGMENT_BYTES;
+        return BaseStorageHelper.UTF8.encode(name).byteLength > BaseStorageHelper.MAX_SEGMENT_BYTES;
       },
     },
   ];
@@ -201,7 +210,7 @@ export abstract class BaseStorageHelper extends BaseHelper implements IStorageHe
 
     const byteLength = BaseStorageHelper.UTF8.encode(normalized).byteLength;
 
-    if (byteLength > StorageLimits.MAX_KEY_BYTES) {
+    if (byteLength > BaseStorageHelper.MAX_KEY_BYTES) {
       this.logger
         .for(this.isValidKeyPath.name)
         .error('Path is too long (%d bytes): %s', byteLength, Echo.safe({ value: pathStr }));
@@ -267,7 +276,7 @@ export abstract class BaseStorageHelper extends BaseHelper implements IStorageHe
     if (
       typeof name !== 'string' ||
       name.trim().length === 0 ||
-      name.length > StorageLimits.MAX_SEGMENT_BYTES
+      name.length > BaseStorageHelper.MAX_SEGMENT_BYTES
     ) {
       this.logger
         .for(this.isValidOriginalName.name)

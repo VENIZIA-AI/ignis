@@ -1,3 +1,4 @@
+import { DurationMultipliers, type IDuration } from '#src/common/constants/duration';
 import { getError } from '#src/modules/error/index';
 import { BaseHelper } from '#src/modules/base';
 import { Execution } from '#src/modules/execution/index';
@@ -17,10 +18,10 @@ export interface IKafkaBaseOptions<TClient extends Base<BaseOptions>> {
   identifier: string;
   client: TClient;
   /**
-   * Milliseconds the helper waits for in-flight work on shutdown.
+   * Time the helper waits for in-flight work on shutdown.
    * @default KafkaDefaults.SHUTDOWN_TIMEOUT
    */
-  shutdownTimeout?: number;
+  shutdownTimeout?: IDuration;
   onBrokerConnect?: TKafkaBrokerEventCallback;
   onBrokerDisconnect?: TKafkaBrokerEventCallback;
 }
@@ -35,7 +36,7 @@ export abstract class BaseKafkaHelper<TClient extends Base<BaseOptions>> extends
   private static readonly MAX_SHUTDOWN_TIMEOUT_MS = 2_147_483_647;
 
   protected client: TClient;
-  protected readonly shutdownTimeout: number;
+  protected readonly shutdownTimeout: IDuration;
 
   protected healthStatus: TKafkaHealthStatus = KafkaHealthStatuses.UNKNOWN;
 
@@ -49,16 +50,18 @@ export abstract class BaseKafkaHelper<TClient extends Base<BaseOptions>> extends
     super({ scope: opts.scope, identifier: opts.identifier });
     this.client = opts.client;
     this.shutdownTimeout = opts.shutdownTimeout ?? KafkaDefaults.SHUTDOWN_TIMEOUT;
+    const shutdownTimeoutMs = DurationMultipliers.requireMilliseconds({
+      duration: this.shutdownTimeout,
+      name: `${opts.scope}.shutdownTimeout`,
+    });
     const largest = BaseKafkaHelper.MAX_SHUTDOWN_TIMEOUT_MS;
 
     const isTakenByATimer =
-      Number.isFinite(this.shutdownTimeout) &&
-      this.shutdownTimeout > 0 &&
-      this.shutdownTimeout <= largest;
+      Number.isFinite(shutdownTimeoutMs) && shutdownTimeoutMs > 0 && shutdownTimeoutMs <= largest;
 
     if (!isTakenByATimer) {
       throw getError({
-        message: `[${opts.scope}] shutdownTimeout must be a positive number of milliseconds, at most ${largest} | value: ${String(this.shutdownTimeout)}`,
+        message: `[${opts.scope}] shutdownTimeout must be a positive number of milliseconds, at most ${largest} | value: ${String(shutdownTimeoutMs)}`,
       });
     }
 
@@ -74,10 +77,23 @@ export abstract class BaseKafkaHelper<TClient extends Base<BaseOptions>> extends
       sasl: opts.sasl,
       tls: opts.tls,
       ssl: opts.ssl,
-      connectTimeout: opts.connectTimeout,
-      requestTimeout: opts.requestTimeout,
+      connectTimeout: opts.connectTimeout
+        ? DurationMultipliers.requireMilliseconds({
+            duration: opts.connectTimeout,
+            name: 'connectTimeout',
+          })
+        : undefined,
+      requestTimeout: opts.requestTimeout
+        ? DurationMultipliers.requireMilliseconds({
+            duration: opts.requestTimeout,
+            name: 'requestTimeout',
+          })
+        : undefined,
       retries: opts.retries ?? KafkaDefaults.RETRIES,
-      retryDelay: opts.retryDelay ?? KafkaDefaults.RETRY_DELAY,
+      retryDelay: DurationMultipliers.requireMilliseconds({
+        duration: opts.retryDelay ?? KafkaDefaults.RETRY_DELAY,
+        name: 'retryDelay',
+      }),
     };
   }
 
@@ -198,7 +214,7 @@ export abstract class BaseKafkaHelper<TClient extends Base<BaseOptions>> extends
       call: () => {
         return this.closeClient();
       },
-      timeoutMs: this.shutdownTimeout,
+      timeout: this.shutdownTimeout,
       message: '[gracefulCloseClient] Shutdown timed out',
     });
   }

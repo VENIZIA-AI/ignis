@@ -1,6 +1,6 @@
 import type { ITransaction } from '#src/datasources/index';
 import type { IRetryBackoffOptions, TLogLevel } from '@venizia/ignis-helpers/core';
-import type { TNullable } from '@venizia/ignis-helpers/common';
+import type { IDuration, TNullable } from '@venizia/ignis-helpers/common';
 import type { SQL } from 'drizzle-orm';
 import type { TLockStrength } from '../constants.ts';
 import type { TDataWithRange } from './results.ts';
@@ -64,8 +64,11 @@ export interface IReadRetryOptions<TResult> {
   /** @default 3 */
   maxAttempts?: number;
 
-  /** Total budget in ms across attempts AND sleeps. Unlimited when omitted. */
-  maxTotalMs?: number;
+  /** Total budget across attempts AND sleeps. Unlimited when omitted. */
+  maxTotal?: IDuration;
+
+  /** Renamed `maxTotal`: the old key is refused at compile time only. */
+  maxTotalMs?: never;
 
   /**
    * Aborts between attempts and during backoff sleeps - pass the request signal so a cancelled
@@ -76,7 +79,7 @@ export interface IReadRetryOptions<TResult> {
   /**
    * Backoff between attempts, tuned for replica lag.
    *
-   * @default { strategy: RetryBackoffStrategies.EXPONENTIAL, initialDelayMs: 50, maxDelayMs: 500, jitter: RetryJitterModes.EQUAL }
+   * @default { strategy: RetryBackoffStrategies.EXPONENTIAL, initialDelay: { value: 50, unit: DurationUnits.MILLISECOND }, maxDelay: { value: 500, unit: DurationUnits.MILLISECOND }, jitter: RetryJitterModes.EQUAL }
    */
   backoff?: IRetryBackoffOptions;
 

@@ -1,6 +1,6 @@
 // `bun run client:grpc-js --tls` against `bun run src/index.ts` with TLS on: both as processes of their own.
 import { EnvKeys } from '#src/common/env-keys';
-import { Execution, getError } from '@venizia/ignis-helpers';
+import { Execution, getError, DurationUnits } from '@venizia/ignis-helpers';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -80,7 +80,7 @@ beforeAll(async () => {
       return;
     }
 
-    await Execution.sleep({ ms: 100 });
+    await Execution.sleep({ duration: { value: 100, unit: DurationUnits.MILLISECOND } });
   }
 
   throw getError({ message: 'The native port did not open within 30 s' });

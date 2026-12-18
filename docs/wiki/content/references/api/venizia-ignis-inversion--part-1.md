@@ -1033,7 +1033,7 @@ Source: `packages/inversion/src/common/types.ts`
 A function that returns `T` or a `Promise` of `T`.
 
 ```ts
-export type TAsyncResolver<T> = (...args: never[]) => T | Promise<T>;
+export type TAsyncResolver<T> = (...args: never[]) => TValueOrPromise<T>;
 ```
 
 Source: `packages/inversion/src/common/types.ts`

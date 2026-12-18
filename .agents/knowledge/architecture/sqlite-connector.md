@@ -92,9 +92,9 @@ that transaction; route work that must stay outside through `acquire()`.
 statement, so `BEGIN` would neither hold nor error - the transaction would silently not exist.
 
 **The wait for that slot is bounded.** The constructor takes `TLibSQLDriverOptions` -
-`Omit<IPoolControlOptions, 'size'> & { client }`, so `acquireTimeoutMs`, `maxWaitingClients` and
-`scope` are forwarded while `size` stays pinned at 1. `acquireTimeoutMs` defaults to
-`LibSQLDriver.DEFAULT_ACQUIRE_TIMEOUT_MS` = 30s. Without it a transaction leaked between `BEGIN` and
+`Omit<IPoolControlOptions, 'size'> & { client }`, so `acquireTimeout`, `maxWaitingClients` and
+`scope` are forwarded while `size` stays pinned at 1. `acquireTimeout` (a `{ value, unit }` duration) defaults to
+`LibSQLDriver.DEFAULT_ACQUIRE_TIMEOUT` = 30s. Without it a transaction leaked between `BEGIN` and
 commit would make every later `acquire()` in the process await a promise that never settles - no
 error, no log, no recovery short of a restart.
 
@@ -104,7 +104,7 @@ raises the timeout by constructing the driver itself** in `configure()`:
 ```typescript
 override configure(): void {
   const client = createClient(this.settings);
-  this.useDriver({ driver: new LibSQLDriver({ client, acquireTimeoutMs: 120_000 }) });
+  this.useDriver({ driver: new LibSQLDriver({ client, acquireTimeout: { value: 2, unit: DurationUnits.MINUTE } }) });
 }
 ```
 

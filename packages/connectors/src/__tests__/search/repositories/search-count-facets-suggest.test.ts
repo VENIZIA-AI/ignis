@@ -7,6 +7,7 @@ import {
   ProductDocumentNoDefaultFilter,
   ProductDocumentWithDefaultQueryBy,
 } from './fake-search-connector.ts';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 const wireOf = (dataSource: FakeSearchDataSource): Record<string, unknown> => {
   const [call] = dataSource.fakeConnector.searchCalls;
@@ -329,7 +330,12 @@ describe('ReadableSearchRepository - searchCount, facets and suggest', () => {
   });
 
   describe('tuning through engineParams', () => {
-    const tuning = { numTypos: 0, useCache: true, cacheTTL: 30, maxCandidates: 4 };
+    const tuning = {
+      numTypos: 0,
+      useCache: true,
+      cacheTTL: { value: 30, unit: DurationUnits.SECOND },
+      maxCandidates: 4,
+    };
 
     const expectTuning = (wire: Record<string, unknown>) => {
       expect(wire['num_typos']).toBe(0);

@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 
 import { BaseApplication } from '#src/applications/index';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { type TValueOrPromise, DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
 import { afterEach, describe, expect, test } from 'bun:test';
 
@@ -118,7 +118,7 @@ describe('ServerApplication.installShutdownSignals', () => {
     expect(exits).toEqual([1]);
   });
 
-  test('a stop() that does not finish within timeoutMs is force-exited with 1', async () => {
+  test('a stop() that does not finish within timeout is force-exited with 1', async () => {
     const application = build();
     const exits: number[] = [];
 
@@ -126,7 +126,7 @@ describe('ServerApplication.installShutdownSignals', () => {
       return new Promise<void>(() => {});
     };
 
-    install(application, exits, { timeoutMs: 30 });
+    install(application, exits, { timeout: { value: 30, unit: DurationUnits.MILLISECOND } });
 
     process.emit(SIGNAL);
     await new Promise<void>((resolve) => {
@@ -139,7 +139,7 @@ describe('ServerApplication.installShutdownSignals', () => {
   test('a stop() that finishes in time cancels the timeout: exit runs once', async () => {
     const application = build();
     const exits: number[] = [];
-    install(application, exits, { timeoutMs: 40 });
+    install(application, exits, { timeout: { value: 40, unit: DurationUnits.MILLISECOND } });
 
     process.emit(SIGNAL);
     await new Promise<void>((resolve) => {
@@ -188,7 +188,9 @@ describe('ServerApplication.installShutdownSignals', () => {
       return new Promise<void>(() => {});
     };
 
-    const uninstall = install(application, exits, { timeoutMs: 30 });
+    const uninstall = install(application, exits, {
+      timeout: { value: 30, unit: DurationUnits.MILLISECOND },
+    });
 
     process.emit(SIGNAL);
     uninstall();
@@ -214,14 +216,15 @@ describe('ServerApplication.installShutdownSignals', () => {
   });
 
   test.each([0, -5, Number.NaN, Number.POSITIVE_INFINITY])(
-    'timeoutMs %p is refused and installs nothing',
-    (timeoutMs) => {
+    'a timeout of %p milliseconds is refused and installs nothing',
+    (value) => {
+      const timeout: IDuration = { value, unit: DurationUnits.MILLISECOND };
       const application = build();
       const before = process.listenerCount(SIGNAL);
 
       expect(() => {
-        return application.installShutdownSignals({ signals: [SIGNAL], timeoutMs });
-      }).toThrow(/timeoutMs/);
+        return application.installShutdownSignals({ signals: [SIGNAL], timeout });
+      }).toThrow(/timeout/);
       expect(process.listenerCount(SIGNAL)).toBe(before);
     },
   );

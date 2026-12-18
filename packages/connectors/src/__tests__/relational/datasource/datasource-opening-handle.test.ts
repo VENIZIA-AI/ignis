@@ -2,7 +2,7 @@ import { type PGlite } from '@electric-sql/pglite';
 import { Rejection } from '@venizia/dev-configs/testing';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 import { datasource, model, RESTApplication, BindingKey } from '@venizia/ignis-kernel';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { DurationUnits, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterEach, beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { pgTable, serial, text } from 'drizzle-orm/pg-core';
@@ -134,7 +134,10 @@ abstract class OpeningBaseDataSource extends BasePostgresDataSource<{}, {}, {}, 
 @datasource({ driver: PGliteDriver, open: { on: 'first-use' } })
 class FirstUseOpeningDataSource extends OpeningBaseDataSource {}
 
-@datasource({ driver: PGliteDriver, open: { on: 'first-use', timeoutMs: 80 } })
+@datasource({
+  driver: PGliteDriver,
+  open: { on: 'first-use', timeout: { value: 80, unit: DurationUnits.MILLISECOND } },
+})
 class ShortTimeoutOpeningDataSource extends OpeningBaseDataSource {
   override getOpenTimeoutMs(): number {
     return Probe.openTimeoutMs;

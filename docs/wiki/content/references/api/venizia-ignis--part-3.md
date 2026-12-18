@@ -9,6 +9,31 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 Part 3 of 4 of [`@venizia/ignis`](/references/api/venizia-ignis).
 
+## `IServerApplicationConfigs`
+
+*interface*
+
+What a host with a real socket configures on top of the kernel's shape. `host` and `port` are
+meaningless to a browser Worker, which is why they are not on the kernel's own interface - see
+{@link IServerApplication}.
+
+```ts
+export interface IServerApplicationConfigs extends IKernelApplicationConfigs {
+    host?: string;
+    port?: number;
+    /**
+     * Bound as `CoreBindings.APPLICATION_PROJECT_ROOT` at construction and handed to `Modular`. Must be the directory holding `node_modules` at run time - never `__dirname` inside a compiled binary.
+     *
+     * @default process.cwd()
+     */
+    projectRoot?: string;
+    /** Bun-only socket options passed straight to `Bun.serve`. Unset keys keep Bun's own defaults. */
+    server?: IServerRuntimeConfigs;
+}
+```
+
+Source: `packages/core-server/src/applications/common/types.ts`
+
 ## `IServerInfoOptions`
 
 *interface*
@@ -50,18 +75,18 @@ The settings of the listening server an application has a reason to change witho
 
 ```ts
 export interface IServerRuntimeConfigs {
-    /** Seconds a connection may sit idle before Bun closes it; Bun caps it at 255. */
-    idleTimeout?: number;
+    /** How long a connection may sit idle before Bun closes it. Bun reads whole seconds and caps it at 255. */
+    idleTimeout?: IDuration;
     /** Largest request body. */
     maxRequestBodySize?: ISize;
     /**
-     * How long the requests in flight get once `stop()` starts, in milliseconds: REST, streams, gRPC on this port and
+     * How long the requests in flight get once `stop()` starts: REST, streams, gRPC on this port and
      * WebSockets. A second later their connections are closed. Set it below the grace period of your deployment. A
-     * positive whole number, at most 2147482647.
+     * positive duration of at most 2147482647 milliseconds.
      *
-     * @default 15_000
+     * @default { value: 15, unit: DurationUnits.SECOND }
      */
-    shutdownTimeout?: number;
+    shutdownTimeout?: IDuration;
 }
 ```
 
@@ -132,11 +157,13 @@ export interface IShutdownSignalsOptions {
      */
     signals?: NodeJS.Signals[];
     /**
-     * How long a shutdown may take before the process is force-exited with code 1, in milliseconds.
+     * How long a shutdown may take before the process is force-exited with code 1.
      *
-     * @default the longer of server.shutdownTimeout and native.shutdownTimeout, plus 1_000 and dataSourceCloseTimeoutMs (26_000 unless you set them)
+     * @default the longer of server.shutdownTimeout and native.shutdownTimeout, plus 1 second and dataSourceCloseTimeout (26 seconds unless you set them)
      */
-    timeoutMs?: number;
+    timeout?: IDuration;
+    /** Renamed `timeout`: the old key is refused at compile time only. */
+    timeoutMs?: never;
     /**
      * What ends the process. A seam for tests and for hosts that exit differently.
      *
@@ -340,7 +367,7 @@ Source: `packages/core-server/src/components/auth/authenticate/strategies/jwks/v
 
 *class*
 
-Verifies tokens against a remote JWKS fetched from `jwksURL`. The key set is cached for `cacheTTLMs` (default 43_200_000 ms) with a `cooldownMs` refetch cooldown (default 30_000 ms).
+Verifies tokens against a remote JWKS fetched from `jwksURL`. The key set is cached for `cacheTTL` (default 12 hours) with a `cooldown` refetch cooldown (default 30 seconds).
 
 ```ts
 export declare class JWKSVerifierTokenService<E extends Env = Env> extends AbstractJWKSTokenService<E> {
@@ -388,10 +415,10 @@ Symmetric JWT (JWS) token service with optional AES-encrypted payloads.
 export declare class JWSTokenService<E extends Env = Env> extends AbstractBearerTokenService<E> {
     protected options: TBindingKeyValue<typeof AuthenticateBindingKeys.JWS_OPTIONS>;
     /** The shortest `jwtSecret` accepted, in bytes: an HMAC key is as strong as it is long, and 32 bytes is the size of a SHA-256 output. */
-    static readonly MIN_SECRET_BYTES = 32;
+    private static readonly MIN_SECRET_SIZE;
     protected jwtSecret: Uint8Array;
     /**
-     * Refuses a `jwtSecret` shorter than {@link JWSTokenService.MIN_SECRET_BYTES} (counted in UTF-8 bytes, not
+     * Refuses a `jwtSecret` shorter than `MIN_SECRET_SIZE` (counted in UTF-8 bytes, not
      * characters), saying how to make one. The secret is never echoed. The component calls it at boot and the
      * service when it is built.
      */
@@ -746,9 +773,7 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
     getServerPort(): number;
     getServerAddress(): string;
     /** `configs.server` with unset keys dropped, so a missing option keeps Bun's default instead of passing `undefined`. */
-    protected getServerRuntimeOptions(): Pick<IServerRuntimeConfigs, 'idleTimeout'> & {
-        maxRequestBodySize?: number;
-    };
+    protected getServerRuntimeOptions(): Pick<Bun.Serve.Options<undefined>, 'idleTimeout' | 'maxRequestBodySize'>;
     /** What `start()` checks. A seam for the guard's test: the `Bun` global cannot be hidden from inside Bun. */
     protected getRuntimeSnapshot(): IRuntimeSnapshot;
     getServerInstance<T extends TBunServerInstance = TBunServerInstance>(): T | undefined;
@@ -803,7 +828,7 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
      * Opt-in: nothing is installed until you call it, usually right after `start()`.
      *
      * - Calls `stop()` once. A second signal while it runs is ignored.
-     * - Exits 0 when `stop()` finishes, 1 when it throws or does not finish within `timeoutMs`. A `start()` still
+     * - Exits 0 when `stop()` finishes, 1 when it throws or does not finish within `timeout`. A `start()` still
      *   running is waited for first, so it closes what it opened.
      * - Idempotent: calling it again returns the same uninstall function and adds no listener.
      * - Returns an uninstall function that removes the listeners and the pending timeout.
@@ -813,7 +838,7 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
     /** Stops taking requests. The ones in flight go on, and the time they get counts from here. */
     private beginClosing;
     /**
-     * When a signal forces the exit without a `timeoutMs`: after the connections are cut, with the time one datasource
+     * When a signal forces the exit without a `timeout`: after the connections are cut, with the time one datasource
      * gets to close. Post-stop hooks are not counted.
      */
     private readForcedExitMs;
@@ -1011,6 +1036,8 @@ export declare class ServiceAssertionSignerService extends BaseService {
     private readonly requestIdGenerator;
     private privateKey?;
     private jwks?;
+    /** `signLifetime` in the whole seconds `exp` counts, checked once at construction. */
+    private readonly lifetime;
     constructor(options: IServiceAuthOptions);
     isEnabled(): boolean;
     /** `<name>_<rest path without its slash>`, so a rotated mount changes the kid rather than colliding. */
@@ -1055,70 +1082,3 @@ export declare class ServiceAssertionSignerService extends BaseService {
 ```
 
 Source: `packages/core-server/src/components/auth/authenticate/services/service/signer.service.ts`
-
-## `ServiceAssertionVerifierService`
-
-*class*
-
-Verifies an incoming service assertion against the CALLER's own JWKS.
-
-What the assertion covers, and nothing else: the HTTP method and the percent-encoded path. It does
-NOT cover the query string, any header, or the body. Tenant selectors in particular are usually a
-header or a query parameter, so an assertion alone does not authenticate which tenant a call acts
-on - the caller allowlist and the application's own scoping have to do that. Stated because the
-gap is invisible from the call site.
-
-```ts
-export declare class ServiceAssertionVerifierService extends BaseService {
-    private readonly options;
-    /** One remote key set per caller, kept because `createRemoteJWKSet` owns its own cache. */
-    private readonly keySets;
-    /** Per-caller accepted age, resolved once alongside its key set. */
-    private readonly acceptMaxAges;
-    constructor(options: IServiceAuthOptions);
-    /**
-     * @param path The percent-ENCODED pathname, from `new URL(context.req.url).pathname`. Never
-     * `context.req.path` - Hono decodes that one, and the caller signed the encoded form.
-     */
-    verify(opts: {
-        token: string;
-        method: string;
-        path: string;
-    }): Promise<{
-        issuer: string;
-    }>;
-    /**
-     * Reads `iss` WITHOUT verifying, only to choose which key set checks the signature. The same value
-     * is then enforced as the expected issuer, so a forged `iss` buys nothing beyond selecting the key
-     * set that will reject it.
-     */
-    private readIssuer;
-    private resolveKeySet;
-    private runVerify;
-    private assertRequestBinding;
-}
-```
-
-Source: `packages/core-server/src/components/auth/authenticate/services/service/verifier.service.ts`
-
-## `ServiceAuthenticationStrategy`
-
-*class*
-
-Proves the CALLING SERVICE, from a per-request Ed25519 assertion verified against that caller's
-own JWKS. No identity round trip and no shared password.
-
-It proves which service called, never which user. `resolvePrincipal` is where the application
-turns a caller name into one of its own principals.
-
-```ts
-export declare class ServiceAuthenticationStrategy<E extends Env = Env> extends BaseHelper implements IAuthenticationStrategy<E> {
-    private readonly verifier;
-    private readonly options;
-    name: string;
-    constructor(verifier: ServiceAssertionVerifierService, options: IServiceAuthOptions<E>);
-    authenticate(context: TContext<E, string>): Promise<IAuthUser>;
-}
-```
-
-Source: `packages/core-server/src/components/auth/authenticate/strategies/service.strategy.ts`

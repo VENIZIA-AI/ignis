@@ -1,4 +1,4 @@
-import type { TConstValue } from '@venizia/ignis-helpers/common';
+import type { IDuration, TConstValue } from '@venizia/ignis-helpers/common';
 import type {
   IBFFErrorEnvelope,
   IBFFRequestEnvelope,
@@ -33,6 +33,9 @@ export interface ISharedBFFTransportOptions {
   createWorker: () => Worker;
   /** Distinguishes independent BFFs on one origin. The lock name is derived from it. */
   channelName?: string;
-  timeoutMs?: number;
+  /** How long a request may wait for its response (30 s when unset). */
+  timeout?: IDuration;
+  /** Renamed `timeout` (a duration object); refused only at compile time. */
+  timeoutMs?: never;
   scope?: string;
 }

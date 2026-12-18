@@ -1,5 +1,6 @@
 import { ArtifactTypes, MetadataRegistry } from '#src/helpers/inversion/index';
 import type { IDataSourceMetadata } from '#src/helpers/inversion/index';
+import { DurationMultipliers } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { DataSourceOpenModes } from '../../datasources/index.ts';
 import { injectable, InjectableConfig } from '../injectable.ts';
@@ -24,14 +25,13 @@ import { injectable, InjectableConfig } from '../injectable.ts';
  */
 export const datasource = (metadata?: IDataSourceMetadata): ClassDecorator => {
   return (target) => {
-    const openTimeout = metadata?.open?.timeoutMs;
+    const openTimeout = metadata?.open?.timeout;
 
-    if (
-      openTimeout !== undefined &&
-      (typeof openTimeout !== 'number' || !Number.isInteger(openTimeout) || openTimeout < 0)
-    ) {
-      throw getError({
-        message: `[datasource][@datasource][${target.name}] Invalid metadata | 'open.timeoutMs' must be a non-negative integer (ms; 0 waits for ever) | Got: ${String(openTimeout)}`,
+    // A `value` of 0 waits for ever; anything the helper refuses (negative, not a number, an unknown unit) throws here, where `@datasource` is written.
+    if (openTimeout !== undefined) {
+      DurationMultipliers.requireMilliseconds({
+        duration: openTimeout,
+        name: `${target.name} @datasource open.timeout`,
       });
     }
 

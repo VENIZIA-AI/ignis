@@ -8,12 +8,14 @@ import {
   type IPoolStats,
   type IPoolWaiter,
 } from './common/index.ts';
+import { DurationMultipliers } from '#src/common/constants/duration';
 import { ExecutionFrames } from '#src/modules/execution/index';
 
 /** Single-borrower pool skeleton: subclasses override {@link create} (required) and optionally validateResource/resetResource/onDestroyResource. All resource-waiter pairing flows through ONE re-entrancy-guarded `dispatch()` loop; the waiter queue is {@link HfQueueHelper} - O(1), no shift/splice. */
 export abstract class AbstractPoolHelper<T> extends BaseHelper implements IPool<T> {
   protected readonly size: number;
-  protected readonly acquireTimeoutMs?: number;
+  /** `acquireTimeout` in milliseconds, converted once. */
+  private readonly acquireTimeoutMs?: number;
   protected readonly maxWaitingClients?: number;
 
   private readonly idle: T[] = [];
@@ -27,7 +29,13 @@ export abstract class AbstractPoolHelper<T> extends BaseHelper implements IPool<
   constructor(opts: IPoolControlOptions) {
     super({ scope: opts.scope ?? 'BasePoolHelper' });
     this.size = opts.size;
-    this.acquireTimeoutMs = opts.acquireTimeoutMs;
+    this.acquireTimeoutMs =
+      opts.acquireTimeout === undefined
+        ? undefined
+        : DurationMultipliers.requireMilliseconds({
+            duration: opts.acquireTimeout,
+            name: 'acquireTimeout',
+          });
     this.maxWaitingClients = opts.maxWaitingClients;
   }
 

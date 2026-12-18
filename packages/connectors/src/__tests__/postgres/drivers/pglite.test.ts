@@ -7,6 +7,7 @@ import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '#src/relational/postgres/models/index';
 import { DefaultCRUDRepository } from '#src/relational/postgres/repositories/index';
 import { StubDataSource } from '../repositories/stub-data-source.ts';
+import { DurationMultipliers, DurationUnits } from '@venizia/ignis-helpers/common';
 
 // A PGlite instance starts a Postgres in WebAssembly. Set only on the files whose tests CI logs showed over the
 // threshold: up to 6.9 s here, in a parallel run on a small runner.
@@ -279,7 +280,10 @@ describe('PGliteDriver - acquire timeout', () => {
     await client.waitReady;
 
     // Short enough to assert without the suite waiting; the shipped default is 30s.
-    driver = new PGliteDriver({ client, acquireTimeoutMs: 150 });
+    driver = new PGliteDriver({
+      client,
+      acquireTimeout: { value: 150, unit: DurationUnits.MILLISECOND },
+    });
 
     await client.exec('CREATE TABLE timeout_probe (id int primary key);');
   });
@@ -380,4 +384,8 @@ describe('PGliteDriver host exit status', () => {
       host.exitCode = 0;
     }
   });
+});
+
+test('PGliteDriver waits 30 seconds for the session by default', () => {
+  expect(DurationMultipliers.toMilliseconds(PGliteDriver.DEFAULT_ACQUIRE_TIMEOUT)).toBe(30_000);
 });

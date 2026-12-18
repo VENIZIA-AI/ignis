@@ -1,6 +1,7 @@
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import type { IRedisHelper } from '@venizia/ignis-helpers';
 import type { TConstValue } from '#src/helpers/index';
+import { DurationMultipliers, DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
 import { BullMQHelper } from '@venizia/ignis-helpers/bullmq';
 import type {
   IBullMQMailExecutorOpts,
@@ -19,6 +20,9 @@ import {
   MailQueueJobNames,
 } from '../../common/index.ts';
 import type { Job } from 'bullmq';
+
+/** How long a worker holds a job's lock before BullMQ may hand it to another worker, unless `lockDuration` says otherwise. */
+const MAIL_WORKER_LOCK_DURATION: IDuration = { value: 30, unit: DurationUnits.SECOND };
 
 /** Mail queue executor backed by BullMQ. The `mode` option decides whether this process holds the queue, the workers, or both; a processor returning `success: false` fails the job so BullMQ retries it. */
 export class BullMQMailExecutorHelper extends BaseHelper implements IMailQueueExecutor {
@@ -91,7 +95,7 @@ export class BullMQMailExecutorHelper extends BaseHelper implements IMailQueueEx
     opts?: {
       numberOfWorkers?: number;
       concurrencyPerWorker?: number;
-      lockDuration?: number;
+      lockDuration?: IDuration;
     },
   ): Promise<void> {
     this.processor = processor;
@@ -106,7 +110,7 @@ export class BullMQMailExecutorHelper extends BaseHelper implements IMailQueueEx
 
     const numberOfWorkers = opts?.numberOfWorkers ?? 1;
     const concurrencyPerWorker = opts?.concurrencyPerWorker ?? 5;
-    const lockDuration = opts?.lockDuration ?? 30000;
+    const lockDuration = opts?.lockDuration;
 
     await this.clearWorkers();
 
@@ -128,14 +132,18 @@ export class BullMQMailExecutorHelper extends BaseHelper implements IMailQueueEx
       );
   }
 
-  addWorker(opts: { workerIdentifier: string; concurrency?: number; lockDuration?: number }): void {
+  addWorker(opts: {
+    workerIdentifier: string;
+    concurrency?: number;
+    lockDuration?: IDuration;
+  }): void {
     if (!this.processor) {
       throw getError({ message: MailExecutorErrors.PROCESSOR_NOT_SET });
     }
 
     const workerIdentifier = opts.workerIdentifier;
     const concurrency = opts?.concurrency ?? 5;
-    const lockDuration = opts?.lockDuration ?? 30000;
+    const lockDuration = opts?.lockDuration ?? MAIL_WORKER_LOCK_DURATION;
 
     const workerHelper = new BullMQHelper<IQueueJobPayload, IMailProcessorResult>({
       identifier: workerIdentifier,
@@ -342,13 +350,20 @@ export class BullMQMailExecutorHelper extends BaseHelper implements IMailQueueEx
       throw getError({ message: MailExecutorErrors.PROCESSOR_NOT_SET });
     }
 
+    const delayMs = options?.delay
+      ? DurationMultipliers.requireMilliseconds({ duration: options.delay, name: 'options.delay' })
+      : undefined;
+    const backoffDelayMs = DurationMultipliers.requireMilliseconds({
+      duration: options?.backoff?.delay ?? MailDefaults.BACKOFF_DELAY,
+      name: 'options.backoff.delay',
+    });
     const jobId = `job_${++this.jobIdCounter}_${Date.now()}`;
     const job: IQueueJobPayload = {
       id: jobId,
       email,
       options,
       attempts: 0,
-      scheduledAt: Date.now() + (options?.delay ?? 0),
+      scheduledAt: Date.now() + (delayMs ?? 0),
     };
 
     this.logger
@@ -360,11 +375,11 @@ export class BullMQMailExecutorHelper extends BaseHelper implements IMailQueueEx
       data: job,
       opts: {
         priority: options?.priority,
-        delay: options?.delay,
+        delay: delayMs,
         attempts: options?.attempts ?? MailDefaults.ATTEMPTS,
         backoff: {
           type: options?.backoff?.type ?? MailBackoffTypes.EXPONENTIAL,
-          delay: options?.backoff?.delay ?? MailDefaults.BACKOFF_DELAY_MS,
+          delay: backoffDelayMs,
         },
         removeOnComplete: true,
         // Bounded: a failed job holds the recipient's address, and `false` kept every one forever.

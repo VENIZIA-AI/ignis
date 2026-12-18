@@ -166,7 +166,7 @@ const cached: ICasbinEnforcerOptions['cached'] = redis
 
 // AFTER - Redis or no cache
 const cached: ICasbinEnforcerOptions['cached'] = redis
-  ? { use: true, driver: CasbinEnforcerCachedDrivers.REDIS, options: { connection: redis, expiresIn: 5*60*1000, keyFn: ({ user }) => `casbin:${user.principalType}:${user.userId}` } }
+  ? { use: true, driver: CasbinEnforcerCachedDrivers.REDIS, options: { connection: redis, expiresIn: { value: 5, unit: DurationUnits.MINUTE }, keyFn: ({ user }) => `casbin:${user.principalType}:${user.userId}` } }
   : { use: false };
 ```
 

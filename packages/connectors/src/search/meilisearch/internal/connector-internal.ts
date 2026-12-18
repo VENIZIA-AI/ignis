@@ -1,7 +1,7 @@
 import { Parser } from '@venizia/ignis-helpers/core';
 import type { ISearchFacetCount, ISearchResult } from '#src/search/core/index';
 import { SearchConnectorInternal } from '#src/search/core/internal/index';
-import { HTTP } from '@venizia/ignis-helpers/common';
+import { DurationUnits, HTTP } from '@venizia/ignis-helpers/common';
 import type {
   FederatedMultiSearchParams,
   IndexSwap,
@@ -149,7 +149,7 @@ export class MeilisearchInternal {
     };
 
     if (typeof raw['processingTimeMs'] === 'number') {
-      result.searchTimeMs = raw['processingTimeMs'];
+      result.searchTime = { value: raw['processingTimeMs'], unit: DurationUnits.MILLISECOND };
     }
 
     if (Parser.isRecord(raw['facetDistribution'])) {

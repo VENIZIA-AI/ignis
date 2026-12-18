@@ -32,7 +32,7 @@ export class BodyLimits {
   /** The limiter itself: a body over `maxSize` is the framework's 413, or the `onError` answer. */
   static limiter(opts: {
     maxSize: ISize;
-    onError?: (context: Context) => Response | Promise<Response>;
+    onError?: (context: Context) => TValueOrPromise<Response>;
   }): MiddlewareHandler {
     const { maxSize, onError } = opts;
     const maxBytes = SizeMultipliers.requireBytes({
@@ -62,7 +62,7 @@ export class BodyLimits {
    */
   static route(opts: {
     maxSize: ISize | ((context: Context) => TValueOrPromise<ISize>);
-    onError?: (context: Context) => Response | Promise<Response>;
+    onError?: (context: Context) => TValueOrPromise<Response>;
   }): MiddlewareHandler {
     const { maxSize, onError } = opts;
 

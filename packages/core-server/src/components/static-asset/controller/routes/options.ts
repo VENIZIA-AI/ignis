@@ -1,4 +1,9 @@
-import { type ISize, SizeUnits, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import {
+  type ISize,
+  SizeMultipliers,
+  SizeUnits,
+  type TValueOrPromise,
+} from '@venizia/ignis-helpers/common';
 import { BodyLimits, RouteConfigResolver } from '@venizia/ignis-kernel';
 import type { Context } from 'hono';
 import type { IAuthRouteConfig, TRouteAuthConfig } from '@venizia/ignis-kernel';
@@ -20,7 +25,7 @@ export type TStaticAssetRouteOverride = Omit<
   Pick<IAuthRouteConfig, 'authenticate' | 'authorize'>;
 
 export class StaticAssetRouteOptions {
-  /** Multipart framing of one file (boundary, `Content-Disposition` with a file name, `Content-Type`), allowed on top of its `maxBytes` in the route's body limit. */
+  /** Multipart framing of one file (boundary, `Content-Disposition` with a file name, `Content-Type`), allowed on top of its `maxSize` in the route's body limit. */
   static readonly ENVELOPE_BYTES_PER_FILE = 4 * 1024;
 
   /** The non-file parts of an upload (policy fields, the closing boundary), allowed once in the route's body limit. */
@@ -81,9 +86,10 @@ export class StaticAssetRouteOptions {
     };
   }
 
-  /** The whole body one upload request may carry: `maxFiles` files of `maxBytes` each, plus their multipart framing. */
-  static ceiling(opts: { maxBytes: number; maxFiles: number }): ISize {
-    const { maxBytes, maxFiles } = opts;
+  /** The whole body one upload request may carry: `maxFiles` files of `maxSize` each, plus their multipart framing. */
+  static ceiling(opts: { maxSize: ISize; maxFiles: number }): ISize {
+    const { maxSize, maxFiles } = opts;
+    const maxBytes = SizeMultipliers.requireBytes({ size: maxSize, name: 'maxSize' });
 
     return {
       value:

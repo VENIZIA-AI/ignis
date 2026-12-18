@@ -86,7 +86,9 @@ export declare class AbstractRedisHelper<ClientType extends TRedisClient = TRedi
     }): Promise<number>;
     expire(opts: {
         key: string;
-        seconds: number;
+        expiresIn: IDuration;
+        /** Renamed `expiresIn`: the old key is refused at compile time only. */
+        seconds?: never;
     }): Promise<boolean>;
     expireAt(opts: {
         key: string;
@@ -117,7 +119,7 @@ export declare class AbstractRedisHelper<ClientType extends TRedisClient = TRedi
         value: T;
         options?: {
             log?: boolean;
-            expiresIn?: number;
+            expiresIn?: IDuration;
         };
     }): Promise<void>;
     get<T>(opts: {
@@ -295,13 +297,14 @@ Source: `packages/helpers/src/modules/redis/abstract.helper.ts`
 
 *class*
 
-Base for secrets providers: caches bundles for `cacheTTLSeconds`, tracks leases and renews them at `renewBeforeRatio` of their TTL, and notifies rotation handlers. Subclasses implement `fetchRaw`, `renewRaw` and `revokeRaw`. The constructor throws when `renewBeforeRatio` is outside (0, 1].
+Base for secrets providers: caches bundles for `cacheTTL`, tracks leases and renews them at `renewBeforeRatio` of their TTL, and notifies rotation handlers. Subclasses implement `fetchRaw`, `renewRaw` and `revokeRaw`. The constructor throws when `renewBeforeRatio` is outside (0, 1].
 
 ```ts
 export declare abstract class AbstractSecretHelper extends BaseHelper implements ISecretHelper {
     protected readonly clock: IClock;
     protected readonly timers: ITimerAdapter;
-    protected readonly cacheTTLSeconds: number;
+    /** Milliseconds. */
+    private readonly cacheTTL;
     protected readonly renewBeforeRatio: number;
     private readonly cache;
     private readonly leases;
@@ -317,9 +320,9 @@ export declare abstract class AbstractSecretHelper extends BaseHelper implements
     }): Promise<IRawFetchResult>;
     protected abstract renewRaw(opts: {
         leaseId: string;
-        ttlSeconds: number;
+        ttl: IDuration;
     }): Promise<{
-        ttlSeconds: number;
+        ttl: IDuration;
     } | null>;
     protected abstract revokeRaw(opts: {
         leaseId: string;
@@ -368,7 +371,7 @@ interface IRawFetchResult {
     value: Record<string, string>;
     lease?: {
         leaseId: string;
-        ttlSeconds: number;
+        ttl: IDuration;
         renewable: boolean;
     };
 }
@@ -753,8 +756,10 @@ export declare class BaseNetworkTCPServer<SocketServerOptions extends ServerOpts
     protected listenOptions: Partial<ListenOptions>;
     protected authenticateOptions: {
         required: boolean;
-        duration?: number;
+        duration?: IDuration;
     };
+    /** `authenticateOptions.duration` in milliseconds, converted once; `undefined` without one. */
+    private authenticateDurationMs?;
     protected clients: Record<string, ITCPSocketClient<SocketClientType>>;
     protected server: SocketServerType;
     protected extraEvents: Record<string, (opts: {
@@ -834,6 +839,8 @@ export declare abstract class BaseStorageHelper extends BaseHelper implements IS
     }): string;
     static readonly DEFAULT_MAX_FOLDER_DEPTH = 2;
     private static readonly UTF8;
+    private static readonly MAX_SEGMENT_BYTES;
+    private static readonly MAX_KEY_BYTES;
     private static readonly DANGEROUS_NAME_CHARACTERS;
     /** Control characters, lone surrogates, the line and paragraph separators (U+2028, U+2029) and the bidirectional marks and overrides: never part of a file name or a key (the overrides make `gpj.exe` display as `exe.jpg`), and a control character or a surrogate cannot be encoded into a header. */
     private static readonly UNSAFE_NAME_CHARACTERS;
@@ -1080,8 +1087,8 @@ What a BullMQ helper uses when its options leave a field out.
 ```ts
 export declare class BullMQDefaults {
     static readonly NUMBER_OF_WORKER = 1;
-    /** How long a worker holds a job's lock: 90 minutes, in milliseconds. */
-    static readonly LOCK_DURATION_MS: number;
+    /** How long a worker holds a job's lock: 90 minutes. */
+    static readonly LOCK_DURATION: IDuration;
 }
 ```
 

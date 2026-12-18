@@ -251,8 +251,8 @@ type TJWKSTokenServiceOptions = IJWKSIssuerOptions | IJWKSVerifierOptions; // di
 |--------|------|---------|----------|-------------|
 | `mode` | `typeof JWKSModes.VERIFIER` | -- | Yes | Must be `'verifier'` |
 | `jwksURL` | `string` | -- | Yes | URL of the issuer's JWKS endpoint |
-| `cacheTTLMs` | `number` | `43_200_000` (12h) | No | `createRemoteJWKSet` `cacheMaxAge` |
-| `cooldownMs` | `number` | `30_000` (30s) | No | `createRemoteJWKSet` `cooldownDuration` |
+| `cacheTTL` | `IDuration` | `{ value: 12, unit: DurationUnits.HOUR }` | No | `createRemoteJWKSet` `cacheMaxAge` |
+| `cooldown` | `IDuration` | `{ value: 30, unit: DurationUnits.SECOND }` | No | `createRemoteJWKSet` `cooldownDuration` |
 | `aesAlgorithm` | `AESAlgorithmType` | `'aes-256-cbc'` | No | AES algorithm for payload decryption |
 | `applicationSecret` | `string` | -- | No | Must match the issuer's secret to decrypt payloads |
 | `fieldCodecs` | `IPayloadFieldCodec[]` | `[]` | No | Must match the issuer's codecs to decrypt custom fields |
@@ -563,7 +563,7 @@ The constructor validates `jwtSecret`, `getTokenExpiresFn` and `claims`, throwin
 
 **File:** [`packages/core-server/src/components/auth/authenticate/services/bearer/jwks/verifier.service.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/authenticate/services/bearer/jwks/verifier.service.ts)
 
-`initialize()` calls `createRemoteJWKSet(jwksURL, { cacheMaxAge: cacheTTLMs ?? 43_200_000, cooldownDuration: cooldownMs ?? 30_000 })`. `getSigner`/`getSigningKey`/`getDefaultTokenExpiresFn` all throw - this service is verify-only.
+`initialize()` calls `createRemoteJWKSet(jwksURL, { cacheMaxAge: cacheTTL ?? 12 hours, cooldownDuration: cooldown ?? 30 seconds })`, both durations converted to milliseconds. `getSigner`/`getSigningKey`/`getDefaultTokenExpiresFn` all throw - this service is verify-only.
 
 ### BasicTokenService
 

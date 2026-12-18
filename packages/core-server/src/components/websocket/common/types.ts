@@ -10,6 +10,7 @@ import type {
   TWebSocketValidateRoomFn,
 } from '@venizia/ignis-helpers';
 import { WebSocketDefaults } from '@venizia/ignis-helpers';
+import type { IDuration } from '@venizia/ignis-helpers/common';
 import type { z } from '@hono/zod-openapi';
 
 export interface IServerOptions {
@@ -17,8 +18,8 @@ export interface IServerOptions {
   path?: string;
   defaultRooms?: string[];
   serverOptions?: IBunWebSocketConfig;
-  heartbeatInterval?: number;
-  heartbeatTimeout?: number;
+  heartbeatInterval?: IDuration;
+  heartbeatTimeout?: IDuration;
   requireEncryption?: boolean;
 }
 

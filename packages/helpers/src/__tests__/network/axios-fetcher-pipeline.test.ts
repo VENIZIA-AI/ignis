@@ -1,6 +1,8 @@
 /** The shared pipeline with axios as the client: the same status check, schema, defaults, hooks and retries. */
 
 import { afterAll, describe, expect, test } from 'bun:test';
+import type { IRetryBackoffOptions } from '#src/modules/retry/common/types';
+import { DurationUnits } from '#src/common/constants/duration';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { z } from 'zod';
 import {
@@ -55,7 +57,10 @@ const server = Bun.serve({
 
 const base = `http://127.0.0.1:${server.port}`;
 const User = z.object({ id: z.number(), name: z.string() });
-const FAST = { initialDelayMs: 1, maxDelayMs: 2 };
+const FAST: IRetryBackoffOptions = {
+  initialDelay: { value: 1, unit: DurationUnits.MILLISECOND },
+  maxDelay: { value: 2, unit: DurationUnits.MILLISECOND },
+};
 
 afterAll(async () => {
   await server.stop(true);
@@ -113,7 +118,10 @@ describe('AxiosFetcher - the pipeline', () => {
   test('defaults: headers merge per header, a null removes one, a timeout applies per attempt', async () => {
     const fetcher = new AxiosFetcher({
       name: 'a',
-      defaults: { headers: { 'x-app': 'one', 'x-gone': 'here' }, timeout: 50 },
+      defaults: {
+        headers: { 'x-app': 'one', 'x-gone': 'here' },
+        timeout: { value: 50, unit: DurationUnits.MILLISECOND },
+      },
     });
 
     const error = await Rejection.of({
@@ -284,7 +292,10 @@ describe('AxiosNetworkRequest and AxiosFetcher - data is not an option anywhere'
   test('a timeout rejects with a TimeoutError, not an AxiosError', async () => {
     const fetcher = new AxiosFetcher({ name: 'timeout', defaultConfigs: {} });
     const error = await Rejection.of({
-      task: fetcher.get({ url: `${base}/slow`, timeout: 50 }),
+      task: fetcher.get({
+        url: `${base}/slow`,
+        timeout: { value: 50, unit: DurationUnits.MILLISECOND },
+      }),
     });
 
     expect(error).toMatchObject({ name: 'TimeoutError' });

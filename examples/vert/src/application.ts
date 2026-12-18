@@ -23,6 +23,7 @@ import { StaticAssetComponent } from '@venizia/ignis/static-asset';
 import {
   AppEnvs,
   Parser,
+  DurationUnits,
   Environment,
   getError,
   HTTP,
@@ -190,7 +191,7 @@ export class Application extends BaseApplication {
               driver: 'redis',
               options: {
                 connection: redis,
-                expiresIn: 5 * 60 * 1000,
+                expiresIn: { value: 5, unit: DurationUnits.MINUTE },
                 keyFn: ({ user }) => {
                   return `authz:policies:${user.userId}`;
                 },

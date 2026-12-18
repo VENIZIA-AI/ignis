@@ -59,6 +59,8 @@ export declare class AstNodeTypes {
     static readonly RETURN_STATEMENT = "ReturnStatement";
     static readonly CATCH_CLAUSE = "CatchClause";
     static readonly SWITCH_CASE = "SwitchCase";
+    static readonly TYPE_OPERATOR = "TSTypeOperator";
+    static readonly ARRAY_TYPE = "TSArrayType";
     static readonly BLOCK_STATEMENT = "BlockStatement";
     static readonly ARRAY_EXPRESSION = "ArrayExpression";
     static readonly AS_EXPRESSION = "TSAsExpression";
@@ -72,6 +74,7 @@ export declare class AstNodeTypes {
     static readonly EXPORT_DEFAULT_DECLARATION = "ExportDefaultDeclaration";
     static readonly EXPORT_SPECIFIER = "ExportSpecifier";
     static readonly EXPRESSION_STATEMENT = "ExpressionStatement";
+    static readonly FUNCTION_TYPE = "TSFunctionType";
     static readonly IDENTIFIER = "Identifier";
     static readonly INTERFACE_HERITAGE = "TSInterfaceHeritage";
     static readonly JSX_ATTRIBUTE = "JSXAttribute";
@@ -86,11 +89,13 @@ export declare class AstNodeTypes {
     static readonly METHOD_DEFINITION = "MethodDefinition";
     static readonly NON_NULL_EXPRESSION = "TSNonNullExpression";
     static readonly NULL_KEYWORD = "TSNullKeyword";
+    static readonly NUMBER_KEYWORD = "TSNumberKeyword";
     static readonly OBJECT_EXPRESSION = "ObjectExpression";
     static readonly PRIVATE_IDENTIFIER = "PrivateIdentifier";
     static readonly PROGRAM = "Program";
     static readonly PROPERTY = "Property";
     static readonly PROPERTY_DEFINITION = "PropertyDefinition";
+    static readonly PROPERTY_SIGNATURE = "TSPropertySignature";
     static readonly SATISFIES_EXPRESSION = "TSSatisfiesExpression";
     static readonly SEQUENCE_EXPRESSION = "SequenceExpression";
     static readonly SPREAD_ELEMENT = "SpreadElement";
@@ -956,6 +961,32 @@ export declare class NoUnbracedCaseRule {
 
 Source: `packages/dev-configs/src/linters/house/no-unbraced-case.rule.ts`
 
+## `NoUnitSuffixedQuantityRule`
+
+*class*
+
+`@venizia/no-unit-suffixed-quantity` (V-C09-005). A duration or a size in an exported option or public member is
+`{ value, unit }` (`IDuration`, `ISize`) and its name has no unit: `timeout`, not `timeoutMs`, and not a bare number
+named `timeout` either. It reports a `number` (or `number[]`) property of an exported interface, type alias or class
+(a `protected` one too) whose name ends in `Ms`, `Seconds`, `Minutes`, `Hours`, `Days`, `Bytes` and the like, or is a
+time word (`timeout`, `delay`, `interval`, `ttl`, `maxAge`, `expiresIn`, `duration`...). Not reported: a `private` member, a
+declaration that is not exported, a type inside a function body, and a name that is a point in time or a count (the
+default `allowed` pattern: `offset*`, `atEpoch*`, `expireAt`, `*EpochSec`). `allowed` replaces that pattern. A member with no
+annotation is read from a numeric literal value (`protected readonly delayMs = 1`).
+
+```ts
+export declare class NoUnitSuffixedQuantityRule {
+    static readonly NAME = "@venizia/no-unit-suffixed-quantity";
+    static readonly RULE: Rule.RuleModule;
+    static build(opts?: {
+        severity?: TRuleSeverity;
+        allowed?: string;
+    }): Linter.RuleEntry;
+}
+```
+
+Source: `packages/dev-configs/src/linters/house/no-unit-suffixed-quantity.rule.ts`
+
 ## `paddingConfigs`
 
 *const*
@@ -975,12 +1006,13 @@ Source: `packages/dev-configs/src/linters/padding.ts`
 *class*
 
 `@venizia/prefer-execution-sleep`. A sleep written by hand, `new Promise((resolve) => setTimeout(resolve, ms))`, is
-`Execution.sleep({ ms })` (`@venizia/ignis-helpers/core`). The callback may be a short arrow, or a block with the one
+`Execution.sleep({ duration })` (`@venizia/ignis-helpers/core`). The callback may be a short arrow, or a block with the one
 `setTimeout(resolve, ms);` statement (or `return setTimeout(resolve, ms);`). A callback that does anything else is
 not a sleep.
 
-The fix replaces the expression and adds the import; `source` is where `Execution` comes from, `null` turns
-the fix off.
+The fix replaces the expression with `{ value: <delay>, unit: DurationUnits.MILLISECOND }` and adds the `Execution`
+import; it needs `DurationUnits` already imported as a value, and without it the finding is reported but not fixed.
+`source` is where `Execution` comes from, `null` turns the fix off.
 
 ```ts
 export declare class PreferExecutionSleepRule {
@@ -988,7 +1020,7 @@ export declare class PreferExecutionSleepRule {
     static readonly DEFAULT_SOURCE = "@venizia/ignis-helpers/core";
     /** The `setTimeout(<resolve>, <delay>)` call a sleep callback consists of, or `undefined`. */
     private static delayOf;
-    /** `Execution.sleep({ ms })`, with the shorthand when the delay is a variable named `ms`. */
+    /** `Execution.sleep({ duration: { value: <delay>, unit: DurationUnits.MILLISECOND } })`, written with the names the file imports them as. */
     private static call;
     /**
      * Whether the file binds `Execution` to something else: an import from a module other than the helpers or the

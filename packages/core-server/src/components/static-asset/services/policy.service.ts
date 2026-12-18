@@ -1,7 +1,12 @@
 import { StaticAssetLimit } from '../common/limits.ts';
 import { Echo, type IPostPolicy, type IStorageHelper } from '@venizia/ignis-helpers';
 import type { IDuration } from '@venizia/ignis-helpers/common';
-import { DurationMultipliers, Resolver, SizeUnits } from '@venizia/ignis-helpers/common';
+import {
+  DurationMultipliers,
+  Resolver,
+  SizeMultipliers,
+  SizeUnits,
+} from '@venizia/ignis-helpers/common';
 import type { TValueOrAsyncResolver } from '@venizia/ignis-helpers/common';
 import { getError, UUIDHelper } from '@venizia/ignis-helpers/core';
 import { BaseService } from '@venizia/ignis-kernel';
@@ -13,6 +18,11 @@ import type {
   TStaticAssetUploadPolicyRequest,
 } from '../common/index.ts';
 import { StaticAssetKeyScope } from '../objects/key-scope.ts';
+
+const MAX_TOKEN_METADATA = SizeMultipliers.requireBytes({
+  size: StaticAssetDefaults.MAX_TOKEN_METADATA_SIZE,
+  name: 'StaticAssetDefaults.MAX_TOKEN_METADATA_SIZE',
+});
 
 /** What the client posts to the storage, plus the key it lands under and the token that commits it. */
 export type TStaticAssetUploadPolicy = IPostPolicy & { objectName: string; commitToken: string };
@@ -122,12 +132,10 @@ export class StaticAssetUploadPolicyService extends BaseService {
 
       const metadata = file.metadata ?? {};
 
-      if (
-        Buffer.byteLength(JSON.stringify(metadata)) > StaticAssetDefaults.MAX_TOKEN_METADATA_BYTES
-      ) {
+      if (Buffer.byteLength(JSON.stringify(metadata)) > MAX_TOKEN_METADATA) {
         throw getError({
           error: StaticAssetErrors.UPLOAD_METADATA_INVALID,
-          message: `Metadata of '${file.fileName}' is over ${StaticAssetDefaults.MAX_TOKEN_METADATA_BYTES} bytes`,
+          message: `Metadata of '${file.fileName}' is over ${MAX_TOKEN_METADATA} bytes`,
         });
       }
 

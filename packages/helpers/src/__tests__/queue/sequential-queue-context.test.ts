@@ -2,6 +2,11 @@ import { SequentialQueueHelper } from '#src/modules/queue/index';
 import { Execution } from '#src/modules/execution/index';
 import { describe, expect, test } from 'bun:test';
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { DurationUnits, type IDuration } from '#src/common/constants/duration';
+
+const millis = (value: number): IDuration => {
+  return { value, unit: DurationUnits.MILLISECOND };
+};
 
 const request = new AsyncLocalStorage<string>();
 
@@ -18,7 +23,7 @@ const buildQueue = (opts?: { autoDispatch: boolean }) => {
     autoDispatch: opts?.autoDispatch,
     onMessage: async ({ queueElement }) => {
       record('start', queueElement.payload);
-      await Execution.sleep({ ms: 5 });
+      await Execution.sleep({ duration: millis(5) });
       record('end', queueElement.payload);
     },
     onDataDequeue: ({ queueElement }) => {
@@ -55,7 +60,7 @@ describe('SequentialQueueHelper - each element runs in the context it was enqueu
         return queue.enqueue('b2');
       }),
     ]);
-    await Execution.sleep({ ms: 60 });
+    await Execution.sleep({ duration: millis(60) });
 
     expect(seen).toEqual([
       ...expected('a1', 'A'),
@@ -72,7 +77,7 @@ describe('SequentialQueueHelper - each element runs in the context it was enqueu
       return queue.enqueue('a1');
     });
     await queue.enqueue('plain');
-    await Execution.sleep({ ms: 40 });
+    await Execution.sleep({ duration: millis(40) });
 
     expect(seen).toEqual([...expected('a1', 'A'), ...expected('plain', 'none')]);
   });
@@ -89,7 +94,7 @@ describe('SequentialQueueHelper - each element runs in the context it was enqueu
     request.run('C', () => {
       return queue.nextMessage();
     });
-    await Execution.sleep({ ms: 40 });
+    await Execution.sleep({ duration: millis(40) });
 
     expect(seen.slice(0, 3)).toEqual(expected('a1', 'A'));
   });
@@ -103,7 +108,7 @@ describe('SequentialQueueHelper - each element runs in the context it was enqueu
     request.run('C', () => {
       return queue.nextMessage();
     });
-    await Execution.sleep({ ms: 40 });
+    await Execution.sleep({ duration: millis(40) });
 
     expect(seen).toEqual(expected('direct', 'boot'));
   });

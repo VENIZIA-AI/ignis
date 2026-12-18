@@ -3,6 +3,7 @@ import type { AbstractEntity, IdType } from '#src/models/index';
 import type { IModelMetadata } from '#src/helpers/inversion/index';
 import { MetadataRegistry } from '#src/helpers/inversion/index';
 import type { TClass, TNullable } from '@venizia/ignis-helpers/common';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import { Resolver } from '@venizia/ignis-helpers/common';
 import { RetryBackoffStrategies, Retry, RetryJitterModes } from '@venizia/ignis-helpers/core';
@@ -336,19 +337,19 @@ export abstract class AbstractRepository<
       return execution();
     }
 
-    const { maxAttempts, maxTotalMs, signal, backoff, until } = options.retry;
+    const { maxAttempts, maxTotal, signal, backoff, until } = options.retry;
 
     return Retry.until<TResult>({
       operation: [this.constructor.name, operation].join('.'),
       execution,
       until: until ?? defaultUntil,
       maxAttempts,
-      maxTotalMs,
+      maxTotal,
       signal,
       backoff: backoff ?? {
         strategy: RetryBackoffStrategies.EXPONENTIAL,
-        initialDelayMs: 50,
-        maxDelayMs: 500,
+        initialDelay: { value: 50, unit: DurationUnits.MILLISECOND },
+        maxDelay: { value: 500, unit: DurationUnits.MILLISECOND },
         jitter: RetryJitterModes.EQUAL,
       },
       logger: this.logger,

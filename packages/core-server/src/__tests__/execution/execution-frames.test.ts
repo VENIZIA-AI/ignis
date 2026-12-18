@@ -2,6 +2,7 @@ import { ExecutionRunner } from '#src/execution/index';
 import { Execution, ExecutionModes } from '#src/helpers/index';
 import { ExecutionFrames } from '@venizia/ignis-helpers/core';
 import { describe, expect, test } from 'bun:test';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 ExecutionRunner.install();
 
@@ -193,7 +194,9 @@ describe('the frames of ExecutionRunner', () => {
           mode: ExecutionModes.SCOPED,
           userId,
           task: async () => {
-            await Execution.sleep({ ms: userId % 5 });
+            await Execution.sleep({
+              duration: { value: userId % 5, unit: DurationUnits.MILLISECOND },
+            });
 
             return Execution.current()?.userId;
           },

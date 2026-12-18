@@ -4,6 +4,8 @@
  */
 
 import { SizeUnits } from '#src/common/constants/size';
+import type { IRetryBackoffOptions } from '#src/modules/retry/common/types';
+import { DurationUnits } from '#src/common/constants/duration';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { z } from 'zod';
@@ -69,6 +71,12 @@ const server = Bun.serve({
         return visit(path) < 2
           ? new Response('slow down', { status: 429, headers: { 'retry-after': '1' } })
           : new Response('ok');
+      }
+      case '/huge-retry-after': {
+        return new Response('slow down', {
+          status: 429,
+          headers: { 'retry-after': '10000000000000' },
+        });
       }
       case '/post-flaky': {
         return visit(path) < 2 ? new Response('no', { status: 500 }) : new Response('created');
@@ -237,7 +245,10 @@ describe('defaults', () => {
   });
 
   test('a default timeout applies, and a call timeout replaces it', async () => {
-    const fetcher = buildFetcher({ name: 'timeout', defaults: { timeout: 50 } });
+    const fetcher = buildFetcher({
+      name: 'timeout',
+      defaults: { timeout: { value: 50, unit: DurationUnits.MILLISECOND } },
+    });
 
     const timedOut = await Rejection.of({
       task: fetcher.get({ url: `${base}/slow` }),
@@ -245,7 +256,10 @@ describe('defaults', () => {
     expect(timedOut).toBeInstanceOf(DOMException);
     expect((timedOut as DOMException).name).toBe('TimeoutError');
 
-    const response = await fetcher.get({ url: `${base}/slow`, timeout: 2000 });
+    const response = await fetcher.get({
+      url: `${base}/slow`,
+      timeout: { value: 2000, unit: DurationUnits.MILLISECOND },
+    });
     const body = await response.text();
     expect(body).toBe('late');
   });
@@ -254,7 +268,15 @@ describe('defaults', () => {
     counters.delete('/flaky');
     const fetcher = buildFetcher({
       name: 'retry-defaults',
-      defaults: { retry: { maxAttempts: 4, backoff: { initialDelayMs: 1, maxDelayMs: 2 } } },
+      defaults: {
+        retry: {
+          maxAttempts: 4,
+          backoff: {
+            initialDelay: { value: 1, unit: DurationUnits.MILLISECOND },
+            maxDelay: { value: 2, unit: DurationUnits.MILLISECOND },
+          },
+        },
+      },
     });
 
     const response = await fetcher.get({ url: `${base}/flaky` });
@@ -316,7 +338,13 @@ describe('hooks', () => {
 
     await fetcher.get({
       url: `${base}/flaky`,
-      retry: { maxAttempts: 3, backoff: { initialDelayMs: 1, maxDelayMs: 2 } },
+      retry: {
+        maxAttempts: 3,
+        backoff: {
+          initialDelay: { value: 1, unit: DurationUnits.MILLISECOND },
+          maxDelay: { value: 2, unit: DurationUnits.MILLISECOND },
+        },
+      },
     });
 
     expect(signed).toEqual(['attempt 1', 'attempt 2', 'attempt 3']);
@@ -350,10 +378,11 @@ describe('hooks', () => {
     const fetcher = buildFetcher({
       name: 'hooks-response',
       hooks: {
-        onResponse: ({ status, headers, durationMs }) => {
+        onResponse: ({ status, headers, duration }) => {
           seen.push(status);
           expect(headers).toBeInstanceOf(Headers);
-          expect(durationMs).toBeGreaterThanOrEqual(0);
+          expect(duration.unit).toBe(DurationUnits.MILLISECOND);
+          expect(duration.value).toBeGreaterThanOrEqual(0);
         },
       },
     });
@@ -381,7 +410,13 @@ describe('hooks', () => {
     const failure = await Rejection.of({
       task: fetcher.get({
         url: `${base}/503`,
-        retry: { maxAttempts: 2, backoff: { initialDelayMs: 1, maxDelayMs: 2 } },
+        retry: {
+          maxAttempts: 2,
+          backoff: {
+            initialDelay: { value: 1, unit: DurationUnits.MILLISECOND },
+            maxDelay: { value: 2, unit: DurationUnits.MILLISECOND },
+          },
+        },
       }),
     });
 
@@ -403,7 +438,12 @@ describe('hooks', () => {
       },
     });
 
-    await Rejection.of({ task: fetcher.get({ url: `${base}/slow`, timeout: 20 }) });
+    await Rejection.of({
+      task: fetcher.get({
+        url: `${base}/slow`,
+        timeout: { value: 20, unit: DurationUnits.MILLISECOND },
+      }),
+    });
     await Rejection.of({ task: fetcher.get({ url: 'http://127.0.0.1:1/' }) });
     await Rejection.of({
       task: fetcher.get({ url: `${base}/wrong`, schema: User }),
@@ -438,7 +478,10 @@ describe('hooks', () => {
 });
 
 describe('retry', () => {
-  const FAST = { initialDelayMs: 1, maxDelayMs: 2 };
+  const FAST: IRetryBackoffOptions = {
+    initialDelay: { value: 1, unit: DurationUnits.MILLISECOND },
+    maxDelay: { value: 2, unit: DurationUnits.MILLISECOND },
+  };
 
   test('a 5xx is retried until it answers', async () => {
     counters.delete('/flaky');
@@ -490,7 +533,7 @@ describe('retry', () => {
     const error = await Rejection.of({
       task: buildFetcher().get({
         url: `${base}/slow`,
-        timeout: 20,
+        timeout: { value: 20, unit: DurationUnits.MILLISECOND },
         retry: {
           maxAttempts: 3,
           backoff: FAST,
@@ -529,9 +572,12 @@ describe('retry', () => {
       url: `${base}/flaky-429`,
       retry: {
         maxAttempts: 2,
-        backoff: { initialDelayMs: 1, maxDelayMs: 5000 },
-        onRetry: ({ nextDelayMs }) => {
-          delays.push(nextDelayMs);
+        backoff: {
+          initialDelay: { value: 1, unit: DurationUnits.MILLISECOND },
+          maxDelay: { value: 5000, unit: DurationUnits.MILLISECOND },
+        },
+        onRetry: ({ nextDelay }) => {
+          delays.push(nextDelay.value);
         },
       },
     });
@@ -548,12 +594,27 @@ describe('retry', () => {
     const error = await Rejection.of({
       task: buildFetcher().get({
         url: `${base}/flaky-429`,
-        retry: { maxAttempts: 3, maxTotalMs: 200, backoff: FAST },
+        retry: {
+          maxAttempts: 3,
+          maxTotal: { value: 200, unit: DurationUnits.MILLISECOND },
+          backoff: FAST,
+        },
       }),
     });
 
     expect(URLFetchError.is(error)).toBe(true);
     expect((error as URLFetchError).status).toBe(429);
+  });
+
+  test('an unsafe-huge Retry-After header rethrows the 429, not an option error', async () => {
+    const error = await Rejection.of({
+      task: buildFetcher().get({
+        url: `${base}/huge-retry-after`,
+        retry: { maxAttempts: 3, backoff: FAST },
+      }),
+    });
+
+    expect(URLFetchError.is(error) && error.status).toBe(429);
   });
 
   test("the caller's shouldRetry replaces the default decision", async () => {
@@ -606,7 +667,10 @@ describe('retry', () => {
         signal: controller.signal,
         retry: {
           maxAttempts: 5,
-          backoff: { initialDelayMs: 50, maxDelayMs: 50 },
+          backoff: {
+            initialDelay: { value: 50, unit: DurationUnits.MILLISECOND },
+            maxDelay: { value: 50, unit: DurationUnits.MILLISECOND },
+          },
           onRetry: () => {
             attempts += 1;
             controller.abort(reason);
@@ -715,7 +779,10 @@ describe('the body cap', () => {
 describe('the deadline and the signal', () => {
   test('the timeout is per attempt and is a TimeoutError', async () => {
     const error = await Rejection.of({
-      task: buildFetcher().get({ url: `${base}/slow`, timeout: 30 }),
+      task: buildFetcher().get({
+        url: `${base}/slow`,
+        timeout: { value: 30, unit: DurationUnits.MILLISECOND },
+      }),
     });
 
     expect((error as DOMException).name).toBe('TimeoutError');
@@ -725,7 +792,11 @@ describe('the deadline and the signal', () => {
     const controller = new AbortController();
     const reason = new Error('stop');
     const pending = Rejection.of({
-      task: buildFetcher().get({ url: `${base}/slow`, timeout: 5000, signal: controller.signal }),
+      task: buildFetcher().get({
+        url: `${base}/slow`,
+        timeout: { value: 5000, unit: DurationUnits.MILLISECOND },
+        signal: controller.signal,
+      }),
     });
 
     setTimeout(() => {

@@ -237,7 +237,7 @@ Works the same on PostgreSQL and search (Typesense, Meilisearch) repositories.
 |--------|------|---------|---------|
 | `maxAttempts` | `number` | `3` | Total reads, including the first. Below `1` throws. |
 | `until` | `(result) => boolean` | per verb (below) | Return `true` to stop: "fresh enough". |
-| `maxTotalMs` | `number` | unlimited | Stop starting new attempts after this much time. Never cuts a running read short. |
+| `maxTotal` | `IDuration` | unlimited | Stop starting new attempts after this much time. Never cuts a running read short. |
 | `backoff` | `IRetryBackoffOptions` | 50ms up to 500ms, jittered | Wait between attempts. Details: [Retry](/references/utilities/retry). |
 | `signal` | `AbortSignal` | - | Cancel the loop. An abort rejects the call. |
 

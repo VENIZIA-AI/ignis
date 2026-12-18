@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { DurationUnits, type IDuration } from '#src/common/constants/duration';
 import { BasePoolHelper } from '#src/modules/pool/index';
 
 // --- Fixtures / helpers ---
@@ -20,7 +21,7 @@ interface ITrackedPool<T> {
 function objectPool(
   size: number,
   extra: Partial<{
-    acquireTimeoutMs: number;
+    acquireTimeout: IDuration;
     maxWaitingClients: number;
     validate: (r: { id: number }) => boolean | Promise<boolean>;
     reset: (r: { id: number }) => void | Promise<void>;
@@ -333,7 +334,7 @@ describe('BasePoolHelper — fault injection: validate() THROWS', () => {
 
         return true;
       },
-      acquireTimeoutMs: 200, // generous; the waiter should be served well before this
+      acquireTimeout: { value: 200, unit: DurationUnits.MILLISECOND }, // generous; the waiter should be served well before this
     });
     const a = await pool.acquire(); // created fresh (validate NOT run on the create path), resource 1
     pool.release({ resource: a }); // back to idle; total stays 1
@@ -479,7 +480,7 @@ describe('BasePoolHelper — degenerate size: 0', () => {
       create: () => {
         return 1;
       },
-      acquireTimeoutMs: 30,
+      acquireTimeout: { value: 30, unit: DurationUnits.MILLISECOND },
     });
     let err: unknown;
 
@@ -499,7 +500,7 @@ describe('BasePoolHelper — degenerate size: 0', () => {
       create: () => {
         return 1;
       },
-      acquireTimeoutMs: 30,
+      acquireTimeout: { value: 30, unit: DurationUnits.MILLISECOND },
     });
     let err: unknown;
 
@@ -566,14 +567,14 @@ describe('BasePoolHelper — size: 1 heavy reuse', () => {
   });
 });
 
-describe('BasePoolHelper — acquireTimeoutMs boundaries', () => {
-  test('acquireTimeoutMs:0 rejects an exhausted-pool acquirer (does not wait forever)', async () => {
+describe('BasePoolHelper — acquireTimeout boundaries', () => {
+  test('acquireTimeout:0 rejects an exhausted-pool acquirer (does not wait forever)', async () => {
     const pool = new BasePoolHelper<number>({
       size: 1,
       create: () => {
         return 1;
       },
-      acquireTimeoutMs: 0,
+      acquireTimeout: { value: 0, unit: DurationUnits.MILLISECOND },
     });
     await pool.acquire(); // exhaust
     let err: unknown;
@@ -588,13 +589,13 @@ describe('BasePoolHelper — acquireTimeoutMs boundaries', () => {
     expect(pool.getStats().pending).toBe(0);
   });
 
-  test('acquireTimeoutMs does NOT fire when a resource is available immediately', async () => {
+  test('acquireTimeout does NOT fire when a resource is available immediately', async () => {
     const pool = new BasePoolHelper<number>({
       size: 2,
       create: () => {
         return Math.random();
       },
-      acquireTimeoutMs: 5,
+      acquireTimeout: { value: 5, unit: DurationUnits.MILLISECOND },
     });
     const r = await pool.acquire(); // served before timer fires
     expect(r).toBeDefined();
@@ -684,15 +685,15 @@ describe('BasePoolHelper — nested acquire (re-entrancy from within use())', ()
     expect(pool.getStats().available).toBe(2);
   });
 
-  test('DEADLOCK DOC: size:1 nested acquire inside use() deadlocks; only acquireTimeoutMs breaks it', async () => {
-    // size:1: use() holds the single resource, so the nested acquire() inside the callback can never be served - acquireTimeoutMs is the only escape, rejecting the inner acquire so the callback throws and use() discards the outer resource.
+  test('DEADLOCK DOC: size:1 nested acquire inside use() deadlocks; only acquireTimeout breaks it', async () => {
+    // size:1: use() holds the single resource, so the nested acquire() inside the callback can never be served - acquireTimeout is the only escape, rejecting the inner acquire so the callback throws and use() discards the outer resource.
     let n = 0;
     const pool = new BasePoolHelper<number>({
       size: 1,
       create: () => {
         return ++n;
       },
-      acquireTimeoutMs: 30,
+      acquireTimeout: { value: 30, unit: DurationUnits.MILLISECOND },
     });
     let err: unknown;
 
@@ -956,7 +957,7 @@ describe('BasePoolHelper — waiter queue (head-index) correctness', () => {
       create: () => {
         return ++n;
       },
-      acquireTimeoutMs: 80,
+      acquireTimeout: { value: 80, unit: DurationUnits.MILLISECOND },
     });
     const a = await pool.acquire(); // hold the only resource
 

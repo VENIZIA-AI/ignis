@@ -1,7 +1,8 @@
 import { RESTApplication } from '#src/applications/rest';
 import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/common/index';
-import { AbstractDataSource } from '#src/datasources/index';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { AbstractDataSource, DataSourceCloseDefaults } from '#src/datasources/index';
+import type { IDuration, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { DurationMultipliers, DurationUnits } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { ProbeDataSource } from '../support/artifact-fixtures.ts';
@@ -76,7 +77,7 @@ class HangingDataSource extends JournalDataSource {
   }
 }
 
-const buildConfigs = (opts?: { dataSourceCloseTimeoutMs?: number }): IApplicationConfigs => {
+const buildConfigs = (opts?: { dataSourceCloseTimeout?: IDuration }): IApplicationConfigs => {
   return {
     host: '127.0.0.1',
     port: 0,
@@ -85,7 +86,7 @@ const buildConfigs = (opts?: { dataSourceCloseTimeoutMs?: number }): IApplicatio
   };
 };
 
-const buildApplication = (opts?: { dataSourceCloseTimeoutMs?: number }): StoppableApplication => {
+const buildApplication = (opts?: { dataSourceCloseTimeout?: IDuration }): StoppableApplication => {
   return new StoppableApplication({
     scope: StoppableApplication.name,
     config: buildConfigs(opts),
@@ -154,10 +155,12 @@ describe('RESTApplication.closeDataSources', () => {
     expect(result).toBeUndefined();
   });
 
-  test.each([Infinity, 2 ** 31, 0, -1])(
-    'a timeout of %p waits for close() without a limit and logs no failure',
-    async (dataSourceCloseTimeoutMs) => {
-      const application = buildApplication({ dataSourceCloseTimeoutMs });
+  test.each([2 ** 31, 0])(
+    'a timeout of %p ms waits for close() without a limit and logs no failure',
+    async (value) => {
+      const application = buildApplication({
+        dataSourceCloseTimeout: { value, unit: DurationUnits.MILLISECOND },
+      });
       const logger = new RecordingLogger();
       application.logger = logger;
       application.dataSource(OrdersDataSource);
@@ -180,8 +183,32 @@ describe('RESTApplication.closeDataSources', () => {
     },
   );
 
+  test.each([-1, Infinity])(
+    'a timeout of %p ms is refused when the application is constructed, so stop() never meets it',
+    (value) => {
+      expect(() => {
+        return buildApplication({
+          dataSourceCloseTimeout: { value, unit: DurationUnits.MILLISECOND },
+        });
+      }).toThrow(/configs\.dataSourceCloseTimeout/);
+    },
+  );
+
+  test('the old dataSourceCloseTimeoutMs key is refused by the types', () => {
+    // @ts-expect-error dataSourceCloseTimeoutMs was renamed dataSourceCloseTimeout
+    const configs: IApplicationConfigs = { ...buildConfigs(), dataSourceCloseTimeoutMs: 50 };
+
+    expect(configs.port).toBe(0);
+  });
+
+  test('the default close timeout is still 10 s', () => {
+    expect(DurationMultipliers.toMilliseconds(DataSourceCloseDefaults.TIMEOUT)).toBe(10_000);
+  });
+
   test('a close() that never settles is given up on, and the next datasource still closes', async () => {
-    const application = buildApplication({ dataSourceCloseTimeoutMs: 50 });
+    const application = buildApplication({
+      dataSourceCloseTimeout: { value: 50, unit: DurationUnits.MILLISECOND },
+    });
     const logger = new RecordingLogger();
     application.logger = logger;
     application.dataSource(HangingDataSource);

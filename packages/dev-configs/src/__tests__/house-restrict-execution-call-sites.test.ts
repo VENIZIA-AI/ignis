@@ -61,7 +61,7 @@ describe('restrict-execution-call-sites: calls of the framework', () => {
   test.each([
     [
       'the other methods',
-      `${CORE}\nExecution.sleep({ ms: 1 });\nExecution.current();\nExecution.fireAndForget({ scope, execution });`,
+      `${CORE}\nExecution.sleep({ duration });\nExecution.current();\nExecution.fireAndForget({ scope, execution });`,
     ],
     ['the other frame methods', `${FRAMES}\nExecutionFrames.listener({ handler });`],
     ['another method written as a template', `${CORE}\nExecution[\`sleep\`]({ ms: 1 });`],

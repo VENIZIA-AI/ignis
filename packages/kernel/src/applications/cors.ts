@@ -1,3 +1,4 @@
+import { DurationMultipliers } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { Env, Hono, Schema } from 'hono';
 import { cors } from 'hono/cors';
@@ -220,7 +221,12 @@ export class Cors {
         origin: Cors.resolveOrigin({ origin }),
         ...(allowMethods !== undefined && { allowMethods }),
         ...(allowHeaders !== undefined && { allowHeaders }),
-        ...(maxAge !== undefined && { maxAge }),
+        ...(maxAge !== undefined && {
+          maxAge: DurationMultipliers.requireSeconds({
+            duration: maxAge,
+            name: 'configs.middlewares.cors.maxAge',
+          }),
+        }),
         ...(credentials !== undefined && { credentials }),
         ...(exposeHeaders !== undefined && { exposeHeaders }),
       }),

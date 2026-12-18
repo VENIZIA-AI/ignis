@@ -1,10 +1,11 @@
 import type {
   IConfigurable,
   TClass,
+  IDuration,
   TConstValue,
   TValueOrPromise,
 } from '@venizia/ignis-helpers/common';
-import { ConstClass } from '@venizia/ignis-helpers/common';
+import { ConstClass, DurationUnits } from '@venizia/ignis-helpers/common';
 
 /** Names of the supported datasource drivers, split into relational and search sets. `isValid` checks a value against all of them. */
 export class DataSourceDrivers {
@@ -52,14 +53,14 @@ export class DataSourceOpenModes extends ConstClass {
 
 /** Defaults of the close of a datasource when its application stops. */
 export class DataSourceCloseDefaults {
-  /** How long `stop()` waits for one datasource's `close()` without `dataSourceCloseTimeoutMs` (ms). */
-  static readonly TIMEOUT_MS = 10_000;
+  /** How long `stop()` waits for one datasource's `close()` without `dataSourceCloseTimeout`. */
+  static readonly TIMEOUT: IDuration = { value: 10, unit: DurationUnits.SECOND };
 }
 
 /** Defaults of the `open` option. */
 export class DataSourceOpenDefaults {
-  /** How long a first use waits for the open before it gives up (ms): a WASM boot on a slow link fits, a `configure()` that waits on itself does not hang for ever. */
-  static readonly TIMEOUT_MS = 60_000;
+  /** How long a first use waits for the open before it gives up: a WASM boot on a slow link fits, a `configure()` that waits on itself does not hang for ever. */
+  static readonly TIMEOUT: IDuration = { value: 60, unit: DurationUnits.SECOND };
 }
 
 /** One of the {@link DataSourceOpenModes} values. */
@@ -78,13 +79,16 @@ export interface IDataSourceOpenOptions {
   on?: TDataSourceOpenMode;
 
   /**
-   * `first-use` only: how long the open may take (ms) before every waiting call is rejected with a named error and the
+   * `first-use` only: how long the open may take before every waiting call is rejected with a named error and the
    * attempt is abandoned. An abandoned `configure()` that finishes later is closed and never published, and the next call
-   * waits until it has settled before trying again. `0` waits for ever.
+   * waits until it has settled before trying again. A `value` of `0` waits for ever.
    *
-   * @default 60000
+   * @default { value: 60, unit: DurationUnits.SECOND }
    */
-  timeoutMs?: number;
+  timeout?: IDuration;
+
+  /** Renamed `timeout`: the old key is refused at compile time only. */
+  timeoutMs?: never;
 }
 
 /**

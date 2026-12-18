@@ -6,6 +6,7 @@ import { Execution, getError } from '@venizia/ignis-helpers/core';
 import { CoreBindings, type IApplicationInfo } from '@venizia/ignis-kernel';
 import { describe, expect, spyOn, test } from 'bun:test';
 import { streamSSE } from 'hono/streaming';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 class RestartApplication extends BaseApplication {
   readonly trace: string[] = [];
@@ -334,7 +335,7 @@ describe('stop() before start() completed', () => {
     boot.release();
 
     const error = await starting;
-    await Execution.sleep({ ms: 20 });
+    await Execution.sleep({ duration: { value: 20, unit: DurationUnits.MILLISECOND } });
     process.off('unhandledRejection', listener);
 
     expect(stopped).toBe(failure);

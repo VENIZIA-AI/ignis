@@ -30,7 +30,7 @@ const redis = RedisHelperFactory.single({
   password: Bun.env.REDIS_PASSWORD ?? '',
 });
 
-await redis.set({ key: 'user:1', value: { name: 'IGNIS' }, options: { expiresIn: 60_000 } });
+await redis.set({ key: 'user:1', value: { name: 'IGNIS' }, options: { expiresIn: { value: 60, unit: 'second' } } });
 const user = await redis.get({ key: 'user:1', transform: JSON.parse });
 
 logger.for('warmup').info('Cache warmed | user: %j', user);

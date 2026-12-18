@@ -162,6 +162,27 @@ export declare class PreferPromiseAllRule {
 
 Source: `packages/dev-configs/src/linters/house/prefer-promise-all.rule.ts`
 
+## `PreferSharedValueTypesRule`
+
+*class*
+
+`@venizia/prefer-shared-value-types`. A hand-written union that the framework already names uses the name
+(`@venizia/ignis-helpers/common`): `X | Promise<X>` is `TValueOrPromise<X>` (`void | Promise<void>` too), and
+`X | (() => X)` is `TValueOrResolver<X>`. A union with other members next to the pair (`X | Promise<X> | null`) is
+reported too. The declaration of a `TValueOr...` alias is not. `X | null | undefined` is `@venizia/prefer-tnullable`.
+
+```ts
+export declare class PreferSharedValueTypesRule {
+    static readonly NAME = "@venizia/prefer-shared-value-types";
+    static readonly RULE: Rule.RuleModule;
+    static build(opts?: {
+        severity?: TRuleSeverity;
+    }): Linter.RuleEntry;
+}
+```
+
+Source: `packages/dev-configs/src/linters/house/prefer-shared-value-types.rule.ts`
+
 ## `PreferTNullableRule`
 
 *class*

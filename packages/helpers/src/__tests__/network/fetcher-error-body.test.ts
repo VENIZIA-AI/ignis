@@ -1,6 +1,8 @@
 /** A refused status keeps its body readable (up to 64 KiB), a fetcher can be given the sender, and an async `shouldRetry` decides a retry. */
 
 import { afterAll, describe, expect, test } from 'bun:test';
+import type { IRetryBackoffOptions } from '#src/modules/retry/common/types';
+import { DurationUnits } from '#src/common/constants/duration';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { HTTP } from '#src/common/constants/http';
 import { NativeFetcher } from '#src/modules/network/http-request/fetcher/native-fetcher';
@@ -30,7 +32,10 @@ const server = Bun.serve({
 });
 
 const base = `http://127.0.0.1:${server.port}`;
-const FAST = { initialDelayMs: 1, maxDelayMs: 2 };
+const FAST: IRetryBackoffOptions = {
+  initialDelay: { value: 1, unit: DurationUnits.MILLISECOND },
+  maxDelay: { value: 2, unit: DurationUnits.MILLISECOND },
+};
 
 afterAll(async () => {
   await server.stop(true);

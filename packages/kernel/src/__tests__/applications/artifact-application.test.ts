@@ -8,6 +8,7 @@ import { BindingKey, BindingScopes, MetadataRegistry } from '#src/helpers/invers
 import type { TBindingNamespace } from '#src/common/bindings';
 import type { TMixinOpts } from '#src/mixins/common/options';
 import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import type { IDataSource, TAnyDataSourceSchema } from '#src/datasources/index';
 import { describe, expect, test } from 'bun:test';
 import { ProbeDataSource, ProbeRepository } from '../support/artifact-fixtures.ts';
@@ -314,8 +315,10 @@ describe('ArtifactApplication - the sweeps that configure what was registered', 
     expect(instance.configureCalls).toEqual([]);
   });
 
-  test('closeDataSources closes each configured datasource, and a close that hangs is cut at dataSourceCloseTimeoutMs', async () => {
-    const application = build({ config: { dataSourceCloseTimeoutMs: 20 } });
+  test('closeDataSources closes each configured datasource, and a close that hangs is cut at dataSourceCloseTimeout', async () => {
+    const application = build({
+      config: { dataSourceCloseTimeout: { value: 20, unit: DurationUnits.MILLISECOND } },
+    });
     const key = `${BindingNamespaces.DATASOURCE}.${SweptDataSource.name}`;
     application.dataSource(SweptDataSource);
     const instance = application.get<SweptDataSource>({

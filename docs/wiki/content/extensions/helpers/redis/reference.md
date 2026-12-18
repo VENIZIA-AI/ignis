@@ -537,7 +537,7 @@ const dedicated = redis.duplicateClient();
 
   | Field | Unit | ioredis command |
   |---|---|---|
-  | `set.options.expiresIn` | milliseconds | `PX` |
+  | `set.options.expiresIn` | `IDuration` (converted to milliseconds) | `PX` |
   | `expire.seconds` | seconds | `EXPIRE` |
   | `expireAt.atEpochSeconds` | Unix epoch seconds | `EXPIREAT` |
 
@@ -558,7 +558,7 @@ const dedicated = redis.duplicateClient();
 | Method | Signature | Behavior |
 |--------|-----------|----------|
 | `exists` | `(opts: { keys: string[] }): Promise<number>` | Returns the count of keys that exist; empty `keys` returns `0` without calling Redis |
-| `expire` | `(opts: { key: string; seconds: number }): Promise<boolean>` | Sets expiry in seconds; `true` if applied |
+| `expire` | `(opts: { key: string; expiresIn: IDuration }): Promise<boolean>` | Sets the expiry (whole seconds, a positive duration is at least 1 second); `true` if applied |
 | `expireAt` | `(opts: { key: string; atEpochSeconds: number }): Promise<boolean>` | Sets expiry at an epoch second timestamp; `true` if applied |
 | `ttl` | `(opts: { key: string }): Promise<number>` | Returns remaining TTL in seconds; `-1` = no expiry; `-2` = key missing |
 | `persist` | `(opts: { key: string }): Promise<boolean>` | Removes expiry; `true` if the timeout was removed |
@@ -571,7 +571,7 @@ const dedicated = redis.duplicateClient();
 
 | Method | Signature | Behavior |
 |--------|-----------|----------|
-| `set<T>` | `(opts: { key: string; value: T; options?: { log?: boolean; expiresIn?: number } }): Promise<void>` | JSON-serializes `value` and writes it; `expiresIn` is in **milliseconds** (uses `PX`); `log: true` emits an info log |
+| `set<T>` | `(opts: { key: string; value: T; options?: { log?: boolean; expiresIn?: IDuration } }): Promise<void>` | JSON-serializes `value` and writes it; `expiresIn` is an `IDuration` converted to milliseconds (uses `PX`); unset or `0` never expires the key, a negative one throws; `log: true` emits an info log |
 | `get` | `(opts: { key: string }): Promise<string \| null>`, or `get<T>(opts: { key: string; transform: (input: string) => T }): Promise<T \| null>` | Returns the raw string, or what `transform` answers; `null` if key missing |
 | `del` | `(opts: { keys: string[] }): Promise<number>` | Deletes one or more keys; empty `keys` returns `0` |
 | `keys` | `(opts: { key: string }): Promise<string[]>` | Runs Redis `KEYS` with a glob pattern; avoid on large keyspaces - prefer `SCAN` via `execute` |
@@ -754,7 +754,7 @@ const cached = {
   driver: CasbinEnforcerCachedDrivers.REDIS,
   options: {
     connection: redis,
-    expiresIn: 300_000, // cached-policy TTL in milliseconds
+    expiresIn: { value: 5, unit: DurationUnits.MINUTE }, // cached-policy TTL
     keyFn: ({ user }) => `authz:policy:${user.id}`,
   },
 };

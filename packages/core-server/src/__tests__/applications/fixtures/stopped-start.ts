@@ -4,6 +4,7 @@ import { BaseApplication } from '#src/applications/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { Execution } from '@venizia/ignis-helpers/core';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 const [moment, caller] = process.argv.slice(2);
 
@@ -65,7 +66,7 @@ class FixtureApplication extends BaseApplication {
     process.kill(process.pid, 'SIGTERM');
     await closed.promise;
     // What a boot opens after that stop: only the interrupted start() can close it.
-    await Execution.sleep({ ms: 50 });
+    await Execution.sleep({ duration: { value: 50, unit: DurationUnits.MILLISECOND } });
   }
 
   /** A handle that keeps the process alive until its closer runs. */

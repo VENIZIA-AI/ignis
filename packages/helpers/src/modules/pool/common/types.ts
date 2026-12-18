@@ -1,3 +1,4 @@
+import type { IDuration } from '#src/common/constants/duration';
 import { type TNullable, type TValueOrPromise } from '#src/common/types/index';
 
 /** Snapshot of a pool: `size` is its configured cap, `available` counts idle resources, `borrowed` those handed out, `pending` the queued acquirers. */
@@ -34,8 +35,10 @@ export interface IPool<T> {
 export interface IPoolControlOptions {
   /** Max number of resources the pool will hold/create. */
   size: number;
-  /** Max ms to wait for a free resource; omitted → wait forever. */
-  acquireTimeoutMs?: number;
+  /** Max time to wait for a free resource; omitted → wait forever. */
+  acquireTimeout?: IDuration;
+  /** Renamed `acquireTimeout`: the old key is refused at compile time only. */
+  acquireTimeoutMs?: never;
   /** Max queued acquirers; omitted → unlimited. Exceeded → acquire() rejects (load-shed). */
   maxWaitingClients?: number;
   /**

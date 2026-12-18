@@ -21,13 +21,15 @@ export interface ITestFileWeight {
   assertions: number;
   skipped: number;
   slowestCase: string;
-  slowestMilliseconds: number;
+  /** Time of the slowest case, in milliseconds. */
+  slowestTime: number;
 }
 
 /** Result of `TestWeightCheck.analyseJunit`: totals, per-package sums, the heaviest files and the suspect ones. */
 export interface ITestWeightReport {
   files: ITestFileWeight[];
-  totalMilliseconds: number;
+  /** Sum of the file times, in milliseconds. */
+  totalTime: number;
   totalCases: number;
   totalAssertions: number;
   totalSkipped: number;
@@ -95,7 +97,7 @@ export class TestWeightCheck {
           assertions: Number(match[3]),
           skipped: Number(match[4]),
           slowestCase: '',
-          slowestMilliseconds: 0,
+          slowestTime: 0,
         });
       }
 
@@ -113,8 +115,8 @@ export class TestWeightCheck {
         const entry = byFile.get(match[4]);
         const milliseconds = Number(match[3]) * 1000;
 
-        if (entry && milliseconds > entry.slowestMilliseconds) {
-          entry.slowestMilliseconds = milliseconds;
+        if (entry && milliseconds > entry.slowestTime) {
+          entry.slowestTime = milliseconds;
           entry.slowestCase = caseName;
         }
 
@@ -128,7 +130,7 @@ export class TestWeightCheck {
     const heaviest = [...files].sort((left, right) => {
       return right.milliseconds - left.milliseconds;
     });
-    const totalMilliseconds = files.reduce((sum, entry) => {
+    const totalTime = files.reduce((sum, entry) => {
       return sum + entry.milliseconds;
     }, 0);
 
@@ -139,7 +141,7 @@ export class TestWeightCheck {
       accumulated += entry.milliseconds;
       filesFor80Percent += 1;
 
-      if (accumulated >= totalMilliseconds * HEAVY_SHARE) {
+      if (accumulated >= totalTime * HEAVY_SHARE) {
         break;
       }
     }
@@ -157,7 +159,7 @@ export class TestWeightCheck {
 
     return {
       files,
-      totalMilliseconds,
+      totalTime,
       totalCases: files.reduce((sum, entry) => {
         return sum + entry.cases;
       }, 0),
@@ -224,7 +226,7 @@ export class TestWeightCheck {
     };
 
     const lines: string[] = [
-      `files ${report.files.length} | cases ${report.totalCases} | assertions ${report.totalAssertions} | skipped ${report.totalSkipped} | sum of file times ${seconds(report.totalMilliseconds)} s`,
+      `files ${report.files.length} | cases ${report.totalCases} | assertions ${report.totalAssertions} | skipped ${report.totalSkipped} | sum of file times ${seconds(report.totalTime)} s`,
     ];
 
     for (const row of report.perLabel) {
@@ -239,7 +241,7 @@ export class TestWeightCheck {
 
     for (const entry of heaviestEntries) {
       lines.push(
-        `${entry.milliseconds.toFixed(0).padStart(8)} ms ${String(entry.cases).padStart(5)} cases  slowest ${entry.slowestMilliseconds.toFixed(0).padStart(7)} ms  ${entry.label}/${entry.file}`,
+        `${entry.milliseconds.toFixed(0).padStart(8)} ms ${String(entry.cases).padStart(5)} cases  slowest ${entry.slowestTime.toFixed(0).padStart(7)} ms  ${entry.label}/${entry.file}`,
       );
     }
 

@@ -6,18 +6,18 @@ resource: packages/core-server/src/controllers/grpc/timeout.guard.ts
 tags: [architecture, grpc]
 ---
 
-- Idle timeout is `server.idleTimeout` (Bun default 10 s, maximum 255). A call whose gates passed has it lifted
+- Idle timeout is `server.idleTimeout`, an `IDuration` read as whole seconds (Bun default 10 s, maximum 255). A call whose gates passed has it lifted
   (`GRPCTimeoutGuard.lift`); `restore` gives it back before the response ends, because the value stays on a keep-alive
   socket and Bun applies it only before the end.
 - A public RPC keeps it. On the native port it is the stream's `setTimeout`.
-- Application port, issue #1522: `Bun.serve` behaves as if it checks idleness every few seconds (observed, not read in Bun). With `idleTimeout` 1 to 4 an actively
+- Application port, issue #1522: `Bun.serve` behaves as if it checks idleness every few seconds (observed, not read in Bun). With an `idleTimeout` of 1 to 4 seconds an actively
   sending public stream is cut at about 4 s; from 5 up, keep it more than 4 s above the longest quiet gap (a stream at
   exactly 4 s above was cut in some runs). `server.timeout(request, 0)` avoids it.
 - `stop()`: the application shutdown signal aborts first, then `Bun.serve` stop begins (no new request), then post-stop hooks in registration order (the native
   listener's among them), then the wait for requests in flight up to the hard limit below, then datasources.
 - Application port stop: the gRPC component listens to the server's internal stopping signal
   (`CoreBindings.APPLICATION_SHUTDOWN_SIGNAL`, aborted as `stop()` starts) and starts an unref'd timer of
-  `server.shutdownTimeout` (default 15 000 ms, `ServerShutdown`) that aborts the signal of the Connect
+  `server.shutdownTimeout` (an `IDuration`, default 15 seconds, `ServerShutdown.DEFAULT_TIMEOUT`) that aborts the signal of the Connect
   router: reads of a streamed request and streamed answers reject, and clients read `unavailable`.
 - A server application starts once: `start()` throws when the shutdown signal is aborted (`assertNotStopped`). A
   `stop()` before `start()` resolved makes it reject (`abandonStart`): it waits for that stop, stops again, then
@@ -31,8 +31,8 @@ tags: [architecture, grpc]
 - Hard limit (`ServerApplication.closeServer`): the `instance.stop()` promise of `beginClosing` is raced against
   `server.shutdownTimeout` plus 1 s, counted from the start of `stop()`. Past it, `instance.stop(true)` runs in a root
   frame. It cuts REST requests and WebSocket connections (close code 1001) too, with or without the gRPC component.
-  `installShutdownSignals` forces the exit, unless given `timeoutMs`, at max(server, native timeout) + 1 s +
-  `dataSourceCloseTimeoutMs` (10 s when unset or 0), and warns when a given value is not above max + 1 s. Both are
+  `installShutdownSignals` forces the exit, unless given `timeout` (an `IDuration`), at max(server, native timeout) + 1 s +
+  `dataSourceCloseTimeout` (10 s when unset or 0), and warns when a given value is not above max + 1 s. Both are
   read when the signal arrives, so an install before `init()` sees what the boot binds.
   `native.shutdownTimeout` bounds the native port only.
 - An `abort` listener on `rpc.signal` that throws is an `uncaughtException` in Bun: `abort()` does not throw, so there

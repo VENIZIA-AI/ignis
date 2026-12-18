@@ -1,3 +1,4 @@
+import { type IDuration } from '#src/common/constants/duration';
 import { type RuntimeModules } from '#src/common/constants/index';
 import { type IRedisHelper } from '#src/modules/redis/index';
 import type { ServerOptions } from 'socket.io';
@@ -7,17 +8,17 @@ import {
   type TSocketIOValidateRoomFn,
 } from './hooks.ts';
 
-/** Options shared by every Socket.IO server runtime. `authenticateTimeout` and `pingInterval` are milliseconds. */
+/** Options shared by every Socket.IO server runtime. `authenticateTimeout` and `pingInterval` are `IDuration`. */
 export interface ISocketIOServerBaseOptions {
   identifier: string;
   serverOptions: Partial<ServerOptions>;
   redisConnection: IRedisHelper;
   /** @default [SocketIOConstants.ROOM_DEFAULT, SocketIOConstants.ROOM_NOTIFICATION] */
   defaultRooms?: string[];
-  /** @default 10_000 */
-  authenticateTimeout?: number;
-  /** @default 30_000 */
-  pingInterval?: number;
+  /** @default { value: 10, unit: DurationUnits.SECOND } */
+  authenticateTimeout?: IDuration;
+  /** @default { value: 30, unit: DurationUnits.SECOND } */
+  pingInterval?: IDuration;
 
   authenticateFn: TSocketIOAuthenticateFn;
   validateRoomFn?: TSocketIOValidateRoomFn;

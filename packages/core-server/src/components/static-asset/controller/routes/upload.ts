@@ -8,7 +8,7 @@ import {
   type IUploadResult,
   type TUploadNaming,
 } from '@venizia/ignis-helpers';
-import { HTTP } from '@venizia/ignis-helpers/common';
+import { HTTP, SizeUnits } from '@venizia/ignis-helpers/common';
 import { getError, UUIDHelper } from '@venizia/ignis-helpers/core';
 import {
   StaticAssetErrors,
@@ -240,7 +240,10 @@ export const uploadRoute: IStaticAssetRoute = {
               serverUpload,
             });
 
-            return StaticAssetRouteOptions.ceiling({ maxBytes: maxBytes ?? 0, maxFiles });
+            return StaticAssetRouteOptions.ceiling({
+              maxSize: { value: maxBytes ?? 0, unit: SizeUnits.BYTE },
+              maxFiles,
+            });
           },
         });
   },

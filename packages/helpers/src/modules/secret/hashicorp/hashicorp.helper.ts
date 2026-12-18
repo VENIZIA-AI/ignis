@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { DurationMultipliers, DurationUnits, type IDuration } from '#src/common/constants/duration';
 import { getError } from '#src/modules/error/index';
 import { RetryJitterModes } from '#src/modules/retry/common/constants';
 import { Retry } from '#src/modules/retry/retry';
@@ -41,8 +42,10 @@ export interface IHashiCorpVaultHelperOptions {
   endpoint: string;
   auth: TVaultAuth;
   identifier?: string;
-  cacheTTLSeconds?: number;
-  /** Renamed to `cacheTTLSeconds` in 0.5.1. */
+  cacheTTL?: IDuration;
+  /** Renamed `cacheTTL`: the old key is refused at compile time only. */
+  cacheTTLSeconds?: never;
+  /** Renamed `cacheTTL` (was `cacheTtlSeconds`): refused at compile time only. */
   cacheTtlSeconds?: never;
   renewBeforeRatio?: number;
   clock?: IClock;
@@ -66,7 +69,7 @@ export class HashiCorpVaultHelper extends AbstractSecretHelper {
     super({
       scope: HashiCorpVaultHelper.name,
       identifier: opts.identifier,
-      cacheTTLSeconds: opts.cacheTTLSeconds,
+      cacheTTL: opts.cacheTTL,
       renewBeforeRatio: opts.renewBeforeRatio,
       clock: opts.clock,
       timers: opts.timers,
@@ -218,8 +221,14 @@ export class HashiCorpVaultHelper extends AbstractSecretHelper {
     const delayMs = Retry.delayOf({
       attempt: this.tokenRenewalRetryCount,
       backoff: {
-        initialDelayMs: HashiCorpVaultHelper.TOKEN_RENEWAL_RETRY_BASE_MS,
-        maxDelayMs: HashiCorpVaultHelper.TOKEN_RENEWAL_RETRY_CAP_MS,
+        initialDelay: {
+          value: HashiCorpVaultHelper.TOKEN_RENEWAL_RETRY_BASE_MS,
+          unit: DurationUnits.MILLISECOND,
+        },
+        maxDelay: {
+          value: HashiCorpVaultHelper.TOKEN_RENEWAL_RETRY_CAP_MS,
+          unit: DurationUnits.MILLISECOND,
+        },
         jitter: RetryJitterModes.NONE,
       },
     });
@@ -282,28 +291,38 @@ export class HashiCorpVaultHelper extends AbstractSecretHelper {
     const leaseId = lease['lease_id'];
 
     if (typeof leaseId === 'string' && leaseId) {
+      const seconds: IDuration = {
+        value: Number(lease['lease_duration'] ?? 0),
+        unit: DurationUnits.SECOND,
+      };
+
       return {
         value,
-        lease: {
-          leaseId,
-          ttlSeconds: Number(lease['lease_duration'] ?? 0),
-          renewable: Boolean(lease['renewable']),
-        },
+        lease: { leaseId, ttl: seconds, renewable: Boolean(lease['renewable']) },
       };
     }
 
     return { value };
   }
 
-  protected async renewRaw(opts: { leaseId: string; ttlSeconds: number }) {
+  protected async renewRaw(opts: { leaseId: string; ttl: IDuration }) {
     const logger = this.logger.for(this.renewRaw.name);
 
     try {
-      const payload: Record<string, unknown> = { increment: opts.ttlSeconds };
+      const payload: Record<string, unknown> = {
+        increment: DurationMultipliers.requireSeconds({ duration: opts.ttl, name: 'lease.ttl' }),
+      };
       payload['lease_id'] = opts.leaseId;
       const res = await this.requireClient().write('sys/leases/renew', payload);
 
-      return { ttlSeconds: Number(toRecord(res)['lease_duration'] ?? opts.ttlSeconds) };
+      const leaseDuration = toRecord(res)['lease_duration'];
+
+      const renewed: IDuration =
+        leaseDuration === undefined || leaseDuration === null
+          ? opts.ttl
+          : { value: Number(leaseDuration), unit: DurationUnits.SECOND };
+
+      return { ttl: renewed };
     } catch (error) {
       logger.warn('Renew rejected | leaseId: %s | error: %s', opts.leaseId, error);
 

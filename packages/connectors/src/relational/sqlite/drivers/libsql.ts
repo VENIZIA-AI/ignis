@@ -1,5 +1,7 @@
 import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import type { Client } from '@libsql/client';
+import type { IDuration } from '@venizia/ignis-helpers/common';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import type { ILogger, IPoolControlOptions } from '@venizia/ignis-helpers/core';
 import {
   ApplicationError,
@@ -63,10 +65,10 @@ export class LibSQLDriver<
    * in the process hangs forever and silently. 30s outlasts any honest SQLite write transaction -
    * one writer at a time is the engine's own limit - and turns a leak into a named error.
    */
-  static readonly DEFAULT_ACQUIRE_TIMEOUT_MS = 30_000;
+  static readonly DEFAULT_ACQUIRE_TIMEOUT: IDuration = { value: 30, unit: DurationUnits.SECOND };
 
   constructor(opts: TLibSQLDriverOptions) {
-    const { client, acquireTimeoutMs, maxWaitingClients, scope } = opts;
+    const { client, acquireTimeout, maxWaitingClients, scope } = opts;
 
     // A `bun:sqlite` / better-sqlite3 Database leads with prepare()/exec() and has none
     // of these, so the wrong driver class fails here rather than at the first query.
@@ -93,7 +95,7 @@ export class LibSQLDriver<
 
     this.slot = new BasePoolHelper<Client>({
       size: 1,
-      acquireTimeoutMs: acquireTimeoutMs ?? LibSQLDriver.DEFAULT_ACQUIRE_TIMEOUT_MS,
+      acquireTimeout: acquireTimeout ?? LibSQLDriver.DEFAULT_ACQUIRE_TIMEOUT,
       maxWaitingClients,
       scope: scope ?? LibSQLDriver.name,
       create: () => {
@@ -128,7 +130,7 @@ export class LibSQLDriver<
       client = result2;
     } catch (error) {
       throw getError({
-        message: `[${LibSQLDriver.name}][acquire] Could not borrow the single libsql connection | ${(Parser.isRecord(error) ? error.message : undefined) ?? String(error)} | An unreleased transaction still holds it - commit/rollback it, or raise \`acquireTimeoutMs\``,
+        message: `[${LibSQLDriver.name}][acquire] Could not borrow the single libsql connection | ${(Parser.isRecord(error) ? error.message : undefined) ?? String(error)} | An unreleased transaction still holds it - commit/rollback it, or raise \`acquireTimeout\``,
       });
     }
 

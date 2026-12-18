@@ -180,8 +180,8 @@ What a fetcher applies to every call unless the call says otherwise.
 
 ```ts
 export interface IFetcherDefaults {
-    /** Per attempt, in milliseconds. */
-    timeout?: number;
+    /** Per attempt. */
+    timeout?: IDuration;
     headers?: THTTPHeaders;
     retry?: IHTTPRetryOptions;
     maxSize?: ISize;
@@ -209,7 +209,7 @@ export interface IFetcherHooks {
         request: IFetchRequestContext;
         status: number;
         headers: Headers;
-        durationMs: number;
+        duration: IDuration;
     }) => TValueOrPromise<void>;
     /** The call failed (a timeout, the network, a refused status, a schema mismatch, a guard refusal); once, with the final error, which is then rethrown. */
     onError?: (context: {
@@ -427,13 +427,15 @@ Retry settings of a call; the presence of the object turns retrying on. They are
 export interface IHTTPRetryOptions {
     /** @default 3 */
     maxAttempts?: number;
-    /** The budget across every attempt and wait, in milliseconds; a `Retry-After` that does not fit ends the retries. */
-    maxTotalMs?: number;
+    /** The budget across every attempt and wait; a `Retry-After` that does not fit ends the retries. */
+    maxTotal?: IDuration;
+    /** Renamed `maxTotal`: the old key is refused at compile time only. */
+    maxTotalMs?: never;
     backoff?: IRetryBackoffOptions;
     /** Replaces the default decision (network error, timeout, 5xx and 429 retry; any other 4xx, a 3xx, a guard refusal, a schema mismatch and a caller abort do not). */
     shouldRetry?: (context: IRetryContext) => TValueOrPromise<boolean>;
     onRetry?: (context: IRetryContext & {
-        nextDelayMs: number;
+        nextDelay: IDuration;
     }) => TValueOrPromise<void>;
 }
 ```
@@ -723,8 +725,10 @@ Sizing/timeout knobs shared by every pool (no resource-lifecycle callbacks).
 export interface IPoolControlOptions {
     /** Max number of resources the pool will hold/create. */
     size: number;
-    /** Max ms to wait for a free resource; omitted → wait forever. */
-    acquireTimeoutMs?: number;
+    /** Max time to wait for a free resource; omitted → wait forever. */
+    acquireTimeout?: IDuration;
+    /** Renamed `acquireTimeout`: the old key is refused at compile time only. */
+    acquireTimeoutMs?: never;
     /** Max queued acquirers; omitted → unlimited. Exceeded → acquire() rejects (load-shed). */
     maxWaitingClients?: number;
     /**
@@ -849,7 +853,7 @@ Source: `packages/helpers/src/modules/redis/common/interfaces.ts`
 
 *interface*
 
-Options every fetcher accepts. `timeout` is in milliseconds and counts per attempt; other keys pass through to the underlying client.
+Options every fetcher accepts. `timeout` counts per attempt; other keys pass through to the underlying client.
 
 ```ts
 export interface IRequestOptions {
@@ -860,7 +864,7 @@ export interface IRequestOptions {
     headers?: THTTPHeaders;
     body?: unknown;
     signal?: AbortSignal;
-    timeout?: number;
+    timeout?: IDuration;
     /** Presence turns retrying on; replaces the fetcher's default retry whole. `{ maxAttempts: 1 }` stops it. */
     retry?: IHTTPRetryOptions;
     /** Presence turns the url guard on (`{}` is the default policy). A fetcher default guard can be replaced here, never removed. */
@@ -895,11 +899,13 @@ export interface IRetryBackoffOptions {
     /** @default RetryBackoffStrategies.EXPONENTIAL */
     strategy?: TRetryBackoffStrategy;
     /**
-     * First delay in milliseconds. LINEAR adds it per attempt; EXPONENTIAL multiplies from it.
+     * First delay. LINEAR adds it per attempt; EXPONENTIAL multiplies from it.
      *
-     * @default 250
+     * @default { value: 250, unit: DurationUnits.MILLISECOND }
      */
-    initialDelayMs?: number;
+    initialDelay?: IDuration;
+    /** Renamed `initialDelay`: the old key is refused at compile time only. */
+    initialDelayMs?: never;
     /**
      * EXPONENTIAL growth factor. Ignored by other strategies.
      *
@@ -907,13 +913,17 @@ export interface IRetryBackoffOptions {
      */
     multiplier?: number;
     /**
-     * Upper cap in milliseconds, applied BEFORE jitter.
+     * Upper cap, applied BEFORE jitter.
      *
-     * @default 30_000
+     * @default { value: 30, unit: DurationUnits.SECOND }
      */
-    maxDelayMs?: number;
+    maxDelay?: IDuration;
+    /** Renamed `maxDelay`: the old key is refused at compile time only. */
+    maxDelayMs?: never;
     /** Required when strategy is SCHEDULE; the last entry repeats for later attempts. */
-    scheduleMs?: readonly number[];
+    schedule?: readonly IDuration[];
+    /** Renamed `schedule`: the old key is refused at compile time only. */
+    scheduleMs?: never;
     /** @default RetryJitterModes.FULL */
     jitter?: TRetryJitterMode;
 }
@@ -925,13 +935,13 @@ Source: `packages/helpers/src/modules/retry/common/types.ts`
 
 *interface*
 
-State passed to retry callbacks: the attempt number, the error that triggered the retry and the elapsed time in milliseconds.
+State passed to retry callbacks: the attempt number, the error that triggered the retry and the time elapsed since the call began.
 
 ```ts
 export interface IRetryContext {
     attempt: number;
     error: unknown;
-    elapsedMs: number;
+    elapsed: IDuration;
 }
 ```
 
@@ -1064,7 +1074,7 @@ export interface IURLSafetyPolicy {
     maxRedirects?: number;
     /**
      * How long a request may take. A slow host holds a worker slot for exactly this long.
-     * @default URLSafetyDefaults.TIMEOUT_MILLISECONDS
+     * @default URLSafetyDefaults.TIMEOUT
      */
     timeout?: IDuration;
     /**

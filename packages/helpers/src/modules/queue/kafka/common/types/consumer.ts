@@ -1,3 +1,4 @@
+import type { IDuration } from '#src/common/constants/duration';
 import type { ISize } from '#src/common/constants/size';
 import type {
   Deserializers,
@@ -22,7 +23,7 @@ import {
 } from './callbacks.ts';
 import { type IKafkaConnectionOptions } from './connection.ts';
 
-/** Options for the Kafka consumer helper. `groupId` is required; timeouts and intervals are in milliseconds. */
+/** Options for the Kafka consumer helper. `groupId` is required; timeouts and intervals are `IDuration`. */
 export interface IKafkaConsumerOptions<
   KeyType = string,
   ValueType = string,
@@ -33,25 +34,25 @@ export interface IKafkaConsumerOptions<
   identifier?: string;
   deserializers?: Partial<Deserializers<KeyType, ValueType, HeaderKeyType, HeaderValueType>>;
   /**
-   * Automatic offset commit: a boolean, or a number that sets the commit interval.
+   * Automatic offset commit: a boolean, or an `IDuration` that sets the commit interval.
    * @default KafkaDefaults.AUTOCOMMIT
    */
-  autocommit?: boolean | number;
+  autocommit?: boolean | IDuration;
   /**
-   * Milliseconds without a heartbeat before the broker drops the member from the group.
+   * Time without a heartbeat before the broker drops the member from the group.
    * @default KafkaDefaults.SESSION_TIMEOUT
    */
-  sessionTimeout?: number;
+  sessionTimeout?: IDuration;
   /**
-   * Milliseconds between heartbeats to the group coordinator.
+   * Time between heartbeats to the group coordinator.
    * @default KafkaDefaults.HEARTBEAT_INTERVAL
    */
-  heartbeatInterval?: number;
+  heartbeatInterval?: IDuration;
   /**
    * How long the group waits for members to rejoin on a rebalance.
    * @default the `sessionTimeout` in effect
    */
-  rebalanceTimeout?: number;
+  rebalanceTimeout?: IDuration;
   /**
    * Messages the consume stream buffers before it applies backpressure.
    * @default KafkaDefaults.HIGH_WATER_MARK
@@ -72,15 +73,15 @@ export interface IKafkaConsumerOptions<
   /** Renamed `maxSize`: the old key is refused. */
   maxBytes?: never;
   /**
-   * Milliseconds a fetch waits for `minSize` before it returns anyway.
+   * Time a fetch waits for `minSize` before it returns anyway.
    * @default KafkaDefaults.MAX_WAIT_TIME
    */
-  maxWaitTime?: number;
+  maxWaitTime?: IDuration;
   /**
-   * Milliseconds before the cluster metadata is refreshed.
+   * Time before the cluster metadata is refreshed.
    * @default KafkaDefaults.METADATA_MAX_AGE
    */
-  metadataMaxAge?: number;
+  metadataMaxAge?: IDuration;
   /**
    * The consumer group protocol.
    * @default KafkaDefaults.GROUP_PROTOCOL
@@ -88,10 +89,10 @@ export interface IKafkaConsumerOptions<
   groupProtocol?: TKafkaGroupProtocol;
   groupInstanceId?: string;
   /**
-   * Milliseconds the helper waits for in-flight work on shutdown.
+   * Time the helper waits for in-flight work on shutdown.
    * @default KafkaDefaults.SHUTDOWN_TIMEOUT
    */
-  shutdownTimeout?: number;
+  shutdownTimeout?: IDuration;
   registry?: SchemaRegistry<unknown, unknown, KeyType, ValueType, HeaderKeyType, HeaderValueType>;
 
   onBrokerConnect?: TKafkaBrokerEventCallback;
@@ -114,7 +115,7 @@ export interface IKafkaConsumerOptions<
   onLagError?: TKafkaLagErrorCallback;
 }
 
-/** Options for starting consumption. `reconnectDelayMs` is in milliseconds. */
+/** Options for starting consumption. `reconnectDelay` is an `IDuration`. */
 export interface IKafkaConsumeStartOptions {
   topics: string[];
   /**
@@ -128,10 +129,12 @@ export interface IKafkaConsumeStartOptions {
    */
   fallbackMode?: MessagesStreamFallbackModeValue;
   /**
-   * Milliseconds between reconnect attempts.
+   * Time between reconnect attempts.
    * @default KafkaDefaults.RECONNECT_DELAY
    */
-  reconnectDelayMs?: number;
+  reconnectDelay?: IDuration;
+  /** Renamed `reconnectDelay`: the old key is refused at compile time only. */
+  reconnectDelayMs?: never;
   /**
    * Reconnect attempts before the consume loop gives up.
    * @default KafkaDefaults.MAX_RECONNECT_ATTEMPTS

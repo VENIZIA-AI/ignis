@@ -1,4 +1,5 @@
 import { DefaultVerificationDataGenerator } from '#src/components/mail/services/generators/verification-data';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 const realNow = Date.now;
@@ -30,9 +31,9 @@ describe('DefaultVerificationDataGenerator', () => {
 
     const data = generator.generateVerificationData({
       codeLength: 6,
-      tokenBytes: 32,
-      codeExpiryMinutes: 10,
-      tokenExpiryHours: 24,
+      tokenLength: 32,
+      codeExpiry: { value: 10, unit: DurationUnits.MINUTE },
+      tokenExpiry: { value: 24, unit: DurationUnits.HOUR },
     });
 
     expect(data.codeExpiresAt).toBe('2026-12-12T00:10:00.000Z');

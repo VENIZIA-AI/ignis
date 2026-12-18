@@ -14,7 +14,7 @@ It is started by a post-start hook and stopped by a post-stop hook.
   that instance, so an HTTP request cannot pass for a native one.
 - The RPC route writes the answer and trailers on the node stream. Any other answer becomes a trailers-only refusal;
   the status maps by the gRPC HTTP table (`GRPCStatus`), `grpc-message` is capped at 1024 encoded characters.
-- Option defaults: host `127.0.0.1`, TLS off (h2c), `shutdownTimeout` 10 000 ms, 100 concurrent streams per
+- Option defaults: host `127.0.0.1`, TLS off (h2c), `shutdownTimeout` 10 seconds (an `IDuration`), 100 concurrent streams per
   connection. The constructor validates them.
 - TLS is `h2` only. No mTLS, reflection or health service.
 - Peer: `@connectrpc/connect-node` (optional), declared as the narrow `IConnectNodeModule`.

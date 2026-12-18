@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-helpers, from the built declaration
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-223 exports, 223 with TSDoc. 271 more are re-exported from other entries (listed at the end).
+224 exports, 224 with TSDoc. 271 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
 
@@ -597,11 +597,11 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `QueueStatuses`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers--part-3#queuestatuses)
+*class* - [Declaration](/references/api/venizia-ignis-helpers--part-4#queuestatuses)
 
 ## `REDIS_HELPER_BRAND`
 
-*const* - [Declaration](/references/api/venizia-ignis-helpers--part-3#redis-helper-brand)
+*const* - [Declaration](/references/api/venizia-ignis-helpers--part-4#redis-helper-brand)
 
 ## `RedisClusterHelper`
 
@@ -638,6 +638,10 @@ The declarations are on 4 pages; each export below links to its own.
 ## `RedisSingleHelper`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers--part-4#redissinglehelper)
+
+## `RetryDefaults`
+
+*class* - [Declaration](/references/api/venizia-ignis-helpers--part-4#retrydefaults)
 
 ## `RSA`
 
@@ -937,7 +941,6 @@ The declarations are on 4 pages; each export below links to its own.
 - `DEFAULT_UID_LENGTH` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `DEFAULT_UID_MAX_ATTEMPTS` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `Defaults` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
-- `DurationAliases` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `DurationMultipliers` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `DurationUnits` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `ECDH` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
@@ -1027,6 +1030,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `ITokenUIDOptions` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `ITreeNode` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `IUIDSegment` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `IUnit` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `IURLSafetyPolicy` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `IURLTrustedHosts` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `IUUIDInspection` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)

@@ -1,10 +1,11 @@
+import type { IDuration } from '#src/common/constants/duration';
 import type { TValueOrPromise } from '#src/common/types/index';
 
 /** A dynamic, lease-bearing secret (e.g. Vault `database/creds/...`). */
 export interface ISecretLease {
   value: Record<string, string>;
   leaseId: string;
-  ttlSeconds: number;
+  ttl: IDuration;
   renewable: boolean;
 }
 

@@ -144,7 +144,7 @@ if (!cached) {
   await redis.set({
     key: 'users:active',
     value: users,
-    options: { expiresIn: 5 * 60 * 1000 }, // 5 min TTL (milliseconds)
+    options: { expiresIn: { value: 5, unit: DurationUnits.MINUTE } }, // 5 min TTL
   });
 }
 ```

@@ -71,6 +71,7 @@ A `bun build --compile` binary has no `node_modules` for that lookup, and withou
 ```typescript
 import { BullQueueRoles, RedisSingleHelper } from '@venizia/ignis-helpers';
 import { BullMQHelper } from '@venizia/ignis-helpers/bullmq';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 const worker = new BullMQHelper({
   queueName: 'email-queue',
@@ -78,7 +79,7 @@ const worker = new BullMQHelper({
   role: BullQueueRoles.WORKER,
   redisConnection: redisHelper,
   numberOfWorker: 3,
-  lockDuration: 10 * 60 * 1000,
+  lockDuration: { value: 10, unit: DurationUnits.MINUTE },
   onWorkerData: async job => {
     console.log(`Processing job ${job.id}:`, job.data);
     return { status: 'sent' };
@@ -108,7 +109,7 @@ const worker = new BullMQHelper({
 | `prefix` | `string` | BullMQ's `bull` | The prefix of every Redis key of the queue, on the Queue and the Worker alike. Opt-in; see [Key prefix](#key-prefix). |
 | `metadata` | `() => TValueOrPromise<TMetadata>` | - | A block stamped on every job added through `add`, outside `job.data`. See [Job metadata](#job-metadata). |
 | `numberOfWorker` | `number` | `1` | Worker concurrency (BullMQ `Worker` `concurrency` option). Ignored for `role: 'queue'`. |
-| `lockDuration` | `number` | `5400000` (90 minutes) | Job lock duration in milliseconds. Ignored for `role: 'queue'`. |
+| `lockDuration` | `IDuration` | `{ value: 90, unit: DurationUnits.MINUTE }` | How long a worker holds a job's lock. Ignored for `role: 'queue'`. |
 | `onWorkerData` | `(job: Job<TQueueElement, TQueueResult>, context: { metadata: TMetadata \| undefined }) => Promise<TQueueResult>` | - | Job processor; `context.metadata` is the stamp of the producer's helper. If omitted, the worker logs `id`, `name`, `data` at info level and resolves `undefined`. |
 | `onWorkerDataCompleted` | `(job, result: TQueueResult) => Promise<void>` | - | Fired on the BullMQ `Worker` `'completed'` event. |
 | `onWorkerDataFail` | `(job \| undefined, error: Error) => Promise<void>` | - | Fired on the BullMQ `Worker` `'failed'` event. `job` may be `undefined`. |

@@ -5,6 +5,7 @@ import { TypesenseConnector } from '#src/search/typesense/connector/index';
 import type { CollectionCreateSchema } from 'typesense/lib/Typesense/Collections';
 import { toFakeSchema } from './fake-schema.ts';
 import type { TImportResponse } from '#src/search/typesense/common/index';
+import { DurationMultipliers } from '@venizia/ignis-helpers/common';
 
 export interface IFakeBehavior {
   health?: { ok: boolean };
@@ -286,8 +287,9 @@ export const makeHelper = (behavior: IFakeBehavior = {}) => {
     nodes: [{ host: 'localhost', port: 8108 }],
     apiKey: 'k',
     client: fake.client,
-    createClient: ({ connectionTimeoutSeconds }) => {
-      timeouts.push(connectionTimeoutSeconds);
+    createClient: ({ connectionTimeout }) => {
+      // The fake records seconds, the unit typesense-js reads.
+      timeouts.push((DurationMultipliers.toMilliseconds(connectionTimeout) ?? Number.NaN) / 1000);
 
       return callFake.client;
     },

@@ -3,7 +3,7 @@ import { BaseComponent } from '@venizia/ignis-kernel';
 import { inject } from '#src/metadata/index';
 import { CoreBindings } from '#src/common/index';
 import { getError } from '@venizia/ignis-helpers/core';
-import { HTTP, SizeMultipliers } from '@venizia/ignis-helpers/common';
+import { HTTP, SizeMultipliers, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { statSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
 import type { TMailQueueExecutorConfig, TMailOptions } from '../common/index.ts';
@@ -45,7 +45,7 @@ export class MailComponent extends BaseComponent<TMailOptions> {
     await super.configure(opts);
   }
 
-  override binding(): void | Promise<void> {
+  override binding(): TValueOrPromise<void> {
     if (!this.application.isBound({ key: MailKeys.MAIL_OPTIONS })) {
       this.logger
         .for(this.binding.name)

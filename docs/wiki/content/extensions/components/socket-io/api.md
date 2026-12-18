@@ -167,8 +167,8 @@ Two more constants govern default behavior. They're defined at module scope in t
 
 | Constant | Value | Overridable via |
 |---|---|---|
-| `CLIENT_AUTHENTICATE_TIMEOUT` | `10_000` (10s) | `authenticateTimeout` |
-| `CLIENT_PING_INTERVAL` | `30_000` (30s) | `pingInterval` |
+| `CLIENT_AUTHENTICATE_TIMEOUT` | `{ value: 10, unit: SECOND }` | `authenticateTimeout` |
+| `CLIENT_PING_INTERVAL` | `{ value: 30, unit: SECOND }` | `pingInterval` |
 
 ### Client states
 
@@ -586,8 +586,8 @@ interface ISocketIOServerBaseOptions {
   serverOptions: Partial<ServerOptions>;
   redisConnection: IRedisHelper;
   defaultRooms?: string[];               // Default: ['io-default', 'io-notification']
-  authenticateTimeout?: number;           // Default: 10_000 (10 seconds)
-  pingInterval?: number;                  // Default: 30_000 (30 seconds)
+  authenticateTimeout?: IDuration;        // Default: { value: 10, unit: DurationUnits.SECOND }
+  pingInterval?: IDuration;               // Default: { value: 30, unit: DurationUnits.SECOND }
 
   authenticateFn: TSocketIOAuthenticateFn;
   validateRoomFn?: TSocketIOValidateRoomFn;

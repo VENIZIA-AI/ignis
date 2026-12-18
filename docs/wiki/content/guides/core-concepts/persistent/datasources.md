@@ -90,7 +90,7 @@ export class PGliteDataSource extends BasePostgresDataSource<IPGliteSettings, {}
 }
 ```
 
-The `open` option takes a timeout too: `open: { on: 'first-use', timeoutMs: 120_000 }`. The default is 60 s, `0` waits for ever. When the open does not finish in time every waiting call is rejected with a named error, and the attempt is abandoned: a `configure()` that ends late has what it built closed and never published, and the next call waits until it has ended before it tries again. An abandoned open that then fails is logged once at `warn`, with the datasource class and the error.
+The `open` option takes a timeout too: `open: { on: 'first-use', timeout: { value: 2, unit: DurationUnits.MINUTE } }` (`DurationUnits` is from `@venizia/ignis-helpers/common`). The default is 60 s, a `value` of `0` waits for ever. When the open does not finish in time every waiting call is rejected with a named error, and the attempt is abandoned: a `configure()` that ends late has what it built closed and never published, and the next call waits until it has ended before it tries again. An abandoned open that then fails is logged once at `warn`, with the datasource class and the error.
 
 With `first-use`:
 
@@ -127,7 +127,7 @@ export class PGliteDataSource extends BasePostgresDataSource<IPGliteSettings, {}
 The boot passes the same handles to a datasource that opens at start, so the same body works in both modes. `this.client`, `this.resolveDriver()` and `RelationalMigrationRunner` need no handle. Calling `this.getConnector()` inside `configure()` of a first-use datasource throws "still opening" and names the `opening` argument. A `configure()` that awaits a repository or `ensureOpen()` waits on itself until the timeout, which rejects with a named error. The handles exist only as that argument: the datasource has no public accessor for them, so no other code can take them while it is opening.
 
 > [!WARNING]
-> A `configure()` that never settles keeps the datasource from opening until the process restarts. `timeoutMs` releases the waiting calls with the named error, but the abandoned `configure()` still owns the datasource: a new open starts only after it has settled, and until then every call is refused with "the previous open is still running". Make `configure()` end (or fail) on its own, for example with a timeout on the call that can hang.
+> A `configure()` that never settles keeps the datasource from opening until the process restarts. `open.timeout` releases the waiting calls with the named error, but the abandoned `configure()` still owns the datasource: a new open starts only after it has settled, and until then every call is refused with "the previous open is still running". Make `configure()` end (or fail) on its own, for example with a timeout on the call that can hang.
 
 ```typescript
 await dataSource.ensureOpen(); // resolves at once for a datasource that opens at start, or is open already

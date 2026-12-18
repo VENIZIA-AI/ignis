@@ -12,7 +12,7 @@ generated:
 
 ## dev-configs
 
-### `@venizia/dev-configs` (78)
+### `@venizia/dev-configs` (80)
 
 - `AstNode` class
 - `AstNodeTypes` class
@@ -59,6 +59,7 @@ generated:
 - `NoSilentCatchRule` class
 - `NoTypedRequestJSONRule` class
 - `NoUnbracedCaseRule` class
+- `NoUnitSuffixedQuantityRule` class
 - `NoUnusedVarsRule` class
 - `oxlintConfigs` const
 - `paddingConfigs` const
@@ -68,6 +69,7 @@ generated:
 - `PreferHTTPMethodRule` class
 - `PreferNullishCoalescingRule` class
 - `PreferPromiseAllRule` class
+- `PreferSharedValueTypesRule` class
 - `PreferTNullableRule` class
 - `PromiseChainSupport` class
 - `reactHouseConfigs` const
@@ -97,7 +99,7 @@ generated:
 
 - `BunCompiler` class
 
-### `@venizia/dev-configs/linters` (77)
+### `@venizia/dev-configs/linters` (79)
 
 - `AstNode` class
 - `AstNodeTypes` class
@@ -143,6 +145,7 @@ generated:
 - `NoSilentCatchRule` class
 - `NoTypedRequestJSONRule` class
 - `NoUnbracedCaseRule` class
+- `NoUnitSuffixedQuantityRule` class
 - `NoUnusedVarsRule` class
 - `oxlintConfigs` const
 - `paddingConfigs` const
@@ -152,6 +155,7 @@ generated:
 - `PreferHTTPMethodRule` class
 - `PreferNullishCoalescingRule` class
 - `PreferPromiseAllRule` class
+- `PreferSharedValueTypesRule` class
 - `PreferTNullableRule` class
 - `PromiseChainSupport` class
 - `reactHouseConfigs` const
@@ -385,7 +389,7 @@ generated:
 
 ## helpers
 
-### `@venizia/ignis-helpers` (495)
+### `@venizia/ignis-helpers` (496)
 
 - `AbstractCryptoAlgorithm` class
 - `AbstractLogger` class
@@ -453,7 +457,6 @@ generated:
 - `DEFAULT_UID_MAX_ATTEMPTS` const
 - `Defaults` class
 - `DiskHelper` class
-- `DurationAliases` class
 - `DurationMultipliers` class
 - `DurationUnits` class
 - `ECDH` class
@@ -621,6 +624,7 @@ generated:
 - `ITokenUIDOptions` interface
 - `ITreeNode` interface
 - `IUIDSegment` interface
+- `IUnit` interface
 - `IUploadFile` interface
 - `IUploadOptions` interface
 - `IUploadResult` interface
@@ -698,6 +702,7 @@ generated:
 - `Resolver` class
 - `Retry` class
 - `RetryBackoffStrategies` class
+- `RetryDefaults` class
 - `RetryJitterModes` class
 - `RSA` class
 - `RSAAlgorithmType` type
@@ -893,7 +898,6 @@ generated:
 - `ContentTypeTable` class
 - `DataTypes` class
 - `Defaults` class
-- `DurationAliases` class
 - `DurationMultipliers` class
 - `DurationUnits` class
 - `FieldMappingDataTypes` class
@@ -904,6 +908,7 @@ generated:
 - `IDuration` interface
 - `IFieldMapping` interface
 - `ISize` interface
+- `IUnit` interface
 - `MIMETypes` class
 - `Redact` class
 - `REDACTED` const
@@ -2741,7 +2746,7 @@ generated:
 
 ## core-server
 
-### `@venizia/ignis` (1169)
+### `@venizia/ignis` (1170)
 
 - `AbstractApplication` class
 - `AbstractAuthRegistry` class
@@ -2933,7 +2938,6 @@ generated:
 - `DocumentUITypes` class
 - `DomainHierarchyRoleManager` class
 - `DrizzleResult` class
-- `DurationAliases` class
 - `DurationMultipliers` class
 - `DurationUnits` class
 - `ECDH` class
@@ -3301,6 +3305,7 @@ generated:
 - `IUIConfig` interface
 - `IUIDSegment` interface
 - `IUIProvider` interface
+- `IUnit` interface
 - `IUpdatableRepository` interface
 - `IUploadFile` interface
 - `IUploadOptions` interface
@@ -3471,6 +3476,7 @@ generated:
 - `RESTPaths` class
 - `Retry` class
 - `RetryBackoffStrategies` class
+- `RetryDefaults` class
 - `RetryJitterModes` class
 - `RoleStatuses` class
 - `RouteConfigResolver` class

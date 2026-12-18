@@ -4,6 +4,7 @@ import type {
   UniversalServerResponse,
 } from '@connectrpc/connect/protocol';
 import type { ContextValues } from '@connectrpc/connect';
+import type { IDuration } from '@venizia/ignis-helpers/common';
 import type { TToggle } from '@venizia/ignis-helpers/core';
 import type { Http2ServerRequest, Http2ServerResponse } from 'node:http2';
 
@@ -18,8 +19,8 @@ export interface IGRPCNativeOptions {
   host?: string;
   /** Default `{ use: false }`. */
   tls?: TGRPCNativeTLS;
-  /** How long `stop()` waits for calls in flight before it aborts them, in milliseconds. Default 10 000. */
-  shutdownTimeout?: number;
+  /** How long `stop()` waits for calls in flight before it aborts them. Default 10 seconds. */
+  shutdownTimeout?: IDuration;
   /** Limits of the native port alone; `limits.maxMessageSize` of the component applies to it too. */
   limits?: {
     /** Streams one connection may have open at once. A positive integer, default 100. */

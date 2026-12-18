@@ -168,7 +168,7 @@ These must be implemented by subclasses:
 
 `getProjectRoot()` also hands the root to `Modular` so optional peers resolve under it.
 
-`stop()` calls `close()` on every datasource the boot configured, even when the server fails to close, and it is safe to call twice. Each `close()` gets at most `dataSourceCloseTimeoutMs` (default `10_000`, `0` waits without limit); past it, the datasource is logged as timed out and skipped, because a client that was never released used to hold `stop()` forever. A failed `close()` is logged and does not stop the others.
+`stop()` calls `close()` on every datasource the boot configured, even when the server fails to close, and it is safe to call twice. Each `close()` gets at most `dataSourceCloseTimeout` (default `{ value: 10, unit: DurationUnits.SECOND }`, a `value` of `0` waits without limit); past it, the datasource is logged as timed out and skipped, because a client that was never released used to hold `stop()` forever. A failed `close()` is logged and does not stop the others.
 
 ### `start()` Method Flow
 
@@ -442,7 +442,7 @@ interface IApplicationConfigs {
   };
   debug?: { shouldShowRoutes?: boolean }; // Show registered routes on startup
   transports?: TControllerTransport[];    // Controller transports: 'rest' | 'grpc' | 'ipc' (default: ['rest'])
-  dataSourceCloseTimeoutMs?: number;      // How long stop() waits per datasource close() (default 10_000; 0 waits without limit)
+  dataSourceCloseTimeout?: IDuration;     // How long stop() waits per datasource close() (default 10 seconds; a value of 0 waits without limit)
   [key: string]: unknown;                     // Extensible
 }
 ```
@@ -458,7 +458,7 @@ interface IServerApplicationConfigs extends IApplicationConfigs {
   host?: string;                          // Default: process.env.HOST, then APP_ENV_SERVER_HOST, then 'localhost'
   port?: number;                          // Default: process.env.PORT, then APP_ENV_SERVER_PORT, then 3000
   projectRoot?: string;                   // Bound as APPLICATION_PROJECT_ROOT (default: process.cwd())
-  server?: { idleTimeout?: number; maxRequestBodySize?: ISize; shutdownTimeout?: number }; // Bun runtime only; idleTimeout in seconds (Bun caps it at 255), maxRequestBodySize an ISize, shutdownTimeout in ms (default 15_000)
+  server?: { idleTimeout?: IDuration; maxRequestBodySize?: ISize; shutdownTimeout?: IDuration }; // Bun runtime only; idleTimeout is read as whole seconds (Bun caps it at 255), maxRequestBodySize an ISize, shutdownTimeout default { value: 15, unit: DurationUnits.SECOND }
 }
 ```
 

@@ -34,7 +34,8 @@ export interface IPurityRowVerdict {
   label: string;
   entry: string;
   verdict: TPurityVerdict;
-  sizeBytes?: number;
+  /** Bundle size, in bytes. */
+  size?: number;
   builtins?: string[];
   globals?: string[];
   guardedGlobals?: string[];
@@ -134,7 +135,7 @@ export class PurityCheck {
       const detail = {
         label: row.label,
         entry: row.entry,
-        sizeBytes: result.sizeBytes,
+        size: result.size,
         builtins: result.builtins,
         globals: result.globals,
         guardedGlobals: result.guardedGlobals,
@@ -177,7 +178,7 @@ export class PurityCheck {
 
       if (result.ok) {
         print(
-          `  ✓ ${row.label.padEnd(labelWidth)} ${(result.sizeBytes / 1024).toFixed(1)} KB${guarded}${external}`,
+          `  ✓ ${row.label.padEnd(labelWidth)} ${(result.size / 1024).toFixed(1)} KB${guarded}${external}`,
         );
         verdicts.push({ ...detail, verdict: PurityVerdicts.PASS });
         continue;

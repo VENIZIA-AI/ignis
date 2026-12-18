@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 import type { JobsOptions } from 'bullmq';
 import {
@@ -120,7 +121,7 @@ describe('InternalQueueMailExecutorHelper', () => {
 
     await executor.enqueueVerificationEmail('a@b.com', {
       attempts: 3,
-      backoff: { type: 'fixed', delay: 1 },
+      backoff: { type: 'fixed', delay: { value: 1, unit: DurationUnits.MILLISECOND } },
     });
 
     await tracker.waitFor({ expected: 3 });
@@ -138,12 +139,16 @@ describe('InternalQueueMailExecutorHelper', () => {
     executor.setProcessor(async (email: string) => {
       tracker.record(email);
 
-      return { success: false, message: 'SMTP 535', expiresInMinutes: 0 };
+      return {
+        success: false,
+        message: 'SMTP 535',
+        expiresIn: { value: 0, unit: DurationUnits.MINUTE },
+      };
     });
 
     await executor.enqueueVerificationEmail('a@b.com', {
       attempts: 3,
-      backoff: { type: 'fixed', delay: 1 },
+      backoff: { type: 'fixed', delay: { value: 1, unit: DurationUnits.MILLISECOND } },
     });
 
     await tracker.waitFor({ expected: 3 });
@@ -165,7 +170,7 @@ describe('InternalQueueMailExecutorHelper', () => {
 
     await executor.enqueueVerificationEmail('a@b.com', {
       attempts: 1,
-      backoff: { type: 'fixed', delay: 1 },
+      backoff: { type: 'fixed', delay: { value: 1, unit: DurationUnits.MILLISECOND } },
     });
 
     await tracker.waitFor({ expected: 1 });
@@ -195,7 +200,9 @@ describe('InternalQueueMailExecutorHelper', () => {
       return successProcessorResult;
     });
 
-    await executor.enqueueVerificationEmail('a@b.com', { delay: 60_000 });
+    await executor.enqueueVerificationEmail('a@b.com', {
+      delay: { value: 60_000, unit: DurationUnits.MILLISECOND },
+    });
     expect(executor['delayedJobs'].size).toBe(1);
 
     await executor.close();
@@ -225,7 +232,7 @@ describe('InternalQueueMailExecutorHelper - backoff', () => {
   test('exponential doubles from the delay, with no jitter and no 30 s limit', () => {
     const backoff: IMailQueueOptions['backoff'] = {
       type: MailBackoffTypes.EXPONENTIAL,
-      delay: 1000,
+      delay: { value: 1000, unit: DurationUnits.MILLISECOND },
     };
 
     expect(
@@ -236,29 +243,40 @@ describe('InternalQueueMailExecutorHelper - backoff', () => {
   });
 
   test('fixed keeps the delay, and no backoff is the default delay', () => {
-    const backoff: IMailQueueOptions['backoff'] = { type: MailBackoffTypes.FIXED, delay: 45_000 };
-
-    expect(delayAfter({ attempts: 3, backoff })).toBe(45_000);
-    expect(delayAfter({ attempts: 3 })).toBe(MailDefaults.BACKOFF_DELAY_MS);
-  });
-
-  test('a backoff that is not a number, or zero for very many attempts, is no delay', () => {
-    const fixed: IMailQueueOptions['backoff'] = { type: MailBackoffTypes.FIXED, delay: Number.NaN };
-    const exponential: IMailQueueOptions['backoff'] = {
-      type: MailBackoffTypes.EXPONENTIAL,
-      delay: 0,
+    const backoff: IMailQueueOptions['backoff'] = {
+      type: MailBackoffTypes.FIXED,
+      delay: { value: 45_000, unit: DurationUnits.MILLISECOND },
     };
 
-    expect(delayAfter({ attempts: 1, backoff: fixed })).toBe(0);
+    expect(delayAfter({ attempts: 3, backoff })).toBe(45_000);
+    expect(delayAfter({ attempts: 3 })).toBe(1_000);
+  });
+
+  test('a backoff that is not a number is refused, and zero for very many attempts is no delay', () => {
+    const fixed: IMailQueueOptions['backoff'] = {
+      type: MailBackoffTypes.FIXED,
+      delay: { value: Number.NaN, unit: DurationUnits.MILLISECOND },
+    };
+    const exponential: IMailQueueOptions['backoff'] = {
+      type: MailBackoffTypes.EXPONENTIAL,
+      delay: { value: 0, unit: DurationUnits.MILLISECOND },
+    };
+
+    expect(() => {
+      return delayAfter({ attempts: 1, backoff: fixed });
+    }).toThrow('initialDelay');
     expect(delayAfter({ attempts: 2000, backoff: exponential })).toBe(0);
   });
 
   test('a delay never passes the longest delay a timer can hold', () => {
     const exponential: IMailQueueOptions['backoff'] = {
       type: MailBackoffTypes.EXPONENTIAL,
-      delay: 1000,
+      delay: { value: 1000, unit: DurationUnits.MILLISECOND },
     };
-    const fixed: IMailQueueOptions['backoff'] = { type: MailBackoffTypes.FIXED, delay: 2 ** 31 };
+    const fixed: IMailQueueOptions['backoff'] = {
+      type: MailBackoffTypes.FIXED,
+      delay: { value: 2 ** 31, unit: DurationUnits.MILLISECOND },
+    };
 
     expect(delayAfter({ attempts: 40, backoff: exponential })).toBe(TIMER_MAX_MS);
     expect(delayAfter({ attempts: 2000, backoff: exponential })).toBe(TIMER_MAX_MS);
@@ -275,7 +293,9 @@ describe('InternalQueueMailExecutorHelper - backoff', () => {
       return successProcessorResult;
     });
 
-    await executor.enqueueVerificationEmail('a@b.com', { delay: 2 ** 31 });
+    await executor.enqueueVerificationEmail('a@b.com', {
+      delay: { value: 2 ** 31, unit: DurationUnits.MILLISECOND },
+    });
     await sleep(50);
     await executor.close();
 
@@ -293,7 +313,10 @@ describe('InternalQueueMailExecutorHelper - backoff', () => {
 
     await executor.enqueueVerificationEmail('a@b.com', {
       attempts: 3,
-      backoff: { type: MailBackoffTypes.FIXED, delay: 2 ** 31 },
+      backoff: {
+        type: MailBackoffTypes.FIXED,
+        delay: { value: 2 ** 31, unit: DurationUnits.MILLISECOND },
+      },
     });
     await tracker.waitFor({ expected: 1 });
     await sleep(50);
@@ -720,6 +743,22 @@ describe('BullMQMailExecutorHelper - enqueue', () => {
     expect(MailDefaults.FAILED_JOB_RETENTION).toEqual({ age: 7 * 24 * 60 * 60, count: 1000 });
   });
 
+  test('delay and backoff.delay are durations, handed to BullMQ in milliseconds', async () => {
+    const { executor, queueHelper } = buildBullMQExecutor({
+      mode: BullMQExecutorModes.QUEUE_ONLY,
+    });
+
+    await executor.enqueueVerificationEmail('a@b.com', {
+      delay: { value: 2, unit: DurationUnits.SECOND },
+      backoff: { type: MailBackoffTypes.FIXED, delay: { value: 3, unit: DurationUnits.SECOND } },
+    });
+    await executor.enqueueVerificationEmail('c@d.com');
+
+    expect(queueHelper.addedJobs[0].options.delay).toBe(2_000);
+    expect(queueHelper.addedJobs[0].options.backoff).toEqual({ type: 'fixed', delay: 3_000 });
+    expect(queueHelper.addedJobs[1].options.backoff).toEqual({ type: 'exponential', delay: 1_000 });
+  });
+
   test('a job without explicit attempts still gets a bounded default', async () => {
     const { executor, queueHelper } = buildBullMQExecutor({
       mode: BullMQExecutorModes.QUEUE_ONLY,
@@ -745,7 +784,7 @@ describe('BullMQMailExecutorHelper - the key prefix', () => {
       return {
         success: true,
         message: 'sent',
-        expiresInMinutes: 5,
+        expiresIn: { value: 5, unit: DurationUnits.MINUTE },
       };
     });
 

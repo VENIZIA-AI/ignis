@@ -1,3 +1,4 @@
+import { DurationMultipliers, type IDuration } from '#src/common/constants/duration';
 import { SizeMultipliers } from '#src/common/constants/size';
 import { getError } from '#src/modules/error/index';
 import { Parser } from '#src/modules/parser/index';
@@ -53,7 +54,7 @@ export class KafkaConsumerHelper<
   protected consumeLoop: Promise<void> | null = null;
   protected consumeStartOptions: IKafkaConsumeStartOptions | null = null;
   protected lagMonitoringActive = false;
-  protected lagMonitoringOptions: { topics: string[]; interval?: number } | null = null;
+  protected lagMonitoringOptions: { topics: string[]; interval: IDuration } | null = null;
   protected sessionLikelyStale = false;
 
   protected readonly onMessage?: TKafkaMessageCallback<
@@ -152,17 +153,33 @@ export class KafkaConsumerHelper<
   >(
     opts: IKafkaConsumerOptions<KeyType, ValueType, HeaderKeyType, HeaderValueType>,
   ): Consumer<KeyType, ValueType, HeaderKeyType, HeaderValueType> {
+    const sessionTimeout = opts.sessionTimeout ?? KafkaDefaults.SESSION_TIMEOUT;
+
     return new Consumer<KeyType, ValueType, HeaderKeyType, HeaderValueType>({
       ...BaseKafkaHelper.buildConnectionOptions(opts),
       groupId: opts.groupId,
       groupInstanceId: opts.groupInstanceId,
       groupProtocol: opts.groupProtocol ?? KafkaDefaults.GROUP_PROTOCOL,
       deserializers: opts.deserializers,
-      autocommit: opts.autocommit ?? KafkaDefaults.AUTOCOMMIT,
-      sessionTimeout: opts.sessionTimeout ?? KafkaDefaults.SESSION_TIMEOUT,
-      heartbeatInterval: opts.heartbeatInterval ?? KafkaDefaults.HEARTBEAT_INTERVAL,
-      rebalanceTimeout:
-        opts.rebalanceTimeout ?? opts.sessionTimeout ?? KafkaDefaults.SESSION_TIMEOUT,
+      autocommit:
+        typeof opts.autocommit === 'object'
+          ? DurationMultipliers.requireMilliseconds({
+              duration: opts.autocommit,
+              name: 'autocommit',
+            })
+          : (opts.autocommit ?? KafkaDefaults.AUTOCOMMIT),
+      sessionTimeout: DurationMultipliers.requireMilliseconds({
+        duration: sessionTimeout,
+        name: 'sessionTimeout',
+      }),
+      heartbeatInterval: DurationMultipliers.requireMilliseconds({
+        duration: opts.heartbeatInterval ?? KafkaDefaults.HEARTBEAT_INTERVAL,
+        name: 'heartbeatInterval',
+      }),
+      rebalanceTimeout: DurationMultipliers.requireMilliseconds({
+        duration: opts.rebalanceTimeout ?? sessionTimeout,
+        name: 'rebalanceTimeout',
+      }),
       highWaterMark: opts.highWaterMark ?? KafkaDefaults.HIGH_WATER_MARK,
       minBytes: SizeMultipliers.requireBytes({
         size: opts.minSize ?? KafkaDefaults.MIN_SIZE,
@@ -172,8 +189,14 @@ export class KafkaConsumerHelper<
         size: opts.maxSize ?? KafkaDefaults.MAX_SIZE,
         name: 'maxSize',
       }),
-      maxWaitTime: opts.maxWaitTime ?? KafkaDefaults.MAX_WAIT_TIME,
-      metadataMaxAge: opts.metadataMaxAge ?? KafkaDefaults.METADATA_MAX_AGE,
+      maxWaitTime: DurationMultipliers.requireMilliseconds({
+        duration: opts.maxWaitTime ?? KafkaDefaults.MAX_WAIT_TIME,
+        name: 'maxWaitTime',
+      }),
+      metadataMaxAge: DurationMultipliers.requireMilliseconds({
+        duration: opts.metadataMaxAge ?? KafkaDefaults.METADATA_MAX_AGE,
+        name: 'metadataMaxAge',
+      }),
       registry: opts.registry,
     });
   }
@@ -218,11 +241,15 @@ export class KafkaConsumerHelper<
     });
 
     if (this.onMessage) {
+      const reconnectDelay = opts.reconnectDelay ?? KafkaDefaults.RECONNECT_DELAY;
+      // Refuse a bad delay here, at start, rather than in the middle of a later reconnect.
+      DurationMultipliers.requireMilliseconds({ duration: reconnectDelay, name: 'reconnectDelay' });
+
       const loop = this.startConsumeLoop({
         messageHandler: this.onMessage,
         doneHandler: this.onMessageDone,
         errorHandler: this.onMessageError,
-        reconnectDelayMs: opts.reconnectDelayMs ?? KafkaDefaults.RECONNECT_DELAY,
+        reconnectDelay,
         maxReconnectAttempts: opts.maxReconnectAttempts ?? KafkaDefaults.MAX_RECONNECT_ATTEMPTS,
       }).finally(() => {
         // A finished loop (exhausted reconnects or shutdown) no longer reports stream errors; the listeners take over.
@@ -236,7 +263,7 @@ export class KafkaConsumerHelper<
     this.logger.info('[start] Consumer started | Topics: %j', opts.topics);
   }
 
-  startLagMonitoring(opts: { topics: string[]; interval?: number }): void {
+  startLagMonitoring(opts: { topics: string[]; interval?: IDuration }): void {
     if (this.lagMonitoringActive) {
       this.logger.warn(
         '[startLagMonitoring] Lag monitoring already active, ignoring duplicate call',
@@ -246,14 +273,18 @@ export class KafkaConsumerHelper<
     }
 
     const interval = opts.interval ?? KafkaDefaults.LAG_MONITOR_INTERVAL;
-    this.client.startLagMonitoring({ topics: opts.topics }, interval);
+    const intervalMs = DurationMultipliers.requireMilliseconds({
+      duration: interval,
+      name: 'interval',
+    });
+    this.client.startLagMonitoring({ topics: opts.topics }, intervalMs);
     this.lagMonitoringActive = true;
     this.lagMonitoringOptions = { topics: opts.topics, interval };
 
     this.logger.info(
       '[startLagMonitoring] Lag monitoring STARTED | Topics: %j | Interval: %dms',
       opts.topics,
-      interval,
+      intervalMs,
     );
   }
 
@@ -298,14 +329,14 @@ export class KafkaConsumerHelper<
     messageHandler: TKafkaMessageCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
     doneHandler?: TKafkaMessageDoneCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
     errorHandler?: TKafkaMessageErrorCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
-    reconnectDelayMs: number;
+    reconnectDelay: IDuration;
     maxReconnectAttempts: number;
   }): Promise<void> {
-    const { messageHandler, doneHandler, errorHandler, reconnectDelayMs, maxReconnectAttempts } =
+    const { messageHandler, doneHandler, errorHandler, reconnectDelay, maxReconnectAttempts } =
       opts;
 
     const messages = this.consumeMessages({
-      reconnectDelayMs,
+      reconnectDelay,
       maxReconnectAttempts,
       errorHandler,
     });
@@ -341,11 +372,11 @@ export class KafkaConsumerHelper<
   }
 
   protected async *consumeMessages(opts: {
-    reconnectDelayMs: number;
+    reconnectDelay: IDuration;
     maxReconnectAttempts: number;
     errorHandler?: TKafkaMessageErrorCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
   }) {
-    const { reconnectDelayMs, maxReconnectAttempts, errorHandler } = opts;
+    const { reconnectDelay, maxReconnectAttempts, errorHandler } = opts;
     let consecutiveErrors = 0;
 
     while (true) {
@@ -374,7 +405,7 @@ export class KafkaConsumerHelper<
       await this.attemptReconnect({
         attempt: consecutiveErrors,
         maxAttempts: maxReconnectAttempts,
-        delayMs: reconnectDelayMs,
+        delay: reconnectDelay,
         errorHandler,
       });
 
@@ -452,10 +483,14 @@ export class KafkaConsumerHelper<
   protected async attemptReconnect(opts: {
     attempt: number;
     maxAttempts: number;
-    delayMs: number;
+    delay: IDuration;
     errorHandler?: TKafkaMessageErrorCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
   }): Promise<void> {
-    const { attempt, maxAttempts, delayMs, errorHandler } = opts;
+    const { attempt, maxAttempts, delay, errorHandler } = opts;
+    const delayMs = DurationMultipliers.requireMilliseconds({
+      duration: delay,
+      name: 'reconnectDelay',
+    });
 
     this.logger.info(
       '[attemptReconnect] Reconnecting %d/%d in %dms | Topics: %j | ConnectedBrokers: %d',
@@ -465,7 +500,7 @@ export class KafkaConsumerHelper<
       this.consumeStartOptions?.topics,
       this.getConnectedBrokerCount(),
     );
-    await Execution.sleep({ ms: delayMs });
+    await Execution.sleep({ duration: delay });
 
     if (!this.consumeStartOptions) {
       return;
@@ -609,7 +644,7 @@ export class KafkaConsumerHelper<
       call: () => {
         return opts.client.close(true);
       },
-      timeoutMs: this.shutdownTimeout,
+      timeout: this.shutdownTimeout,
       message: '[closeOldClient] Timed out',
     });
   }

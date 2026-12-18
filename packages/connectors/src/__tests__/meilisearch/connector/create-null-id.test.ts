@@ -2,13 +2,14 @@ import { describe, expect, test } from 'bun:test';
 import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
 import { FakeMeilisearchClient } from './fake-client.ts';
 import { captureRejection } from './test-helpers.ts';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 describe('MeilisearchConnector create - a null primary key', () => {
   test('is refused and nothing is written', async () => {
     const connector = new MeilisearchConnector({
       name: 'create-null-id',
       host: 'http://localhost:7700',
-      taskIntervalMs: 1,
+      taskInterval: { value: 1, unit: DurationUnits.MILLISECOND },
       client: new FakeMeilisearchClient(),
     });
     await connector.collection.ensure({

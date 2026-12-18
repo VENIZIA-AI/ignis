@@ -176,8 +176,8 @@ export declare class TypesenseConnector extends BaseSearchConnector {
     });
     getClient(): Client;
     /**
-     * The client one call runs on. Without `timeoutMs` it is the connector's own; with it, a client whose
-     * `connectionTimeoutSeconds` is that many milliseconds, because `typesense-js` has no timeout per call. What it bounds
+     * The client one call runs on. Without `timeout` it is the connector's own; with it, a client whose
+     * `connectionTimeout` is that duration, because `typesense-js` has no timeout per call. What it bounds
      * is the wait for the response (an import answers after the batch is processed) and then the longest silence on the
      * socket, not the whole transfer: a download that keeps arriving never trips it.
      */
@@ -323,7 +323,7 @@ export declare class TypesenseConnector extends BaseSearchConnector {
      * as it arrives, where `exportDocuments` builds the whole export as one string (at most 2^31 - 1 characters on Bun, about 2 GiB of ASCII text).
      *
      * ```typescript
-     * for await (const line of connector.streamDocuments({ collection: 'products', timeoutMs: 600_000 })) {
+     * for await (const line of connector.streamDocuments({ collection: 'products', timeout: { value: 10, unit: DurationUnits.MINUTE } })) {
      *   writer.write(`${line}\n`);
      * }
      * ```

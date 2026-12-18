@@ -491,13 +491,13 @@ Source: `packages/dev-configs/src/checks/purity/run.ts`
 
 *interface*
 
-Outcome of probing one entry: `ok` is the verdict, `builtins` and `globals` are what made it fail, `sizeBytes` is the bundle size.
+Outcome of probing one entry: `ok` is the verdict, `builtins` and `globals` are what made it fail, `size` is the bundle size in bytes.
 
 ```ts
 export interface IPurityResult {
     entry: string;
     ok: boolean;
-    sizeBytes: number;
+    size: number;
     builtins: string[];
     globals: string[];
     /** Node-global reads that cannot throw in a browser. Reported, never fatal. */
@@ -525,7 +525,8 @@ export interface IPurityRowVerdict {
     label: string;
     entry: string;
     verdict: TPurityVerdict;
-    sizeBytes?: number;
+    /** Bundle size, in bytes. */
+    size?: number;
     builtins?: string[];
     globals?: string[];
     guardedGlobals?: string[];
@@ -551,7 +552,8 @@ export interface ITestFileWeight {
     assertions: number;
     skipped: number;
     slowestCase: string;
-    slowestMilliseconds: number;
+    /** Time of the slowest case, in milliseconds. */
+    slowestTime: number;
 }
 ```
 
@@ -587,7 +589,8 @@ Result of `TestWeightCheck.analyseJunit`: totals, per-package sums, the heaviest
 ```ts
 export interface ITestWeightReport {
     files: ITestFileWeight[];
-    totalMilliseconds: number;
+    /** Sum of the file times, in milliseconds. */
+    totalTime: number;
     totalCases: number;
     totalAssertions: number;
     totalSkipped: number;

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { DurationUnits } from '#src/common/constants/duration';
 import { ApplicationError } from '#src/modules/error/index';
 import { Execution } from '#src/modules/execution/index';
 
@@ -65,7 +66,7 @@ describe('Execution.withTimeout', () => {
       call: async () => {
         return 'done';
       },
-      timeoutMs: LIMIT_MS,
+      timeout: { value: LIMIT_MS, unit: DurationUnits.MILLISECOND },
     });
 
     expect(result).toBe('done');
@@ -77,7 +78,7 @@ describe('Execution.withTimeout', () => {
       call: () => {
         return 7;
       },
-      timeoutMs: LIMIT_MS,
+      timeout: { value: LIMIT_MS, unit: DurationUnits.MILLISECOND },
     });
     expect(result2).toBe(7);
     expect(timers.pending()).toBe(0);
@@ -91,7 +92,7 @@ describe('Execution.withTimeout', () => {
         call: () => {
           return new Promise<never>(() => {});
         },
-        timeoutMs: 5,
+        timeout: { value: 5, unit: DurationUnits.MILLISECOND },
         message: 'upstream too slow',
       }),
     );
@@ -106,7 +107,7 @@ describe('Execution.withTimeout', () => {
         call: () => {
           return new Promise<never>(() => {});
         },
-        timeoutMs: 5,
+        timeout: { value: 5, unit: DurationUnits.MILLISECOND },
       }),
     );
 
@@ -115,7 +116,7 @@ describe('Execution.withTimeout', () => {
       call: () => {
         return 'ok';
       },
-      timeoutMs: 2_147_483_647,
+      timeout: { value: 2_147_483_647, unit: DurationUnits.MILLISECOND },
     });
     expect(result4).toBe('ok');
   });
@@ -126,7 +127,7 @@ describe('Execution.withTimeout', () => {
         call: () => {
           return new Promise<never>(() => {});
         },
-        timeoutMs: 5,
+        timeout: { value: 5, unit: DurationUnits.MILLISECOND },
       }),
     );
 
@@ -142,7 +143,7 @@ describe('Execution.withTimeout', () => {
         call: async () => {
           throw failure;
         },
-        timeoutMs: LIMIT_MS,
+        timeout: { value: LIMIT_MS, unit: DurationUnits.MILLISECOND },
       }),
     );
 
@@ -158,7 +159,7 @@ describe('Execution.withTimeout', () => {
         call: () => {
           throw failure;
         },
-        timeoutMs: LIMIT_MS,
+        timeout: { value: LIMIT_MS, unit: DurationUnits.MILLISECOND },
       }),
     );
 
@@ -185,11 +186,11 @@ describe('Execution.withTimeout', () => {
               }, 20);
             });
           },
-          timeoutMs: 5,
+          timeout: { value: 5, unit: DurationUnits.MILLISECOND },
         }),
       );
       expect(ApplicationError.isApplicationError(result3)).toBe(true);
-      await Execution.sleep({ ms: 40 });
+      await Execution.sleep({ duration: { value: 40, unit: DurationUnits.MILLISECOND } });
     } finally {
       process.off('unhandledRejection', onUnhandled);
     }
@@ -197,16 +198,16 @@ describe('Execution.withTimeout', () => {
     expect(unhandled).toEqual([]);
   });
 
-  test('a non-positive or non-finite timeoutMs rejects with an ApplicationError and never runs the call', async () => {
+  test('a non-positive, non-finite or too large timeout rejects with an ApplicationError and never runs the call', async () => {
     let ran = false;
 
-    for (const timeoutMs of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 31, 3_000_000_000]) {
+    for (const value of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 31, 3_000_000_000]) {
       const error = await rejectionOf(
         Execution.withTimeout({
           call: () => {
             ran = true;
           },
-          timeoutMs,
+          timeout: { value, unit: DurationUnits.MILLISECOND },
         }),
       );
 
@@ -219,8 +220,16 @@ describe('Execution.withTimeout', () => {
 
 describe('Execution.sleep', () => {
   test('resolves with undefined', async () => {
-    const value: void = await Execution.sleep({ ms: 1 });
+    const value: void = await Execution.sleep({
+      duration: { value: 1, unit: DurationUnits.MILLISECOND },
+    });
 
     expect(value).toBeUndefined();
+  });
+
+  test('refuses a negative duration by name', () => {
+    expect(() => {
+      return Execution.sleep({ duration: { value: -1, unit: DurationUnits.SECOND } });
+    }).toThrow('Execution.sleep');
   });
 });

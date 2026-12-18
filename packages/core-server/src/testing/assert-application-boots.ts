@@ -1,6 +1,6 @@
 import type { BaseApplication } from '#src/applications/index';
 import { ServerBootSteps, type TServerBootStep } from '#src/applications/index';
-import type { IConfigurable, TClass } from '@venizia/ignis-helpers/common';
+import type { IConfigurable, TClass, TValueOrAsyncResolver } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { BindingVerifier, Resolver, type TBindingSkip } from '@venizia/ignis-inversion';
 import {
@@ -282,7 +282,7 @@ const assertNoDuplicateRoutes = (opts: { application: BaseApplication }): void =
  */
 export class ApplicationBootAssertion {
   static async assert<Application extends BaseApplication>(opts: {
-    application: Application | (() => Application | Promise<Application>);
+    application: TValueOrAsyncResolver<Application>;
     options?: IAssertApplicationBootsOptions;
   }): Promise<Application> {
     const { application, options = {} } = opts;

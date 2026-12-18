@@ -20,7 +20,7 @@ this.bind({ key: GRPCBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
     port: 50051,
     host: '127.0.0.1',
     tls: { use: false },
-    shutdownTimeout: 10_000,
+    shutdownTimeout: { value: 10, unit: DurationUnits.SECOND },
     limits: { concurrentStreams: 100 },
   },
 });
@@ -45,7 +45,7 @@ All options are optional. Absent options keep the defaults below.
 | `native.port` | `number` | required | integer 0 to 65535; 0 takes a free port |
 | `native.host` | `string` | `'127.0.0.1'` | an empty string means the default |
 | `native.tls` | `{ use: false }` or `{ use: true, key, cert }` | `{ use: false }` | `key` and `cert`: PEM `string` or `Buffer`, both required |
-| `native.shutdownTimeout` | `number` (ms) | `10_000` | positive, at most 2147483647. [The native port only](/guides/core-concepts/grpc/shutdown); the application port follows `server.shutdownTimeout` |
+| `native.shutdownTimeout` | `IDuration` | `{ value: 10, unit: DurationUnits.SECOND }` | positive, at most 2147483647 milliseconds. [The native port only](/guides/core-concepts/grpc/shutdown); the application port follows `server.shutdownTimeout` |
 | `native.limits.concurrentStreams` | `number` | `100` | integer 1 to 4294967295, per connection |
 
 A value outside these ranges stops the boot. `native.use` and `native.tls.use` are booleans: anything else stops the boot too.
@@ -56,7 +56,7 @@ A value outside these ranges stops the boot. `native.use` and `native.tls.use` a
 |---|---|---|
 | `transports` | `['rest']` | add `ControllerTransports.GRPC` to mount gRPC controllers |
 | `path.base` | required | prefix of RPC paths on the application port |
-| `server.idleTimeout` | `10` s (Bun) | [idle timeout](/guides/core-concepts/grpc/deadlines-and-timeouts#idle-timeout), both ports; max 255; `0` off |
+| `server.idleTimeout` | `{ value: 10, unit: DurationUnits.SECOND }` (Bun) | [idle timeout](/guides/core-concepts/grpc/deadlines-and-timeouts#idle-timeout), both ports; max 255; `0` off |
 | `server.maxRequestBodySize` | 128 MiB (Bun) | whole request on the application port, a client stream included |
 | `middlewares.bodyLimit` | 5 MiB | does **not** apply to RPC routes |
 
@@ -64,7 +64,7 @@ A value outside these ranges stops the boot. `native.use` and `native.tls.use` a
 config: {
   path: { base: '/api', isStrict: false },
   transports: [ControllerTransports.REST, ControllerTransports.GRPC],
-  server: { idleTimeout: 30, maxRequestBodySize: { value: 32, unit: SizeUnits.MEGABYTE } },
+  server: { idleTimeout: { value: 30, unit: DurationUnits.SECOND }, maxRequestBodySize: { value: 32, unit: SizeUnits.MEGABYTE } },
 }
 ```
 

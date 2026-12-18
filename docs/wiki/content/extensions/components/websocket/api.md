@@ -73,8 +73,8 @@ interface IServerOptions {
   path?: string;                       // Default: '/ws'
   defaultRooms?: string[];             // Default: ['ws-default', 'ws-notification']
   serverOptions?: IBunWebSocketConfig; // Bun native WebSocket config
-  heartbeatInterval?: number;          // Default: 30000 (30s)
-  heartbeatTimeout?: number;           // Default: 90000 (90s)
+  heartbeatInterval?: IDuration;       // Default: { value: 30, unit: DurationUnits.SECOND }
+  heartbeatTimeout?: IDuration;        // Default: { value: 90, unit: DurationUnits.SECOND }
   requireEncryption?: boolean;         // Default: false
 }
 ```
@@ -83,7 +83,7 @@ interface IServerOptions {
 > `DEFAULT_SERVER_OPTIONS` in the core component only sets `identifier` and `path`. `defaultRooms`, `heartbeatInterval`, `heartbeatTimeout`, and `serverOptions` fall back to `WebSocketDefaults` inside the helper constructor, not the component.
 
 > [!NOTE]
-> `authTimeout` and `encryptedBatchLimit` belong to the helper's `TWebSocketServerOptions`, not the component's `IServerOptions`. There is no binding key for them - the component always passes the helper defaults (`5000` ms, `10`). Customize them only by constructing `WebSocketServerHelper` yourself outside the component.
+> `authTimeout` and `encryptedBatchLimit` belong to the helper's `TWebSocketServerOptions`, not the component's `IServerOptions`. There is no binding key for them - the component always passes the helper defaults (5 seconds, `10`). Customize them only by constructing `WebSocketServerHelper` yourself outside the component.
 
 Bind a partial object to `SERVER_OPTIONS` before registering the component to override any field:
 
@@ -92,8 +92,8 @@ this.bind({ key: WebSocketBindingKeys.SERVER_OPTIONS }).toValue({
   identifier: 'my-app-websocket',
   path: '/realtime',
   defaultRooms: ['general', 'announcements'],
-  heartbeatInterval: 20000,
-  heartbeatTimeout: 60000,
+  heartbeatInterval: { value: 20, unit: DurationUnits.SECOND },
+  heartbeatTimeout: { value: 60, unit: DurationUnits.SECOND },
   requireEncryption: true,
   serverOptions: {
     maxPayloadSize: { value: 2, unit: SizeUnits.MEGABYTE },
@@ -111,13 +111,13 @@ this.bind({ key: WebSocketBindingKeys.SERVER_OPTIONS }).toValue({
 | `NOTIFICATION_ROOM` | `'ws-notification'` | Default notification room name |
 | `BROADCAST_TOPIC` | `'ws:internal:broadcast'` | Internal Bun pub/sub broadcast topic |
 | `MAX_PAYLOAD_SIZE` | `{ value: 128, unit: KILOBYTE }` | Maximum message payload size |
-| `IDLE_TIMEOUT` | `60` | Bun idle timeout, seconds |
+| `IDLE_TIMEOUT` | `{ value: 60, unit: SECOND }` | Bun idle timeout |
 | `BACKPRESSURE_LIMIT` | `1048576` (1 MB) | Bun backpressure limit |
 | `SEND_PINGS` | `true` | Enable WebSocket pings |
 | `PUBLISH_TO_SELF` | `false` | Whether the server receives its own publishes |
-| `AUTH_TIMEOUT` | `5000` (5 s) | Time to authenticate before disconnect |
-| `HEARTBEAT_INTERVAL` | `30000` (30 s) | Interval between heartbeat sweeps |
-| `HEARTBEAT_TIMEOUT` | `90000` (90 s) | Disconnect after 3 missed heartbeats |
+| `AUTH_TIMEOUT` | `{ value: 5, unit: SECOND }` | Time to authenticate before disconnect |
+| `HEARTBEAT_INTERVAL` | `{ value: 30, unit: SECOND }` | Interval between heartbeat sweeps |
+| `HEARTBEAT_TIMEOUT` | `{ value: 90, unit: SECOND }` | Disconnect after 3 missed heartbeats |
 | `ENCRYPTED_BATCH_LIMIT` | `10` | Max concurrent encryption operations |
 
 `MAX_PAYLOAD_SIZE`, `IDLE_TIMEOUT`, `BACKPRESSURE_LIMIT`, `SEND_PINGS`, and `PUBLISH_TO_SELF` are Bun-native settings passed via `serverOptions`. The rest are application-level settings read directly off `TWebSocketServerOptions`.
@@ -128,7 +128,7 @@ this.bind({ key: WebSocketBindingKeys.SERVER_OPTIONS }).toValue({
 interface IBunWebSocketConfig {
   perMessageDeflate?: boolean;
   maxPayloadSize?: ISize;             // Default: 128 KB
-  idleTimeout?: number;               // Default: 60s
+  idleTimeout?: IDuration;            // Default: 60s
   backpressureLimit?: ISize;          // Default: 1 MB
   closeOnBackpressureLimit?: boolean;
   sendPings?: boolean;                // Default: true

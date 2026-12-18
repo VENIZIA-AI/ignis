@@ -1,3 +1,4 @@
+import { DurationUnits, type IDuration } from '#src/common/constants/duration';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { getError } from '#src/modules/error/index';
 import { AbstractSecretHelper } from '#src/modules/secret/abstract.helper';
@@ -86,12 +87,12 @@ class ManualTimers implements ITimerAdapter {
 
 interface IScriptStep {
   value: Record<string, string>;
-  lease?: { leaseId: string; ttlSeconds: number; renewable: boolean };
+  lease?: { leaseId: string; ttl: IDuration; renewable: boolean };
 }
 
 class FakeSecretHelper extends AbstractSecretHelper {
   fetchScript: IScriptStep[] = [];
-  renewResults: Array<{ ttlSeconds: number } | null> = [];
+  renewResults: Array<{ ttl: IDuration } | null> = [];
   revoked: string[] = [];
   fetchCount = 0;
   /** Call-index -> error to throw for that fetchRaw invocation. */
@@ -142,7 +143,7 @@ const build = () => {
     scope: 'Fake',
     clock,
     timers,
-    cacheTTLSeconds: 100,
+    cacheTTL: { value: 100, unit: DurationUnits.SECOND },
     renewBeforeRatio: 0.5,
   });
 
@@ -189,9 +190,12 @@ describe('AbstractSecretHelper', () => {
 
   test('renew success reschedules with NO rotation event', async () => {
     ctx.provider.fetchScript = [
-      { value: { password: 'p1' }, lease: { leaseId: 'L1', ttlSeconds: 10, renewable: true } },
+      {
+        value: { password: 'p1' },
+        lease: { leaseId: 'L1', ttl: { value: 10, unit: DurationUnits.SECOND }, renewable: true },
+      },
     ];
-    ctx.provider.renewResults = [{ ttlSeconds: 10 }];
+    ctx.provider.renewResults = [{ ttl: { value: 10, unit: DurationUnits.SECOND } }];
     const events: string[] = [];
     ctx.provider.onRotate((e) => {
       events.push(e.lease.leaseId);
@@ -203,8 +207,14 @@ describe('AbstractSecretHelper', () => {
 
   test('renew failure fetches fresh and dispatches exactly one rotation', async () => {
     ctx.provider.fetchScript = [
-      { value: { password: 'p1' }, lease: { leaseId: 'L1', ttlSeconds: 10, renewable: true } },
-      { value: { password: 'p2' }, lease: { leaseId: 'L2', ttlSeconds: 10, renewable: true } },
+      {
+        value: { password: 'p1' },
+        lease: { leaseId: 'L1', ttl: { value: 10, unit: DurationUnits.SECOND }, renewable: true },
+      },
+      {
+        value: { password: 'p2' },
+        lease: { leaseId: 'L2', ttl: { value: 10, unit: DurationUnits.SECOND }, renewable: true },
+      },
     ];
     ctx.provider.renewResults = [null]; // cannot renew
     const events: string[] = [];
@@ -218,8 +228,14 @@ describe('AbstractSecretHelper', () => {
 
   test('dispatchRotation runs rotatables in series; one throwing does not abort the rest', async () => {
     ctx.provider.fetchScript = [
-      { value: { password: 'p1' }, lease: { leaseId: 'L1', ttlSeconds: 10, renewable: false } },
-      { value: { password: 'p2' }, lease: { leaseId: 'L2', ttlSeconds: 10, renewable: false } },
+      {
+        value: { password: 'p1' },
+        lease: { leaseId: 'L1', ttl: { value: 10, unit: DurationUnits.SECOND }, renewable: false },
+      },
+      {
+        value: { password: 'p2' },
+        lease: { leaseId: 'L2', ttl: { value: 10, unit: DurationUnits.SECOND }, renewable: false },
+      },
     ];
     const order: string[] = [];
     const failing: ISecretRotatable = {
@@ -242,7 +258,10 @@ describe('AbstractSecretHelper', () => {
 
   test('shutdown clears timers and revokes every lease', async () => {
     ctx.provider.fetchScript = [
-      { value: { password: 'p1' }, lease: { leaseId: 'L1', ttlSeconds: 10, renewable: true } },
+      {
+        value: { password: 'p1' },
+        lease: { leaseId: 'L1', ttl: { value: 10, unit: DurationUnits.SECOND }, renewable: true },
+      },
     ];
     await ctx.provider.lease({ path: 'db', key: 'datasources.postgres' });
     await ctx.provider.shutdown();
@@ -252,8 +271,14 @@ describe('AbstractSecretHelper', () => {
   // Fix 1 - renewal loop survives a transient failure and recovers on a later cycle.
   test('renewal recovers after a transient fetch failure via bounded-backoff retry', async () => {
     ctx.provider.fetchScript = [
-      { value: { password: 'p1' }, lease: { leaseId: 'L1', ttlSeconds: 10, renewable: true } },
-      { value: { password: 'p2' }, lease: { leaseId: 'L2', ttlSeconds: 10, renewable: true } },
+      {
+        value: { password: 'p1' },
+        lease: { leaseId: 'L1', ttl: { value: 10, unit: DurationUnits.SECOND }, renewable: true },
+      },
+      {
+        value: { password: 'p2' },
+        lease: { leaseId: 'L2', ttl: { value: 10, unit: DurationUnits.SECOND }, renewable: true },
+      },
     ];
     ctx.provider.renewResults = [null]; // force rotate
     // fetch call 0 -> lease (ok); call 1 -> rotate throws; call 2 -> rotate succeeds (L2).
@@ -275,9 +300,12 @@ describe('AbstractSecretHelper', () => {
   // Fix 2 - shutdown mid-renewal must not resurrect the revoked lease or leave a timer.
   test('shutdown during an in-flight renewal does not re-add lease or re-arm a timer', async () => {
     ctx.provider.fetchScript = [
-      { value: { password: 'p1' }, lease: { leaseId: 'L1', ttlSeconds: 10, renewable: true } },
+      {
+        value: { password: 'p1' },
+        lease: { leaseId: 'L1', ttl: { value: 10, unit: DurationUnits.SECOND }, renewable: true },
+      },
     ];
-    ctx.provider.renewResults = [{ ttlSeconds: 10 }];
+    ctx.provider.renewResults = [{ ttl: { value: 10, unit: DurationUnits.SECOND } }];
     const gate = createDeferred();
     ctx.provider.renewGate = gate.promise;
 
@@ -299,7 +327,11 @@ describe('AbstractSecretHelper', () => {
     ctx.provider.fetchScript = [
       {
         value: { password: 'p1' },
-        lease: { leaseId: 'L1', ttlSeconds: Number.MAX_SAFE_INTEGER, renewable: true },
+        lease: {
+          leaseId: 'L1',
+          ttl: { value: Number.MAX_SAFE_INTEGER, unit: DurationUnits.SECOND },
+          renewable: true,
+        },
       },
     ];
     await ctx.provider.lease({ path: 'db', key: 'datasources.postgres' });
@@ -309,7 +341,10 @@ describe('AbstractSecretHelper', () => {
   // Fix 3 - a zero/negative ttl must not produce a 0ms busy-loop.
   test('zero ttl clamps the renewal delay to the floor, never 0', async () => {
     ctx.provider.fetchScript = [
-      { value: { password: 'p1' }, lease: { leaseId: 'L1', ttlSeconds: 0, renewable: true } },
+      {
+        value: { password: 'p1' },
+        lease: { leaseId: 'L1', ttl: { value: 0, unit: DurationUnits.SECOND }, renewable: true },
+      },
     ];
     await ctx.provider.lease({ path: 'db', key: 'datasources.postgres' });
     expect(ctx.timers.lastDelay()).toBeGreaterThan(0);
@@ -331,7 +366,10 @@ describe('AbstractSecretHelper', () => {
   // Backoff after very many consecutive failures must saturate at the ceiling, never collapse to the floor (an unclamped attempt makes 2 ** (attempt - 1) overflow to Infinity, and clampDelayMs's non-finite branch returns the floor).
   test('backoff delay saturates at TIMEOUT_MAX after many consecutive failures, never collapses to the floor', async () => {
     ctx.provider.fetchScript = [
-      { value: { password: 'p1' }, lease: { leaseId: 'L1', ttlSeconds: 10, renewable: false } },
+      {
+        value: { password: 'p1' },
+        lease: { leaseId: 'L1', ttl: { value: 10, unit: DurationUnits.SECOND }, renewable: false },
+      },
     ];
     const FAILURE_COUNT = 1040;
 
@@ -350,7 +388,10 @@ describe('AbstractSecretHelper', () => {
 
   test('backoff retries wait 1 s and double each time, without jitter', async () => {
     ctx.provider.fetchScript = [
-      { value: { password: 'p1' }, lease: { leaseId: 'L1', ttlSeconds: 10, renewable: false } },
+      {
+        value: { password: 'p1' },
+        lease: { leaseId: 'L1', ttl: { value: 10, unit: DurationUnits.SECOND }, renewable: false },
+      },
     ];
 
     for (let call = 1; call <= 8; call += 1) {
@@ -371,8 +412,14 @@ describe('AbstractSecretHelper', () => {
   // Fix 4 - a wedged rotatable must not stall the renewal loop for that key.
   test('a hanging rotatable does not stall the next renewal schedule', async () => {
     ctx.provider.fetchScript = [
-      { value: { password: 'p1' }, lease: { leaseId: 'L1', ttlSeconds: 10, renewable: false } },
-      { value: { password: 'p2' }, lease: { leaseId: 'L2', ttlSeconds: 10, renewable: false } },
+      {
+        value: { password: 'p1' },
+        lease: { leaseId: 'L1', ttl: { value: 10, unit: DurationUnits.SECOND }, renewable: false },
+      },
+      {
+        value: { password: 'p2' },
+        lease: { leaseId: 'L2', ttl: { value: 10, unit: DurationUnits.SECOND }, renewable: false },
+      },
     ];
     const started: string[] = [];
     const hanging: ISecretRotatable = {
@@ -398,7 +445,10 @@ describe('AbstractSecretHelper', () => {
     const gate = createDeferred();
     ctx.provider.fetchGate = gate.promise;
     ctx.provider.fetchScript = [
-      { value: { password: 'p1' }, lease: { leaseId: 'L1', ttlSeconds: 10, renewable: false } },
+      {
+        value: { password: 'p1' },
+        lease: { leaseId: 'L1', ttl: { value: 10, unit: DurationUnits.SECOND }, renewable: false },
+      },
     ];
 
     const pending = ctx.provider.lease({ path: 'db', key: 'datasources.postgres' });
@@ -428,9 +478,18 @@ describe('AbstractSecretHelper', () => {
   // Fix 6 - rotation refreshes the get/getBundle cache instead of serving a stale secret.
   test('rotation refreshes the cache so get returns the rotated secret', async () => {
     ctx.provider.fetchScript = [
-      { value: { password: 'p1' }, lease: { leaseId: 'L1', ttlSeconds: 10, renewable: false } },
-      { value: { password: 'p1' }, lease: { leaseId: 'L1', ttlSeconds: 10, renewable: false } },
-      { value: { password: 'p2' }, lease: { leaseId: 'L2', ttlSeconds: 10, renewable: false } },
+      {
+        value: { password: 'p1' },
+        lease: { leaseId: 'L1', ttl: { value: 10, unit: DurationUnits.SECOND }, renewable: false },
+      },
+      {
+        value: { password: 'p1' },
+        lease: { leaseId: 'L1', ttl: { value: 10, unit: DurationUnits.SECOND }, renewable: false },
+      },
+      {
+        value: { password: 'p2' },
+        lease: { leaseId: 'L2', ttl: { value: 10, unit: DurationUnits.SECOND }, renewable: false },
+      },
     ];
     // Prime the static cache from the same path.
     const result = await ctx.provider.get({ path: 'db', key: 'password' });

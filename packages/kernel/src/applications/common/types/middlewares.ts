@@ -1,7 +1,7 @@
 import type { Context } from 'hono';
 import type { IPRestrictionRules as IIPRestrictionRules } from 'hono/ip-restriction';
 import { type SecFetchSiteValues, type TCompressEncoding } from '../constants.ts';
-import type { ISize, TNullable } from '@venizia/ignis-helpers/common';
+import type { IDuration, ISize, TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 
 /** Options shared by every configurable middleware. Extra keys are allowed. */
 export interface IBaseMiddlewareOptions {
@@ -29,9 +29,10 @@ export type TOrigin =
 /** Options of the CORS middleware the framework installs first. `origin` is required. */
 export interface ICORSOptions extends IBaseMiddlewareOptions {
   origin: TOrigin;
-  allowMethods?: string[] | ((origin: string, c: Context) => Promise<string[]> | string[]);
+  allowMethods?: string[] | ((origin: string, c: Context) => TValueOrPromise<string[]>);
   allowHeaders?: string[];
-  maxAge?: number;
+  /** How long a browser may cache the preflight answer (sent as whole seconds). */
+  maxAge?: IDuration;
   credentials?: boolean;
   exposeHeaders?: string[];
 }
@@ -61,7 +62,7 @@ export interface ICSRFOptions extends IBaseMiddlewareOptions {
  */
 export interface IBodyLimitOptions extends IBaseMiddlewareOptions {
   maxSize: ISize;
-  onError?: (c: Context) => Response | Promise<Response>;
+  onError?: (c: Context) => TValueOrPromise<Response>;
 }
 
 /** Options of the request id middleware. Only the shared options apply. */

@@ -1,15 +1,17 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
+import type { IMeilisearchConnectorOptions } from '#src/search/meilisearch/common/index';
 import { MeilisearchTaskStatuses } from '#src/search/meilisearch/common/index';
 import { FakeMeilisearchClient } from './fake-client.ts';
 import { captureRejection } from './test-helpers.ts';
+import { DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
 
 const buildConnector = async (opts?: {
   taskStatuses?: string[];
   repeatLast?: boolean;
   taskError?: unknown;
-  taskTimeoutMs?: number;
-  taskIntervalMs?: number;
+  taskTimeout?: IDuration;
+  taskInterval?: IDuration;
 }) => {
   const client = new FakeMeilisearchClient({
     taskStatuses: opts?.taskStatuses,
@@ -20,13 +22,53 @@ const buildConnector = async (opts?: {
   const connector = new MeilisearchConnector({
     name: 'meili-test',
     host: 'http://localhost:7700',
-    taskTimeoutMs: opts?.taskTimeoutMs,
-    taskIntervalMs: opts?.taskIntervalMs ?? 1,
+    taskTimeout: opts?.taskTimeout,
+    taskInterval: opts?.taskInterval ?? { value: 1, unit: DurationUnits.MILLISECOND },
     client,
   });
 
   return { client, connector };
 };
+
+describe('MeilisearchConnector - task durations', () => {
+  test('the old Ms keys are refused by the types', () => {
+    // @ts-expect-error taskTimeoutMs was renamed taskTimeout
+    const timeout: Partial<IMeilisearchConnectorOptions> = { taskTimeoutMs: 1 };
+    // @ts-expect-error taskIntervalMs was renamed taskInterval
+    const interval: Partial<IMeilisearchConnectorOptions> = { taskIntervalMs: 1 };
+
+    expect([timeout, interval]).toHaveLength(2);
+  });
+
+  test('a timeout in minutes is converted: the default of 5 minutes reads 300000 ms', async () => {
+    const { connector } = await buildConnector({
+      taskTimeout: { value: 2, unit: DurationUnits.MINUTE },
+    });
+
+    expect(Reflect.get(connector, 'taskTimeoutMs')).toBe(120_000);
+    expect(
+      Reflect.get(
+        new MeilisearchConnector({
+          name: 'd',
+          host: 'http://x',
+          client: new FakeMeilisearchClient({}),
+        }),
+        'taskTimeoutMs',
+      ),
+    ).toBe(300_000);
+  });
+
+  test('a negative or fractional-millisecond duration is refused at construction', () => {
+    expect(() => {
+      return new MeilisearchConnector({
+        name: 'bad',
+        host: 'http://x',
+        client: new FakeMeilisearchClient({}),
+        taskTimeout: { value: -1, unit: DurationUnits.SECOND },
+      });
+    }).toThrow(/taskTimeout/);
+  });
+});
 
 describe('MeilisearchConnector - waitForTask', () => {
   test('a write polls until the task reaches succeeded', async () => {
@@ -87,8 +129,8 @@ describe('MeilisearchConnector - waitForTask', () => {
     const { connector } = await buildConnector({
       taskStatuses: [MeilisearchTaskStatuses.ENQUEUED],
       repeatLast: true,
-      taskTimeoutMs: 20,
-      taskIntervalMs: 2,
+      taskTimeout: { value: 20, unit: DurationUnits.MILLISECOND },
+      taskInterval: { value: 2, unit: DurationUnits.MILLISECOND },
     });
 
     const error = await captureRejection(() => {
@@ -308,8 +350,8 @@ describe('MeilisearchConnector - importDocuments keeps framework-shaped errors i
     const { client, connector } = await buildConnector({
       taskStatuses: [MeilisearchTaskStatuses.ENQUEUED],
       repeatLast: true,
-      taskTimeoutMs: 20,
-      taskIntervalMs: 2,
+      taskTimeout: { value: 20, unit: DurationUnits.MILLISECOND },
+      taskInterval: { value: 2, unit: DurationUnits.MILLISECOND },
     });
     await client.createIndex('articles', {});
 

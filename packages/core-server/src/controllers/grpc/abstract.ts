@@ -1,5 +1,5 @@
 import type { ConnectRouter, Interceptor } from '@connectrpc/connect';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { IDuration, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import type { IAuthorizationSpec, IRPCMetadata } from '@venizia/ignis-kernel';
 import {
@@ -57,8 +57,8 @@ export abstract class AbstractGRPCController<
   shutdownTimeoutSignal?: AbortSignal;
   /** The `/package.Service/Method` paths this controller serves; empty until configure(). */
   rpcPaths: string[] = [];
-  /** The server's `idleTimeout` in seconds, assigned by GRPCComponent before configure(). */
-  idleTimeout?: number;
+  /** The server's `idleTimeout`, assigned by GRPCComponent before configure(). */
+  idleTimeout?: IDuration;
   router: Hono<RouteEnv, RouteSchema, BasePath>;
 
   constructor(opts: IGRPCControllerOptions) {

@@ -79,7 +79,7 @@ class PaymentGateway extends AxiosNetworkRequest {
       name: 'PaymentGateway',
       networkOptions: {
         baseURL: 'https://api.payments.com',
-        timeout: 30000,
+        timeout: { value: 30, unit: 'second' },
         headers: { 'X-API-Key': process.env.PAYMENT_API_KEY },
       },
     });
@@ -93,7 +93,7 @@ class PaymentGateway extends AxiosNetworkRequest {
 |---|---|
 | `content-type` header | `application/json; charset=utf-8` |
 | `withCredentials` | `true` |
-| `timeout` | `60000` ms |
+| `timeout` | `{ value: 1, unit: 'minute' }` |
 
 ### Log a request
 
@@ -120,7 +120,7 @@ import { z } from 'zod';
 
 const fetcher = new NativeFetcher({
   name: 'catalog',
-  defaults: { timeout: 5000, headers: { 'x-app': 'shop' }, retry: { maxAttempts: 3 } },
+  defaults: { timeout: { value: 5, unit: 'second' }, headers: { 'x-app': 'shop' }, retry: { maxAttempts: 3 } },
   hooks: { onError: ({ error }) => console.error(error) },
 });
 
@@ -164,14 +164,14 @@ client.emit({ payload: 'Hello, Server!' });
 
 ### Require TCP client authentication
 
-Set `authenticateOptions.required: true` with a positive `duration` in milliseconds. The constructor throws if `duration` is missing or negative. Clients that never call `doAuthenticate()` within that window are disconnected automatically.
+Set `authenticateOptions.required: true` with a positive `duration` (an `IDuration`). The constructor throws if `duration` is missing, zero or negative. Clients that never call `doAuthenticate()` within that window are disconnected automatically.
 
 ```typescript
 const server = new NetworkTCPServer({
   identifier: 'auth-server',
   serverOptions: {},
   listenOptions: { port: 9000, host: '0.0.0.0' },
-  authenticateOptions: { required: true, duration: 5000 },
+  authenticateOptions: { required: true, duration: { value: 5, unit: 'second' } },
   onClientData: ({ id, data }) => {
     if (data.toString() === 'secret-token') {
       server.doAuthenticate({ id, state: 'authenticated' });

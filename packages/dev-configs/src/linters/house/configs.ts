@@ -13,6 +13,8 @@ import { NoCallInLoopHeadRule } from './no-call-in-loop-head.rule';
 import { NoLeakedRenderRule } from './no-leaked-render.rule';
 import { NoNewErrorRule } from './no-new-error.rule';
 import { NoTypedRequestJSONRule } from './no-typed-request-json.rule';
+import { NoUnitSuffixedQuantityRule } from './no-unit-suffixed-quantity.rule';
+import { PreferSharedValueTypesRule } from './prefer-shared-value-types.rule';
 import { NoShadowFrameworkTypeRule } from './no-shadow-framework-type.rule';
 import { PreferFrameworkAPIRule } from './prefer-framework-api.rule';
 import { PreferHTTPMethodRule } from './prefer-http-method.rule';
@@ -55,6 +57,8 @@ const houseRuleConfigs: Linter.Config[] = [
       [NoTypedRequestJSONRule.NAME]: NoTypedRequestJSONRule.build(),
       [NoShadowFrameworkTypeRule.NAME]: NoShadowFrameworkTypeRule.build(),
       [PreferTNullableRule.NAME]: PreferTNullableRule.build(),
+      [PreferSharedValueTypesRule.NAME]: PreferSharedValueTypesRule.build(),
+      [NoUnitSuffixedQuantityRule.NAME]: NoUnitSuffixedQuantityRule.build(),
       [PreferExecutionSleepRule.NAME]: PreferExecutionSleepRule.build(),
       [StaticExecutionReasonRule.NAME]: StaticExecutionReasonRule.build(),
       [PreferHTTPMethodRule.NAME]: PreferHTTPMethodRule.build(),
@@ -68,6 +72,8 @@ const houseRuleConfigs: Linter.Config[] = [
   {
     files: TEST_FILES,
     rules: {
+      [NoUnitSuffixedQuantityRule.NAME]: 'off',
+      [PreferSharedValueTypesRule.NAME]: 'off',
       [NoNewErrorRule.NAME]: 'off',
       [NoShadowFrameworkTypeRule.NAME]: 'off',
       [PreferExecutionSleepRule.NAME]: 'off',

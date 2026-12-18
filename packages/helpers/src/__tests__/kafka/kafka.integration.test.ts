@@ -1,3 +1,4 @@
+import { DurationUnits, type IDuration } from '#src/common/constants/duration';
 /** LIVE Kafka integration tests, gated on APP_ENV_KAFKA_BROKERS (+ SASL vars) so they auto-skip when unconfigured; a per-test timeout makes a hung path fail loudly instead of stalling the runner. */
 
 import {
@@ -41,13 +42,15 @@ if (!isLive) {
 
 // --- Shared helpers ---
 
+const CONNECTION_WAIT: IDuration = { value: 15, unit: DurationUnits.SECOND };
+
 const baseConn = () => {
   return {
     clientId: CLIENT_ID,
     bootstrapBrokers: BROKERS,
     sasl: SASL,
-    connectTimeout: 15_000,
-    requestTimeout: 15_000,
+    connectTimeout: CONNECTION_WAIT,
+    requestTimeout: CONNECTION_WAIT,
   };
 };
 
@@ -315,8 +318,8 @@ const makeConsumer = (
     identifier: `it-consumer-${topicSeq}`,
     groupId: `ignis-it-grp-${RUN}-${topicSeq}`,
     deserializers: { key: stringDeserializer, value: stringDeserializer },
-    sessionTimeout: 10_000,
-    heartbeatInterval: 3_000,
+    sessionTimeout: { value: 10, unit: DurationUnits.SECOND },
+    heartbeatInterval: { value: 3, unit: DurationUnits.SECOND },
     onMessage,
     ...extra,
   });
@@ -489,8 +492,8 @@ describe('KafkaConsumerHelper (live)', () => {
         identifier: 'it-commit-1',
         groupId,
         deserializers: { key: stringDeserializer, value: stringDeserializer },
-        sessionTimeout: 10_000,
-        heartbeatInterval: 3_000,
+        sessionTimeout: { value: 10, unit: DurationUnits.SECOND },
+        heartbeatInterval: { value: 3, unit: DurationUnits.SECOND },
         autocommit: false,
         onMessage: async ({ message }) => {
           await message.commit();
@@ -516,8 +519,8 @@ describe('KafkaConsumerHelper (live)', () => {
         identifier: 'it-commit-2',
         groupId,
         deserializers: { key: stringDeserializer, value: stringDeserializer },
-        sessionTimeout: 10_000,
-        heartbeatInterval: 3_000,
+        sessionTimeout: { value: 10, unit: DurationUnits.SECOND },
+        heartbeatInterval: { value: 3, unit: DurationUnits.SECOND },
         autocommit: false,
         onMessage: async () => {
           didRedeliver = true;
@@ -610,7 +613,10 @@ describe('KafkaConsumerHelper (live)', () => {
           'start',
         );
         expect(() => {
-          return consumer.startLagMonitoring({ topics: [topic], interval: 2_000 });
+          return consumer.startLagMonitoring({
+            topics: [topic],
+            interval: { value: 2, unit: DurationUnits.SECOND },
+          });
         }).not.toThrow();
         expect(() => {
           return consumer.startLagMonitoring({ topics: [topic] });
@@ -642,8 +648,8 @@ describe('KafkaConsumerHelper (live)', () => {
         identifier: 'it-leak',
         groupId: `ignis-it-leak-${RUN}`,
         deserializers: { key: stringDeserializer, value: stringDeserializer },
-        sessionTimeout: 10_000,
-        heartbeatInterval: 3_000,
+        sessionTimeout: { value: 10, unit: DurationUnits.SECOND },
+        heartbeatInterval: { value: 3, unit: DurationUnits.SECOND },
         onStreamError: () => {
           /* absorb */
         },
@@ -674,7 +680,11 @@ describe('KafkaConsumerHelper (live)', () => {
           await new Promise((resolve) => {
             return setTimeout(resolve, 400);
           });
-          await consumer['attemptReconnect']({ attempt: i + 1, maxAttempts: 999, delayMs: 0 });
+          await consumer['attemptReconnect']({
+            attempt: i + 1,
+            maxAttempts: 999,
+            delay: { value: 0, unit: DurationUnits.MILLISECOND },
+          });
           await new Promise((resolve) => {
             return setTimeout(resolve, 400);
           });
@@ -701,8 +711,8 @@ describe('Kafka resilience (live config, bad endpoint)', () => {
       const badAdmin = KafkaAdminHelper.newInstance({
         clientId: 'it-bad',
         bootstrapBrokers: ['127.0.0.1:1'],
-        connectTimeout: 2_000,
-        requestTimeout: 2_000,
+        connectTimeout: { value: 2, unit: DurationUnits.SECOND },
+        requestTimeout: { value: 2, unit: DurationUnits.SECOND },
         retries: 0,
       });
       let didFail = false;

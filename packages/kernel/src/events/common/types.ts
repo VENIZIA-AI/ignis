@@ -1,5 +1,5 @@
 import type { TBindingKey } from '#src/helpers/inversion/index';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { IDuration, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { type EventHandlerTypes } from './constants.ts';
 
 /** One occurrence of a named domain event, decoupled from whatever publishes or handles it. */
@@ -24,11 +24,14 @@ export interface IEventHandlerRetryOptions {
   maxAttempts?: number;
 
   /**
-   * First backoff delay in ms; exponential growth is computed from it.
+   * First backoff delay; exponential growth is computed from it.
    *
-   * @default 100
+   * @default { value: 100, unit: DurationUnits.MILLISECOND }
    */
-  baseDelayMs?: number;
+  baseDelay?: IDuration;
+
+  /** Renamed `baseDelay`: the old key is refused at compile time only. */
+  baseDelayMs?: never;
 }
 
 /** A handler callback - synchronous or asynchronous, `EventBus` awaits either the same way. */

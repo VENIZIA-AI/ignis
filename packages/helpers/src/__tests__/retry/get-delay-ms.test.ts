@@ -1,14 +1,15 @@
 import { describe, expect, test } from 'bun:test';
+import { DurationUnits } from '#src/common/constants/duration';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { RetryBackoffStrategies, Retry, RetryJitterModes } from '#src/modules/retry/index';
 
 const FIXED = {
   strategy: RetryBackoffStrategies.FIXED,
-  initialDelayMs: 5,
+  initialDelay: { value: 5, unit: DurationUnits.MILLISECOND },
   jitter: RetryJitterModes.NONE,
 } as const;
 
-describe('Retry.run - getDelayMs is a floor for the next wait', () => {
+describe('Retry.run - getDelay is a floor for the next wait', () => {
   test('a longer floor than the backoff is the delay that is slept and reported', async () => {
     const delays: number[] = [];
     let calls = 0;
@@ -17,11 +18,11 @@ describe('Retry.run - getDelayMs is a floor for the next wait', () => {
       operation: 'floor',
       maxAttempts: 2,
       backoff: FIXED,
-      getDelayMs: () => {
-        return 40;
+      getDelay: () => {
+        return { value: 40, unit: DurationUnits.MILLISECOND };
       },
-      onRetry: ({ nextDelayMs }) => {
-        delays.push(nextDelayMs);
+      onRetry: ({ nextDelay }) => {
+        delays.push(nextDelay.value);
       },
       execution: () => {
         calls += 1;
@@ -46,11 +47,11 @@ describe('Retry.run - getDelayMs is a floor for the next wait', () => {
       operation: 'shorter',
       maxAttempts: 3,
       backoff: FIXED,
-      getDelayMs: ({ attempt }) => {
-        return attempt === 1 ? 1 : undefined;
+      getDelay: ({ attempt }) => {
+        return attempt === 1 ? { value: 1, unit: DurationUnits.MILLISECOND } : undefined;
       },
-      onRetry: ({ nextDelayMs }) => {
-        delays.push(nextDelayMs);
+      onRetry: ({ nextDelay }) => {
+        delays.push(nextDelay.value);
       },
       execution: () => {
         calls += 1;
@@ -73,10 +74,10 @@ describe('Retry.run - getDelayMs is a floor for the next wait', () => {
       task: Retry.run({
         operation: 'budget',
         maxAttempts: 5,
-        maxTotalMs: 50,
+        maxTotal: { value: 50, unit: DurationUnits.MILLISECOND },
         backoff: FIXED,
-        getDelayMs: () => {
-          return 10_000;
+        getDelay: () => {
+          return { value: 10, unit: DurationUnits.SECOND };
         },
         execution: () => {
           calls += 1;
@@ -90,7 +91,7 @@ describe('Retry.run - getDelayMs is a floor for the next wait', () => {
     expect(calls).toBe(1);
   });
 
-  test('getDelayMs receives the attempt and the error', async () => {
+  test('getDelay receives the attempt and the error', async () => {
     const seen: Array<{ attempt: number; message: string }> = [];
     let calls = 0;
 
@@ -98,7 +99,7 @@ describe('Retry.run - getDelayMs is a floor for the next wait', () => {
       operation: 'context',
       maxAttempts: 2,
       backoff: FIXED,
-      getDelayMs: ({ attempt, error }) => {
+      getDelay: ({ attempt, error }) => {
         seen.push({ attempt, message: (error as Error).message });
 
         return undefined;

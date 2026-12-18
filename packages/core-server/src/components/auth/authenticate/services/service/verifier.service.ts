@@ -6,6 +6,7 @@ import {
   ServiceAssertion,
 } from '@venizia/ignis-kernel';
 import type { IServiceAssertionClaims, IServiceAuthOptions } from '@venizia/ignis-kernel';
+import { DurationMultipliers, type IDuration } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { createRemoteJWKSet } from 'jose';
 import { JoseLoader } from '../jose-loader/index.ts';
@@ -29,11 +30,21 @@ export class ServiceAssertionVerifierService extends BaseService {
   /** Per-caller accepted age, resolved once alongside its key set. */
   private readonly acceptMaxAges = new Map<string, number>();
 
+  /** The service-wide accepted age and clock tolerance in the seconds `jose` reads, checked once at construction. */
+  private readonly defaultAcceptMaxAge: number;
+  private readonly clockTolerance: number;
+
   constructor(
     @inject({ key: AuthenticateBindingKeys.SERVICE_OPTIONS })
     private readonly options: IServiceAuthOptions,
   ) {
     super({ scope: ServiceAssertionVerifierService.name });
+
+    this.defaultAcceptMaxAge = this.readAcceptMaxAge({});
+    this.clockTolerance = DurationMultipliers.requireSeconds({
+      duration: options.clockTolerance ?? ServiceAssertion.DEFAULT_CLOCK_TOLERANCE,
+      name: 'clockTolerance',
+    });
   }
 
   /**
@@ -105,9 +116,8 @@ export class ServiceAssertionVerifierService extends BaseService {
 
     this.acceptMaxAges.set(
       issuer,
-      ServiceAssertion.resolveAcceptMaxAge({
-        callerOverride: typeof entry === 'string' ? undefined : entry.acceptMaxAgeSeconds,
-        serviceDefault: this.options.acceptMaxAgeSeconds,
+      this.readAcceptMaxAge({
+        callerOverride: typeof entry === 'string' ? undefined : entry.acceptMaxAge,
       }),
     );
 
@@ -119,16 +129,31 @@ export class ServiceAssertionVerifierService extends BaseService {
         trusted: this.options.jwks?.trusted,
       }),
       {
-        cacheMaxAge:
-          this.options.jwks?.cacheMaxAgeMs ?? ServiceAssertion.DEFAULT_JWKS_CACHE_MAX_AGE_MS,
-        cooldownDuration:
-          this.options.jwks?.cooldownMs ?? ServiceAssertion.DEFAULT_JWKS_COOLDOWN_MS,
+        cacheMaxAge: DurationMultipliers.requireMilliseconds({
+          duration: this.options.jwks?.cacheMaxAge ?? ServiceAssertion.DEFAULT_JWKS_CACHE_MAX_AGE,
+          name: 'jwks.cacheMaxAge',
+        }),
+        cooldownDuration: DurationMultipliers.requireMilliseconds({
+          duration: this.options.jwks?.cooldown ?? ServiceAssertion.DEFAULT_JWKS_COOLDOWN,
+          name: 'jwks.cooldown',
+        }),
       },
     );
 
     this.keySets.set(issuer, keySet);
 
     return keySet;
+  }
+
+  /** The accepted age in the seconds `jose` reads: the caller's own override, then the service default. */
+  private readAcceptMaxAge(opts: { callerOverride?: IDuration }): number {
+    return DurationMultipliers.requireSeconds({
+      duration: ServiceAssertion.resolveAcceptMaxAge({
+        callerOverride: opts.callerOverride,
+        serviceDefault: this.options.acceptMaxAge,
+      }),
+      name: 'acceptMaxAge',
+    });
   }
 
   private async runVerify(opts: {
@@ -140,14 +165,7 @@ export class ServiceAssertionVerifierService extends BaseService {
     const { token, issuer, keySet, jose } = opts;
 
     // Resolved when the key set was, so a per-caller override is already folded in.
-    const maxTokenAge =
-      this.acceptMaxAges.get(issuer) ??
-      ServiceAssertion.resolveAcceptMaxAge({
-        serviceDefault: this.options.acceptMaxAgeSeconds,
-      });
-
-    const clockTolerance =
-      this.options.clockToleranceSeconds ?? ServiceAssertion.DEFAULT_CLOCK_TOLERANCE_SECONDS;
+    const maxTokenAge = this.acceptMaxAges.get(issuer) ?? this.defaultAcceptMaxAge;
 
     try {
       const { payload } = await jose.jwtVerify<IServiceAssertionClaims>(token, keySet, {
@@ -169,10 +187,10 @@ export class ServiceAssertionVerifierService extends BaseService {
         //   - 70s is the REPLAY window in wall-clock time, when the caller's clock runs the full
         //     tolerance fast: we accept an `iat` up to 5s in our future, then keep accepting for
         //     another 64. Measured: still accepted 69s after minting.
-        // The second is the one a threat model asks for. Widening `clockToleranceSeconds` widens it
+        // The second is the one a threat model asks for. Widening `clockTolerance` widens it
         // second for second, so it is a security knob, not an operational one.
         maxTokenAge,
-        clockTolerance,
+        clockTolerance: this.clockTolerance,
         requiredClaims: ['htm', 'htu', 'jti'],
       });
 

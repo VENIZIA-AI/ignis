@@ -18,6 +18,7 @@ import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-ker
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { Hono } from 'hono';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 /** A test that boots no application: a repository, or a bare Hono app, gets frames from the harness alone. */
 const TABLE_NAME = 'harness_items';
@@ -268,7 +269,7 @@ describe('one function run inside a request of a small app', () => {
         },
       }),
     ]);
-    await Execution.sleep({ ms: 20 });
+    await Execution.sleep({ duration: { value: 20, unit: DurationUnits.MILLISECOND } });
     process.off('unhandledRejection', listener);
 
     expect(outcome.status === 'rejected' && outcome.reason === failure).toBe(true);

@@ -1,4 +1,5 @@
 import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { DurationMultipliers } from '@venizia/ignis-helpers/common';
 import { ApplicationError, BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import type {
   IDataSource,
@@ -92,9 +93,12 @@ export abstract class DataSourceRoot<
     return this.getOpenMode() === DataSourceOpenModes.FIRST_USE;
   }
 
-  /** How long an open may take (ms; `0` waits for ever): 60 s here. {@link AbstractDataSource} reads the `open.timeoutMs` of `@datasource`. */
+  /** How long an open may take, in ms (`0` waits for ever): 60 s here. {@link AbstractDataSource} reads the `open.timeout` of `@datasource`. */
   getOpenTimeoutMs(): number {
-    return DataSourceOpenDefaults.TIMEOUT_MS;
+    return DurationMultipliers.requireMilliseconds({
+      duration: DataSourceOpenDefaults.TIMEOUT,
+      name: 'open.timeout',
+    });
   }
 
   /**

@@ -22,7 +22,7 @@ export declare abstract class BaseKafkaHelper<TClient extends Base<BaseOptions>>
     /** The longest delay a timer takes; a larger one fires at once. */
     private static readonly MAX_SHUTDOWN_TIMEOUT_MS;
     protected client: TClient;
-    protected readonly shutdownTimeout: number;
+    protected readonly shutdownTimeout: IDuration;
     protected healthStatus: TKafkaHealthStatus;
     /** Per-broker connection state. Key = "host:port" */
     protected readonly connectedBrokers: Set<string>;
@@ -64,12 +64,12 @@ Source: `packages/helpers/src/modules/queue/kafka/base.ts`
 
 *interface*
 
-Options for the Kafka admin helper. `shutdownTimeout` is in milliseconds.
+Options for the Kafka admin helper. `shutdownTimeout` is an `IDuration`.
 
 ```ts
 export interface IKafkaAdminOptions extends IKafkaConnectionOptions {
     identifier?: string;
-    shutdownTimeout?: number;
+    shutdownTimeout?: IDuration;
     onBrokerConnect?: TKafkaBrokerEventCallback;
     onBrokerDisconnect?: TKafkaBrokerEventCallback;
 }
@@ -89,10 +89,10 @@ export interface IKafkaBaseOptions<TClient extends Base<BaseOptions>> {
     identifier: string;
     client: TClient;
     /**
-     * Milliseconds the helper waits for in-flight work on shutdown.
+     * Time the helper waits for in-flight work on shutdown.
      * @default KafkaDefaults.SHUTDOWN_TIMEOUT
      */
-    shutdownTimeout?: number;
+    shutdownTimeout?: IDuration;
     onBrokerConnect?: TKafkaBrokerEventCallback;
     onBrokerDisconnect?: TKafkaBrokerEventCallback;
 }
@@ -104,14 +104,19 @@ Source: `packages/helpers/src/modules/queue/kafka/base.ts`
 
 *interface*
 
-Connection options shared by every Kafka helper. `retryDelay` is in milliseconds.
+Connection options shared by every Kafka helper. `retryDelay`, `connectTimeout` and `requestTimeout` are `IDuration`s.
 
 ```ts
-export interface IKafkaConnectionOptions extends ConnectionOptions {
+export interface IKafkaConnectionOptions extends Omit<ConnectionOptions, 'retryDelay' | 'connectTimeout' | 'requestTimeout'> {
     bootstrapBrokers: string[];
     clientId: string;
     retries?: number;
-    retryDelay?: number;
+    /** @default KafkaDefaults.RETRY_DELAY */
+    retryDelay?: IDuration;
+    /** How long a connection attempt waits; the client's own default when unset. */
+    connectTimeout?: IDuration;
+    /** How long a request waits for its answer; the client's own default when unset. */
+    requestTimeout?: IDuration;
 }
 ```
 
@@ -121,7 +126,7 @@ Source: `packages/helpers/src/modules/queue/kafka/common/types/connection.ts`
 
 *interface*
 
-Options for the Kafka consumer helper. `groupId` is required; timeouts and intervals are in milliseconds.
+Options for the Kafka consumer helper. `groupId` is required; timeouts and intervals are `IDuration`.
 
 ```ts
 export interface IKafkaConsumerOptions<KeyType = string, ValueType = string, HeaderKeyType = string, HeaderValueType = string> extends IKafkaConnectionOptions {
@@ -129,25 +134,25 @@ export interface IKafkaConsumerOptions<KeyType = string, ValueType = string, Hea
     identifier?: string;
     deserializers?: Partial<Deserializers<KeyType, ValueType, HeaderKeyType, HeaderValueType>>;
     /**
-     * Automatic offset commit: a boolean, or a number that sets the commit interval.
+     * Automatic offset commit: a boolean, or an `IDuration` that sets the commit interval.
      * @default KafkaDefaults.AUTOCOMMIT
      */
-    autocommit?: boolean | number;
+    autocommit?: boolean | IDuration;
     /**
-     * Milliseconds without a heartbeat before the broker drops the member from the group.
+     * Time without a heartbeat before the broker drops the member from the group.
      * @default KafkaDefaults.SESSION_TIMEOUT
      */
-    sessionTimeout?: number;
+    sessionTimeout?: IDuration;
     /**
-     * Milliseconds between heartbeats to the group coordinator.
+     * Time between heartbeats to the group coordinator.
      * @default KafkaDefaults.HEARTBEAT_INTERVAL
      */
-    heartbeatInterval?: number;
+    heartbeatInterval?: IDuration;
     /**
      * How long the group waits for members to rejoin on a rebalance.
      * @default the `sessionTimeout` in effect
      */
-    rebalanceTimeout?: number;
+    rebalanceTimeout?: IDuration;
     /**
      * Messages the consume stream buffers before it applies backpressure.
      * @default KafkaDefaults.HIGH_WATER_MARK
@@ -168,15 +173,15 @@ export interface IKafkaConsumerOptions<KeyType = string, ValueType = string, Hea
     /** Renamed `maxSize`: the old key is refused. */
     maxBytes?: never;
     /**
-     * Milliseconds a fetch waits for `minSize` before it returns anyway.
+     * Time a fetch waits for `minSize` before it returns anyway.
      * @default KafkaDefaults.MAX_WAIT_TIME
      */
-    maxWaitTime?: number;
+    maxWaitTime?: IDuration;
     /**
-     * Milliseconds before the cluster metadata is refreshed.
+     * Time before the cluster metadata is refreshed.
      * @default KafkaDefaults.METADATA_MAX_AGE
      */
-    metadataMaxAge?: number;
+    metadataMaxAge?: IDuration;
     /**
      * The consumer group protocol.
      * @default KafkaDefaults.GROUP_PROTOCOL
@@ -184,10 +189,10 @@ export interface IKafkaConsumerOptions<KeyType = string, ValueType = string, Hea
     groupProtocol?: TKafkaGroupProtocol;
     groupInstanceId?: string;
     /**
-     * Milliseconds the helper waits for in-flight work on shutdown.
+     * Time the helper waits for in-flight work on shutdown.
      * @default KafkaDefaults.SHUTDOWN_TIMEOUT
      */
-    shutdownTimeout?: number;
+    shutdownTimeout?: IDuration;
     registry?: SchemaRegistry<unknown, unknown, KeyType, ValueType, HeaderKeyType, HeaderValueType>;
     onBrokerConnect?: TKafkaBrokerEventCallback;
     onBrokerDisconnect?: TKafkaBrokerEventCallback;
@@ -213,7 +218,7 @@ Source: `packages/helpers/src/modules/queue/kafka/common/types/consumer.ts`
 
 *interface*
 
-Options for starting consumption. `reconnectDelayMs` is in milliseconds.
+Options for starting consumption. `reconnectDelay` is an `IDuration`.
 
 ```ts
 export interface IKafkaConsumeStartOptions {
@@ -229,10 +234,12 @@ export interface IKafkaConsumeStartOptions {
      */
     fallbackMode?: MessagesStreamFallbackModeValue;
     /**
-     * Milliseconds between reconnect attempts.
+     * Time between reconnect attempts.
      * @default KafkaDefaults.RECONNECT_DELAY
      */
-    reconnectDelayMs?: number;
+    reconnectDelay?: IDuration;
+    /** Renamed `reconnectDelay`: the old key is refused at compile time only. */
+    reconnectDelayMs?: never;
     /**
      * Reconnect attempts before the consume loop gives up.
      * @default KafkaDefaults.MAX_RECONNECT_ATTEMPTS
@@ -247,7 +254,7 @@ Source: `packages/helpers/src/modules/queue/kafka/common/types/consumer.ts`
 
 *interface*
 
-Options for the Kafka producer helper. `acks` takes a {@link KafkaAcks} value; `shutdownTimeout` is in milliseconds.
+Options for the Kafka producer helper. `acks` takes a {@link KafkaAcks} value; `shutdownTimeout` is an `IDuration`.
 
 ```ts
 export interface IKafkaProducerOptions<KeyType = string, ValueType = string, HeaderKeyType = string, HeaderValueType = string> extends IKafkaConnectionOptions {
@@ -259,7 +266,7 @@ export interface IKafkaProducerOptions<KeyType = string, ValueType = string, Hea
     transactionalId?: string;
     strict?: boolean;
     autocreateTopics?: boolean;
-    shutdownTimeout?: number;
+    shutdownTimeout?: IDuration;
     registry?: SchemaRegistry<unknown, unknown, KeyType, ValueType, HeaderKeyType, HeaderValueType>;
     onBrokerConnect?: TKafkaBrokerEventCallback;
     onBrokerDisconnect?: TKafkaBrokerEventCallback;
@@ -406,7 +413,7 @@ export declare class KafkaConsumerHelper<KeyType = string, ValueType = string, H
     protected lagMonitoringActive: boolean;
     protected lagMonitoringOptions: {
         topics: string[];
-        interval?: number;
+        interval: IDuration;
     } | null;
     protected sessionLikelyStale: boolean;
     protected readonly onMessage?: TKafkaMessageCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
@@ -434,7 +441,7 @@ export declare class KafkaConsumerHelper<KeyType = string, ValueType = string, H
     start(opts: IKafkaConsumeStartOptions): Promise<void>;
     startLagMonitoring(opts: {
         topics: string[];
-        interval?: number;
+        interval?: IDuration;
     }): void;
     stopLagMonitoring(): void;
     protected closeClient(): Promise<void>;
@@ -445,11 +452,11 @@ export declare class KafkaConsumerHelper<KeyType = string, ValueType = string, H
         messageHandler: TKafkaMessageCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
         doneHandler?: TKafkaMessageDoneCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
         errorHandler?: TKafkaMessageErrorCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
-        reconnectDelayMs: number;
+        reconnectDelay: IDuration;
         maxReconnectAttempts: number;
     }): Promise<void>;
     protected consumeMessages(opts: {
-        reconnectDelayMs: number;
+        reconnectDelay: IDuration;
         maxReconnectAttempts: number;
         errorHandler?: TKafkaMessageErrorCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
     }): AsyncGenerator<import("@platformatic/kafka").Message<KeyType, ValueType, HeaderKeyType, HeaderValueType>, void, any>;
@@ -465,7 +472,7 @@ export declare class KafkaConsumerHelper<KeyType = string, ValueType = string, H
     protected attemptReconnect(opts: {
         attempt: number;
         maxAttempts: number;
-        delayMs: number;
+        delay: IDuration;
         errorHandler?: TKafkaMessageErrorCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
     }): Promise<void>;
     protected rebuildClient(): Promise<void>;
@@ -487,29 +494,29 @@ Source: `packages/helpers/src/modules/queue/kafka/consumer/consumer.ts`
 
 *class*
 
-The option values the Kafka helpers use for a field the caller leaves unset. Timeouts, delays and intervals are in milliseconds.
+The option values the Kafka helpers use for a field the caller leaves unset. Timeouts, delays and intervals are `IDuration`.
 
 ```ts
 export declare class KafkaDefaults {
     static readonly RETRIES = 3;
-    static readonly RETRY_DELAY = 1000;
+    static readonly RETRY_DELAY: IDuration;
     static readonly STRICT = true;
     static readonly AUTOCREATE_TOPICS = false;
     static readonly AUTOCOMMIT = false;
-    static readonly SESSION_TIMEOUT = 60000;
-    static readonly HEARTBEAT_INTERVAL = 10000;
+    static readonly SESSION_TIMEOUT: IDuration;
+    static readonly HEARTBEAT_INTERVAL: IDuration;
     static readonly HIGH_WATER_MARK = 1024;
     static readonly MIN_SIZE: ISize;
     static readonly MAX_SIZE: ISize;
-    static readonly MAX_WAIT_TIME = 5000;
-    static readonly METADATA_MAX_AGE = 300000;
+    static readonly MAX_WAIT_TIME: IDuration;
+    static readonly METADATA_MAX_AGE: IDuration;
     static readonly GROUP_PROTOCOL = "classic";
     static readonly CONSUME_MODE = "committed";
     static readonly CONSUME_FALLBACK_MODE = "latest";
-    static readonly RECONNECT_DELAY = 2000;
+    static readonly RECONNECT_DELAY: IDuration;
     static readonly MAX_RECONNECT_ATTEMPTS = 5;
-    static readonly SHUTDOWN_TIMEOUT = 30000;
-    static readonly LAG_MONITOR_INTERVAL = 30000;
+    static readonly SHUTDOWN_TIMEOUT: IDuration;
+    static readonly LAG_MONITOR_INTERVAL: IDuration;
 }
 ```
 

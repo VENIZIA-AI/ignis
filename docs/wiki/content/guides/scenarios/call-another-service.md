@@ -13,6 +13,7 @@ This file is `src/services/billing.client.ts`:
 ```ts
 import { service } from '@venizia/ignis';
 import { AppEnvs, NativeFetchNetworkRequest } from '@venizia/ignis-helpers';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { z } from '@hono/zod-openapi';
 
 const InvoiceSchema = z.object({ id: z.string(), total: z.number() });
@@ -30,7 +31,7 @@ export class BillingClient extends NativeFetchNetworkRequest {
     const url = this.getRequestURL({ paths: ['invoices', opts.id] });
     const { data } = await this.getNetworkService().get({
       url,
-      timeout: 5_000,
+      timeout: { value: 5, unit: DurationUnits.SECOND },
       schema: InvoiceSchema,
     });
 

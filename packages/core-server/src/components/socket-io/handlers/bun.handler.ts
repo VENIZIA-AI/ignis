@@ -1,5 +1,5 @@
 import type { OpenAPIHono } from '@hono/zod-openapi';
-import { HTTP } from '@venizia/ignis-helpers/common';
+import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { ExecutionFrames } from '@venizia/ignis-helpers/core';
 import type { TBunServerInstance } from '#src/applications/index';
 import type { ServerOptions } from 'socket.io';
@@ -35,10 +35,10 @@ export class SocketIOBunHandler {
     engine: Awaited<ReturnType<typeof SocketIOBunHandler.createEngine>>['engine'];
     enginePath: string;
     honoServer: OpenAPIHono;
-  }): (req: Request, server: TBunServerInstance) => Response | Promise<Response> {
+  }): (req: Request, server: TBunServerInstance) => TValueOrPromise<Response> {
     const { engine, enginePath, honoServer } = opts;
 
-    return (req: Request, server: TBunServerInstance): Response | Promise<Response> => {
+    return (req: Request, server: TBunServerInstance): TValueOrPromise<Response> => {
       const url = new URL(req.url);
 
       if (!url.pathname.startsWith(enginePath)) {

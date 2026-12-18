@@ -2,12 +2,13 @@ import { Value } from '@venizia/ignis-inversion';
 import { BaseHelper } from '#src/modules/base';
 import { Execution, ExecutionFrames } from '#src/modules/execution/index';
 import { CronJob, type CronOnCompleteCommand, CronTime } from 'cron';
+import type { TValueOrPromise } from '@venizia/ignis-inversion';
 import { ApplicationError } from '../error/index.ts';
 
 /** Options for `CronHelper`. */
 export interface ICronHelperOptions {
   cronTime: string;
-  onTick: () => void | Promise<void>;
+  onTick: () => TValueOrPromise<void>;
   onCompleted?: CronOnCompleteCommand | null;
   /**
    * Starts the job on construction.
@@ -22,7 +23,7 @@ export interface ICronHelperOptions {
 /** Wraps one cron job. The constructor throws an `ApplicationError` when `cronTime` is empty or not a valid cron expression. */
 export class CronHelper extends BaseHelper {
   private cronTime: string;
-  private onTick: () => void | Promise<void>;
+  private onTick: () => TValueOrPromise<void>;
   private onCompleted?: CronOnCompleteCommand | null;
   private autoStart: boolean;
   private tz?: string;

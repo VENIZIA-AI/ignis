@@ -1,6 +1,8 @@
 /** AbstractRedisHelper - arg-mapping, empty-array guards, boolean mapping, camelCase cleanup, against a mock ioredis client substituted into RedisSingleHelper via bracket access. */
 
+import { Rejection } from '@venizia/dev-configs/testing';
 import { describe, expect, it, mock, beforeEach } from 'bun:test';
+import { DurationUnits } from '#src/common/constants/duration';
 import { EventEmitter } from 'node:events';
 import { RedisSingleHelper } from '#src/modules/redis/index';
 
@@ -322,8 +324,13 @@ describe('arg-mapping', () => {
   });
 
   it('expire calls expire with seconds', async () => {
-    await helper.expire({ key: 'k', seconds: 60 });
+    await helper.expire({ key: 'k', expiresIn: { value: 60, unit: DurationUnits.SECOND } });
     expect(mockClient.expire).toHaveBeenCalledWith('k', 60);
+  });
+
+  it('expire converts the duration to whole seconds', async () => {
+    await helper.expire({ key: 'k', expiresIn: { value: 2, unit: DurationUnits.MINUTE } });
+    expect(mockClient.expire).toHaveBeenCalledWith('k', 120);
   });
 
   it('incrBy calls incrby(key, value)', async () => {
@@ -370,7 +377,10 @@ describe('boolean mapping', () => {
     mockClient.expire = mock(() => {
       return Promise.resolve(1);
     });
-    const rs = await helper.expire({ key: 'k', seconds: 10 });
+    const rs = await helper.expire({
+      key: 'k',
+      expiresIn: { value: 10, unit: DurationUnits.SECOND },
+    });
     expect(rs).toBe(true);
   });
 
@@ -379,7 +389,10 @@ describe('boolean mapping', () => {
     mockClient.expire = mock(() => {
       return Promise.resolve(0);
     });
-    const rs = await helper.expire({ key: 'k', seconds: 10 });
+    const rs = await helper.expire({
+      key: 'k',
+      expiresIn: { value: 10, unit: DurationUnits.SECOND },
+    });
     expect(rs).toBe(false);
   });
 
@@ -458,7 +471,11 @@ describe('set with expiresIn', () => {
 
   it('set with expiresIn calls client.set(key, json, "PX", ms)', async () => {
     const { helper, mockClient } = buildHelper();
-    await helper.set({ key: 'mykey', value: { name: 'Alice' }, options: { expiresIn: 5000 } });
+    await helper.set({
+      key: 'mykey',
+      value: { name: 'Alice' },
+      options: { expiresIn: { value: 5000, unit: DurationUnits.MILLISECOND } },
+    });
     expect(mockClient.set).toHaveBeenCalledWith(
       'mykey',
       JSON.stringify({ name: 'Alice' }),
@@ -469,14 +486,36 @@ describe('set with expiresIn', () => {
 
   it('set with expiresIn = 0 does NOT use PX (zero is not positive)', async () => {
     const { helper, mockClient } = buildHelper();
-    await helper.set({ key: 'mykey', value: 'v', options: { expiresIn: 0 } });
+    await helper.set({
+      key: 'mykey',
+      value: 'v',
+      options: { expiresIn: { value: 0, unit: DurationUnits.MILLISECOND } },
+    });
     expect(mockClient.set).toHaveBeenCalledWith('mykey', JSON.stringify('v'));
   });
 
-  it('set with negative expiresIn does NOT use PX', async () => {
+  it('set with a negative expiresIn is refused and writes nothing', async () => {
     const { helper, mockClient } = buildHelper();
-    await helper.set({ key: 'mykey', value: 'v', options: { expiresIn: -1 } });
-    expect(mockClient.set).toHaveBeenCalledWith('mykey', JSON.stringify('v'));
+
+    await Rejection.expect({
+      task: helper.set({
+        key: 'mykey',
+        value: 'v',
+        options: { expiresIn: { value: -1, unit: DurationUnits.MILLISECOND } },
+      }),
+      message: /options\.expiresIn/,
+    });
+    expect(mockClient.set).not.toHaveBeenCalled();
+  });
+
+  it('set converts expiresIn to the milliseconds PX takes', async () => {
+    const { helper, mockClient } = buildHelper();
+    await helper.set({
+      key: 'mykey',
+      value: 'v',
+      options: { expiresIn: { value: 5, unit: DurationUnits.SECOND } },
+    });
+    expect(mockClient.set).toHaveBeenCalledWith('mykey', JSON.stringify('v'), 'PX', 5000);
   });
 });
 

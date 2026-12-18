@@ -152,8 +152,8 @@ export declare abstract class AbstractGRPCController<RouteEnv extends Env = Env,
     shutdownTimeoutSignal?: AbortSignal;
     /** The `/package.Service/Method` paths this controller serves; empty until configure(). */
     rpcPaths: string[];
-    /** The server's `idleTimeout` in seconds, assigned by GRPCComponent before configure(). */
-    idleTimeout?: number;
+    /** The server's `idleTimeout`, assigned by GRPCComponent before configure(). */
+    idleTimeout?: IDuration;
     router: Hono<RouteEnv, RouteSchema, BasePath>;
     constructor(opts: IGRPCControllerOptions);
     /** Returns the per-controller sub-router. */
@@ -853,7 +853,8 @@ Authorization enforcer backed by casbin (an optional peer dependency); `configur
 export declare class CasbinAuthorizationEnforcer<E extends Env = Env, TAction extends string = string, TResource extends string = string> extends BaseHelper implements IAuthorizationEnforcer<E, TAction, TResource, ICasbinRules> {
     private options;
     name: string;
-    private readonly MIN_EXPIRES_IN;
+    private readonly MIN_EXPIRES_IN_MS;
+    private readonly DEFAULT_POOL_ACQUIRE_TIMEOUT;
     private pool;
     private helper;
     private userPolicyLineCache;
@@ -908,7 +909,7 @@ export declare class CasbinAuthorizationEnforcer<E extends Env = Env, TAction ex
         model: ICasbinEnforcerOptions['model'];
     }): import("casbin").Model;
     protected validateExpiresIn(opts: {
-        expiresIn: number;
+        expiresIn: IDuration;
     }): void;
     /** Resolves this enforcer's model, then delegates the isolated-enforcer extraction (own model + adapter, never a pooled serving one, so concurrent requests cannot change what we cache) to PolicyLineCodec. */
     protected extractUserLines(opts: {

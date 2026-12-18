@@ -485,7 +485,7 @@ export interface IHTTPDataSourceSettings {
         headers?: (context: IHTTPRequestContext) => THTTPHeaders | undefined;
     };
     /** Runs on a 401: `true` retries once (re-resolving the token), `false` lets the 401 stand. `context` is the object the resolvers got for this call; `info.attempt` says which send failed. */
-    onUnauthorized?: (context: IHTTPRequestContext, info: IHTTPUnauthorizedInfo) => Promise<boolean> | boolean;
+    onUnauthorized?: (context: IHTTPRequestContext, info: IHTTPUnauthorizedInfo) => TValueOrPromise<boolean>;
     /** What sends a request: the platform `fetch` when unset. Name one to route through a test double, a proxy or an instrumented client. */
     fetch?: THTTPFetch;
 }

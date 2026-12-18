@@ -22,7 +22,10 @@ class URLGuardRoute implements IFetchGuardRoute {
     private readonly resolve: typeof URLGuard.resolvePublicAddresses,
   ) {
     this.timeoutMs = policy.timeout
-      ? (DurationMultipliers.toMilliseconds(policy.timeout) ?? undefined)
+      ? DurationMultipliers.requireMilliseconds({
+          duration: policy.timeout,
+          name: 'policy.timeout',
+        })
       : undefined;
   }
 

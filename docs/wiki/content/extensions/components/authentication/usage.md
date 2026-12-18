@@ -225,8 +225,8 @@ this.bind<TJWTTokenServiceOptions>({ key: AuthenticateBindingKeys.JWT_OPTIONS })
     jwksURL: 'https://auth-service.internal/certs',
     claims: { issuer: 'https://auth-service.internal', audience: 'api-service' }, // what the issuer stamps
     verify: { algorithms: ['ES256'] },                                          // required: the verifier cannot know it
-    cacheTTLMs: 43_200_000,
-    cooldownMs: 30_000,
+    cacheTTL: { value: 12, unit: DurationUnits.HOUR },
+    cooldown: { value: 30, unit: DurationUnits.SECOND },
   },
 });
 ```

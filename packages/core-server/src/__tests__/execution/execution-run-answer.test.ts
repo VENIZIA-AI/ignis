@@ -1,6 +1,7 @@
 import { ExecutionRunner } from '#src/execution/index';
 import { Execution, ExecutionModes } from '#src/helpers/index';
 import { beforeAll, describe, expect, test } from 'bun:test';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 declare module '@venizia/ignis' {
   interface IExecutionValues {
@@ -148,7 +149,7 @@ describe('Execution.run answers what its task answers', () => {
         return Execution.run({
           mode: ExecutionModes.SCOPED,
           task: async () => {
-            await Execution.sleep({ ms: 1 });
+            await Execution.sleep({ duration: { value: 1, unit: DurationUnits.MILLISECOND } });
 
             return valuesNow();
           },
@@ -163,7 +164,7 @@ describe('Execution.run answers what its task answers', () => {
     const pending = scoped({
       values: { toolCallId: 'call-2' },
       task: async () => {
-        await Execution.sleep({ ms: 5 });
+        await Execution.sleep({ duration: { value: 5, unit: DurationUnits.MILLISECOND } });
 
         return valuesNow();
       },
@@ -184,7 +185,7 @@ describe('Execution.run answers what its task answers', () => {
       try {
         seen.push(valuesNow().toolCallId);
         yield 1;
-        await Execution.sleep({ ms: 1 });
+        await Execution.sleep({ duration: { value: 1, unit: DurationUnits.MILLISECOND } });
         seen.push(valuesNow().toolCallId);
         yield 2;
       } finally {

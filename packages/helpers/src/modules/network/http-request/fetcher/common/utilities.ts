@@ -1,3 +1,4 @@
+import { DurationUnits, type IDuration } from '#src/common/constants/duration';
 import { HTTP } from '#src/common/constants/http';
 import { URLFetchError, URLSafetyRefusal } from '#src/modules/network/url/safety/common/errors';
 import { FetchSchemaError } from './errors.ts';
@@ -182,9 +183,6 @@ export class HTTPRedirect {
 
 /** What a retried call retries, and for how long a server asks it to wait. */
 export class HTTPRetry {
-  /** The longest wait a call takes between two attempts unless `backoff.maxDelayMs` says otherwise; the retry helper's own default. */
-  static readonly DEFAULT_MAX_DELAY_MS = 30_000;
-
   /**
    * The default decision: a network error, a timeout, a 5xx and a 429 are worth another attempt. Any other 4xx, a 3xx, a
    * url the guard refused (refused forever), a schema mismatch and a caller's own abort are not.
@@ -204,8 +202,8 @@ export class HTTPRetry {
     return signal?.aborted !== true;
   }
 
-  /** The wait a 429 or 503 asks for in `Retry-After`, in milliseconds: seconds, or an HTTP date. `undefined` when there is none. */
-  static readRetryAfterMs(opts: { error: unknown; now?: number }): number | undefined {
+  /** The wait a 429 or 503 asks for in `Retry-After`: seconds, or an HTTP date. `undefined` when there is none. */
+  static readRetryAfter(opts: { error: unknown; now?: number }): IDuration | undefined {
     const { error } = opts;
 
     if (!URLFetchError.is(error) || (error.status !== 429 && error.status !== 503)) {
@@ -221,7 +219,9 @@ export class HTTPRetry {
     if (/^\d+$/.test(header)) {
       const seconds = Number(header);
 
-      return Number.isSafeInteger(seconds) ? seconds * 1000 : undefined;
+      return Number.isSafeInteger(seconds)
+        ? { value: seconds, unit: DurationUnits.SECOND }
+        : undefined;
     }
 
     // An HTTP date has letters (`Thu, 19 Nov ...`); a bare number that is not whole seconds is garbage, not a date.
@@ -231,6 +231,8 @@ export class HTTPRetry {
 
     const date = Date.parse(header);
 
-    return Number.isNaN(date) ? undefined : Math.max(0, date - (opts.now ?? Date.now()));
+    return Number.isNaN(date)
+      ? undefined
+      : { value: Math.max(0, date - (opts.now ?? Date.now())), unit: DurationUnits.MILLISECOND };
   }
 }

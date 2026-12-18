@@ -1,3 +1,4 @@
+import type { TValueOrPromise } from '@venizia/ignis-inversion';
 import { type ILogger } from '#src/modules/logger/index';
 import { round } from '#src/modules/parser/round';
 
@@ -18,7 +19,7 @@ export class Timing {
     description?: string;
     args?: unknown;
     scope: string;
-    task: () => R | Promise<R>;
+    task: () => TValueOrPromise<R>;
   }): Promise<R> {
     const t = performance.now();
     const {

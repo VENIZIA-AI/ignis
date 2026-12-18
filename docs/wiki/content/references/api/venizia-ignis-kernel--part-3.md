@@ -328,8 +328,8 @@ Defaults of the close of a datasource when its application stops.
 
 ```ts
 export declare class DataSourceCloseDefaults {
-    /** How long `stop()` waits for one datasource's `close()` without `dataSourceCloseTimeoutMs` (ms). */
-    static readonly TIMEOUT_MS = 10000;
+    /** How long `stop()` waits for one datasource's `close()` without `dataSourceCloseTimeout`. */
+    static readonly TIMEOUT: IDuration;
 }
 ```
 
@@ -366,8 +366,8 @@ Defaults of the `open` option.
 
 ```ts
 export declare class DataSourceOpenDefaults {
-    /** How long a first use waits for the open before it gives up (ms): a WASM boot on a slow link fits, a `configure()` that waits on itself does not hang for ever. */
-    static readonly TIMEOUT_MS = 60000;
+    /** How long a first use waits for the open before it gives up: a WASM boot on a slow link fits, a `configure()` that waits on itself does not hang for ever. */
+    static readonly TIMEOUT: IDuration;
 }
 ```
 
@@ -565,14 +565,14 @@ Source: `packages/kernel/src/events/event-bus.ts`
 
 *class*
 
-Defaults and ceilings of event dispatch retry: the `*_CEILING` and `*_WINDOW_MS` values cap what `register` may ask for.
+Defaults and ceilings of event dispatch retry: the `*_CEILING` and `*_WINDOW` values cap what `register` may ask for.
 
 ```ts
 export declare class EventDispatchRetry {
     /** Attempts per dispatch when `register` gives no `retry.maxAttempts`. */
     static readonly MAX_ATTEMPTS = 3;
-    /** First backoff delay in ms when `register` gives no `retry.baseDelayMs`. */
-    static readonly BASE_DELAY_MS = 100;
+    /** First backoff delay when `register` gives no `retry.baseDelay`. */
+    static readonly BASE_DELAY: IDuration;
     /**
      * Ceiling on `register`'s `retry.maxAttempts`. Dispatch is fire-and-forget - nobody awaits it - so
      * an attempt count high enough to matter is already high enough to hammer a struggling downstream
@@ -581,13 +581,13 @@ export declare class EventDispatchRetry {
      */
     static readonly MAX_ATTEMPTS_CEILING = 10;
     /**
-     * Ceiling, in ms, on the total backoff window `register`'s `retry` can produce (the sum of every
+     * Ceiling on the total backoff window `register`'s `retry` can produce (the sum of every
      * inter-attempt delay, computed without jitter since jitter only shrinks it). Matches
      * `Retry`'s own default cap on a SINGLE delay: a dispatch holds a handler's resources - e.g.
      * a database connection - for its entire retry window, so the sum across every attempt gets the
      * same "unreasonable beyond this" line the framework already draws for one attempt.
      */
-    static readonly MAX_TOTAL_WINDOW_MS = 30000;
+    static readonly MAX_TOTAL_WINDOW: IDuration;
 }
 ```
 

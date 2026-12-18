@@ -292,7 +292,7 @@ config: { middlewares: { cors: { enable: true, origin: '*' } } }
 
 **Production (Restrictive):**
 ```typescript
-import { HTTP } from '@venizia/ignis-helpers';
+import { DurationUnits, HTTP } from '@venizia/ignis-helpers';
 
 config: {
   middlewares: {
@@ -304,7 +304,7 @@ config: {
       allowHeaders: [HTTP.Headers.CONTENT_TYPE, HTTP.Headers.AUTHORIZATION, 'X-Request-ID'],
       exposeHeaders: ['X-Request-ID'],
       credentials: true,
-      maxAge: 86400, // Cache preflight for 24 hours
+      maxAge: { value: 24, unit: DurationUnits.HOUR }, // Cache preflight for 24 hours
     },
   },
 }
@@ -401,7 +401,10 @@ const redisHelper = new RedisSingleHelper({
 const distributedRateLimiter = async (opts: { key: string; max: number; windowSeconds: number }) => {
   const current = await redisHelper.incr({ key: opts.key });
   if (current === 1) {
-    await redisHelper.expire({ key: opts.key, seconds: opts.windowSeconds });
+    await redisHelper.expire({
+      key: opts.key,
+      expiresIn: { value: opts.windowSeconds, unit: DurationUnits.SECOND },
+    });
   }
   return current <= opts.max;
 };

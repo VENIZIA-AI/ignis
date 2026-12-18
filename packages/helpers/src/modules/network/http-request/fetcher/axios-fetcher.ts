@@ -1,4 +1,5 @@
 import { HTTP } from '#src/common/index';
+import { DurationUnits, type IDuration } from '#src/common/constants/duration';
 import { SizeMultipliers } from '#src/common/constants/size';
 import axios, { type AxiosInstance, type AxiosRequestConfig, type AxiosResponse } from 'axios';
 import http from 'node:http';
@@ -357,15 +358,15 @@ export interface IAxiosNetworkRequestOptions {
     /** Renamed to `baseURL` in 0.5.1. */
     baseUrl?: never;
     headers?: Record<string, string>;
-    /** Per attempt, in milliseconds. @default 60000 */
-    timeout?: number;
+    /** Per attempt. @default { value: 1, unit: DurationUnits.MINUTE } */
+    timeout?: IDuration;
   };
   defaults?: IFetcherDefaults;
   hooks?: IFetcherHooks;
   guardEngine?: IFetchGuard;
 }
 
-/** `BaseNetworkRequest` over an `AxiosFetcher`. Defaults: JSON content type and a 60000 ms `timeout`; a status outside 2xx throws a `URLFetchError`. */
+/** `BaseNetworkRequest` over an `AxiosFetcher`. Defaults: JSON content type and a 1 minute `timeout`; a status outside 2xx throws a `URLFetchError`. */
 export class AxiosNetworkRequest extends BaseNetworkRequest<'axios'> {
   constructor(opts: IAxiosNetworkRequestOptions) {
     const { name, networkOptions } = opts;
@@ -385,7 +386,7 @@ export class AxiosNetworkRequest extends BaseNetworkRequest<'axios'> {
         defaultConfigs,
         baseURL,
         defaults: {
-          timeout: timeout ?? 60 * 1000,
+          timeout: timeout ?? { value: 1, unit: DurationUnits.MINUTE },
           ...opts.defaults,
           headers: HTTPHeader.withJSONDefault({ layers: [headers, opts.defaults?.headers] }),
         },

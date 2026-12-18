@@ -524,7 +524,7 @@ export declare class BodyLimits {
     /** The limiter itself: a body over `maxSize` is the framework's 413, or the `onError` answer. */
     static limiter(opts: {
         maxSize: ISize;
-        onError?: (context: Context) => Response | Promise<Response>;
+        onError?: (context: Context) => TValueOrPromise<Response>;
     }): MiddlewareHandler;
     /**
      * The limit of one route, to put in the route's `middleware`. It replaces the default for this route, larger or smaller.
@@ -535,7 +535,7 @@ export declare class BodyLimits {
      */
     static route(opts: {
         maxSize: ISize | ((context: Context) => TValueOrPromise<ISize>);
-        onError?: (context: Context) => Response | Promise<Response>;
+        onError?: (context: Context) => TValueOrPromise<Response>;
     }): MiddlewareHandler;
     /**
      * The marker of a route that reads its body itself: the limit of every route steps aside and no framework middleware

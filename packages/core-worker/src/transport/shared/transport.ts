@@ -1,5 +1,5 @@
 import { BaseHelper, getError, RequestIdGenerator, Parser } from '@venizia/ignis-helpers/core';
-import { HTTP } from '@venizia/ignis-helpers/common';
+import { DurationMultipliers, DurationUnits, HTTP } from '@venizia/ignis-helpers/common';
 import { BFFEnvelope } from '#src/envelope/encode';
 import { BFFEnvelopeGuard } from '#src/envelope/guard';
 import type { IBFFRequestEnvelope } from '#src/envelope/common/index';
@@ -9,7 +9,7 @@ import {
   BFFRoles,
   ChannelMessageTypes,
   DEFAULT_CHANNEL_NAME,
-  DEFAULT_TIMEOUT_MS,
+  DEFAULT_TIMEOUT,
 } from './common/index.ts';
 import type {
   IPendingRequest,
@@ -79,7 +79,10 @@ export class SharedBFFTransport extends BaseHelper implements IBFFTransport {
     const channelName = opts.channelName ?? DEFAULT_CHANNEL_NAME;
 
     this.createWorker = opts.createWorker;
-    this.timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    this.timeoutMs = DurationMultipliers.requireMilliseconds({
+      duration: opts.timeout ?? DEFAULT_TIMEOUT,
+      name: 'SharedBFFTransport.timeout',
+    });
     this.lockName = `${channelName}.leader`;
     this.requestIdGenerator = new RequestIdGenerator({ scope: SharedBFFTransport.name });
 
@@ -250,7 +253,7 @@ export class SharedBFFTransport extends BaseHelper implements IBFFTransport {
       this.leaderWorker = this.createWorker();
       this.leaderTransport = new WorkerBFFTransport({
         worker: this.leaderWorker,
-        timeoutMs: this.timeoutMs,
+        timeout: { value: this.timeoutMs, unit: DurationUnits.MILLISECOND },
       });
     } catch (error) {
       // A CSP refusal or a bad worker URL must still SETTLE the role. `whenRoleSettled()` has no

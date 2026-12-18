@@ -25,7 +25,7 @@ class KafkaConsumerHelper<
 | `getConsumer()` | `(): Consumer<K,V,HK,HV>` | Access the underlying `Consumer` |
 | `getStream()` | `(): MessagesStream \| null` | Get the active stream (after `start()`) |
 | `start(opts)` | `(opts: IKafkaConsumeStartOptions): Promise<void>` | Start consuming (creates stream, wires callbacks, drives automatic reconnect) |
-| `startLagMonitoring(opts)` | `(opts: { topics: string[]; interval?: number }): void` | Start periodic lag monitoring |
+| `startLagMonitoring(opts)` | `(opts: { topics: string[]; interval?: IDuration }): void` | Start periodic lag monitoring |
 | `stopLagMonitoring()` | `(): void` | Stop lag monitoring |
 | `isHealthy()` | `(): boolean` | `true` when at least one broker connected |
 | `isReady()` | `(): boolean` | `isHealthy()` **and** `consumer.isActive()` |
@@ -49,18 +49,18 @@ Plus the shared [Connection & Authentication](./producer#connection-authenticati
 | `groupId` | `string` | - | Consumer group ID. **Required** |
 | `identifier` | `string` | `'kafka-consumer'` | Scoped logging identifier |
 | `deserializers` | `Partial<Deserializers<K,V,HK,HV>>` | - | Key/value/header deserializers |
-| `autocommit` | `boolean \| number` | `false` | Auto-commit offsets. `true` = default interval, `number` = custom ms |
-| `sessionTimeout` | `number` | `60000` | Session timeout - consumer removed from group if no heartbeat |
-| `heartbeatInterval` | `number` | `10000` | Heartbeat interval - must be less than `sessionTimeout` |
-| `rebalanceTimeout` | `number` | `sessionTimeout` | Max time for rebalance. Defaults to the value of `sessionTimeout` |
+| `autocommit` | `boolean \| IDuration` | `false` | Auto-commit offsets. `true` = default interval, an `IDuration` = custom interval |
+| `sessionTimeout` | `IDuration` | `{ value: 60, unit: DurationUnits.SECOND }` | Session timeout - consumer removed from group if no heartbeat |
+| `heartbeatInterval` | `IDuration` | `{ value: 10, unit: DurationUnits.SECOND }` | Heartbeat interval - must be less than `sessionTimeout` |
+| `rebalanceTimeout` | `IDuration` | `sessionTimeout` | Max time for rebalance. Defaults to the value of `sessionTimeout` |
 | `highWaterMark` | `number` | `1024` | Stream buffer size (messages) |
 | `minSize` | `ISize` | `KafkaDefaults.MIN_SIZE`, `{ value: 1, unit: SizeUnits.BYTE }` | Min size per fetch response |
 | `maxSize` | `ISize` | `KafkaDefaults.MAX_SIZE`, `{ value: 10, unit: SizeUnits.MEGABYTE }` | Max size per fetch response per partition |
-| `maxWaitTime` | `number` | `5000` | Max time (ms) broker waits for `minSize` |
-| `metadataMaxAge` | `number` | `300000` | Metadata cache TTL (ms) |
+| `maxWaitTime` | `IDuration` | `{ value: 5, unit: DurationUnits.SECOND }` | Max time the broker waits for `minSize` |
+| `metadataMaxAge` | `IDuration` | `{ value: 5, unit: DurationUnits.MINUTE }` | Metadata cache TTL |
 | `groupProtocol` | `'classic' \| 'consumer'` | `'classic'` | Consumer group protocol. `'consumer'` = KIP-848 (Kafka 3.7+) |
 | `groupInstanceId` | `string` | - | Static group membership ID - prevents rebalance on restart |
-| `shutdownTimeout` | `number` | `30000` | Graceful shutdown timeout in ms. A positive number, at most `2147483647` |
+| `shutdownTimeout` | `IDuration` | `{ value: 30, unit: DurationUnits.SECOND }` | Graceful shutdown timeout. Positive, at most `2147483647` milliseconds |
 | `registry` | `SchemaRegistry` | - | Schema registry for auto deser |
 
 ### Lifecycle Callbacks
@@ -151,7 +151,7 @@ const helper = KafkaConsumerHelper.newInstance({
 await helper.start({ topics: ['orders'] });
 
 // Start lag monitoring (optional)
-helper.startLagMonitoring({ topics: ['orders'], interval: 10_000 });
+helper.startLagMonitoring({ topics: ['orders'], interval: { value: 10, unit: DurationUnits.SECOND } });
 
 // Health check
 helper.isHealthy(); // true when at least one broker connected
@@ -205,9 +205,9 @@ export const createOnMessage = (opts: {
   deadLetter: (opts: { message: TOrderMessage; error: unknown }) => Promise<unknown>;
   attempts?: number;
   waitMs?: number;
-  commitTimeoutMs?: number;
+  commitTimeout?: IDuration;
 }) => {
-  const { handle, deadLetter, attempts = 3, waitMs = 500, commitTimeoutMs = 10_000 } = opts;
+  const { handle, deadLetter, attempts = 3, waitMs = 500, commitTimeout = { value: 10, unit: DurationUnits.SECOND } } = opts;
   const logger = LoggerFactory.getLogger(['OrderConsumer']);
   let isStopped = false;
 
@@ -228,7 +228,7 @@ export const createOnMessage = (opts: {
         logger.error('Failed %s[%d] @%s, attempt %d: %s', topic, partition, offset, attempt, reason);
 
         if (attempt < attempts) {
-          await Execution.sleep({ ms: waitMs * attempt });
+          await Execution.sleep({ duration: { value: waitMs * attempt, unit: DurationUnits.MILLISECOND } });
         }
       }
     }
@@ -253,7 +253,7 @@ export const createOnMessage = (opts: {
       }
     }
 
-    await Execution.withTimeout({ call: () => message.commit(), timeoutMs: commitTimeoutMs });
+    await Execution.withTimeout({ call: () => message.commit(), timeout: commitTimeout });
   };
 };
 ```
@@ -302,7 +302,7 @@ Behaviour to expect:
 - The consumer handles one message at a time: while one is retried, all its partitions wait. A dead-lettered message leaves the order.
 - A crash before the commit runs a message again. A rebalance during a retry can run it, and messages already buffered, on two consumers. A late commit from the old consumer can then move the committed offset back.
 - Once a dead-letter write fails, every later message ends in `onMessageError` and nothing more is committed. The consumer does not leave its group. Restart the process, or create a new consumer with a new `createOnMessage()`: the old callback keeps refusing.
-- A `commit()` can stay pending, for example after the consumer closed. The handler gives up after `commitTimeoutMs`. This does not cancel the commit.
+- A `commit()` can stay pending, for example after the consumer closed. The handler gives up after `commitTimeout`. This does not cancel the commit.
 - Do not `await` `close()` inside `onMessage`: `close()` waits for the handler.
 - `close()` from outside waits for the running handler, so a `handle` that never settles blocks it. If the handler succeeds, its message is committed. The messages not yet handled come after a restart.
 
@@ -324,7 +324,7 @@ interface IKafkaConsumeStartOptions {
   topics: string[];
   mode?: MessagesStreamModeValue;
   fallbackMode?: MessagesStreamFallbackModeValue;
-  reconnectDelayMs?: number;
+  reconnectDelay?: IDuration;
   maxReconnectAttempts?: number;
 }
 ```
@@ -346,7 +346,7 @@ A partition with no committed offset follows `fallbackMode`. With `'latest'`, a 
 
 | Reconnect option | Default | Description |
 |-------------------|---------|-------------|
-| `reconnectDelayMs` | `2000` | Delay before each automatic reconnect attempt |
+| `reconnectDelay` | `{ value: 2, unit: DurationUnits.SECOND }` | Delay before each automatic reconnect attempt |
 | `maxReconnectAttempts` | `5` | Consecutive reconnect attempts before the consume loop gives up |
 
 ```typescript
@@ -361,7 +361,7 @@ await helper.start({
   topics: ['orders'],
   mode: 'committed',
   fallbackMode: 'earliest',
-  reconnectDelayMs: 5_000,
+  reconnectDelay: { value: 5, unit: DurationUnits.SECOND },
   maxReconnectAttempts: 10,
 });
 ```
@@ -373,7 +373,7 @@ When `onMessage` is provided, `start()` drives a background consume loop on top 
 - **Only the callback-driven loop reconnects.** A pull-style consumer using `getStream()` or `consumer.consume()` directly owns its own retry logic. The helper's automatic reconnect runs only inside `startConsumeLoop`, which is wired exclusively when `onMessage` is set.
 - **A full broker outage marks the session stale.** This happens when every broker disconnects - `getConnectedBrokerCount()` drops to `0` via `client:broker:disconnect` or `client:broker:failed` events.
 - **The helper reacts immediately.** It destroys the current stream right away, instead of waiting for the stream to error out on its own.
-- **Reconnect rebuilds the client after a stale session.** The next attempt, after `reconnectDelayMs`, constructs a brand-new `@platformatic/kafka` `Consumer` with the original options and swaps it in.
+- **Reconnect rebuilds the client after a stale session.** The next attempt, after `reconnectDelay`, constructs a brand-new `@platformatic/kafka` `Consumer` with the original options and swaps it in.
 - **A fresh client forces a clean group rejoin**, instead of reusing session state Kafka has likely already expired. Lag monitoring re-arms automatically on the new client.
 - **Attempts are capped.** After `maxReconnectAttempts` consecutive failures, the consume loop exits and logs an error. Message processing stops until you call `start()` again with a new set of options.
 - **Every retry is logged**: the attempt number, the delay, and the current connected-broker count. A stuck reconnect loop stays visible in application logs without extra instrumentation.
@@ -383,13 +383,13 @@ When `onMessage` is provided, `start()` drives a background consume loop on top 
 
 ```typescript
 // Start monitoring (polls every interval)
-helper.startLagMonitoring({ topics: ['orders'], interval: 10_000 });
+helper.startLagMonitoring({ topics: ['orders'], interval: { value: 10, unit: DurationUnits.SECOND } });
 
 // Stop monitoring
 helper.stopLagMonitoring();
 ```
 
-Lag data arrives through the `onLag` callback; errors through `onLagError`. `interval` defaults to `30000` ms. Calling `startLagMonitoring()` twice logs a warning instead of starting a second poll loop.
+Lag data arrives through the `onLag` callback; errors through `onLagError`. `interval` defaults to 30 seconds. Calling `startLagMonitoring()` twice logs a warning instead of starting a second poll loop.
 
 For one-time lag checks, use the underlying consumer directly:
 
@@ -528,7 +528,7 @@ consumer.isActive();     // boolean
 const helper = KafkaConsumerHelper.newInstance({
   ...
   groupInstanceId: 'worker-1',
-  sessionTimeout: 60_000,
+  sessionTimeout: { value: 60, unit: DurationUnits.SECOND },
 });
 ```
 

@@ -8,6 +8,7 @@ import { MeilisearchDataSource } from '#src/search/meilisearch/index';
 import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
 import { FakeMeilisearchClient } from '../../meilisearch/connector/fake-client.ts';
 import { FakeSearchDataSource } from '../repositories/fake-search-connector.ts';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 /**
  * A request filter that names a hidden field is refused exactly as the same filter with a missing name in its place: the
@@ -54,7 +55,7 @@ const meilisearch = async (): Promise<{ repository: TRepository; engineCalls: ()
   const connector = new MeilisearchConnector({
     name: `first-refusal-meili-${sequence}`,
     host: 'http://localhost:7700',
-    taskIntervalMs: 1,
+    taskInterval: { value: 1, unit: DurationUnits.MILLISECOND },
     client,
   });
 

@@ -1,13 +1,13 @@
-import type { TConstValue } from '@venizia/ignis-helpers/common';
-import { ConstClass } from '@venizia/ignis-helpers/common';
+import type { IDuration, TConstValue } from '@venizia/ignis-helpers/common';
+import { ConstClass, DurationUnits } from '@venizia/ignis-helpers/common';
 
-/** Defaults and ceilings of event dispatch retry: the `*_CEILING` and `*_WINDOW_MS` values cap what `register` may ask for. */
+/** Defaults and ceilings of event dispatch retry: the `*_CEILING` and `*_WINDOW` values cap what `register` may ask for. */
 export class EventDispatchRetry {
   /** Attempts per dispatch when `register` gives no `retry.maxAttempts`. */
   static readonly MAX_ATTEMPTS = 3;
 
-  /** First backoff delay in ms when `register` gives no `retry.baseDelayMs`. */
-  static readonly BASE_DELAY_MS = 100;
+  /** First backoff delay when `register` gives no `retry.baseDelay`. */
+  static readonly BASE_DELAY: IDuration = { value: 100, unit: DurationUnits.MILLISECOND };
 
   /**
    * Ceiling on `register`'s `retry.maxAttempts`. Dispatch is fire-and-forget - nobody awaits it - so
@@ -18,13 +18,13 @@ export class EventDispatchRetry {
   static readonly MAX_ATTEMPTS_CEILING = 10;
 
   /**
-   * Ceiling, in ms, on the total backoff window `register`'s `retry` can produce (the sum of every
+   * Ceiling on the total backoff window `register`'s `retry` can produce (the sum of every
    * inter-attempt delay, computed without jitter since jitter only shrinks it). Matches
    * `Retry`'s own default cap on a SINGLE delay: a dispatch holds a handler's resources - e.g.
    * a database connection - for its entire retry window, so the sum across every attempt gets the
    * same "unreasonable beyond this" line the framework already draws for one attempt.
    */
-  static readonly MAX_TOTAL_WINDOW_MS = 30_000;
+  static readonly MAX_TOTAL_WINDOW: IDuration = { value: 30, unit: DurationUnits.SECOND };
 }
 
 /**

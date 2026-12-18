@@ -1,4 +1,10 @@
-import { DurationUnits, type IDuration, type TConstValue } from '#src/common/index';
+import {
+  DurationUnits,
+  SizeUnits,
+  type IDuration,
+  type ISize,
+  type TConstValue,
+} from '#src/common/index';
 
 /** The backend a storage helper writes to. A helper declares its own, so a caller never tells one apart with `instanceof`. */
 export class StorageTypes {
@@ -38,8 +44,8 @@ export class S3Defaults {
 
 /** Size ceilings the storage helpers enforce: a name or key in UTF-8 bytes, and the keys one S3 listing call returns. */
 export class StorageLimits {
-  static readonly MAX_SEGMENT_BYTES = 255;
-  static readonly MAX_KEY_BYTES = 1024;
+  static readonly MAX_SEGMENT_SIZE: ISize = { value: 255, unit: SizeUnits.BYTE };
+  static readonly MAX_KEY_SIZE: ISize = { value: 1024, unit: SizeUnits.BYTE };
   static readonly MAX_LIST_KEYS = 1000;
 }
 
