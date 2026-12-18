@@ -164,7 +164,10 @@ export class LoggerScopeRewriter {
 
       const bindings = statement.importClause?.namedBindings;
 
-      if (!bindings || statement.importClause?.isTypeOnly) {
+      if (
+        !bindings ||
+        statement.importClause?.phaseModifier === typescript.SyntaxKind.TypeKeyword
+      ) {
         continue;
       }
 
@@ -405,7 +408,8 @@ export class LoggerScopeRewriter {
       ) {
         const bindings = statement.importClause?.namedBindings;
         const isNamed = bindings && typescript.isNamedImports(bindings);
-        const isTypeImport = statement.importClause?.isTypeOnly === true;
+        const isTypeImport =
+          statement.importClause?.phaseModifier === typescript.SyntaxKind.TypeKeyword;
         const typed =
           isNamed &&
           bindings.elements.some((element) => {

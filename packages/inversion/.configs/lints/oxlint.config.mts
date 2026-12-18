@@ -3,6 +3,7 @@ import { oxlintConfigs } from '@venizia/dev-configs/linters/oxlint';
 
 export default defineConfig({
   ...oxlintConfigs,
+  rules: { ...oxlintConfigs.rules, 'typescript/no-deprecated': 'error' },
   overrides: [
     ...(oxlintConfigs.overrides ?? []),
     {

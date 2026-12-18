@@ -566,7 +566,7 @@ Use the centralized TypeScript configs:
 | `noEmitOnError` | `true` | A type error emits nothing - the build fails loudly |
 
 Every package in the monorepo pins **TypeScript `^6.0.3`**; `@venizia/dev-configs` accepts
-`^5.0.0 || ^6.0.0`. Do not upgrade past 6 - `typescript-eslint` breaks. oxlint's type-aware engine is built on TypeScript 7 and still works with a project on 6.
+`^6.0.0`. Do not upgrade past 6 - `typescript-eslint` breaks. oxlint's type-aware engine is built on TypeScript 7 and still works with a project on 6.
 
 > [!WARNING]
 > Bun ignores an `extends` that names a package, so none of the options above reach `bun run` or

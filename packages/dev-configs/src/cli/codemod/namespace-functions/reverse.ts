@@ -200,7 +200,7 @@ export class NamespaceFunctionsReverse {
       if (
         !t.isImportDeclaration(statement) ||
         !t.isStringLiteral(statement.moduleSpecifier) ||
-        statement.importClause?.isTypeOnly ||
+        statement.importClause?.phaseModifier === t.SyntaxKind.TypeKeyword ||
         !named ||
         !t.isNamedImports(named)
       ) {
@@ -459,7 +459,7 @@ export class NamespaceFunctionsReverse {
         !t.isImportDeclaration(statement) ||
         !named ||
         !t.isNamedImports(named) ||
-        statement.importClause?.isTypeOnly
+        statement.importClause?.phaseModifier === t.SyntaxKind.TypeKeyword
       ) {
         continue;
       }

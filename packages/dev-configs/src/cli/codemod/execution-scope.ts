@@ -596,7 +596,7 @@ export class ExecutionScopeRewrite {
 
         if (!isIgnis(statement)) {
           bind({ node: statement, local: element.name.text, imported });
-        } else if (!clause.isTypeOnly && !element.isTypeOnly) {
+        } else if (clause.phaseModifier !== ts.SyntaxKind.TypeKeyword && !element.isTypeOnly) {
           framework.set(imported, element.name.text);
         }
       }
@@ -912,7 +912,7 @@ export class ExecutionScopeRewrite {
 
       return (
         moduleOf(statement) === IGNIS_MODULE &&
-        !clause?.isTypeOnly &&
+        clause?.phaseModifier !== ts.SyntaxKind.TypeKeyword &&
         clause?.namedBindings &&
         ts.isNamedImports(clause.namedBindings)
       );
@@ -978,7 +978,7 @@ export class ExecutionScopeRewrite {
       });
       const braces = names.length > 0 ? `{ ${names.join(', ')} }` : undefined;
       const rest = namespace ? clause.namedBindings?.getText(file) : braces;
-      const type = clause.isTypeOnly ? 'type ' : '';
+      const type = clause.phaseModifier === ts.SyntaxKind.TypeKeyword ? 'type ' : '';
 
       edits.push({
         start: clause.getStart(file),

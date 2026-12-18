@@ -446,6 +446,7 @@ describe('search <-> relational parity - the deprecated toWhere cannot answer wr
       let caught: TThrown | undefined;
 
       try {
+        // eslint-disable-next-line @typescript-eslint/no-deprecated -- this test pins the deprecated method's refusal for as long as it ships
         dialect.toWhere({ where: { or: [] } });
       } catch (error) {
         caught = error as TThrown;
@@ -459,6 +460,7 @@ describe('search <-> relational parity - the deprecated toWhere cannot answer wr
     });
 
     test(`${name}: toWhere still returns a plain string for an ordinary where`, () => {
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- this test pins the deprecated method's result for as long as it ships
       expect(dialect.toWhere({ where: { status: 'active' } })).toBeTypeOf('string');
     });
   }

@@ -92,3 +92,21 @@ utilities-renamed-2:
     steps:
       - "Pin @venizia/ignis and @venizia/ignis-helpers to 0.5.0, then run bun node_modules/.bin/devz codemod class-renames --write --all --reverse (it gives the eight old class names back, with readResultRows; put the MailMessage calls back by hand)."
   data: Nothing stored changes.
+
+typescript-6-required:
+  symbols: [typescript]
+  upgrade:
+    before: |-
+      "devDependencies": {
+        "typescript": "^5.0.0"
+      }
+    after: |-
+      "devDependencies": {
+        "typescript": "^6.0.0"
+      }
+    steps:
+      - "Upgrade typescript to ^6.0.0 in every package that depends on @venizia/ignis-boot or @venizia/dev-configs, then run your typecheck."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-boot and @venizia/dev-configs to 0.5.0, which accept TypeScript 5 and 6."
+  data: Nothing stored changes.

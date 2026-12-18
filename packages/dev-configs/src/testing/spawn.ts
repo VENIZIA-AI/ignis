@@ -10,10 +10,10 @@ export class Spawn {
    * SIGKILL, and throws naming the command instead of returning a half-finished result.
    */
   static syncBounded<
-    const In extends Bun.SpawnOptions.Writable = 'ignore',
-    const Out extends Bun.SpawnOptions.Readable = 'pipe',
-    const Err extends Bun.SpawnOptions.Readable = 'pipe',
-  >(opts: Bun.SpawnOptions.SpawnSyncOptions<In, Out, Err> & { cmd: string[]; onExit?: undefined }) {
+    const In extends Bun.Spawn.Writable = 'ignore',
+    const Out extends Bun.Spawn.Readable = 'pipe',
+    const Err extends Bun.Spawn.Readable = 'pipe',
+  >(opts: Bun.Spawn.SpawnSyncOptions<In, Out, Err> & { cmd: string[]; onExit?: undefined }) {
     const timeout = opts.timeout ?? SPAWN_TIMEOUT_MS;
     const result = Bun.spawnSync<In, Out, Err>({
       ...opts,

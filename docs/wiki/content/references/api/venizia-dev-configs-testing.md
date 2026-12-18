@@ -101,7 +101,7 @@ export declare class Spawn {
      * outlived by a stuck child - one such child once stalled a whole suite for 770s - so this kills with
      * SIGKILL, and throws naming the command instead of returning a half-finished result.
      */
-    static syncBounded<const In extends Bun.SpawnOptions.Writable = 'ignore', const Out extends Bun.SpawnOptions.Readable = 'pipe', const Err extends Bun.SpawnOptions.Readable = 'pipe'>(opts: Bun.SpawnOptions.SpawnSyncOptions<In, Out, Err> & {
+    static syncBounded<const In extends Bun.Spawn.Writable = 'ignore', const Out extends Bun.Spawn.Readable = 'pipe', const Err extends Bun.Spawn.Readable = 'pipe'>(opts: Bun.Spawn.SpawnSyncOptions<In, Out, Err> & {
         cmd: string[];
         onExit?: undefined;
     }): Bun.SyncSubprocess<Out, Err>;

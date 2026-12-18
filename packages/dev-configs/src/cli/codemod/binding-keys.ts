@@ -151,7 +151,7 @@ export class BindingKeysCodemod {
 
       const module = statement.moduleSpecifier.text;
       const bindings = statement.importClause?.namedBindings;
-      const isTypeOnly = statement.importClause?.isTypeOnly === true;
+      const isTypeOnly = statement.importClause?.phaseModifier === ts.SyntaxKind.TypeKeyword;
 
       if (bindings === undefined || !ts.isNamedImports(bindings)) {
         continue;
