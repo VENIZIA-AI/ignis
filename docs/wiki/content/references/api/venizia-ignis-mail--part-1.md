@@ -9,27 +9,27 @@ description: "Every export of @venizia/ignis/mail, from the built declarations (
 
 Part 1 of 2 of [`@venizia/ignis/mail`](/references/api/venizia-ignis-mail).
 
-## `AmazonSesTransportHelper`
+## `AmazonSESTransportHelper`
 
 *class*
 
 Amazon SES transport over the HTTPS API (`@aws-sdk/client-sesv2`), sending each message as a raw MIME body.
 
 ```ts
-export declare class AmazonSesTransportHelper extends BaseHelper implements IMailTransport {
+export declare class AmazonSESTransportHelper extends BaseHelper implements IMailTransport {
     private client;
     private sendEmailCommandConstructor;
     private getAccountCommandConstructor;
     private module?;
     constructor(opts: {
-        config: TAmazonSesConfig;
-        module?: TAmazonSesModule;
+        config: TAmazonSESConfig;
+        module?: TAmazonSESModule;
     });
     send(message: IMailMessage): Promise<IMailSendResult>;
     verify(): Promise<boolean>;
     close(): Promise<void>;
-    configure(config: TAmazonSesConfig): void;
-    protected buildClient(config: TAmazonSesConfig): TAmazonSesClient;
+    configure(config: TAmazonSESConfig): void;
+    protected buildClient(config: TAmazonSESConfig): TAmazonSESClient;
     private validateConfig;
 }
 ```
@@ -134,14 +134,14 @@ export declare class DirectMailExecutorHelper extends BaseHelper implements IMai
 
 Source: `packages/core-server/src/components/mail/helpers/executors/direct-executor.helper.ts`
 
-## `IAmazonSesClient`
+## `IAmazonSESClient`
 
 *interface*
 
 The part of an `@aws-sdk/client-sesv2` client the transport calls; `send` resolves with the command's output.
 
 ```ts
-export interface IAmazonSesClient {
+export interface IAmazonSESClient {
     send(command: object): Promise<unknown>;
     destroy?(): void;
 }
@@ -149,30 +149,30 @@ export interface IAmazonSesClient {
 
 Source: `packages/core-server/src/components/mail/common/types/options.ts`
 
-## `IAmazonSesMailOptions`
+## `IAmazonSESMailOptions`
 
 *interface*
 
 Mail options for the `amazon-ses` provider (SES HTTPS API); use `nodemailer` for SES over SMTP.
 
 ```ts
-export interface IAmazonSesMailOptions extends IBaseMailOptions {
+export interface IAmazonSESMailOptions extends IBaseMailOptions {
     provider: 'amazon-ses';
-    config: TAmazonSesConfig;
-    module?: TAmazonSesModule;
+    config: TAmazonSESConfig;
+    module?: TAmazonSESModule;
 }
 ```
 
 Source: `packages/core-server/src/components/mail/common/types/options.ts`
 
-## `IAmazonSesSendEmailInput`
+## `IAmazonSESSendEmailInput`
 
 *interface*
 
 The input of a `SendEmailCommand`: the sender, the recipients and the raw MIME body.
 
 ```ts
-export interface IAmazonSesSendEmailInput {
+export interface IAmazonSESSendEmailInput {
     FromEmailAddress?: string;
     Destination: {
         ToAddresses: string[];
@@ -1020,14 +1020,14 @@ export declare class MailMessage {
 
 Source: `packages/core-server/src/components/mail/message/message.ts`
 
-## `MailMime`
+## `MailMIME`
 
 *class*
 
 Builds the MIME pieces the Amazon SES transport sends: the raw message and RFC 5322 address headers.
 
 ```ts
-export declare class MailMime {
+export declare class MailMIME {
     /** Escapes `\` and `"` so a value can sit inside a quoted string: a display name, a MIME parameter. */
     static escapeQuotedString(opts: {
         value: string;
@@ -1272,7 +1272,7 @@ Source: `packages/core-server/src/components/mail/helpers/transporters/nodemail-
 
 *class*
 
-Generates zero-padded numeric codes through `NumericUidHelper`, uniformly distributed. `generateCode` throws unless `10 ** length` is an integer up to 2 ** 48.
+Generates zero-padded numeric codes through `NumericUIDHelper`, uniformly distributed. `generateCode` throws unless `10 ** length` is an integer up to 2 ** 48.
 
 ```ts
 export declare class NumericCodeGenerator extends BaseHelper implements IVerificationCodeGenerator {
@@ -1287,7 +1287,7 @@ Source: `packages/core-server/src/components/mail/services/generators/numeric-co
 
 *class*
 
-Generates base64url tokens from random bytes, through `TokenUidHelper`. `generateToken` throws
+Generates base64url tokens from random bytes, through `TokenUIDHelper`. `generateToken` throws
 unless `bytes` is an integer of at least 16 (128 bits): a shorter token can be guessed offline.
 
 ```ts
@@ -1299,28 +1299,28 @@ export declare class RandomTokenGenerator extends BaseHelper implements IVerific
 
 Source: `packages/core-server/src/components/mail/services/generators/random-token.ts`
 
-## `TAmazonSesClient`
+## `TAmazonSESClient`
 
 *type*
 
 An Amazon SES client with the command classes the transport sends and verifies with.
 
 ```ts
-export type TAmazonSesClient = Pick<TAmazonSesModule, 'SendEmailCommand' | 'GetAccountCommand'> & {
-    client: IAmazonSesClient;
+export type TAmazonSESClient = Pick<TAmazonSESModule, 'SendEmailCommand' | 'GetAccountCommand'> & {
+    client: IAmazonSESClient;
 };
 ```
 
 Source: `packages/core-server/src/components/mail/common/types/options.ts`
 
-## `TAmazonSesConfig`
+## `TAmazonSESConfig`
 
 *type*
 
 Amazon SES client configuration: `region` is required; `credentials` and `endpoint` are optional.
 
 ```ts
-export type TAmazonSesConfig = {
+export type TAmazonSESConfig = {
     region: string;
     credentials?: {
         accessKeyId: string;
@@ -1333,16 +1333,16 @@ export type TAmazonSesConfig = {
 
 Source: `packages/core-server/src/components/mail/common/types/options.ts`
 
-## `TAmazonSesModule`
+## `TAmazonSESModule`
 
 *type*
 
 Same story as {@link TNodemailerModule} - a compiled binary hands this over explicitly since there is no `node_modules` to resolve `@aws-sdk/client-sesv2` against.
 
 ```ts
-export type TAmazonSesModule<TConfig = TAmazonSesConfig, TClient extends IAmazonSesClient = IAmazonSesClient> = {
+export type TAmazonSESModule<TConfig = TAmazonSESConfig, TClient extends IAmazonSESClient = IAmazonSESClient> = {
     SESv2Client: new (config: TConfig) => TClient;
-    SendEmailCommand: new (input: IAmazonSesSendEmailInput) => object;
+    SendEmailCommand: new (input: IAmazonSESSendEmailInput) => object;
     GetAccountCommand: new (input: object) => object;
 };
 ```
