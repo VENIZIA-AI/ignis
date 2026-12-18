@@ -1,3 +1,5 @@
+import { UnitValue, type IDuration } from '../common/units';
+
 /**
  * Reads the JUnit report of `bun test --reporter=junit` and says where the test time and the test
  * count are: per file, per package, the heaviest files, duplicates by name, files that assert nothing,
@@ -6,8 +8,6 @@
  * The numbers are only as good as the run that made them: a `--parallel` run times each file under
  * contention, so a file that takes 7 s there can take 1 s alone. Re-time a suspect file alone.
  */
-import { UnitValue, type IDuration } from '../common/units';
-
 export interface ITestWeightInput {
   /** Names the report in the output: the package. */
   label: string;

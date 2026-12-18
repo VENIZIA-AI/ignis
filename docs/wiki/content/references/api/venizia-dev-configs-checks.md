@@ -7,9 +7,7 @@ description: "Every export of @venizia/dev-configs/checks, from the built declar
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-43 exports, 42 with TSDoc.
-
-Without TSDoc (1): `ITestWeightInput`.
+43 exports, 43 with TSDoc.
 
 ## `CandidateExpectations`
 
@@ -565,6 +563,13 @@ Source: `packages/dev-configs/src/checks/test-weight.ts`
 ## `ITestWeightInput`
 
 *interface*
+
+Reads the JUnit report of `bun test --reporter=junit` and says where the test time and the test
+count are: per file, per package, the heaviest files, duplicates by name, files that assert nothing,
+and skips. The first step of the trim-tests method (`.agents/knowledge/process/trimming-tests.md`).
+
+The numbers are only as good as the run that made them: a `--parallel` run times each file under
+contention, so a file that takes 7 s there can take 1 s alone. Re-time a suspect file alone.
 
 ```ts
 export interface ITestWeightInput {
