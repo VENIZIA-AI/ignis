@@ -31,6 +31,7 @@ class EmptyHydrateApp extends BaseApplication {
 }
 
 const originalNodeEnv = process.env.NODE_ENV;
+
 afterEach(() => {
   process.env.NODE_ENV = originalNodeEnv;
   delete process.env[MISSING_SOURCE];

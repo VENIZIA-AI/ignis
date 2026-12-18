@@ -62,6 +62,7 @@ export class Echo {
 
 /** The longest piece of a rejected value an error message echoes: a long value would flood a log line. */
 const ECHO_LIMIT = 40;
+
 const ECHO_ELLIPSIS = '...';
 
 /**

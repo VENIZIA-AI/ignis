@@ -4,10 +4,12 @@ import { dirname, resolve } from 'node:path';
 import { describe, expect, test } from 'bun:test';
 
 const PACKAGE_DIRECTORY = resolve(__dirname, '..', '..', '..');
+
 const ROOT_BARREL = resolve(PACKAGE_DIRECTORY, 'src', 'index.ts');
 
 /** Top-level static `import`/`export ... from` specifiers. `import type` is erased at build and a dynamic `import()` or `require()` inside a function is lazy - both stay out on purpose. `#src/` is the package's own `src` alias. */
 const STATIC_SPECIFIER = /^(?:import|export)\s(?!type\s)[^;]*?\sfrom\s+['"]([^'"]+)['"]/gm;
+
 const BARE_IMPORT = /^import\s+['"]([^'"]+)['"]/gm;
 
 const packageNameOf = (specifier: string): string => {

@@ -11,7 +11,9 @@ import { join } from 'node:path';
 import tls from 'node:tls';
 
 const CHILD = join(import.meta.dir, 'fixtures', 'pinned-child.ts');
+
 const PACKAGE_DIR = join(import.meta.dir, '..', '..', '..');
+
 const hasOpenSSL = Bun.which('openssl') !== null;
 
 const runChild = async (env: Record<string, string>) => {

@@ -8,6 +8,7 @@ import { describe, expect, test } from 'bun:test';
  * through a package import.
  */
 const ROOT = resolve(import.meta.dir, '../../../../..');
+
 const MAPPING_FILE = join(
   ROOT,
   'packages/dev-configs/src/cli/codemod/namespace-functions/mappings/boot.ts',
@@ -24,6 +25,7 @@ interface IMapping {
 }
 
 const mappingModule = await import(MAPPING_FILE);
+
 const { BOOT_MAPPINGS } = mappingModule as { BOOT_MAPPINGS: ReadonlyArray<IMapping> };
 
 /** The src module behind each specifier of this package. */

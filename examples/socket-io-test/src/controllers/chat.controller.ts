@@ -12,6 +12,7 @@ import { getError, HTTP } from '@venizia/ignis-helpers';
 import { SocketIOConstants, type SocketIOServerHelper } from '@venizia/ignis-helpers/socket-io';
 
 const MessageRequestSchema = z.object({ message: z.string().min(1) });
+
 const MessageResponseSchema = z.object({ sent: z.boolean(), room: z.string() });
 
 const RouteConfigs = {

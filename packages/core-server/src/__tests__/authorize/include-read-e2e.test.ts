@@ -73,6 +73,7 @@ const ordersTable = pgTable('IncludeReadOrder', {
   id: integer('id').primaryKey(),
   title: text('title').notNull(),
 });
+
 const invoicesTable = pgTable('IncludeReadInvoice', {
   id: integer('id').primaryKey(),
   orderId: integer('order_id').notNull(),
@@ -87,6 +88,7 @@ const orderRelations: TRelationConfig[] = [
     metadata: { relationName: 'order' },
   },
 ];
+
 const invoiceRelations: TRelationConfig[] = [
   {
     name: 'order',
@@ -117,6 +119,7 @@ const shopsTable = pgTable('IncludeReadShop', {
   id: integer('id').primaryKey(),
   ownerId: integer('owner_id').notNull(),
 });
+
 const shopItemsTable = pgTable('IncludeReadShopItem', {
   id: integer('id').primaryKey(),
   shopId: integer('shop_id')
@@ -258,6 +261,7 @@ class PolicyAdapter implements FilteredAdapter {
 }
 
 let application: IncludeReadApplication;
+
 let authorizeOptions: IAuthorizeOptions = { defaultDecision: 'deny' };
 
 const orders = () => {

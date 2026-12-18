@@ -6,6 +6,7 @@ import { PurityCheck, PurityManifest, PurityProbe, PurityVerdicts } from '../../
 import type { IPurityClaim, IPurityEntry } from '../../../checks';
 
 const REPOSITORY_ROOT = join(__dirname, '../../../../../..');
+
 const SCRATCH = join(REPOSITORY_ROOT, '.agents/local/tmp');
 
 /** A throwaway repository: packages/<name>/package.json with the given `exports`, and built files. */

@@ -15,7 +15,9 @@ const SASL = {
 };
 
 const TOPIC = 'kaf-t1';
+
 const CLIENT_ID = process.argv[2] ?? 'ignis-test-consumer';
+
 const GROUP_ID = process.argv[3] ?? 'ignis-test-consumer-group';
 
 // --- Consumer ---

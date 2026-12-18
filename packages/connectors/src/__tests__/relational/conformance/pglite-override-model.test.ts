@@ -24,6 +24,7 @@ const ownerTable = pgTable('override_owner', {
   id: integer('id').primaryKey(),
   deletedAt: text('deleted_at'),
 });
+
 const toyTable = pgTable('override_toy', {
   id: integer('id').primaryKey(),
   ownerId: integer('owner_id').references(() => {
@@ -37,6 +38,7 @@ const OwnerBase = ModelFactory.defineEntity({
     return { toys: many(toyTable, { relationName: 'owner' }) };
   },
 });
+
 const ToyBase = ModelFactory.defineEntity({
   table: toyTable,
   relations: () => {
@@ -92,9 +94,12 @@ class OverrideDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchema
 }
 
 let client: PGlite;
+
 // The override is a model of its own name: its registration is the thing under test.
 const overrideClass = ChildOwner;
+
 let parentRepository: PGliteDefaultRepository<typeof ownerTable>;
+
 let toyRepository: PGliteDefaultRepository<typeof toyTable>;
 
 beforeAll(async () => {

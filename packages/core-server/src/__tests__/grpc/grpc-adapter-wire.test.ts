@@ -19,6 +19,7 @@ const GreeterService = serviceDesc(
   ),
   0,
 );
+
 const PATH = '/api/grpc/greeter.v1.GreeterService/SayHello';
 
 const seen: { aborted: string[]; header?: string; contextHeader?: string; left?: number } = {
@@ -57,10 +58,13 @@ class GreeterController extends BaseGRPCController {
 }
 
 const controller = new GreeterController({ scope: 'GreeterController', path: '/grpc' });
+
 controller.service = GreeterService;
+
 await controller.configure();
 
 const application = new Hono();
+
 application.use(
   '*',
   requestId({
@@ -69,7 +73,9 @@ application.use(
     },
   }),
 );
+
 application.use('*', cors({ origin: 'https://app.example' }));
+
 // A middleware that reads the body first leaves it to Hono's cache: the adapter then rebuilds the request from it.
 application.use('*', async (context, next) => {
   if (context.req.header('x-read-body')) {
@@ -78,7 +84,9 @@ application.use('*', async (context, next) => {
 
   await next();
 });
+
 application.route('/api/grpc', controller.getRouter());
+
 const server = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: application.fetch });
 
 afterAll(async () => {

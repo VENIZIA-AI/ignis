@@ -6,6 +6,7 @@ import { z } from '@hono/zod-openapi';
 import { describe, expect, test } from 'bun:test';
 
 const Body = z.object({ name: z.string() });
+
 const responses = OpenAPIResponse.json({ schema: Body });
 
 const everything = {

@@ -59,6 +59,7 @@ class TimestampDataSource extends BaseSqliteDataSource<
 class TimestampEventRepository extends DefaultSqliteRepository<typeof eventTable> {}
 
 let client: Client;
+
 let repository: TimestampEventRepository;
 
 beforeAll(async () => {

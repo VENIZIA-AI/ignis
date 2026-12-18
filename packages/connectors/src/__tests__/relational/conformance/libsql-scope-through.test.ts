@@ -25,7 +25,9 @@ import { relatedOf } from './related-rows.ts';
  * against libsql. The model registry is keyed by table name for the whole process, so these tables have their own names.
  */
 const PRODUCT_TABLE = 'lite_through_product';
+
 const VARIANT_TABLE = 'lite_through_variant';
+
 const OPTION_TABLE = 'lite_through_option';
 
 const productTable = sqliteTable(PRODUCT_TABLE, {
@@ -160,8 +162,11 @@ class ThroughSqliteDataSource extends BaseSqliteDataSource<
 }
 
 let client: Client;
+
 let products: DefaultSqliteRepository<typeof productTable>;
+
 let variants: DefaultSqliteRepository<typeof variantTable>;
+
 let options: DefaultSqliteRepository<typeof optionTable>;
 
 beforeAll(async () => {

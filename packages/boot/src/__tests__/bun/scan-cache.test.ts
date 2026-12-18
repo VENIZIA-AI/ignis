@@ -6,10 +6,13 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const FIXTURES = resolve(process.cwd(), 'src', '__tests__', 'fixtures');
+
 const STUB = resolve(process.cwd(), 'src', '__tests__', 'bun', 'kernel-stub.ts');
+
 const AUTO = resolve(process.cwd(), 'src', 'bun', 'auto.ts');
 
 let workspace = '';
+
 let app = '';
 
 const copyApp = (name: string): string => {

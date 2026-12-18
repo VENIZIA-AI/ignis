@@ -34,6 +34,7 @@ const postTable = pgTable('nof_post', {
   name: text('name').notNull(),
   deletedAt: timestamp('deleted_at'),
 });
+
 const commentTable = pgTable('nof_comment', {
   id: serial('id').primaryKey(),
   postId: integer('post_id')
@@ -51,6 +52,7 @@ const PostBase = ModelFactory.defineEntity({
     return { comments: many(commentTable, { relationName: 'post' }) };
   },
 });
+
 @model({
   name: 'nof_post',
   type: 'entity',
@@ -64,6 +66,7 @@ const CommentBase = ModelFactory.defineEntity({
     return { post: one(postTable) };
   },
 });
+
 @model({
   name: 'nof_comment',
   type: 'entity',
@@ -110,7 +113,9 @@ class NofDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchema, {},
 }
 
 let client: PGlite;
+
 let posts: PGliteSoftDeletableRepository<typeof postTable>;
+
 let comments: PGliteDefaultRepository<typeof commentTable>;
 
 beforeAll(async () => {

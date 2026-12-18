@@ -98,7 +98,9 @@ const refusal = async (task: Promise<unknown>) => {
 };
 
 const RAW = { mode: SearchModes.RAW, params: { q: '*' } };
+
 const KEYWORD = { mode: SearchModes.KEYWORD, query: 'foo', queryBy: ['title'] };
+
 const MULTI = { searches: [{ collection: 'products', query: 'foo' }] };
 
 describe('an unscoped controller that did not opt in', () => {

@@ -3,6 +3,7 @@ import { HTTPRepository } from '#src/http/repository';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 const originalFetch = globalThis.fetch;
+
 afterEach(() => {
   globalThis.fetch = originalFetch;
 });

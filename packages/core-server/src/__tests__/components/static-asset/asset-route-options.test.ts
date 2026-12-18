@@ -11,7 +11,9 @@ import { describe, expect, test } from 'bun:test';
  */
 
 const MAX_BYTES = 100;
+
 const MAX_FILES = 2;
+
 const CEILING =
   MAX_FILES * (MAX_BYTES + StaticAssetRouteOptions.ENVELOPE_BYTES_PER_FILE) +
   StaticAssetRouteOptions.ENVELOPE_BYTES_BASE;

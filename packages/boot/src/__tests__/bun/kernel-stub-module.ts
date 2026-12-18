@@ -6,6 +6,7 @@ const passThrough = () => {
 };
 
 export const service = passThrough;
+
 export const repository = passThrough;
 
 export class ArtifactGroup {

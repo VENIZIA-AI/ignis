@@ -16,6 +16,7 @@ const FROM_BCRYPT_PACKAGE = {
   split72: '$2b$04$NaiY0vTJvBZnF5s34brp4Ol/8xx5kMWz9zUeYle32DYPoXbzWfoeu',
   exact72: '$2b$04$Vqh2mNtnrWgH01ZTp/PnNeclGcVy1LGG7Typrr.oWKentfrT/cV.u',
 };
+
 // "hunter2" hashed by Bun.password with argon2id: a stored format that is not bcrypt
 const ARGON2 =
   '$argon2id$v=19$m=1024,t=1,p=1$lQPR0060pxQb8ak/JAka8taGZh5mHOX8FF2hCG81SJI$T8+N2rklcECgYbgynSnOgMLriechjoXZCz53O/HSTh4';

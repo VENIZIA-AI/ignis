@@ -8,8 +8,11 @@ import { oxlintConfigs } from '../linters/oxlint';
 setDefaultTimeout(30_000);
 
 const OXLINT = join(__dirname, '../../node_modules/.bin/oxlint');
+
 const RULES = ['func-style', 'no-console', 'default-case'];
+
 const CODE = `export function pick(value: string) {\n  switch (value) {\n    case 'a': {\n      console.log(value);\n      break;\n    }\n  }\n}\n`;
+
 const roots: Array<string> = [];
 
 afterAll(() => {

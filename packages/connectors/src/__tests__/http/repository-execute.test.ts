@@ -6,6 +6,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { z } from 'zod';
 
 const originalFetch = globalThis.fetch;
+
 afterEach(() => {
   globalThis.fetch = originalFetch;
 });

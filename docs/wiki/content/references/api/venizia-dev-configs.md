@@ -7,7 +7,7 @@ description: "Every export of @venizia/dev-configs, from the built declarations 
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-0 exports, 0 with TSDoc. 80 more are re-exported from other entries (listed at the end).
+0 exports, 0 with TSDoc. 81 more are re-exported from other entries (listed at the end).
 
 ## Re-exported
 
@@ -15,6 +15,7 @@ description: "Every export of @venizia/dev-configs, from the built declarations 
 - `AstNodeTypes` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `AwaitSupport` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `BaseOxlintConfig` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
+- `BlankLineBetweenDeclarationsRule` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `BrowserAPIPatterns` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `BrowserOxlintConfig` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
 - `BunCompiler` from [`@venizia/dev-configs/compilers`](/references/api/venizia-dev-configs-compilers)

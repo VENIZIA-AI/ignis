@@ -4,6 +4,7 @@ import { getTableConfig as getPgTableConfig, PgTable } from 'drizzle-orm/pg-core
 import { getTableConfig as getSqliteTableConfig, SQLiteTable } from 'drizzle-orm/sqlite-core';
 
 export type TPgTableConfig = ReturnType<typeof getPgTableConfig>;
+
 export type TSqliteTableConfig = ReturnType<typeof getSqliteTableConfig>;
 
 /** The config Drizzle gives for a table of an engine: the entity's own table decides which one. */
@@ -17,6 +18,7 @@ export type TTableConfigOf<Schema> = Schema extends PgTable
 const DRIZZLE_SCHEMA = Symbol.for('drizzle:Schema');
 
 const pgConfigs = new WeakMap<PgTable, TPgTableConfig>();
+
 const sqliteConfigs = new WeakMap<SQLiteTable, TSqliteTableConfig>();
 
 /** Drizzle's own table config of an entity's table, read once for each table, and the table a model registers from it. */

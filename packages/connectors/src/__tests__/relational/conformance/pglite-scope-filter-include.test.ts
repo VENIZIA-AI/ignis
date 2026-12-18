@@ -30,9 +30,13 @@ import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
  * resolving each relation's OWN `access` from its OWN `@model` settings.
  */
 const MERCHANT_TABLE = 'scope_include_merchant';
+
 const PRODUCT_TABLE = 'scope_include_product';
+
 const PRODUCT_OPEN_TABLE = 'scope_include_product_open';
+
 const PRODUCT_ALLOW_TABLE = 'scope_include_product_allow';
+
 const REVIEW_TABLE = 'scope_include_review';
 
 const merchantTable = pgTable(MERCHANT_TABLE, {
@@ -141,8 +145,11 @@ class ScopeResolutionError extends Error {}
 type TTenantState = TNullable<string> | '__throw__';
 
 let currentMerchantTenant: TTenantState = 'tenant-a';
+
 let currentProductTenant: TTenantState = 'tenant-a';
+
 let currentAllowProductTenant: TNullable<string> = null;
+
 let currentReviewTenant: TTenantState = 'tenant-a';
 
 /** What the product and review resolvers were called with: an included relation is a READ. */
@@ -256,18 +263,22 @@ const merchantRelationsBuilt = RelationsFactory.create({
   source: merchantTable,
   relations: merchantRelationsConfig,
 });
+
 const productRelationsBuilt = RelationsFactory.create({
   source: productTable,
   relations: productRelationsConfig,
 });
+
 const productOpenRelationsBuilt = RelationsFactory.create({
   source: productOpenTable,
   relations: productOpenRelationsConfig,
 });
+
 const productAllowRelationsBuilt = RelationsFactory.create({
   source: productAllowTable,
   relations: productAllowRelationsConfig,
 });
+
 const reviewRelationsBuilt = RelationsFactory.create({
   source: reviewTable,
   relations: reviewRelationsConfig,
@@ -325,7 +336,9 @@ interface IMerchantRow {
 }
 
 let client: PGlite;
+
 let dataSource: ScopeIncludeDataSource;
+
 let merchantRepository: PGliteDefaultRepository<typeof merchantTable>;
 
 beforeAll(async () => {

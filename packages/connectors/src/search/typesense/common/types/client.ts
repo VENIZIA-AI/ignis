@@ -22,19 +22,23 @@ interface ITypesenseDocumentsAPI {
   /** The export as a stream of NDJSON text: a Node `Readable` (`typesense-js`), which is async-iterable. */
   exportStream(options?: unknown): Promise<AsyncIterable<string | Uint8Array>>;
 }
+
 interface ITypesenseDocumentAPI {
   retrieve(): Promise<unknown>;
   update(partialDocument: unknown, options?: unknown): Promise<unknown>;
   delete(options?: unknown): Promise<unknown>;
 }
+
 interface ITypesenseSynonymSetAPI {
   upsert(params: unknown): Promise<unknown>;
   retrieve(): Promise<unknown>;
   delete(): Promise<unknown>;
 }
+
 interface ITypesenseSynonymSetsAPI {
   retrieve(): Promise<unknown>;
 }
+
 interface ITypesenseCollectionAPI {
   documents(): ITypesenseDocumentsAPI;
   documents(documentId: string): ITypesenseDocumentAPI;
@@ -43,16 +47,20 @@ interface ITypesenseCollectionAPI {
   delete(options?: unknown): Promise<unknown>;
   exists(): Promise<boolean>;
 }
+
 interface ITypesenseCollectionsAPI {
   create(schema: CollectionCreateSchema): Promise<CollectionSchema>;
   retrieve(options?: unknown): Promise<CollectionSchema[]>;
 }
+
 interface ITypesenseAliasAPI {
   retrieve(): Promise<unknown>;
 }
+
 interface ITypesenseAliasesAPI {
   upsert(name: string, mapping: unknown): Promise<unknown>;
 }
+
 /** Narrow structural view of the Typesense client the connector needs, so a test fake can stand in for the real `Client`. */
 export interface ITypesenseClientLike {
   collections(): ITypesenseCollectionsAPI;

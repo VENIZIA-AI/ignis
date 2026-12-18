@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
 const CORE = resolve(process.cwd(), 'src', '__tests__', 'fixtures', 'groups', 'core');
+
 const GROUPS_FILE = resolve(CORE, 'src', 'groups.ts');
 
 const rewrite = (source: string) => {

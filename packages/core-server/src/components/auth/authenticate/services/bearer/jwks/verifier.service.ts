@@ -19,6 +19,7 @@ import { JWKSURLPolicy } from '../../jwks-url-policy/index.ts';
 import { AbstractJWKSTokenService } from './abstract.service.ts';
 
 const DEFAULT_CACHE_TTL: IDuration = { value: 12, unit: DurationUnits.HOUR };
+
 const DEFAULT_COOLDOWN: IDuration = { value: 30, unit: DurationUnits.SECOND };
 
 /** Verifies tokens against a remote JWKS fetched from `jwksURL`. The key set is cached for `cacheTTL` (default 12 hours) with a `cooldown` refetch cooldown (default 30 seconds). */

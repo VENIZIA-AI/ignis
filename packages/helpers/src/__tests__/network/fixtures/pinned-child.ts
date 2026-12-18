@@ -15,9 +15,13 @@ await mock.module('node:dns/promises', () => {
 });
 
 const { URLGuard } = await import('#src/modules/network/url/safety/guard');
+
 const { createFetchGuarded } = await import('./guarded');
+
 const fetchGuarded = createFetchGuarded({ engine: URLGuard });
+
 const { URLPolicy } = await import('#src/modules/network/url/safety/policy');
+
 const { URLSchemes } = await import('#src/modules/network/url/safety/common/constants');
 
 const original = URLPolicy.isNonPublicAddress.bind(URLPolicy);
@@ -27,6 +31,7 @@ spyOn(URLPolicy, 'isNonPublicAddress').mockImplementation((opts) => {
 });
 
 const port = process.env.PIN_PORT;
+
 const policy = { allowedSchemes: [URLSchemes.HTTP, URLSchemes.HTTPS] };
 
 describe('pinned fetch in a child process', () => {

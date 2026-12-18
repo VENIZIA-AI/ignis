@@ -21,6 +21,7 @@ const ownerTable = pgTable('one_defaults_owner', {
   name: text('name'),
   deletedAt: text('deleted_at'),
 });
+
 const toyTable = pgTable('one_defaults_toy', {
   id: integer('id').primaryKey(),
   ownerId: integer('owner_id').references(() => {
@@ -34,6 +35,7 @@ const OwnerBase = ModelFactory.defineEntity({
     return { toys: many(toyTable, { relationName: 'owner' }) };
   },
 });
+
 const ToyBase = ModelFactory.defineEntity({
   table: toyTable,
   relations: () => {
@@ -45,12 +47,14 @@ const where = { deletedAt: null };
 
 @model({ name: 'one_defaults_toy', type: 'entity' })
 class Toy extends ToyBase {}
+
 @model({
   name: 'one_defaults_owner',
   type: 'entity',
   settings: { query: { filter: { where, fields: ['id'] } } },
 })
 class WithFields extends OwnerBase {}
+
 @model({
   name: 'one_defaults_owner_WithInclude',
   type: 'entity',
@@ -100,7 +104,9 @@ class DefaultsDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchema
 }
 
 let client: PGlite;
+
 let withFields: PGliteDefaultRepository<typeof ownerTable>;
+
 let withInclude: PGliteDefaultRepository<typeof ownerTable>;
 
 beforeAll(async () => {

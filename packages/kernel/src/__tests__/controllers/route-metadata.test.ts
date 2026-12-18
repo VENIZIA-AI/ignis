@@ -16,6 +16,7 @@ import { untyped } from '../support/untyped.ts';
 import { StubRepository } from './stub-repository.ts';
 
 const responses = OpenAPIResponse.json({ schema: z.object({ ok: z.boolean() }) });
+
 const guarded = {
   authenticate: { strategies: ['jwt'] },
   authorize: { action: 'read', resource: 'order' },

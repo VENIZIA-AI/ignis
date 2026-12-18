@@ -5,7 +5,9 @@ import { getError } from '@venizia/ignis-helpers';
 import path from 'node:path';
 
 const HOST = '127.0.0.1';
+
 const START_TIMEOUT_MS = 10_000;
+
 const POLL_INTERVAL_MS = 100;
 
 const findFreePort = async () => {

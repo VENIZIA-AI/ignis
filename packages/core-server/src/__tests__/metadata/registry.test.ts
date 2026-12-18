@@ -16,6 +16,7 @@ const okResponse = OpenAPIResponse.json({
   schema: z.object({ hit: z.string() }),
   description: 'ok',
 });
+
 const registry = MetadataRegistry.getInstance();
 
 // --- Route metadata across a class hierarchy -------------------------------------------------
@@ -37,11 +38,13 @@ applyMethodDecorator({
   target: RegistryBaseController.prototype,
   methodName: 'baseRoute',
 });
+
 applyMethodDecorator({
   decorator: get({ configs: { path: '/first', responses: okResponse } }),
   target: RegistryFirstController.prototype,
   methodName: 'firstRoute',
 });
+
 applyMethodDecorator({
   decorator: post({ configs: { path: '/second', responses: okResponse } }),
   target: RegistrySecondController.prototype,
@@ -62,6 +65,7 @@ applyMethodDecorator({
   target: RegistryBaseRPCController.prototype,
   methodName: 'baseRPC',
 });
+
 applyMethodDecorator({
   decorator: unary({ configs: { name: 'ChildRPC' } }),
   target: RegistryChildRPCController.prototype,

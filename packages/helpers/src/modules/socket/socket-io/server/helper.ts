@@ -24,6 +24,7 @@ import {
 import { SocketRoomPayload } from '../../room-payload.ts';
 
 const CLIENT_AUTHENTICATE_TIMEOUT: IDuration = { value: 10, unit: DurationUnits.SECOND };
+
 const CLIENT_PING_INTERVAL: IDuration = { value: 30, unit: DurationUnits.SECOND };
 
 /** Socket.IO server over a Redis adapter. Clients must authenticate through `authenticateFn` within `authenticateTimeout` and are pinged every `pingInterval`. */

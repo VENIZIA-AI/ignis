@@ -72,6 +72,7 @@ describe('@repository() on a subclass inherits the parent metadata', () => {
 });
 
 class CoreProbeDataSource extends ProbeDataSource {}
+
 class DirectProbeDataSource extends ProbeDataSource {}
 
 /** Undecorated, like a connector base: the repositories below inherit its constructor, as an application's do. */

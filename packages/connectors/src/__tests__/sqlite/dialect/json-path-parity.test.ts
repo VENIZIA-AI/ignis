@@ -22,6 +22,7 @@ const table = sqliteTable('json_parity_fixture', {
 const TABLE_NAME = 'json_parity_fixture';
 
 const sqliteDialect = new SQLiteSyncDialect();
+
 const dialect = new SqliteQueryDialect();
 
 const compile = (expression: SQL) => {

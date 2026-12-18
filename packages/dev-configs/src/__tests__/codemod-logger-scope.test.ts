@@ -7,6 +7,7 @@ const rewrite = (source: string) => {
 };
 
 const HEADER = `import { ApplicationLogger } from '@venizia/ignis-helpers';\n`;
+
 const FIXED_HEADER = `import { LoggerFactory } from '@venizia/ignis-helpers';\n`;
 
 describe('the ApplicationLogger call-shape rule: every form becomes LoggerFactory.getLogger([scope])', () => {

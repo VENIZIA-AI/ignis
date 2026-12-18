@@ -5,7 +5,9 @@ import { describe, expect, test, setDefaultTimeout } from 'bun:test';
 setDefaultTimeout(30_000);
 
 const OUTPUT = join(__dirname, '../common/cli-output.ts');
+
 const CLI = join(__dirname, '../cli/index.ts');
+
 const LINES = 20_000;
 
 describe('CLIOutput in a process of its own', () => {

@@ -9,7 +9,9 @@ import { DurationUnits } from '#src/common/constants/duration';
 import { Rejection } from '@venizia/dev-configs/testing';
 
 const realDNSModule = await import('node:dns/promises');
+
 const realDNS = { ...realDNSModule };
+
 const lookupMock = mock(async (_hostname: string, _options?: unknown): Promise<unknown[]> => {
   return [];
 });
@@ -19,7 +21,9 @@ await mock.module('node:dns/promises', () => {
 });
 
 const { URLGuard } = await import('#src/modules/network/url/safety/guard');
+
 const { URLPolicy } = await import('#src/modules/network/url/safety/policy');
+
 const { AxiosFetcher } = await import('#src/modules/network/http-request/fetcher/axios-fetcher');
 
 const answer = (...addresses: string[]) => {
@@ -50,6 +54,7 @@ const startServer = (opts: { hostname: string; port?: number; label: string }) =
 };
 
 const policy = { allowedSchemes: ['http:', 'https:'], maxRedirects: 3 };
+
 const servers: Array<ReturnType<typeof Bun.serve>> = [];
 
 beforeEach(() => {

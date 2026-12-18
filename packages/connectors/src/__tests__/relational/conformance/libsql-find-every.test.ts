@@ -12,6 +12,7 @@ import type { IFindEveryHarness } from './find-every-conformance.ts';
 import { runFindEveryConformance } from './find-every-conformance.ts';
 
 const ITEMS = 'libsql_find_every_items';
+
 const COMPOSITE = 'libsql_find_every_composite';
 
 const itemsTable = sqliteTable(ITEMS, {
@@ -98,6 +99,7 @@ class FindEveryDataSource extends BaseSqliteDataSource<
 }
 
 const client: Client = createClient({ url: ':memory:' });
+
 const dataSource = new FindEveryDataSource({ client });
 
 beforeAll(async () => {

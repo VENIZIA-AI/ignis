@@ -29,6 +29,7 @@ const postTable = pgTable('rfh_post', {
   secret: text('secret_col'),
   meta: jsonb('meta'),
 });
+
 const commentTable = pgTable('rfh_comment', {
   id: serial('id').primaryKey(),
   postId: integer('post_id')
@@ -46,6 +47,7 @@ const PostBase = ModelFactory.defineEntity({
     return { comments: many(commentTable, { relationName: 'post' }) };
   },
 });
+
 @model({
   name: 'rfh_post',
   type: 'entity',
@@ -59,6 +61,7 @@ const CommentBase = ModelFactory.defineEntity({
     return { post: one(postTable) };
   },
 });
+
 @model({
   name: 'rfh_comment',
   type: 'entity',
@@ -105,6 +108,7 @@ class RfhDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchema, {},
 }
 
 let posts: PGliteDefaultRepository;
+
 let comments: PGliteDefaultRepository;
 
 beforeAll(async () => {

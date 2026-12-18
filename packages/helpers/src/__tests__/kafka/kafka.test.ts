@@ -14,6 +14,7 @@ import { Admin, Consumer, Producer } from '@platformatic/kafka';
 import { describe, expect, test } from 'bun:test';
 
 const BROKERS = ['127.0.0.1:9092'];
+
 const CLIENT_ID = 'ignis-test';
 
 // --- KafkaGroupProtocol ---

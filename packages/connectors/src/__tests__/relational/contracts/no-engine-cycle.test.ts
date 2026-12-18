@@ -119,6 +119,7 @@ const resolveSpecifier = (opts: { fromFile: string; specifier: string }): string
 
 /** The build is ESM, but `require(...)` of a relative path is still an edge. */
 const REQUIRE_PATTERN = /require\(\s*["']([^"']+)["']\s*\)/g;
+
 const FROM_PATTERN = /(?:^|[\s;}])(?:import|export)\s[^;]*?from\s*["']([^"']+)["']/gm;
 
 const outgoingEdges = (file: string): string[] => {

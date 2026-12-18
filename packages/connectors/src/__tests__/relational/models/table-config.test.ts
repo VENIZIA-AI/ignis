@@ -7,9 +7,13 @@ import { BasePostgresEntity } from '#src/relational/postgres/models/index';
 import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
 
 const registry = MetadataRegistry.getInstance();
+
 const appSchema = pgSchema('billing');
+
 const invoices = appSchema.table('Invoice', { id: integer('id').primaryKey() });
+
 const users = pgTable('users_table', { id: integer('id').primaryKey() });
+
 const notes = sqliteTable('notes_table', { id: lite('id').primaryKey() });
 
 describe('getTableConfig', () => {

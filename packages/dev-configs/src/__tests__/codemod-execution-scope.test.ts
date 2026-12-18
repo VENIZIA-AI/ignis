@@ -18,6 +18,7 @@ const MAP: TExecutionScopeMap = {
 };
 
 const HELPERS = "import { runElevated, runPinned } from './scope';";
+
 const IGNIS = "import { Execution, ExecutionModes } from '@venizia/ignis';";
 
 const lines = (...rows: string[]) => {

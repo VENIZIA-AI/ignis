@@ -6,6 +6,7 @@ import { describe, expect, test } from 'bun:test';
 import { join, resolve } from 'node:path';
 
 const ROOT = resolve(process.cwd(), 'src', '__tests__', 'fixtures', 'custom', 'src');
+
 const PLAIN = resolve(process.cwd(), 'src', '__tests__', 'fixtures', 'artifacts');
 
 describe('ArtifactScanner - decorators an application defined', () => {

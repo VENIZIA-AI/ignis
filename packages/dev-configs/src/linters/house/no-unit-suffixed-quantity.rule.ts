@@ -8,6 +8,7 @@ const UNIT_NAMES = [
   /[a-z0-9](Ms|Millis|Milliseconds|Seconds|Secs|Minutes|Hours|Days|Bytes)$/,
   /(^|_)(MS|MILLIS|MILLISECONDS|SECONDS|SECS|MINUTES|HOURS|DAYS|BYTES)$/,
 ];
+
 const UNIT_LESS =
   /(timeout|delay|interval|ttl|maxage|expiresin|duration|lifetime|cooldown|backoff|debounce|throttle|grace|latency|elapsed|window)$/i;
 

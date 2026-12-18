@@ -4,6 +4,7 @@ import { isPlainObject } from './guards.ts';
 
 /** An upper-case or title-case letter, with the marks it carries. */
 const UPPER = '(?:[\\p{Lu}\\p{Lt}]\\p{M}*)';
+
 const LOWER = '[\\p{Ll}\\p{Lo}\\p{Lm}]';
 
 /**
@@ -18,6 +19,7 @@ const WORD = new RegExp(
 
 /** Letters, digits, marks and separators; every other character stays where it is, and splits a key into runs. */
 const RUN = /[\p{L}\p{N}\p{M}_\-\s]+/gu;
+
 const LEADING_UNDERSCORES = /^_*/;
 
 type TJoin = (words: string[]) => string;

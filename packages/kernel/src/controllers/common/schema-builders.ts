@@ -7,5 +7,6 @@ export const AnyObjectSchema = z.object().catchall(z.any()).openapi({
 
 /** Zod object type of a plain raw shape, used to type request and response schemas. */
 export type TAnyObjectSchema = z.ZodObject<z.ZodRawShape>;
+
 /** The output type of a Zod schema `T`. */
 export type TInferSchema<T extends z.ZodType> = z.infer<T>;

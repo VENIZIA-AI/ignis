@@ -9,6 +9,7 @@ import { Environment } from '@venizia/ignis-helpers';
 import { Binding } from '@venizia/ignis-kernel';
 
 const DEFAULT_REST_PATH = '/health';
+
 const DEFAULT_OPTIONS: IHealthCheckOptions = {
   restOptions: { path: DEFAULT_REST_PATH },
 };

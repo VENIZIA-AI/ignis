@@ -5,5 +5,6 @@ export class ExecutionModes extends ConstClass {
   static readonly SCOPED = 'scoped';
   static readonly SYSTEM = 'system';
 }
+
 /** Union of the `ExecutionModes` values. */
 export type TExecutionMode = TConstValue<typeof ExecutionModes>;

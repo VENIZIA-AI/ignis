@@ -27,6 +27,7 @@ export interface IRequestedExtra {
 
 /** A name or a key: letters, digits, `_`, `.` and `-` inside. Anything else is refused, never evaluated. */
 const IDENTIFIER = /^[A-Za-z_][\w.-]*$/;
+
 const ENTRY = /^(-?)([^()\s]+)(?:\(([^()]*)\))?$/;
 
 /** `-*`: every default off - for a read that wants the rows alone. */

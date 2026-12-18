@@ -100,7 +100,9 @@ class FakeSESClient {
 
 // The seam is invoked from the base constructor, before subclass fields exist, so the double to hand back is parked in module scope and picked up by the override.
 let nextSMTPTransporter: FakeSMTPTransporter;
+
 let nextMailgunClient: FakeMailgunMessagesClient;
+
 let nextSESClient: FakeSESClient;
 
 class TestableNodemailerTransport extends NodemailerTransportHelper {

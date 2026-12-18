@@ -26,8 +26,11 @@ import type { TSameShape } from './table-shape.ts';
 
 /** The access scope is ANDed with the caller's where on libsql; the cases are shared with libsql. */
 const PRODUCT_TABLE = 'comp_product';
+
 const VARIANT_TABLE = 'comp_variant';
+
 const NOTE_TABLE = 'comp_note';
+
 const ITEM_TABLE = 'comp_item';
 
 const productTable = sqliteTable(PRODUCT_TABLE, {
@@ -78,7 +81,9 @@ export const tableShapes: [
 ] = [true, true, true, true, true, true, true, true];
 
 let itemScope: TScopeResolution = {};
+
 let productScope: TScopeResolution = {};
+
 let noteScope: TScopeResolution = {};
 
 const ProductBase = ModelFactory.defineEntity({
@@ -205,10 +210,15 @@ class CompositionDataSource extends BaseSqliteDataSource<
 }
 
 let client: Client;
+
 let dataSource: CompositionDataSource;
+
 let products: DefaultSqliteRepository<typeof productTable>;
+
 let variants: DefaultSqliteRepository<typeof variantTable>;
+
 let notes: DefaultSqliteRepository<typeof noteTable>;
+
 let items: DefaultSqliteRepository<typeof itemTable>;
 
 beforeAll(async () => {

@@ -7,6 +7,7 @@ import { join } from 'node:path';
  * nobody measures is not one.
  */
 const HTTP_ENTRY = join(process.cwd(), 'src/http/index.ts');
+
 /**
  * Measured 2026-12-18: 66,563 bytes (64,339 before the duration options: the data source sends through `NativeFetcher`,
  * whose pipeline (status check, retry, hooks, the error classes) is browser-pure and ships with it, and every time option

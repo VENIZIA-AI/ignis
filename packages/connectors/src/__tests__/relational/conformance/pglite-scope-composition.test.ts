@@ -32,8 +32,11 @@ import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /** The access scope is ANDed with the caller's where on PGlite; the cases are shared with libsql. */
 const PRODUCT_TABLE = 'comp_product';
+
 const VARIANT_TABLE = 'comp_variant';
+
 const NOTE_TABLE = 'comp_note';
+
 const ITEM_TABLE = 'comp_item';
 
 const productTable = pgTable(PRODUCT_TABLE, {
@@ -84,7 +87,9 @@ export const tableShapes: [
 ] = [true, true, true, true, true, true, true, true];
 
 let itemScope: TScopeResolution = {};
+
 let productScope: TScopeResolution = {};
+
 let noteScope: TScopeResolution = {};
 
 const ProductBase = ModelFactory.defineEntity({
@@ -210,10 +215,15 @@ class CompositionDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSch
 }
 
 let client: PGlite;
+
 let dataSource: CompositionDataSource;
+
 let products: PGliteDefaultRepository<typeof productTable>;
+
 let variants: PGliteDefaultRepository<typeof variantTable>;
+
 let notes: PGliteDefaultRepository<typeof noteTable>;
+
 let items: PGliteDefaultRepository<typeof itemTable>;
 
 beforeAll(async () => {

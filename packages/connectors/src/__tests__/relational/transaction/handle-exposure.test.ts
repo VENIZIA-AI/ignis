@@ -26,8 +26,11 @@ import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
  * ever appear in any rendering of a handle.
  */
 const PASSWORD_SENTINEL = 'PLACEHOLDER_SETTINGS_PASSWORD';
+
 const URL_CREDENTIAL_SENTINEL = 'PLACEHOLDER_URL_CREDENTIAL';
+
 const AUTH_TOKEN_SENTINEL = 'PLACEHOLDER_AUTH_TOKEN';
+
 const SENTINELS = [PASSWORD_SENTINEL, URL_CREDENTIAL_SENTINEL, AUTH_TOKEN_SENTINEL];
 
 const findSentinels = (opts: { rendered: string }): string[] => {
@@ -93,6 +96,7 @@ interface IExposurePostgresSettings {
 }
 
 const postgresSchema = { [POSTGRES_TABLE_NAME]: postgresItemTable };
+
 const sqliteSchema = { [SQLITE_TABLE_NAME]: sqliteItemTable };
 
 class ExposurePostgresDataSource extends BasePostgresDataSource<
@@ -157,8 +161,11 @@ class ExposureSqliteDataSource extends BaseSqliteDataSource<
 }
 
 let pgliteClient: PGlite;
+
 let libsqlClient: Client;
+
 let postgresDataSource: ExposurePostgresDataSource;
+
 let sqliteDataSource: ExposureSqliteDataSource;
 
 // Every test renders a handle bound to a live PGlite connector; under a parallel suite that can pass 5 s.

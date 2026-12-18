@@ -79,6 +79,7 @@ AuthenticationStrategyRegistry.getInstance().register({
 });
 
 const GATE = { authenticate: { strategies: [KEY] } };
+
 const seen: { aborted: number; abortFrames: unknown[]; ip?: string | null; added?: number } = {
   aborted: 0,
   abortFrames: [],
@@ -286,6 +287,7 @@ class DrainController extends BaseGRPCController {
 }
 
 const IDLE_SECONDS = 1;
+
 const QUIET_MS = 2_500;
 
 /** Refusal bodies longer than `grpc-message` carries, by the `x-block` value that asks for each. */

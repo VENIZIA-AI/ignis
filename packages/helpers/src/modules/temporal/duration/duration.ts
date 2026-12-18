@@ -5,8 +5,11 @@ import type { TTemporalDurationStyle } from '../common/constants.ts';
 import type { ITemporalDurationParts } from '../common/types.ts';
 
 const SECOND_MILLISECONDS = 1000;
+
 const MINUTE_MILLISECONDS = 60 * SECOND_MILLISECONDS;
+
 const HOUR_MILLISECONDS = 60 * MINUTE_MILLISECONDS;
+
 const DAY_MILLISECONDS = 24 * HOUR_MILLISECONDS;
 
 /** Clock-face tokens, largest first: how many milliseconds each counts, and how wide it pads. */

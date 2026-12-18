@@ -8,7 +8,9 @@ import { join } from 'node:path';
 
 // A real handshake needs a real certificate: openssl mints a throwaway self signed pair per run.
 let certificateDirectory: string;
+
 let key: string;
+
 let cert: string;
 
 interface IDeferred<T> {
@@ -27,6 +29,7 @@ const createDeferred = <T>(): IDeferred<T> => {
 };
 
 const openServers: Array<NetworkTLSTCPServer> = [];
+
 const openClients: Array<NetworkTLSTCPClient> = [];
 
 beforeAll(() => {

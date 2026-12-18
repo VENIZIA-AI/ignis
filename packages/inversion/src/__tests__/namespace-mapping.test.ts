@@ -8,6 +8,7 @@ import { describe, expect, test } from 'bun:test';
  * through a package import.
  */
 const ROOT = resolve(import.meta.dir, '../../../..');
+
 const MAPPING_FILE = join(
   ROOT,
   'packages/dev-configs/src/cli/codemod/namespace-functions/mappings/inversion.ts',
@@ -24,6 +25,7 @@ interface IMapping {
 }
 
 const mappingModule = await import(MAPPING_FILE);
+
 const { INVERSION_MAPPINGS } = mappingModule as { INVERSION_MAPPINGS: ReadonlyArray<IMapping> };
 
 /**
@@ -39,7 +41,9 @@ const SOURCES: Record<string, string> = {
   '@venizia/ignis-helpers/common': 'packages/helpers/src/common/index.ts',
   '@venizia/ignis-helpers/core': 'packages/helpers/src/core.ts',
 };
+
 const KERNEL_REEXPORT = 'packages/kernel/src/helpers/inversion/index.ts';
+
 const KERNEL_SPECIFIERS = ['@venizia/ignis-kernel', '@venizia/ignis'];
 
 const loadModule = async (specifier: string): Promise<Record<string, unknown>> => {

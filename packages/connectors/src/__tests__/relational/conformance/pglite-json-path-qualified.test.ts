@@ -33,8 +33,11 @@ import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
  * not have, and qualifying by the SQL table name breaks the aliased relational query.
  */
 const ORDER_TABLE = 'json_path_qualified_order';
+
 const SUPPLIER_TABLE = 'json_path_qualified_supplier';
+
 const ORDER_MODEL_NAME = 'JSONPathOrder';
+
 const QUALIFIED_METADATA = `"${ORDER_TABLE}"."metadata"`;
 
 const orderTable = pgTable(ORDER_TABLE, {
@@ -138,6 +141,7 @@ interface ISupplierRow {
 }
 
 const pgDialect = new PgDialect();
+
 const builder = new PostgresFilterBuilder();
 
 const compile = (expression: SQL | undefined): string => {
@@ -163,8 +167,11 @@ const expectOnlyQualifiedMetadata = (statement: string) => {
 };
 
 let client: PGlite;
+
 let dataSource: JSONPathDataSource;
+
 let orderRepository: TRepository<typeof orderTable>;
+
 let supplierRepository: TRepository<typeof supplierTable>;
 
 /** Ids of the orders a join of both tables selects, or the database's refusal. */

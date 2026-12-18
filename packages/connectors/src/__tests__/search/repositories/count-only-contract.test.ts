@@ -3,6 +3,7 @@ import type { DefaultSearchRepository } from '#src/search/core/index';
 import type { DefaultCRUDRepository } from '#src/relational/postgres/index';
 
 declare const searchRepository: DefaultSearchRepository;
+
 declare const postgresRepository: DefaultCRUDRepository;
 
 /** Compile-time contract: bulk writes on search engines are count-only - `shouldReturn` is rejected at the TYPE level for search updateBy/deleteBy, while postgres keeps its full overloads. */

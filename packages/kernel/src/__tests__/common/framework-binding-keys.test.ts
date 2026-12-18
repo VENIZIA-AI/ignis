@@ -40,6 +40,7 @@ describe('the kernel binding keys keep their strings', () => {
 });
 
 const claims = { issuer: 'identity', audience: 'inventory' };
+
 const jwsOptions: IJWSTokenServiceOptions = {
   jwtSecret: 'a-secret-of-at-least-thirty-two-bytes',
   getTokenExpiresFn: () => {
@@ -47,6 +48,7 @@ const jwsOptions: IJWSTokenServiceOptions = {
   },
   claims,
 };
+
 const issuerOptions: IJWKSIssuerOptions = {
   mode: JWKSModes.ISSUER,
   algorithm: JWKSAlgorithms.ES256,
@@ -62,12 +64,14 @@ const issuerOptions: IJWKSIssuerOptions = {
   },
   claims,
 };
+
 const verifierOptions: IJWKSVerifierOptions = {
   mode: JWKSModes.VERIFIER,
   jwksURL: 'https://identity.example.com/certs',
   claims,
   verify: { algorithms: [JWKSAlgorithms.ES256] },
 };
+
 const wrapperOptions: TJWTTokenServiceOptions = {
   standard: JOSEStandards.JWS,
   options: jwsOptions,

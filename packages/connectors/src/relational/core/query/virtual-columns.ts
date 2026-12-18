@@ -12,6 +12,7 @@ import type { TRelationalDialect } from '../drivers/index.ts';
 
 /** A whole number as PostgreSQL writes it: no sign but a minus, no leading zero, no space. */
 const INTEGER_TEXT = /^-?(0|[1-9]\d*)$/;
+
 /** A decimal as PostgreSQL writes it, with an exponent only in its signed form (e+20); never NaN, Infinity, hex or a padded string. */
 const DECIMAL_TEXT = /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]\d+)?$/;
 

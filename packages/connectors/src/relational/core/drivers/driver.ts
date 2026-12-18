@@ -7,6 +7,7 @@ export class RelationalDialects extends ConstClass {
   static readonly POSTGRES = 'postgres';
   static readonly SQLITE = 'sqlite';
 }
+
 /** Union of the `RelationalDialects` values. */
 export type TRelationalDialect = TConstValue<typeof RelationalDialects>;
 

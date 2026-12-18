@@ -8,6 +8,7 @@ import path from 'node:path';
 import { PACKAGE_ROOT } from '../package/package-root.ts';
 
 const FACTORY = path.resolve(PACKAGE_ROOT, 'src/modules/logger/winston/logger-factory.ts');
+
 const MARK = 'uncaught-exit-mark';
 
 const CASES = [

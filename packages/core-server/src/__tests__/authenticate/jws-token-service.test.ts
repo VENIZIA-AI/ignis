@@ -5,6 +5,7 @@ import type { IJWSTokenServiceOptions, IJWTTokenPayload } from '#src/components/
 import { JWSTokenService } from '#src/components/auth/index';
 
 const JWT_SECRET = 'jwt-secret-that-is-long-enough-for-hs256';
+
 const APPLICATION_SECRET = '0123456789abcdef0123456789abcdef';
 
 const buildService = (overrides: Partial<IJWSTokenServiceOptions> = {}) => {

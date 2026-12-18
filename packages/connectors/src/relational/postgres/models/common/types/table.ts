@@ -6,15 +6,18 @@ import type { AnyPgColumn, PgColumnBuilderBase, PgTable, TableConfig } from 'dri
 
 /** A single Postgres column builder, as passed to `pgTable`. */
 export type TColumnDefinition = PgColumnBuilderBase;
+
 /** A map of field names to Postgres column builders. */
 export type TColumnDefinitions = {
   [field: string | symbol]: TColumnDefinition;
 };
+
 /** Marks the column builder `T` as a not-null primary key. */
 export type TPrimaryKey<T extends TColumnDefinition> = IsPrimaryKey<NotNull<T>>;
 
 /** A Postgres column whose data type is `IdType`. */
 export type TIdColumn = AnyPgColumn<{ data: IdType }>;
+
 /** A Postgres table that has an `id` column; the bound for a model schema. */
 export type TTableSchemaWithId<TC extends TableConfig = TableConfig> = PgTable<TC> & {
   id: TIdColumn;

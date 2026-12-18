@@ -104,6 +104,7 @@ class SoftDeleteDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSche
 }
 
 const client = EmptyPGlite.create();
+
 const dataSource = new SoftDeleteDataSource({ client });
 
 beforeAll(async () => {
@@ -126,9 +127,11 @@ afterAll(async () => {
 const items = new SoftDeletableRelationalRepository<TSoftDeletableTableSchema>(dataSource, {
   entityClass: ScopedItem,
 });
+
 const open = new PGliteSoftDeletableRepository<typeof itemTable>(dataSource, {
   entityClass: OpenItem,
 });
+
 const plain = new PGliteDefaultRepository<typeof itemTable>(dataSource, {
   entityClass: PlainItem,
 });

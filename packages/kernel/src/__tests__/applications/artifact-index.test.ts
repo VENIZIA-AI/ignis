@@ -18,6 +18,7 @@ const rejection = async (opts: { run: () => Promise<unknown> }) => {
 };
 
 class Plain {}
+
 class AlsoPlain {}
 
 describe('ArtifactIndexHelper.flatten', () => {

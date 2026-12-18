@@ -84,8 +84,11 @@ class FixtureApplication extends BaseApplication {
 }
 
 const application = new FixtureApplication();
+
 application.init();
+
 application.installShutdownSignals();
+
 process.on('exit', (code) => {
   return report(`exit ${code}`);
 });

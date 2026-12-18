@@ -36,6 +36,7 @@ local changes (changed since staged, or untracked), so git can undo the codemod.
 
 /** A usage error: nothing was read or written. */
 const USAGE_ERROR_CODE = 2;
+
 const BYTE_ORDER_MARK = String.fromCharCode(0xfeff);
 
 class ZodSchemaNamesFlags {

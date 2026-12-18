@@ -38,9 +38,11 @@ class EntryApplication extends BaseApplication {
 
 // The fakes are not the real helpers, and the entry type tells the two apart; `never` is the way across.
 const s3Helper: BunS3Helper = new FakeStorageHelper() as never;
+
 const diskHelper: DiskHelper = new FakeDiskStorageHelper() as never;
 
 const SECRET = 'a-secret-nobody-else-has';
+
 const directUpload = {
   use: true,
   secretKey: SECRET,

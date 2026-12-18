@@ -18,6 +18,7 @@ import { buildDirectUploadServices, type TDirectUploadOptions } from './direct-u
 import { FakeStorageHelper } from './fake-storage.helper.ts';
 
 const SECRET = 'a-secret-nobody-else-has';
+
 const TEST_CONFIGS: IApplicationConfigs = {
   host: '0.0.0.0',
   port: 0,

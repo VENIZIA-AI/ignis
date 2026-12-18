@@ -9,8 +9,11 @@ import { SocketIOClientHelper, SocketIOConstants } from '@venizia/ignis-helpers/
 import { Application } from '../application';
 
 const HOST = '127.0.0.1';
+
 const REDIS_HOST = process.env.APP_ENV_REDIS_HOST ?? 'localhost';
+
 const REDIS_PORT = Number(process.env.APP_ENV_REDIS_PORT ?? 16380);
+
 const AUTH_TOKEN = process.env.APP_ENV_AUTH_TOKEN ?? 'demo-token';
 
 /**

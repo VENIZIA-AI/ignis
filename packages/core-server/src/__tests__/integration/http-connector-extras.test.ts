@@ -21,7 +21,9 @@ import { AppErrorMiddleware } from '#src/middlewares/index';
 type TItem = { id: number };
 
 const ROWS: Array<TItem> = [{ id: 1 }, { id: 2 }];
+
 const facetCalls: Array<Array<string>> = [];
+
 const calls = { counts: 0, summary: 0 };
 
 const readLimit = (context: TRouteContext): number => {
@@ -135,8 +137,11 @@ logger.log = () => {
 };
 
 let server: Bun.Server<undefined>;
+
 let baseURL: string;
+
 let dataSource: HTTPDataSource;
+
 let products: HTTPRepository<TItem>;
 
 beforeAll(async () => {

@@ -55,6 +55,7 @@ export interface IRepositoryMixin {
   ): Binding<Base>;
   repository<Base extends IBaseRepository>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
 }
+
 /** Mixin contract for registering services on the application. */
 export interface IServiceMixin {
   service<Base extends IService>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;

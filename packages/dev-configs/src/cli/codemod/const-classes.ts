@@ -9,11 +9,15 @@ import { CLIOutput } from '../../common/cli-output';
 type TTypeScript = typeof ts;
 
 const DEFAULT_IMPORT_FROM = '@venizia/ignis-helpers/common';
+
 const TEST_FILE_PATTERN = /(?:^|\/)__tests__\/|\.(?:test|spec)\.[cm]?tsx?$/;
+
 /** Utility types whose type argument is a set of keys, not an enumerable value. */
 const KEY_SET_TYPES = new Set(['Pick', 'Omit', 'Extract', 'Exclude', 'Record']);
+
 /** A file that can hold a string-literal union: a quote beside a `|`. */
 const UNION_TEXT = /\|\s*['"]|['"]\s*\|/;
+
 const RESERVED_KEYS = new Set(['SCHEME_SET']);
 
 /** What the user may change for one declaration, from the mapping file. */

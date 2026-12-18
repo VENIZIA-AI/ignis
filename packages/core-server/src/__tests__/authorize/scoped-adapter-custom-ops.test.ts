@@ -13,6 +13,7 @@ import { AuthorizationDomainScopes } from '@venizia/ignis-kernel';
 import type { ILogger } from '@venizia/ignis-helpers/core';
 
 const dialect = new PgDialect();
+
 const grantBuilder = GrantBuilder.getInstance();
 
 const entities = (opts: { metadataColumnName?: string } = {}): IScopedCasbinEntities => {

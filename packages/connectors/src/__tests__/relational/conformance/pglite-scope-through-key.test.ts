@@ -27,6 +27,7 @@ import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
  * parent that reads wide and writes narrow governs a child's writes by its write scope.
  */
 const PARENT_TABLE = 'through_key_parent';
+
 const CHILD_TABLE = 'through_key_child';
 
 const parentTable = pgTable(PARENT_TABLE, {
@@ -43,6 +44,7 @@ const childTable = pgTable(CHILD_TABLE, {
 
 /** The scope the parent resolves for reads, and for every other operation. */
 let readScope: string[] = [];
+
 let writeScope: string[] = [];
 
 const ParentBase = ModelFactory.defineEntity({
@@ -126,8 +128,11 @@ class KeyDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchema, {},
 }
 
 let client: PGlite;
+
 let dataSource: KeyDataSource;
+
 let parents: PGliteDefaultRepository<typeof parentTable>;
+
 let children: PGliteDefaultRepository<typeof childTable>;
 
 beforeAll(async () => {

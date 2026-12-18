@@ -11,6 +11,7 @@ import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/ind
 
 /** A `fields` selection with no `true` entry selects nothing in particular: the whole row is read. */
 const AUTHOR_TABLE = 'lite_fields_author';
+
 const BOOK_TABLE = 'lite_fields_book';
 
 const authorTable = sqliteTable(AUTHOR_TABLE, {
@@ -84,7 +85,9 @@ class FieldsDataSource extends BaseSqliteDataSource<
 }
 
 let client: Client;
+
 let authors: DefaultSqliteRepository<typeof authorTable>;
+
 let books: DefaultSqliteRepository<typeof bookTable>;
 
 beforeAll(async () => {

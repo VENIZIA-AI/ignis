@@ -15,4 +15,5 @@ const names = (
 };
 
 const own = await AutoArtifacts.resolve();
+
 console.log(`own=${names(own)} inventory=${names(InventoryArtifacts.content)}`);

@@ -20,6 +20,7 @@ import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
  * is refused with a 400.
  */
 const ORDER_TABLE = 'where_sql_order';
+
 const TAG_TABLE = 'where_sql_tag';
 
 const orderTable = pgTable(ORDER_TABLE, {
@@ -70,7 +71,9 @@ type TOrderRepository = DefaultCRUDRepository<
 >;
 
 let client: PGlite;
+
 let dataSource: WhereSQLDataSource;
+
 let orderRepository: TOrderRepository;
 
 const taggedWith = (label: string) => {

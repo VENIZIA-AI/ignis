@@ -28,8 +28,11 @@ import { integer, SQLiteSyncDialect, sqliteTable, text } from 'drizzle-orm/sqlit
  * name`. The model name differs from the SQL table name for the same reason as the Postgres suite.
  */
 const ORDER_TABLE = 'json_path_qualified_sqlite_order';
+
 const SUPPLIER_TABLE = 'json_path_qualified_sqlite_supplier';
+
 const ORDER_MODEL_NAME = 'JSONPathSqliteOrder';
+
 const QUALIFIED_METADATA = `"${ORDER_TABLE}"."metadata"`;
 
 const orderTable = sqliteTable(ORDER_TABLE, {
@@ -125,6 +128,7 @@ interface ISupplierRow {
 }
 
 const sqliteDialect = new SQLiteSyncDialect();
+
 const builder = new SqliteFilterBuilder();
 
 const compile = (expression: SQL | undefined): string => {
@@ -150,7 +154,9 @@ const expectOnlyQualifiedMetadata = (statement: string) => {
 };
 
 let client: Client;
+
 let orderRepository: TRepository<typeof orderTable>;
+
 let supplierRepository: TRepository<typeof supplierTable>;
 
 /** Ids of the orders a join of both tables selects, or the database's refusal. */

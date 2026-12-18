@@ -36,6 +36,7 @@ const findRoot = (): string => {
 };
 
 const REPOSITORY_ROOT = findRoot();
+
 const MAPPING_SOURCE = join(
   REPOSITORY_ROOT,
   'packages/dev-configs/src/cli/codemod/namespace-functions/mappings/kernel.ts',
@@ -43,6 +44,7 @@ const MAPPING_SOURCE = join(
 
 /** `@venizia/ignis` re-exports the whole kernel root, which is what makes it right to list beside the kernel root. */
 const CORE_SERVER_INDEX = join(REPOSITORY_ROOT, 'packages/core-server/src/index.ts');
+
 const CORE_SERVER_SPECIFIER = '@venizia/ignis';
 
 /** The module specifier of each kernel entry the table names, loaded from the source file behind it. */
@@ -71,6 +73,7 @@ const loadModule = async (specifier: string): Promise<Record<string, unknown>> =
 };
 
 const loaded: { KERNEL_MAPPINGS: ReadonlyArray<IMappingEntry> } = await import(MAPPING_SOURCE);
+
 const { KERNEL_MAPPINGS } = loaded;
 
 describe('the kernel entries of the namespace-functions table', () => {

@@ -17,6 +17,7 @@ import { BFFEnvelope } from '#src/envelope/encode';
 import type { IBFFRequestEnvelope, IBFFResponseEnvelope } from '#src/envelope/common/index';
 
 const ORIGIN = 'http://ignis.internal';
+
 const ORDER_NOT_FOUND_CODE = 'server.sale.order.not_found';
 
 const QUANTITY_SCHEMA = z.object({

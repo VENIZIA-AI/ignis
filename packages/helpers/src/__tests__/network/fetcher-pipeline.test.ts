@@ -21,6 +21,7 @@ interface IHit {
 }
 
 const hits: IHit[] = [];
+
 const counters = new Map<string, number>();
 
 /** Counts the visits to `path`, so a route can fail the first times and then answer. */

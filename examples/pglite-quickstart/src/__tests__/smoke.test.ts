@@ -12,6 +12,7 @@ const HOST = '127.0.0.1';
 const NoteResponse = z.object({
   data: z.object({ id: z.uuid({ version: 'v7' }), title: z.string() }),
 });
+
 const NoteListResponse = z.object({
   data: z.array(
     z.object({

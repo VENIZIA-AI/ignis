@@ -27,18 +27,27 @@ import { GRPCHeader } from './header.ts';
 import { GRPCNativeWriter } from './native.writer.ts';
 
 const DEFAULT_HOST = '127.0.0.1';
+
 const DEFAULT_CONCURRENT_STREAMS = 100;
+
 /** What aborted calls get to write their answer before the connections are destroyed. */
 const ABORT_GRACE_MS = 1_000;
+
 const MAX_PORT = 65_535;
+
 const TLS_OPTION = { name: '[GRPCListenerHelper] native.tls' };
+
 /** The largest `maxConcurrentStreams` an HTTP/2 SETTINGS frame carries; a larger value fails every connection. */
 const MAX_CONCURRENT_STREAMS = 4_294_967_295;
+
 /** The largest delay a timer takes; a larger one fires at once. */
 const MAX_TIMEOUT_MS = 2_147_483_647;
+
 /** The method every gRPC call uses. */
 const GRPC_METHOD = 'POST';
+
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', '::1', 'localhost']);
+
 /** The origin of the request built for Hono. A constant, so a caller never chooses it. */
 const ORIGIN = 'http://grpc.internal';
 

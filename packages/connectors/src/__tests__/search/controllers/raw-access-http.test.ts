@@ -44,6 +44,7 @@ class HTTPRawAccessProductRepository extends DefaultSearchRepository<TProductDoc
 
 /** What a raw or multi-search request would ask the engine for: a filter the default filter and the model's visibility rules would never allow. */
 const FORBIDDEN_FILTER = 'isActive:false';
+
 const RAW_PARAMS = `{"q":"*","filter_by":"${FORBIDDEN_FILTER}"}`;
 
 let sequence = 0;

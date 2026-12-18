@@ -24,6 +24,7 @@ const freePort = async () => {
 };
 
 let env: Record<string, string | undefined> = {};
+
 let server: Bun.Subprocess | undefined;
 
 /** Whether the native port takes a connection yet. */

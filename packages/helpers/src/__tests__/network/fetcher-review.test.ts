@@ -25,7 +25,9 @@ const FAST: IRetryBackoffOptions = {
   initialDelay: { value: 1, unit: DurationUnits.MILLISECOND },
   maxDelay: { value: 2, unit: DurationUnits.MILLISECOND },
 };
+
 const hits: Array<{ path: string; method: string; body: string }> = [];
+
 let limitCalls = 0;
 
 const server = Bun.serve({
@@ -66,6 +68,7 @@ const server = Bun.serve({
 });
 
 const base = `http://127.0.0.1:${server.port}`;
+
 const engine: IFetchGuard = {
   createRoute: () => {
     return {

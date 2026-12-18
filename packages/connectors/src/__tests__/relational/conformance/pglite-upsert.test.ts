@@ -27,6 +27,7 @@ import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /** `upsert` on a real Postgres engine (PGlite); the cases are shared with libsql. */
 const TABLE_NAME = 'upsert_pg_item';
+
 const NND_TABLE = 'upsert_pg_nnd';
 
 let tick = 0;
@@ -170,9 +171,13 @@ class UpsertDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchema, 
 }
 
 let client: PGlite;
+
 let dataSource: UpsertDataSource;
+
 let items: PGliteDefaultRepository<TTableSchemaWithId>;
+
 let assignItems: PGliteDefaultRepository<TTableSchemaWithId>;
+
 let nnd: PGliteDefaultRepository<typeof nndTable>;
 
 beforeAll(async () => {

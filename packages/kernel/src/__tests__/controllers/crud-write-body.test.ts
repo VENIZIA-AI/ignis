@@ -30,7 +30,9 @@ const auditedShape = {
 };
 
 const auditedSchema = z.object(auditedShape);
+
 const plainSchema = z.object({ id: z.string().optional(), code: z.string() });
+
 const plainUpdateSchema = z.object({ code: z.string().optional() });
 
 /** What a relational entity with both enrichers reports. */

@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 
 const APP = resolve(process.cwd(), 'src', '__tests__', 'fixtures', 'tsx', 'app');
+
 const SOURCE = resolve(APP, 'src');
 
 describe('a decorated class in a .tsx file', () => {

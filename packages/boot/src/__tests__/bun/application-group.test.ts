@@ -5,8 +5,11 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 
 const CORE = resolve(process.cwd(), 'src', '__tests__', 'fixtures', 'groups', 'core');
+
 const GROUPS_FILE = resolve(CORE, 'src', 'groups.ts');
+
 const APP = resolve(process.cwd(), 'src', '__tests__', 'fixtures', 'auto', 'app');
+
 const STUB = resolve(process.cwd(), 'src', '__tests__', 'bun', 'kernel-stub.ts');
 
 describe('the application group', () => {

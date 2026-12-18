@@ -59,7 +59,9 @@ const asTypesenseConnector = (fake: FakeTypesenseConnector): TypesenseConnector 
 // MetadataRegistry, so a same-named class in another test file merges its models into this one's
 // set. `AppSearchDataSource` did exactly that with search/repositories/integration-wiring.test.ts.
 class TypesenseAppSearchDataSource extends TypesenseDataSource {}
+
 class SkipProvisionDataSource extends TypesenseDataSource {}
+
 class SynonymProvisionDataSource extends TypesenseDataSource {}
 
 @model({ type: 'entity' })

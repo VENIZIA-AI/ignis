@@ -12,6 +12,7 @@ const ENV_KEYS = [
   ...BuildInfoEnvironmentKeys.BRANCH,
   ...BuildInfoEnvironmentKeys.BUILT_AT,
 ];
+
 const inherited = new Map(
   ENV_KEYS.map((key) => {
     return [key, process.env[key]];

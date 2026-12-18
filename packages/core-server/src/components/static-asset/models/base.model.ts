@@ -59,6 +59,7 @@ export class BaseMetaLinkModel extends BaseRelationalEntity<typeof BaseMetaLinkM
 
 /** The table schema of `BaseMetaLinkModel`. */
 export type TMetaLinkSchema = typeof BaseMetaLinkModel.schema;
+
 /** A MetaLink row as selected from the table. */
 export type TMetaLink = TTableObject<TMetaLinkSchema>;
 

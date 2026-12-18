@@ -91,10 +91,13 @@ interface ICastCandidate {
 }
 
 const MAX_ROUNDS = 50;
+
 /** How many times the new errors are used to name culprits before the rest is halved. */
 const MAX_NAMED_ATTEMPTS = 8;
+
 /** A file that can hold a cast: `as`, or an angle-bracket assertion. */
 const CAST_TEXT = /\bas\b|<[A-Za-z_$][^<>]*>\s*[A-Za-z_$(]/;
+
 const TEST_FILE_PATTERN = /(?:^|\/)__tests__\/|\.(?:test|spec)\.[cm]?tsx?$/;
 
 /**

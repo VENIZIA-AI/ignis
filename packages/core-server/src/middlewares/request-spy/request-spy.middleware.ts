@@ -9,6 +9,7 @@ import type { MiddlewareHandler } from 'hono/types';
 import { BodyLimits, REQUEST_ID_KEY, RequestErrors, type TContext } from '@venizia/ignis-kernel';
 
 const incomingIpLogger = LoggerFactory.getLogger(['getIncomingIp']);
+
 /** Latches the warning: an absent conninfo peer fails identically for every later request. */
 let hasReportedIpUnavailable = false;
 
@@ -33,6 +34,7 @@ const getIncomingIp = (context: Context): string | null => {
 
 /** What the debug log shows for the body of a route that reads it itself. */
 const STREAMED_BODY_LABEL = '<read by the route>';
+
 const TEXT_CONTENT_TYPE_PREFIX = 'text/';
 
 /** Logs incoming/outgoing request details. The BODY is parsed and logged only in a recognised development environment - see the constructor for why that test is fail-closed; elsewhere only a JSON body is parsed, for its malformed-body 400. */

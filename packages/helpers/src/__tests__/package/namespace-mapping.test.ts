@@ -8,6 +8,7 @@ import { PACKAGE_ROOT } from './package-root.ts';
  * exported from any entry the table lists.
  */
 const REPOSITORY_ROOT = path.resolve(PACKAGE_ROOT, '..', '..');
+
 const MAPPING_SOURCE = path.resolve(
   REPOSITORY_ROOT,
   'packages/dev-configs/src/cli/codemod/namespace-functions/mappings/helpers.ts',
@@ -26,6 +27,7 @@ interface IMappingEntry {
 const mappingModule: { HELPERS_MAPPINGS: ReadonlyArray<IMappingEntry> } = await import(
   MAPPING_SOURCE
 );
+
 const { HELPERS_MAPPINGS } = mappingModule;
 
 /** The module specifier of each entry the table names, mapped to the source file behind it. */

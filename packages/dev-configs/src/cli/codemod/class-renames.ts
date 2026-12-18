@@ -66,12 +66,19 @@ export interface IClassRename {
 
 /** `@venizia/ignis` re-exports the helpers as types only, so a value import of these classes comes from `@venizia/ignis-helpers`. */
 const HELPERS = ['@venizia/ignis-helpers', '@venizia/ignis'];
+
 const TESTING = ['@venizia/dev-configs/testing'];
+
 const DEV_CONFIGS = ['@venizia/dev-configs'];
+
 const KERNEL = ['@venizia/ignis-kernel', '@venizia/ignis'];
+
 const INVERSION = ['@venizia/ignis-inversion', ...HELPERS];
+
 const CONNECTORS = ['@venizia/ignis-connectors'];
+
 const IGNIS = ['@venizia/ignis'];
+
 /** `@venizia/ignis` is core-server; its components also sit on sub-paths such as `/mail` and `/static-asset`. */
 const CORE_SERVER = ['@venizia/ignis'];
 
@@ -84,16 +91,21 @@ const RETRY_MEMBERS = {
 };
 
 const CREDENTIAL_MEMBERS = { hash: 'create' };
+
 const REJECTION_MEMBERS = { rejectionOf: 'of', expectRejection: 'expect' };
+
 const SPAWN_MEMBERS = { spawnSyncBounded: 'syncBounded' };
 
 /** The members each class lost its `Utility` name with: a member keeps its meaning, only the word changes. */
 const ECHO_MEMBERS = { toSafeEcho: 'safe', toSafeText: 'text' };
+
 const MULTIPART_MEMBERS = {
   parseMultipartBody: 'read',
   buildContentDispositionHeader: 'contentDisposition',
 };
+
 const MODULAR_MEMBERS = { setProjectRoot: 'setRoot', getProjectRoot: 'root' };
+
 const TIMING_MEMBERS = { executeWithMeasure: 'measure', getSeconds: 'seconds' };
 
 /** The renamed classes: add a row for the next rename. */

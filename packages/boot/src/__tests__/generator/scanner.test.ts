@@ -5,6 +5,7 @@ import { StereotypeReexportResolver } from '#src/generator/reexport';
 import { join, resolve } from 'node:path';
 
 const ROOT = resolve(process.cwd(), 'src', '__tests__', 'fixtures', 'artifacts');
+
 const REEXPORT_APP = resolve(
   process.cwd(),
   'src',

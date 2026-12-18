@@ -8,6 +8,7 @@ import { NoCallInLoopHeadRule } from './no-call-in-loop-head.rule';
 import { NoAwaitNewChainRule } from './no-await-new-chain.rule';
 import { NoAwaitPromiseChainRule } from './no-await-promise-chain.rule';
 import { NoInlineAwaitRule } from './no-inline-await.rule';
+import { BlankLineBetweenDeclarationsRule } from './blank-line-between-declarations.rule';
 import { NoLeakedRenderRule } from './no-leaked-render.rule';
 import { NoNewErrorRule } from './no-new-error.rule';
 import { NoParentImportRule } from './no-parent-import.rule';
@@ -40,6 +41,7 @@ export const houseEslintPlugin: ESLint.Plugin = {
     'no-await-new-chain': NoAwaitNewChainRule.RULE,
     'no-await-promise-chain': NoAwaitPromiseChainRule.RULE,
     'no-inline-await': NoInlineAwaitRule.RULE,
+    'blank-line-between-declarations': BlankLineBetweenDeclarationsRule.RULE,
     'no-leaked-render': NoLeakedRenderRule.RULE,
     'no-new-error': NoNewErrorRule.RULE,
     'no-parent-import': NoParentImportRule.RULE,

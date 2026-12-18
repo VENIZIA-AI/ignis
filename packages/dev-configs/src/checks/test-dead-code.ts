@@ -28,6 +28,7 @@ export interface IDeadTestCodeCandidate {
 }
 
 const SUPPORT_EXTENSION = /\.(?:[cm]?[jt]sx?|json|sql|txt)$/;
+
 const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 
 const git = (opts: { root: string; args: string[] }): { status: number; stdout: string } => {

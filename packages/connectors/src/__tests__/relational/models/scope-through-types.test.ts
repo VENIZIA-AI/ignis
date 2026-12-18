@@ -5,6 +5,7 @@ import { many, ModelFactory, one } from '#src/relational/postgres/models/index';
 
 /** `tsc --noEmit` is the real gate here: a misused `@ts-expect-error` fails the build, not `bun test`. */
 const productTable = pgTable('through_types_product', { id: serial('id').primaryKey() });
+
 const variantTable = pgTable('through_types_variant', {
   id: serial('id').primaryKey(),
   productId: integer('product_id').references(() => {

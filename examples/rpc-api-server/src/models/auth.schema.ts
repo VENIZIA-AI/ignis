@@ -15,5 +15,7 @@ export const ChangePasswordResponseSchema = z
   .openapi('ChangePasswordResponse');
 
 export type TSignUpResponse = z.infer<typeof SignUpResponseSchema>;
+
 export type TSignInResponse = z.infer<typeof SignInResponseSchema>;
+
 export type TChangePasswordResponse = z.infer<typeof ChangePasswordResponseSchema>;

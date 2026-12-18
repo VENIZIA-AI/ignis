@@ -15,9 +15,13 @@ import {
 import { defineWhereGroupingCases, type IWhereGroupingContext } from './where-grouping-cases.ts';
 
 const GROUP_TABLE = 'where_grouping_group';
+
 const ITEM_TABLE = 'where_grouping_item';
+
 const CHILD_TABLE = 'where_grouping_child';
+
 const groupTable = sqliteTable(GROUP_TABLE, { id: integer('id').primaryKey() });
+
 const itemTable = sqliteTable(ITEM_TABLE, {
   id: integer('id').primaryKey(),
   groupId: integer('group_id').notNull(),
@@ -26,6 +30,7 @@ const itemTable = sqliteTable(ITEM_TABLE, {
   data: text('data', { mode: 'json' }),
   deletedAt: integer('deleted_at', { mode: 'timestamp_ms' }),
 });
+
 // The related model has a table of its own: a table shared by several models resolves to one of them.
 const childTable = sqliteTable(CHILD_TABLE, {
   id: integer('id').primaryKey(),
@@ -35,6 +40,7 @@ const childTable = sqliteTable(CHILD_TABLE, {
   data: text('data', { mode: 'json' }),
   deletedAt: integer('deleted_at', { mode: 'timestamp_ms' }),
 });
+
 const groupRelations: TRelationConfig[] = [
   {
     name: 'items',
@@ -43,6 +49,7 @@ const groupRelations: TRelationConfig[] = [
     metadata: { relationName: 'group' },
   },
 ];
+
 const childRelations: TRelationConfig[] = [
   {
     name: 'group',
@@ -51,7 +58,9 @@ const childRelations: TRelationConfig[] = [
     metadata: { fields: [childTable.groupId], references: [groupTable.id] },
   },
 ];
+
 const hidden = { filter: { where: { deletedAt: null } } };
+
 const Base = BaseSqliteEntity;
 
 @model({ name: GROUP_TABLE, type: 'entity' })
@@ -143,6 +152,7 @@ class WhereGroupingDataSource extends BaseSqliteDataSource<
 }
 
 let client: Client;
+
 let context: IWhereGroupingContext;
 
 const run = async ({ statement }: { statement: string }) => {

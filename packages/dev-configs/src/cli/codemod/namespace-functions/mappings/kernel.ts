@@ -2,8 +2,10 @@ import type { INamespaceMapping } from '../mapping';
 
 /** Where the kernel names are importable: its root, and `@venizia/ignis`, which re-exports the whole kernel root. */
 const ROOT = ['@venizia/ignis-kernel', '@venizia/ignis'];
+
 /** The same, for a name the lean `./metadata` entry carries as well. */
 const WITH_METADATA = ['@venizia/ignis-kernel', '@venizia/ignis-kernel/metadata', '@venizia/ignis'];
+
 /** The same, for a name the lean `./repository` entry carries as well. */
 const WITH_REPOSITORY = [
   '@venizia/ignis-kernel',

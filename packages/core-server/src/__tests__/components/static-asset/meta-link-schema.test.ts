@@ -69,9 +69,13 @@ class IncompleteMetaLinkModel extends BaseRelationalEntity<typeof IncompleteMeta
 }
 
 declare const defaultRepository: DefaultCRUDRepository<typeof BaseMetaLinkModel.schema>;
+
 declare const namespacedRepository: DefaultCRUDRepository<typeof NamespacedMetaLinkModel.schema>;
+
 declare const incompleteRepository: DefaultCRUDRepository<typeof IncompleteMetaLinkModel.schema>;
+
 declare const diskHelper: DiskHelper;
+
 declare const application: BaseApplication;
 
 /**

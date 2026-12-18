@@ -13,6 +13,7 @@ import {
  * parts, a binary key and a key longer than the block size. The moved implementation must give the same text.
  */
 const BIN_KEY = new Uint8Array([255, 254, 0, 128, 127, 1]);
+
 const LONG_KEY = 'x'.repeat(200);
 
 interface IRow {

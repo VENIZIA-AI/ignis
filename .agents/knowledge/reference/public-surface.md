@@ -12,12 +12,13 @@ generated:
 
 ## dev-configs
 
-### `@venizia/dev-configs` (80)
+### `@venizia/dev-configs` (81)
 
 - `AstNode` class
 - `AstNodeTypes` class
 - `AwaitSupport` class
 - `BaseOxlintConfig` class
+- `BlankLineBetweenDeclarationsRule` class
 - `BrowserAPIPatterns` class
 - `BrowserOxlintConfig` class
 - `BunCompiler` class
@@ -99,12 +100,13 @@ generated:
 
 - `BunCompiler` class
 
-### `@venizia/dev-configs/linters` (79)
+### `@venizia/dev-configs/linters` (80)
 
 - `AstNode` class
 - `AstNodeTypes` class
 - `AwaitSupport` class
 - `BaseOxlintConfig` class
+- `BlankLineBetweenDeclarationsRule` class
 - `BrowserAPIPatterns` class
 - `BrowserOxlintConfig` class
 - `ConstClassValuesRule` class

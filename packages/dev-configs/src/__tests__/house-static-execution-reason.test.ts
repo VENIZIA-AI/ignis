@@ -9,6 +9,7 @@ import {
 } from '../linters/house';
 
 const NAME = StaticExecutionReasonRule.NAME;
+
 const IMPORT = "import { Execution, ExecutionModes } from '@venizia/ignis-helpers/core';";
 
 const lint = (code: string) => {

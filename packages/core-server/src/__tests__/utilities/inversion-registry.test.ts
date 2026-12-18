@@ -29,7 +29,9 @@ class RegistryTestBetaEntity extends RegistryTestEntity {
 }
 
 class RegistryTestAlphaRepository {}
+
 class RegistryTestBetaRepository {}
+
 /** Only its class is registered (never built), so it carries just enough to satisfy `IDataSource`. */
 class RegistryTestDataSource implements IDataSource {
   name = 'RegistryTestDataSource';
@@ -48,6 +50,7 @@ class RegistryTestDataSource implements IDataSource {
 }
 
 class RegistryTestAlphaDataSource extends RegistryTestDataSource {}
+
 class RegistryTestBetaDataSource extends RegistryTestDataSource {}
 
 describe('core Container - metadata registry', () => {

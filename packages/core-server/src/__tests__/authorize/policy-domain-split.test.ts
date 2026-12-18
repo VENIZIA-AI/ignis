@@ -10,7 +10,9 @@ import { beforeAll, afterAll, describe, expect, test } from 'bun:test';
 import { AuthModelColumn } from '#src/components/auth/models/entities/columns';
 
 const SUBJECT = { type: 'User', id: 'u1' };
+
 const PERMISSION = { type: 'Permission', id: 'p1' };
+
 const ROLE = { type: 'Role', id: 'r1' };
 
 describe('AuthorizationPolicyBuilder domain dual-write', () => {

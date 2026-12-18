@@ -18,6 +18,7 @@ export class SearchModes extends ConstClass {
   static readonly HYBRID = 'hybrid';
   static readonly RAW = 'raw';
 }
+
 /** Union of the `SearchModes` values. */
 export type TSearchMode = TConstValue<typeof SearchModes>;
 
@@ -114,8 +115,10 @@ export const SearchInputSchema = z.discriminatedUnion('mode', [
   HybridSearchSchema,
   RawSearchSchema,
 ]);
+
 /** Parsed `search()` input; narrow on `mode` to reach the fields of one strategy. */
 export type TSearchInput = z.infer<typeof SearchInputSchema>;
+
 /** The inputs a dialect translates: every `TSearchInput` mode but `raw`, which goes to the engine as given. */
 export type TTranslatableSearchInput = Exclude<TSearchInput, { mode: typeof SearchModes.RAW }>;
 
@@ -136,6 +139,7 @@ export const MultiSearchEntrySchema = z
     ...commonSearchParamsShape,
   })
   .describe('A single collection query within a multi-search');
+
 /** Parsed form of one `MultiSearchEntrySchema` entry. */
 export type TMultiSearchEntry = z.infer<typeof MultiSearchEntrySchema>;
 
@@ -146,5 +150,6 @@ export const MultiSearchInputSchema = z
     union: z.boolean().optional(),
   })
   .describe('Cross-collection multi-search (federated by default; union merges results)');
+
 /** Parsed form of `MultiSearchInputSchema`. */
 export type TMultiSearchInput = z.infer<typeof MultiSearchInputSchema>;

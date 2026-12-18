@@ -46,6 +46,7 @@ const headerStrategy = (header: string) => {
 };
 
 const KEY = 'x-grpc-key';
+
 const TENANT = 'x-grpc-tenant';
 
 AuthenticationStrategyRegistry.getInstance().register({

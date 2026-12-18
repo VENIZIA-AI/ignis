@@ -70,6 +70,7 @@ class ConformanceSqliteDataSource extends BaseSqliteDataSource<
 
 /** ONE `:memory:` libsql database for the whole suite; every test re-seeds the single table. */
 let client: Client;
+
 let harness: IConformanceHarness<ISqliteTransaction>;
 
 beforeAll(async () => {

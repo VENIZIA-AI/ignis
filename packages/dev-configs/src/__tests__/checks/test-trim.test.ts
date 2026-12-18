@@ -11,7 +11,9 @@ import type { ILedger, ILedgerLine } from '../../checks/test-mutate';
 import { TestWeightCheck } from '../../checks/test-weight';
 
 const SCRATCH = join(__dirname, '../../../../../.agents/local/tmp');
+
 mkdirSync(SCRATCH, { recursive: true });
+
 const folders: string[] = [];
 
 afterAll(() => {

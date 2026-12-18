@@ -155,8 +155,10 @@ class OpenController extends BaseGRPCController {
 }
 
 const IDLE_SECONDS = 1;
+
 /** Longer than the idle timeout by more than Bun's timer granularity. */
 const QUIET_MS = 6_000;
+
 const MAX_BODY = 2_000;
 
 class StreamApplication extends BaseApplication {

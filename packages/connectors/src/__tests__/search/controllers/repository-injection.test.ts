@@ -38,6 +38,7 @@ const repositoryKey = (opts: { name: string }) => {
 };
 
 const namedRepository = new TaggedSearchRepository('named');
+
 const explicitRepository = new TaggedSearchRepository('explicit');
 
 const buildContainer = () => {

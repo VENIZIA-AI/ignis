@@ -31,8 +31,11 @@ export const TIMESTAMP_ROWS: Array<{ id: number; at: Date | null }> = [
 ];
 
 const NOV_7 = '2026-11-07T00:00:00.000Z';
+
 const NOV_8 = '2026-11-08T12:30:00Z';
+
 const NOV_7_MS = Date.parse(NOV_7);
+
 const NOV_8_MS = Date.parse(NOV_8);
 
 interface IAcceptedCase {

@@ -36,7 +36,9 @@ import { getError, HTTP } from '@venizia/ignis-helpers';
 const MAX_IMPORT = 100;
 
 const SIGNED_IN = { authenticate: { strategies: [Authentication.STRATEGY_JWT] } };
+
 const MAY_READ = { ...SIGNED_IN, authorize: Permissions.NOTE_READ };
+
 const MAY_CREATE = { ...SIGNED_IN, authorize: Permissions.NOTE_CREATE };
 
 /**

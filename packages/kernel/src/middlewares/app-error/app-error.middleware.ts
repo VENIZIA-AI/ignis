@@ -24,7 +24,9 @@ import type { IResolvedApplicationError, TApplicationErrorType } from './common/
 import { ZodErrorHandler } from './zod.handler.ts';
 
 const DEFAULT_INTERNAL_ERROR_MESSAGE = 'Internal Server Error';
+
 const MAX_ERROR_STATUS = 599;
+
 /** The refusals a caller causes in normal use. */
 const EXPECTED_REFUSALS = new Set<number>([
   HTTP.ResultCodes.RS_4.Unauthorized,
@@ -42,6 +44,7 @@ const UNEXPECTED_ERROR_MARKER = Symbol.for('@venizia/ignis-inversion:unexpected-
 
 /** An intentional error's throw site is still worth naming; its caller chain is framework plumbing, so it gets a smaller budget than an unexpected one. */
 const DEFAULT_INTENTIONAL_STACK_FRAMES = 5;
+
 const DEFAULT_UNEXPECTED_STACK_FRAMES = 10;
 
 /** How a thrown error is rendered into the log line. Must never throw - a throw inside the error handler turns a handled failure into an unhandled one. */
@@ -54,7 +57,9 @@ export type TErrorLogFormatter = (opts: {
 }) => string;
 
 type TThrown = Error | HTTPResponseError;
+
 type TErrorLogURLReader = (opts: { context: Context }) => string;
+
 type TDatabaseClientError = ReturnType<typeof DatabaseErrorHandler.isDatabaseClientError>;
 
 /**

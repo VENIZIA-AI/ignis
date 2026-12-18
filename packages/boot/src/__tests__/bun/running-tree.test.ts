@@ -7,7 +7,9 @@ import { dirname, join, resolve } from 'node:path';
 import ts from 'typescript';
 
 const FIXTURES = resolve(process.cwd(), 'src', '__tests__', 'fixtures');
+
 const STUB = resolve(process.cwd(), 'src', '__tests__', 'bun', 'kernel-stub.ts');
+
 const AUTO = resolve(process.cwd(), 'src', 'bun', 'auto.ts');
 
 /** A package as tsc leaves it: `src` beside a CommonJS `dist`. */
@@ -42,7 +44,9 @@ const buildPackage = (opts: { fixture: string; into: string }): string => {
 };
 
 let workspace = '';
+
 let core = '';
+
 let app = '';
 
 beforeAll(() => {

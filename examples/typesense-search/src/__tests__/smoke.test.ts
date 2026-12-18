@@ -9,8 +9,11 @@ import { UUIDV4Generator } from '@venizia/ignis-helpers/uuid';
 import { Application } from '../application';
 
 const HOST = '127.0.0.1';
+
 const TYPESENSE_URL = process.env.TYPESENSE_URL ?? 'http://127.0.0.1:18108';
+
 const SEARCH_CONVERGE_TIMEOUT_MS = 5_000;
+
 const SEARCH_POLL_INTERVAL_MS = 100;
 
 /**
@@ -35,11 +38,13 @@ const isTypesenseUp = isTypesenseHealthy({ url: `${TYPESENSE_URL}/health` });
 
 // Every CRUD route answers `{ count, data }`.
 const ArticleResponse = z.object({ data: z.object({ id: z.string(), title: z.string() }) });
+
 const SearchResponse = z.object({
   found: z.number(),
   isFoundExact: z.boolean(),
   hits: z.array(z.object({ document: z.object({ id: z.string(), category: z.string() }) })),
 });
+
 type TSearchResponse = z.infer<typeof SearchResponse>;
 
 describe('typesense-search', () => {

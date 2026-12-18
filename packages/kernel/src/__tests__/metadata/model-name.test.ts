@@ -5,6 +5,7 @@ import { AbstractEntity } from '#src/models/index';
 import { MetadataRegistry } from '#src/helpers/inversion/index';
 
 const registry = MetadataRegistry.getInstance();
+
 const KEYS = ['SplitName', 'PlainNamed', 'a_given_name', 'TwinName', 'WithTable', 'Dup', 'Blank'];
 
 class Entity extends AbstractEntity {

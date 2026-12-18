@@ -5,6 +5,7 @@ import { Container } from '../modules/container/container.ts';
 import { BindingKey } from '#src/modules/binding/common/constants';
 
 class NoteService {}
+
 class AuditService {}
 
 describe('the container counts what it hands out', () => {

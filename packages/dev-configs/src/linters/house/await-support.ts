@@ -7,11 +7,13 @@ export const STATEMENT_LISTS = new Set<string>([
   AstNodeTypes.STATIC_BLOCK,
   AstNodeTypes.SWITCH_CASE,
 ]);
+
 export const FUNCTION_TYPES = new Set<string>([
   AstNodeTypes.FUNCTION_DECLARATION,
   AstNodeTypes.FUNCTION_EXPRESSION,
   AstNodeTypes.ARROW_FUNCTION_EXPRESSION,
 ]);
+
 /** The child of a statement that runs exactly once, before anything else of that statement. */
 const HEAD_FIELD: Record<string, string> = {
   IfStatement: 'test',
@@ -22,6 +24,7 @@ const HEAD_FIELD: Record<string, string> = {
   ReturnStatement: 'argument',
   ThrowStatement: 'argument',
 };
+
 /** Nodes that evaluate to a value without doing anything else, so running them later or earlier changes nothing. */
 const PURE_LEAVES = new Set([
   AstNodeTypes.IDENTIFIER,
@@ -31,6 +34,7 @@ const PURE_LEAVES = new Set([
   AstNodeTypes.FUNCTION_EXPRESSION,
   AstNodeTypes.PRIVATE_IDENTIFIER,
 ]);
+
 /** Wrappers whose parentheses around an `await` carry no meaning once the `await` is a name. */
 const GROUPING_PARENTS = new Set([
   AstNodeTypes.MEMBER_EXPRESSION,

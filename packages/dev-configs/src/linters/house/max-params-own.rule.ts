@@ -3,6 +3,7 @@ import type { TRuleSeverity } from '../rules/common';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 
 const HOOK_NAME = /^use[A-Z]/;
+
 const CALL_TYPES = new Set([AstNodeTypes.CALL_EXPRESSION, AstNodeTypes.NEW_EXPRESSION]);
 
 const isArrayContaining = (opts: { list: unknown; item: unknown }) => {

@@ -24,6 +24,7 @@ const pgItems = pgTable(TABLE, {
   version: integer('version'),
   meta: jsonb('meta').$type<Record<string, number>>(),
 });
+
 const liteItems = sqliteTable(TABLE, {
   id: liteInteger('id').primaryKey(),
   version: liteInteger('version'),
@@ -32,6 +33,7 @@ const liteItems = sqliteTable(TABLE, {
 
 @model({ type: 'entity' })
 class PgItem extends ModelFactory.defineEntity({ table: pgItems }) {}
+
 @model({ type: 'entity' })
 class LiteItem extends SqliteModelFactory.defineEntity({ table: liteItems }) {}
 
@@ -60,7 +62,9 @@ class LiteSource extends BaseSqliteDataSource<{ url: string }, TAnyDataSourceSch
 }
 
 const pg = EmptyPGlite.create();
+
 const lite = createClient({ url: ':memory:' });
+
 const rows = `DELETE FROM ${TABLE}; INSERT INTO ${TABLE} VALUES (1, 1, '{"keep":1}'), (2, 1, '{"keep":1}');`;
 
 beforeAll(async () => {
@@ -80,7 +84,9 @@ afterAll(async () => {
 });
 
 const twice = { meta: { a: 1 }, 'meta.b': 2 };
+
 const pathFirst = { 'meta.b': 2, meta: { a: 1 } };
+
 const untouched = { version: 1, meta: { keep: 1 } };
 
 const buildPostgres = () => {

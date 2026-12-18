@@ -1,7 +1,9 @@
 import { AstNode, AstNodeTypes } from './common';
 
 const HOOK_NAME = /^use[A-Z]/;
+
 const EFFECT_HOOKS = new Set(['useEffect', 'useLayoutEffect', 'useInsertionEffect']);
+
 const CALLBACK_TYPES = new Set([
   AstNodeTypes.ARROW_FUNCTION_EXPRESSION,
   AstNodeTypes.FUNCTION_EXPRESSION,

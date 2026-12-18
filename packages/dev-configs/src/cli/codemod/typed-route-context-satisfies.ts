@@ -5,7 +5,9 @@ type TTypeScript = typeof TypeScript;
 
 /** The type whose annotation loses the schemas of a route config. */
 const CONFIG_TYPE = 'IAuthRouteConfig';
+
 const RULE = 'typed-route-context';
+
 /** How many times the projects are typechecked with candidates written, at most. */
 const ROUND_LIMIT = 40;
 

@@ -235,6 +235,7 @@ describe('devz codemod typed-route-context: annotated configs become satisfies',
 });
 
 const LITERAL = "{ method: 'get', path: '/' }";
+
 const RECORD = `{ A: ${LITERAL} }`;
 
 /** Each case: the lines of `routes.ts`, those of a consumer of it, and what the listing says. */
@@ -460,10 +461,12 @@ describe('devz codemod typed-route-context: a config it cannot rewrite safely', 
 });
 
 const NAMES = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8'];
+
 /** Eight configs, each safe on its own; line 2 declares `c1`. */
 const EIGHT = NAMES.map((name) => {
   return `export const ${name}: IAuthRouteConfig = ${LITERAL};`;
 });
+
 const MAKE = "export const make = (): IAuthRouteConfig => ({ method: 'post', path: '/' });";
 
 /** The configs of `routes` still declared wide. */

@@ -103,6 +103,7 @@ class SoftDeleteDataSource extends BaseSqliteDataSource<
 }
 
 const client: Client = createClient({ url: ':memory:' });
+
 const dataSource = new SoftDeleteDataSource({ client });
 
 beforeAll(async () => {
@@ -119,9 +120,11 @@ afterAll(() => {
 const items = new SoftDeletableRelationalRepository<TSoftDeletableTableSchema>(dataSource, {
   entityClass: ScopedItem,
 });
+
 const open = new SoftDeletableSqliteRepository<typeof itemTable>(dataSource, {
   entityClass: OpenItem,
 });
+
 const plain = new DefaultSqliteRepository<typeof itemTable>(dataSource, {
   entityClass: PlainItem,
 });

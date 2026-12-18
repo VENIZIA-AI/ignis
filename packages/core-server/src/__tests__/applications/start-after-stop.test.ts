@@ -75,6 +75,7 @@ const create = () => {
 };
 
 const REFUSAL = '[RestartApplication] cannot start again after stop() | create a new application';
+
 const INTERRUPTED = '[RestartApplication] stopped before start() completed';
 
 const rejectionOf = async (task: Promise<unknown>) => {

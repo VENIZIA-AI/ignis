@@ -15,7 +15,9 @@ const SASL = {
 };
 
 const TOPIC = 'kaf-t1';
+
 const CLIENT_ID = process.argv[2] ?? 'ignis-test-producer';
+
 const INTERVAL_MS = Number(process.argv[3]) || 5000;
 
 // --- Producer ---

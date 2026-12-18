@@ -15,7 +15,9 @@ const SORT_KEYWORDS: Record<TConstValue<typeof Sorts>, string> = {
 };
 
 const CAST_OPEN = new StringChunk('CASE WHEN (');
+
 const CAST_GUARD = new StringChunk(") ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN (");
+
 const CAST_CLOSE = new StringChunk(')::numeric ELSE NULL END');
 
 /** Adds the Postgres operator table and `#>>`/`#>` JSON-path syntax to the neutral translation. */

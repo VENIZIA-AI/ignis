@@ -66,6 +66,7 @@ class JSONScopeDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchem
 }
 
 let client: PGlite;
+
 let dataSource: JSONScopeDataSource;
 
 const repositoryOf = (opts: { mode: TJSONScopeMode }) => {

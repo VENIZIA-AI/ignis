@@ -26,8 +26,11 @@ const temp = () => {
 };
 
 const OXLINT = join(__dirname, '../../node_modules/.bin/oxlint');
+
 const RULE = '@typescript-eslint/unified-signatures';
+
 const DOCUMENTED = `export interface IReader {\n  /** Reads text. */\n  read(key: string): void;\n  /** Reads a number. */\n  read(key: number): void;\n}\n`;
+
 const TWINS = `export interface IWriter {\n  write(key: string): void;\n  write(key: number): void;\n}\n`;
 
 describe('unified-signatures', () => {

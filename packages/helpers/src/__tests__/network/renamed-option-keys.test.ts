@@ -12,7 +12,9 @@ import {
 } from '#src/modules/network/http-request/fetcher/native-fetcher';
 
 type TBaseOptions = ConstructorParameters<typeof BaseNetworkRequest>[0];
+
 type TAxiosOptions = ConstructorParameters<typeof AxiosFetcher>[0];
+
 type TNativeOptions = ConstructorParameters<typeof NativeFetcher>[0];
 
 // The old keys are refused by the type, also on an object built as a variable (an object literal alone

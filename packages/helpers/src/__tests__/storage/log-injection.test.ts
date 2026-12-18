@@ -45,10 +45,15 @@ class RecordingLogger extends BaseLogger {
 
 /** The raw characters that forge or hide a log line: a line break, a bidi override, a line separator, an ANSI escape, a zero-width space. */
 const LINE_BREAK = '\n';
+
 const OVERRIDE = '\u202e';
+
 const SEPARATOR = '\u2028';
+
 const ANSI = '\u001b[31m';
+
 const ZERO_WIDTH = '\u200b';
+
 const FORGED_LINE = 'FORGED ERROR admin logged in';
 
 const DIRTY = `${LINE_BREAK}${FORGED_LINE}${OVERRIDE}${SEPARATOR}${ANSI}${ZERO_WIDTH}`;

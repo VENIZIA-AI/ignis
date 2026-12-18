@@ -46,13 +46,21 @@ There is no --reverse: a downgrade restores the files from git.`;
 const USAGE_ERROR_CODE = 2;
 
 const MAP_FLAG = '--map';
+
 const NESTED_FLAG = '--rewrite-nested';
+
 const TODO_PREFIX = 'TODO: reason (';
+
 const IGNIS_MODULE = '@venizia/ignis';
+
 const IGNIS_PACKAGES = [IGNIS_MODULE, '@venizia/ignis-helpers'];
+
 const EXECUTION = 'Execution';
+
 const EXECUTION_MODES = 'ExecutionModes';
+
 const IDENTIFIER_PATTERN = /^[A-Za-z_$][\w$]*$/;
+
 const KEY_PATTERN = /^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)?$/;
 
 /** The callbacks of a queue consumer: BullMQ, Kafka, MQTT and the in-memory queue. */

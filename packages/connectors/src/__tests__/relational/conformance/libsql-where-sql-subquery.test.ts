@@ -13,6 +13,7 @@ import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 /** The SQLite side of `inSql`/`ninSql`, and the search dialects, which cannot express a subquery. */
 const ORDER_TABLE = 'where_sql_sqlite_order';
+
 const TAG_TABLE = 'where_sql_sqlite_tag';
 
 const orderTable = sqliteTable(ORDER_TABLE, {
@@ -27,6 +28,7 @@ const tagTable = sqliteTable(TAG_TABLE, {
 });
 
 const builder = new SqliteFilterBuilder();
+
 let client: Client;
 
 const taggedWith = (label: string) => {

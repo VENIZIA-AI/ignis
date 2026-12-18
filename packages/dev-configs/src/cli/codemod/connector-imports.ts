@@ -31,6 +31,7 @@ files git knows (tracked, or untracked and not ignored), and --write refuses a f
 const USAGE_ERROR_CODE = 2;
 
 const CONNECTORS_PACKAGE = '@venizia/ignis-connectors';
+
 const OLD_PREFIX = '@venizia/ignis/';
 
 /** The call names that take a module name as their first argument besides `require` and `import()`. */

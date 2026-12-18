@@ -22,7 +22,9 @@ import { NotesTour } from '@clients/tour';
 import { NotesWebClient } from '@clients/web/notes-web.client';
 
 const HOST = '127.0.0.1';
+
 const PASSWORD = crypto.randomUUID();
+
 const SEEDED_TITLE = 'Welcome';
 
 class TransportKinds {
@@ -36,14 +38,18 @@ class TransportKinds {
     TransportKinds.NATIVE,
   ];
 }
+
 type TTransportKind =
   | typeof TransportKinds.CONNECT
   | typeof TransportKinds.GRPC_WEB
   | typeof TransportKinds.NATIVE;
 
 let application: Application;
+
 let noteService: NoteService;
+
 let apiURL = '';
+
 let nativeAddress = '';
 
 const transportOf = (opts: { kind: TTransportKind; token?: string }): Transport => {

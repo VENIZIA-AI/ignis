@@ -90,6 +90,7 @@ const SEED_SQL = `
 `;
 
 const pgDialect = new PgDialect();
+
 const postgresQueryDialect = new PostgresQueryDialect();
 
 const compilePostgres = (entries: SQL[]): string[] => {

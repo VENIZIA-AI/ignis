@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 
 /** Both paths: the built-in `AbortSignal.any`, and the fallback with the built-in taken away. */
 const PATHS = ['native', 'fallback'] as const;
+
 const NATIVE = Object.getOwnPropertyDescriptor(AbortSignal, 'any');
 
 if (!NATIVE) {

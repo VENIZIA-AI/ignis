@@ -29,6 +29,7 @@ const mappingModule: { CONNECTORS_MAPPINGS: ReadonlyArray<IMapping> } = await im
     'packages/dev-configs/src/cli/codemod/namespace-functions/mappings/connectors.ts',
   )
 );
+
 const { CONNECTORS_MAPPINGS } = mappingModule;
 
 /**
@@ -37,6 +38,7 @@ const { CONNECTORS_MAPPINGS } = mappingModule;
  */
 const connectorImportsModule: { ConnectorSpecifiers: { SUBPATHS: ReadonlyArray<string> } } =
   await import(join(REPOSITORY_ROOT, 'packages/dev-configs/src/cli/codemod/connector-imports.ts'));
+
 const REMOVED_CORE_SERVER_SUBPATHS = connectorImportsModule.ConnectorSpecifiers.SUBPATHS.map(
   (subpath) => {
     return `./${subpath}`;
@@ -44,6 +46,7 @@ const REMOVED_CORE_SERVER_SUBPATHS = connectorImportsModule.ConnectorSpecifiers.
 );
 
 const PACKAGE_SPECIFIER = '@venizia/ignis-connectors';
+
 const CORE_SERVER_SPECIFIER = '@venizia/ignis';
 
 /** Each package entry of the exports map, as the source module the entry is built from. */

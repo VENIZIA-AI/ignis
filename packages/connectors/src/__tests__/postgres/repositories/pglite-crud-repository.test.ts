@@ -21,10 +21,13 @@ const noteTable = pgTable('Note927', {
 });
 
 declare const pgliteDataSource: BasePostgresDataSource<{}, {}, {}, PGlite>;
+
 declare const poolDataSource: BasePostgresDataSource<{}, {}, {}, Pool>;
+
 declare const sqliteDataSource: BaseSqliteDataSource;
 
 class PGliteNoteRepository extends PGliteCRUDRepository<typeof noteTable> {}
+
 class PoolNoteRepository extends DefaultCRUDRepository<typeof noteTable> {}
 
 type TIsAny<T> = 0 extends 1 & T ? true : false;

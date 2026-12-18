@@ -98,6 +98,7 @@ class FakeSearchDataSource extends BaseSearchDataSource<{}> {
 
 // Distinct class identities per describe block - keeps registry entries isolated, since the model registry is a process-wide singleton.
 class DiscoveryDataSource extends FakeSearchDataSource {}
+
 class ProvisionDataSource extends FakeSearchDataSource {}
 
 describe('BaseSearchDataSource - discoverCollections / getSchema', () => {

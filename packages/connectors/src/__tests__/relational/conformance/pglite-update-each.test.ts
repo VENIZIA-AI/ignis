@@ -85,7 +85,9 @@ class RecordingRepository extends PGliteSoftDeletableRepository<typeof eachTable
 }
 
 let client: PGlite;
+
 let dataSource: EachDataSource;
+
 let repository: RecordingRepository;
 
 beforeAll(async () => {

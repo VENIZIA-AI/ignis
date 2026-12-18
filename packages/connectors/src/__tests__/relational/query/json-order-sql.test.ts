@@ -11,13 +11,18 @@ const pgTableUnderTest = pgTable('json_order_doc', {
   id: serial('id').primaryKey(),
   meta: jsonb('meta'),
 });
+
 const sqliteTableUnderTest = sqliteTable('json_order_doc', {
   ...SqliteIdEnricher.generateColumnDefs(),
   meta: text('meta', { mode: 'json' }),
 });
+
 const pg = new PgDialect();
+
 const sqlite = new SQLiteSyncDialect();
+
 const ORDERS = [['meta.score DESC'], ['meta.name'], ['meta.a.b ASC', 'meta.counts.0 DESC']];
+
 // Captured from the code before the order was split into a value and a direction.
 const EXPECTED: Record<string, Array<{ sql: string; params: unknown[] }>> = {
   'pg|meta.score DESC': [

@@ -6,7 +6,9 @@ import { AesEngine } from './aes.engine.ts';
 import { BaseCryptoAlgorithm } from './base.algorithm.ts';
 
 const DEFAULT_LENGTH = 16;
+
 const CIPHERTEXT_VERSION = 0x01;
+
 const DEFAULT_KEY_ID = '0';
 
 /** Options of `AES.encrypt` and `AES.decrypt`. There is no `iv`: every encryption draws a fresh random one, and decrypt reads it from the envelope. */

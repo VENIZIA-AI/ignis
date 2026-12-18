@@ -120,9 +120,13 @@ class OperationDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchem
 }
 
 let client: PGlite;
+
 let dataSource: OperationDataSource;
+
 let repository: PGliteSoftDeletableRepository<typeof scopeTable>;
+
 let zeroArgRepository: PGliteSoftDeletableRepository<typeof scopeTable>;
+
 let sharedRowsRepository: PGliteSoftDeletableRepository<typeof scopeTable>;
 
 beforeAll(async () => {

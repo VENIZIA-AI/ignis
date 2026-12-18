@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const CORE = resolve(process.cwd(), 'src', '__tests__', 'fixtures', 'groups', 'core');
+
 const GROUPS_FILE = resolve(CORE, 'src', 'groups.ts');
 
 const names = (classes: ReadonlyArray<{ name: string }> | undefined): string[] => {

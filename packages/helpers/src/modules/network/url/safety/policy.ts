@@ -496,4 +496,5 @@ export class URLPolicy {
 }
 
 export { URLSafetyDefaults, URLSchemes };
+
 export type { IURLSafetyPolicy };

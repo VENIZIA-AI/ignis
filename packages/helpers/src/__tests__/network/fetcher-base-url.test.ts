@@ -29,6 +29,7 @@ afterAll(async () => {
 });
 
 const Echo = z.object({ target: z.string() });
+
 const origin = `http://127.0.0.1:${server.port}`;
 
 const clients = (baseURL?: string) => {

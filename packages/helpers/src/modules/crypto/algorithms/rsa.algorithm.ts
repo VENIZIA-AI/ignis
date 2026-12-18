@@ -17,6 +17,7 @@ export type RSAAlgorithmType = 'rsa';
  * them would stop decrypting.
  */
 const OAEP = { name: 'RSA-OAEP', hash: 'SHA-1' } as const;
+
 const PUBLIC_EXPONENT = new Uint8Array([0x01, 0x00, 0x01]);
 
 /** `generateDERKeyPair`, `encrypt` and `decrypt` are async: they run over `crypto.subtle`. */

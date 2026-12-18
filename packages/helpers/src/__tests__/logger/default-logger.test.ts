@@ -4,7 +4,9 @@ import { LoggerConfig } from '#src/modules/logger/index';
 import { WinstonLoggerFactory } from '#src/modules/logger/winston/index';
 
 const MESSAGE = Symbol.for('message');
+
 const LEVEL = Symbol.for('level');
+
 const ANSI_ESCAPE = '[';
 
 /** Renders one info object exactly as winston would for a given transport: logger-level format first, then the transport's own format (identity when absent). */

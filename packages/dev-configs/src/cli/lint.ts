@@ -2,11 +2,17 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 
 const LINT_CONFIG = '.configs/lints/oxlint.config.mts';
+
 const ESLINT_CONFIG = '.configs/lints/eslint.config.mjs';
+
 const LINT_IGNORE_FILE = '.configs/lints/.ignore';
+
 const FORMAT_IGNORE_FILE = '.configs/formatters/.ignore';
+
 const ESLINT_CACHE = ['--cache', '--cache-location', 'node_modules/.cache/eslint/'];
+
 const LINTED_EXTENSIONS = new Set(['.ts', '.tsx', '.mts', '.js', '.mjs']);
+
 /** What `bun fmt` formats: the code, JSON (package.json keys are sorted), YAML, CSS, HTML and Vue - not Markdown. */
 const FORMATTED_EXTENSIONS = new Set([
   ...LINTED_EXTENSIONS,
@@ -18,7 +24,9 @@ const FORMATTED_EXTENSIONS = new Set([
   '.html',
   '.vue',
 ]);
+
 const FORMAT_GLOB = '**/*.{ts,mts,tsx,js,mjs,json,jsonc,yml,yaml,css,html,vue}';
+
 const FIX_FLAG = '--fix';
 
 /** One tool call: the tool name and its arguments, run from the project root. */

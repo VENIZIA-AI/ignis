@@ -26,6 +26,7 @@ const table = pgTable('update_transform_fixture', {
 });
 
 const dialect = new PostgresQueryDialect();
+
 const pgDialect = new PgDialect();
 
 const transform = (data: Record<string, unknown>) => {

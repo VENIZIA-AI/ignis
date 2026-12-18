@@ -142,8 +142,11 @@ class UpsertLiteDataSource extends BaseSqliteDataSource<
 }
 
 let client: Client;
+
 let dataSource: UpsertLiteDataSource;
+
 let items: DefaultSqliteRepository<TTableSchemaWithId>;
+
 let assignItems: DefaultSqliteRepository<TTableSchemaWithId>;
 
 beforeAll(async () => {

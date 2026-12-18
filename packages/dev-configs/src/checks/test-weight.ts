@@ -71,9 +71,11 @@ const decodeEntities = (text: string): string => {
 /** Bun writes a file as a top-level suite whose `name` equals its `file`. */
 const FILE_SUITE =
   /<testsuite name="([^"]+\.(?:test|spec)\.[cm]?[jt]sx?)" file="[^"]+" tests="(\d+)" assertions="(\d+)" failures="\d+" skipped="(\d+)" time="([\d.eE+-]+)"/g;
+
 const CASE = /<testcase name="([^"]*)" classname="([^"]*)" time="([\d.eE+-]+)" file="([^"]+)"/g;
 
 const LIGHT_FILE_MILLISECONDS = 100;
+
 const HEAVY_SHARE = 0.8;
 
 /** Reads JUnit reports of `bun test` and shows where the test time and the test count are. */

@@ -12,6 +12,7 @@ import {
 } from '../linters/house';
 
 const NAME = PreferHTTPMethodRule.NAME;
+
 const roots: Array<string> = [];
 
 afterAll(() => {

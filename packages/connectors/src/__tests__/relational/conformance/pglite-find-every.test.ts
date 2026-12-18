@@ -12,6 +12,7 @@ import { runFindEveryConformance } from './find-every-conformance.ts';
 import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 const ITEMS = 'pglite_find_every_items';
+
 const COMPOSITE = 'pglite_find_every_composite';
 
 const itemsTable = pgTable(ITEMS, {
@@ -97,6 +98,7 @@ class FindEveryDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchem
 }
 
 const client = EmptyPGlite.create();
+
 const dataSource = new FindEveryDataSource({ client });
 
 beforeAll(async () => {

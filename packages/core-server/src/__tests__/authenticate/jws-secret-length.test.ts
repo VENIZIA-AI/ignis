@@ -82,6 +82,7 @@ const refusal = (task: () => unknown): string => {
 };
 
 const SECRET_32 = 'a'.repeat(32);
+
 const SECRET_31 = 'a'.repeat(31);
 
 describe('the JWT secret has a minimum length', () => {

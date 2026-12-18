@@ -4,6 +4,7 @@ import { RouteConfigResolver } from '#src/controllers/factory/definition';
 import { describe, expect, test } from 'bun:test';
 
 const READ_SPEC: IAuthorizationSpec = { action: 'read', resource: 'asset' };
+
 const WRITE_SPEC: IAuthorizationSpec = { action: 'write', resource: 'asset' };
 
 describe('RouteConfigResolver.resolveAuthenticate', () => {

@@ -7,6 +7,7 @@ import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
 const DEFAULT_SERVER_HOST = 'localhost';
+
 const DEFAULT_SERVER_PORT = 3000;
 
 /** The three env names the address falls back to, cleared per test so a developer's shell cannot decide the outcome. */

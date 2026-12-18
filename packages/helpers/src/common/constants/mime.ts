@@ -8,6 +8,7 @@ export class MIMETypes {
   static readonly VIDEO = 'video';
   static readonly TEXT = 'text';
 }
+
 /** One of the `MIMETypes` values. */
 export type TMIMETypes = TConstValue<typeof MIMETypes>;
 
@@ -41,6 +42,7 @@ export class FileExtensions extends ConstClass {
   static readonly ODT = '.odt';
   static readonly ODS = '.ods';
 }
+
 /** One of the `FileExtensions` values, with its leading dot. */
 export type TFileExtension = TConstValue<typeof FileExtensions>;
 
@@ -76,6 +78,7 @@ export class ContentTypes extends ConstClass {
   static readonly ODT = 'application/vnd.oasis.opendocument.text';
   static readonly ODS = 'application/vnd.oasis.opendocument.spreadsheet';
 }
+
 /** One of the `ContentTypes` values. */
 export type TContentType = TConstValue<typeof ContentTypes>;
 

@@ -21,10 +21,15 @@ import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 /** `runInTransaction` over a real connection on each in-process engine: rows really land or not. */
 
 let pgliteClient: PGlite;
+
 let libsqlClient: Client;
+
 let postgresDataSource: TransactionPostgresDataSource;
+
 let sqliteDataSource: TransactionSqliteDataSource;
+
 let postgresRepository: PostgresTransactionRepository;
+
 let sqliteRepository: SqliteTransactionRepository;
 
 beforeAll(async () => {

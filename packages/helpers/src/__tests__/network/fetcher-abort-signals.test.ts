@@ -8,7 +8,9 @@ import { NativeFetcher } from '#src/modules/network/http-request/fetcher/native-
 import type { TNullable } from '#src/common/types/index';
 
 let flakyVisits = 0;
+
 let okVisits = 0;
+
 const server = Bun.serve({
   port: 0,
   hostname: '127.0.0.1',
@@ -49,7 +51,9 @@ const server = Bun.serve({
     }
   },
 });
+
 const base = `http://127.0.0.1:${server.port}`;
+
 const unhandled: unknown[] = [];
 
 const onUnhandled = (error: unknown) => {
@@ -65,6 +69,7 @@ afterAll(async () => {
 
 /** Both paths: the built-in `AbortSignal.any`, and the fallback with the built-in taken away. */
 const PATHS = ['native', 'fallback'] as const;
+
 const NATIVE = Object.getOwnPropertyDescriptor(AbortSignal, 'any');
 
 if (!NATIVE) {

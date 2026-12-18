@@ -4,7 +4,9 @@ import { TypesenseConnector } from '#src/search/typesense/connector/index';
 import { TypesenseImportActions } from '#src/search/typesense/common/index';
 
 const rawNodes = process.env['APP_ENV_TYPESENSE_NODES'];
+
 const apiKey = process.env['APP_ENV_TYPESENSE_API_KEY'];
+
 const hasEnv = Boolean(rawNodes && apiKey);
 
 const parseNodes = (value: string) => {

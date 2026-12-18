@@ -10,8 +10,11 @@ import {
 } from '../linters/house';
 
 const NAME = RestrictExecutionCallSitesRule.NAME;
+
 const CWD = '/project';
+
 const CORE = "import { Execution } from '@venizia/ignis-helpers/core';";
+
 const FRAMES = "import { ExecutionFrames } from '@venizia/ignis-helpers/core';";
 
 const lint = (opts: { code: string; file?: string; allow?: string[]; allowRoot?: string[] }) => {
@@ -33,6 +36,7 @@ const lint = (opts: { code: string; file?: string; allow?: string[]; allowRoot?:
 };
 
 const SCOPED = "Execution.run({ mode: 'scoped', task });";
+
 const ROOT = "Execution.run({ mode: 'scoped', isRoot: true, task });";
 
 describe('restrict-execution-call-sites: calls of the framework', () => {

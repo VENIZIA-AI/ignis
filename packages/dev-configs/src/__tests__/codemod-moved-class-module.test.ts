@@ -30,9 +30,12 @@ const reasons = (result: { reports: Array<{ reason: string }> }) => {
 };
 
 const OLD_IMPORT = "import { throwNotSupported } from '@venizia/ignis';";
+
 const NEW_IMPORT = "import { ApplicationError } from '@venizia/ignis-helpers/core';";
+
 /** What a person is told to write: a form that compiles, with what to keep and what to remove. */
 const ADVICE = 'ApplicationError.throwNotSupported({ scope, feature }) without logger';
+
 const calls: Array<[string, string[]]> = [
   ['inline options', ["throwNotSupported({ scope: 's', feature: 'f', logger });"]],
   ['options in a variable', ['throwNotSupported(opts);']],

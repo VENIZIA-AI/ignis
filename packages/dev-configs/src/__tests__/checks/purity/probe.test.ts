@@ -8,6 +8,7 @@ const PROCESS_PATTERN = GLOBAL_PATTERNS.find((g) => {
 })!;
 
 const FIXTURES = join(__dirname, 'fixtures');
+
 const REPOSITORY_ROOT = join(__dirname, '../../../../../..');
 
 describe('PurityProbe.probeEntry', () => {

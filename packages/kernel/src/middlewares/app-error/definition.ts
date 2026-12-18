@@ -86,6 +86,7 @@ export const POSTGRES_RETRYABLE_ERROR_CODES: readonly string[] = [
 /** Safe, generic message + stable code for a retryable DB conflict (never leaks internals). */
 export const DATABASE_RETRYABLE_ERROR_MESSAGE =
   'The request conflicted with a concurrent operation; please retry.';
+
 export const DATABASE_RETRYABLE_ERROR_CODE = CoreErrorCodes.DATABASE_CONFLICT;
 
 /**

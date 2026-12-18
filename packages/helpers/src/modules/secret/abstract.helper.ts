@@ -32,6 +32,7 @@ const DEFAULT_CLOCK: IClock = {
     return Date.now();
   },
 };
+
 const DEFAULT_TIMERS: ITimerAdapter = {
   set: (handler, ms) => {
     return setTimeout(handler, ms);
@@ -45,12 +46,15 @@ const DEFAULT_TIMERS: ITimerAdapter = {
 };
 
 const DEFAULT_CACHE_TTL: IDuration = { value: 5, unit: DurationUnits.MINUTE };
+
 const DEFAULT_RENEW_BEFORE_RATIO = 0.66;
 
 // setTimeout coerces any delay above this to 1ms, triggering an immediate renewal storm.
 const TIMEOUT_MAX_MS = 2_147_483_647;
+
 // Floor so an invalid/tiny ttl never becomes a 0ms busy-loop.
 const MIN_RENEW_DELAY_MS = 1_000;
+
 // Bounded exponential backoff for the renewal retry loop when Vault is unreachable.
 const BACKOFF_BASE_MS = 1_000;
 

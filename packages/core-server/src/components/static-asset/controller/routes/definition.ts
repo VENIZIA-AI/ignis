@@ -5,6 +5,7 @@ import { HTTP } from '@venizia/ignis-helpers/common';
 import type { IStaticAssetRouteEnv } from './context.ts';
 
 type TRequest = NonNullable<IAuthRouteConfig['request']>;
+
 type TMethod = IAuthRouteConfig['method'];
 
 interface IDefinitionOpts {

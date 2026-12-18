@@ -156,8 +156,11 @@ class EntityArticle extends ModelFactory.defineEntity({
 }) {}
 
 type TPolicy = TEntityObject<typeof EntityPolicy>;
+
 type TPolicyFeature = TEntityObject<typeof EntityPolicyFeature>;
+
 type TNode = TEntityObject<typeof EntityNode>;
+
 type TArticle = TEntityObject<typeof EntityArticle>;
 
 // ----- A datasource that discovers its models, as an application's does.

@@ -66,13 +66,17 @@ const isSelectRowShaped: TAreEqual<
   TTableObject<typeof numberIdTable>,
   { id: number; createdAt: string; modifiedAt: string; body: string }
 > = true;
+
 const isStringIdSelectRowShaped: TAreEqual<
   TTableObject<typeof stringIdTable>,
   { id: string; title: string }
 > = true;
+
 const isInsertIdOptional: TAreEqual<TTableInsert<typeof numberIdTable>['id'], number | undefined> =
   true;
+
 const isInsertBodyRequired: TAreEqual<TTableInsert<typeof numberIdTable>['body'], string> = true;
+
 const isSoftDeleteColumnNullableText: TAreEqual<
   TTableObject<typeof softDeletableTable>['deletedAt'],
   string | null

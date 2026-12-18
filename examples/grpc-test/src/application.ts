@@ -34,6 +34,7 @@ import {
 import appInfo from '../package.json';
 
 const ONE_HOUR_IN_SECONDS = 3_600;
+
 /** The largest message a client may send, decoded. The framework's default is 5 MiB. */
 const MAX_MESSAGE_SIZE: ISize = { value: 64, unit: SizeUnits.KILOBYTE };
 

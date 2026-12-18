@@ -4,6 +4,7 @@ import { ConnectError } from '@connectrpc/connect';
 
 // Same origin as the page: no CORS.
 const client = new NotesWebClient({ baseUrl: `${location.origin}/api/grpc` });
+
 let following: AbortController | undefined;
 
 const output = document.querySelector('#output');
