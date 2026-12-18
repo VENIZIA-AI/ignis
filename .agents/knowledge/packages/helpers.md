@@ -156,22 +156,15 @@ Three constraints on `PlatformaticKafkaPlugin.buildRequire` that the code alone 
 
 - **`DurationUnits`** - eight canonical names; a `ConstClass`, so `values()` and `isValid`. `TDurationUnit` is the union;
   `IDuration` and `ISize` both extend `IUnit<TUnitLabel, TUnitValue = number>` (`{ unit, value }`, `common/types/unit.ts`), the one shape every measured kind shares.
-- **`DurationAliases`** - a const class whose UPPER_CASE member names ARE the accepted spellings
-  (`MS`, `WK`, `DAYS`, `MO`). `resolve()` reads a written unit into its canonical name. `M` is MINUTE
-  and `MO` is MONTH - there is no single-letter month.
-- **`DurationMultipliers`** - `BY_UNIT`, plus `toMilliseconds`, `fromMilliseconds`, `convert`,
-  `parse('30d')` and `parseToMilliseconds`. Every one answers `null` rather than throwing, so a caller
-  that wants an error raises its own with its own context. `toMilliseconds` rounds; the other two do
-  not, because rounding out would lose a 36-hour window asked for in days.
+- **`DurationMultipliers`** - the lengths (`MILLISECOND` to `YEAR`), `BY_UNIT`, `toMilliseconds` (answers `null`
+  rather than throwing, so a caller raises its own error), and `requireMilliseconds` / `requireSeconds`, which
+  throw an error that names the option and never round a positive duration down to 0. There is no parser,
+  no converter and no alias table: every option takes `{ value, unit }`.
 
-Three constraints worth knowing before editing it:
+One constraint worth knowing before editing it:
 
 - **A month is 30 days and a year 365, nominal.** They size a WINDOW - a grace period, a cache TTL -
   and must never compute a calendar date. Pinned by a test so a "fix" has to be deliberate.
-- **The alias table is DERIVED from `DurationAliases`**, never hand-listed beside it. Reading the const
-  class directly is 5x slower and would need `name`/`length`/`constructor` guarded out of the lookup.
-- **`resolve` tries the input as given before normalising.** The lookup costs ~1ns either way;
-  `trim().toUpperCase()` costs ~55ns, so a canonical `'day'` is ~2ns and only a messy `'  Days '` pays.
 
 ## Conventions
 

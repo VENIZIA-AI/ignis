@@ -9,6 +9,9 @@ export class DurationUnits extends ConstClass {
   static readonly MINUTE = 'minute';
   static readonly HOUR = 'hour';
   static readonly DAY = 'day';
+  static readonly WEEK = 'week';
+  static readonly MONTH = 'month';
+  static readonly YEAR = 'year';
 }
 
 /** One of the `DurationUnits` values, e.g. `'second'`. */
@@ -17,16 +20,32 @@ export type TDurationUnit = TConstValue<typeof DurationUnits>;
 /** A duration: a `value` counted in `unit`. The value may be fractional. */
 export interface IDuration extends IUnit<TDurationUnit> {}
 
-/** Converts an {@link IDuration} to whole milliseconds. */
+/**
+ * Converts an {@link IDuration} to whole milliseconds.
+ *
+ * A month is 30 days and a year 365, nominal. These size a WINDOW (a grace period, a cache TTL, a near-expiry horizon) and
+ * must never compute a calendar date: adding `MONTH` to 31 January lands on 1 March in a leap year and 2 March otherwise.
+ * Use a date library for calendar arithmetic.
+ */
 export class DurationMultipliers {
-  static readonly SECOND = 1000;
+  static readonly MILLISECOND = 1;
+  static readonly SECOND = 1000 * this.MILLISECOND;
+  static readonly MINUTE = 60 * this.SECOND;
+  static readonly HOUR = 60 * this.MINUTE;
+  static readonly DAY = 24 * this.HOUR;
+  static readonly WEEK = 7 * this.DAY;
+  static readonly MONTH = 30 * this.DAY;
+  static readonly YEAR = 365 * this.DAY;
 
-  private static readonly BY_UNIT: Record<TDurationUnit, number> = {
-    [DurationUnits.MILLISECOND]: 1,
+  static readonly BY_UNIT: Record<string, number> = {
+    [DurationUnits.MILLISECOND]: this.MILLISECOND,
     [DurationUnits.SECOND]: this.SECOND,
-    [DurationUnits.MINUTE]: 60 * this.SECOND,
-    [DurationUnits.HOUR]: 3600 * this.SECOND,
-    [DurationUnits.DAY]: 86_400 * this.SECOND,
+    [DurationUnits.MINUTE]: this.MINUTE,
+    [DurationUnits.HOUR]: this.HOUR,
+    [DurationUnits.DAY]: this.DAY,
+    [DurationUnits.WEEK]: this.WEEK,
+    [DurationUnits.MONTH]: this.MONTH,
+    [DurationUnits.YEAR]: this.YEAR,
   };
 
   /**
@@ -51,13 +70,17 @@ export class DurationMultipliers {
     const { duration, name } = opts;
     const milliseconds = this.toMilliseconds(duration);
 
-    if (milliseconds === null || milliseconds < 0 || !Number.isSafeInteger(milliseconds)) {
+    if (milliseconds === null || duration.value < 0 || !Number.isSafeInteger(milliseconds)) {
       throw getError({
         message: `[DurationMultipliers.requireMilliseconds] ${name} must be { value: a non-negative number, unit: one of ${DurationUnits.values().join(', ')} } | value: ${JSON.stringify(duration)}`,
       });
     }
 
-    return milliseconds === 0 && duration.value > 0 ? 1 : milliseconds;
+    if (milliseconds === 0) {
+      return duration.value > 0 ? 1 : 0;
+    }
+
+    return milliseconds;
   }
 
   /**
