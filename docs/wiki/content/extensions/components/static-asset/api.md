@@ -365,7 +365,7 @@ The entry reads `helper.storageType`, and MetaLink rows record it. `IStorageHelp
 
 ### `IStorageHelper` interface
 
-Every backend implements this contract; `BaseStorageHelper` (abstract) implements the shared parts (`isValidSegment`, `isValidBucketName`, `isValidObjectKey`, `upload`, `writeStream`, `getMimeType`, `getMediaType`) and leaves the rest abstract.
+Every backend implements this contract; `BaseStorageHelper` (abstract) implements the shared parts (`isValidSegment`, `isValidBucketName`, `isValidObjectKey`, `upload`, `writeStream`, `getMIMEType`, `getMediaType`) and leaves the rest abstract.
 
 Every method takes one options object with nested refs: `IBucketRef` is `{ name }`, `IObjectRef` is `{ key }`, and `IObjectLocation` is `{ bucket, object }`.
 
@@ -445,7 +445,7 @@ interface IStorageHelper {
   replaceObjectTags(opts: IObjectLocation & { tags: Record<string, string> }): Promise<void>;
 
   getMediaType(opts: { mimeType: string }): string;
-  getMimeType(opts: { filename: string }): string;
+  getMIMEType(opts: { filename: string }): string;
 }
 ```
 
@@ -733,7 +733,7 @@ StaticAssetServe.resolveServedContentType(opts: {
 }): { contentType: string; isRenderable: boolean };
 ```
 
-`StaticAssetServe.resolveServedContentType` runs `helper.getMimeType({ filename: object.key })` and checks the answer against `StaticAssetContentTypes.RENDERABLE`:
+`StaticAssetServe.resolveServedContentType` runs `helper.getMIMEType({ filename: object.key })` and checks the answer against `StaticAssetContentTypes.RENDERABLE`:
 
 | Outcome | `contentType` | `isRenderable` | Response |
 |---|---|---|---|
@@ -769,11 +769,11 @@ Hono percent-decodes a path param before the handler reads it. The controller th
 
 ## `StaticAssetIngest`
 
-`StaticAssetIngest.fromUrl()` fetches a remote URL and stores what comes back, without the body passing through this process. It is on the `@venizia/ignis/static-asset` barrel and works against any `IStorageHelper` - no controller involved.
+`StaticAssetIngest.fromURL()` fetches a remote URL and stores what comes back, without the body passing through this process. It is on the `@venizia/ignis/static-asset` barrel and works against any `IStorageHelper` - no controller involved.
 
 ```typescript
 class StaticAssetIngest {
-  static fromUrl(opts: IStaticAssetIngestFromURLOptions): Promise<IStaticAssetIngestFromURLResult>;
+  static fromURL(opts: IStaticAssetIngestFromURLOptions): Promise<IStaticAssetIngestFromURLResult>;
 }
 
 interface IStaticAssetIngestFromURLResult {
@@ -794,7 +794,7 @@ interface IStaticAssetIngestFromURLResult {
 | `maxFolderDepth` | `number` | `BaseStorageHelper.DEFAULT_MAX_FOLDER_DEPTH` (`2`) | The same depth rule the upload route applies. |
 
 ```typescript
-const { upload, stat } = await StaticAssetIngest.fromUrl({
+const { upload, stat } = await StaticAssetIngest.fromURL({
   helper,
   url: 'https://cdn.example.com/logo.png',
   bucket: { name: 'uploads' },
@@ -803,7 +803,7 @@ const { upload, stat } = await StaticAssetIngest.fromUrl({
 ```
 
 - **The URL is guarded.** A `NativeFetcher` with a `guard` and `URLGuard` as its engine enforces the scheme allow-list, checks every resolved address, walks redirects by hand with a per-hop re-check, and applies a timeout.
-- **The body is capped twice.** A declared `content-length` over `policy.maxBytes` is refused before the write starts, with `UrlSafetyErrors.BODY_TOO_LARGE` (`core.url_safety.body_too_large`, status 413). A body that lies or omits the header is cut off mid-flight by the fetcher's `maxBytes`.
+- **The body is capped twice.** A declared `content-length` over `policy.maxBytes` is refused before the write starts, with `URLSafetyErrors.BODY_TOO_LARGE` (`core.url_safety.body_too_large`, status 413). A body that lies or omits the header is cut off mid-flight by the fetcher's `maxBytes`.
 - **The content type comes from the stored key**, never from what the remote host claimed - the same rule the asset routes apply, and for the same reason.
 - **It writes no meta link.** The columns an application attaches to an object come from its own domain, so the row stays yours. `stat` is returned because `getStat` already ran, so writing that row costs nothing extra.
 

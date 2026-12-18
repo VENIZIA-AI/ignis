@@ -19,7 +19,7 @@ export abstract class RelationalUpdateBuilder extends BaseHelper {
    * Wraps `target` so the value lands at `path`. Called once per path, each call receiving the
    * expression built so far, so two paths on one column nest instead of discarding each other.
    */
-  protected abstract composeJsonSet(opts: { target: SQL; path: string[]; value: unknown }): SQL;
+  protected abstract composeJSONSet(opts: { target: SQL; path: string[]; value: unknown }): SQL;
 
   /** Separates regular fields from JSON path updates and builds the SQL expressions. */
   transform<Schema extends TTableSchemaWithId>(opts: {
@@ -58,11 +58,11 @@ export abstract class RelationalUpdateBuilder extends BaseHelper {
         continue;
       }
 
-      const { columnName, path } = this.resolveJsonTarget({ key, columns, tableName });
+      const { columnName, path } = this.resolveJSONTarget({ key, columns, tableName });
 
       // Each path WRAPS the expression built so far. Restarting from the bare
       // column would make the second path on one column discard the first.
-      jsonExpressions[columnName] = this.composeJsonSet({
+      jsonExpressions[columnName] = this.composeJSONSet({
         target: jsonExpressions[columnName] ?? sql.identifier(columns[columnName].name),
         path,
         value,
@@ -95,7 +95,7 @@ export abstract class RelationalUpdateBuilder extends BaseHelper {
    * Resolves a JSON-path key to its schema PROPERTY name plus the validated path. The property
    * is what `jsonExpressions` is keyed by, while the emitted SQL quotes the DB column.
    */
-  private resolveJsonTarget(opts: { key: string; columns: TTableColumns; tableName: string }): {
+  private resolveJSONTarget(opts: { key: string; columns: TTableColumns; tableName: string }): {
     columnName: string;
     path: string[];
   } {

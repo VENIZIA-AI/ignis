@@ -160,13 +160,13 @@ describe('Redact.secrets - the Vault wire spellings the key list must now cover'
       value: {
         credentialType: 'oauth2',
         credentialed: true,
-        credentialsUrl: 'https://example.com/credentials',
+        credentialsURL: 'https://example.com/credentials',
       },
     }) as Record<string, unknown>;
 
     expect(redacted['credentialType']).toBe('oauth2');
     expect(redacted['credentialed']).toBe(true);
-    expect(redacted['credentialsUrl']).toBe('https://example.com/credentials');
+    expect(redacted['credentialsURL']).toBe('https://example.com/credentials');
   });
 
   test('an innocent key that merely ends in "id" is NOT redacted', () => {
@@ -291,20 +291,20 @@ describe('APP_ENV_LOGGER_DO_REDACT=false - the reveal kill-switch', () => {
     });
   });
 
-  test('force: true strips Redact.urlCredentials and masks toJsonSafe with the switch set to false', () => {
+  test('force: true strips Redact.urlCredentials and masks toJSONSafe with the switch set to false', () => {
     const url = 'postgresql://app:s3cr3t@db:5432/main';
 
     flip('false', () => {
       expect(Redact.urlCredentials({ url, force: true })).not.toContain('s3cr3t');
       expect(Redact.urlCredentials({ url })).toBe(url);
 
-      const safe = Redact.toJsonSafe({ value: { apiKey: 'k-live' }, force: true }) as {
+      const safe = Redact.toJSONSafe({ value: { apiKey: 'k-live' }, force: true }) as {
         apiKey: string;
       };
 
       expect(safe.apiKey).toBe(REDACTED);
       expect(
-        (Redact.toJsonSafe({ value: { apiKey: 'k-live' } }) as { apiKey: string }).apiKey,
+        (Redact.toJSONSafe({ value: { apiKey: 'k-live' } }) as { apiKey: string }).apiKey,
       ).toBe('k-live');
     });
   });
@@ -427,8 +427,8 @@ describe('Redact.secrets - more credential names and the credentials inside stri
     'card_number',
     'ssn',
     'nationalId',
-    'redisUrl',
-    'mongoUri',
+    'redisURL',
+    'mongoURI',
   ])('the key %s is masked', (key) => {
     const masked = mask({ [key]: 'VALUE' }) as Record<string, unknown>;
 
@@ -536,16 +536,16 @@ describe('scrubbing strings - bounded cost and the forms a first pass missed', (
   });
 
   test.each([
-    'privateKeyPem',
+    'privateKeyPEM',
     'passwordHash',
     'password_hash',
     'mfaCode',
     'otpCode',
-    'webhookUrl',
+    'webhookURL',
     'apiKeys',
     'refreshTokens',
     'secrets',
-    'xApiKey',
+    'xAPIKey',
   ])('the key %s is masked', (key) => {
     expect(
       (Redact.secrets({ value: { [key]: 'V' }, force: true }) as Record<string, string>)[key],

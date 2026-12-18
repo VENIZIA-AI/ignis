@@ -241,7 +241,7 @@ describe('SQLite refuses a blob-mode json column instead of compiling it', () =>
     expect(() => {
       return toWhere({ 'payload.tier': 'gold' });
     }).toThrow(
-      `[SqliteFilterBuilder][buildJsonWhereCondition] Table: ${TABLE_NAME} | Column 'payload_blob' is a blob-mode JSON column`,
+      `[SqliteFilterBuilder][buildJSONWhereCondition] Table: ${TABLE_NAME} | Column 'payload_blob' is a blob-mode JSON column`,
     );
   });
 

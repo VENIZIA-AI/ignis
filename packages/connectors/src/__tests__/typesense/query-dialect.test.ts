@@ -762,7 +762,7 @@ describe('TypesenseQueryDialect.toWireParams - typed tuning', () => {
         textMatchType: 'max_weight',
         rerankHybridMatches: true,
         useCache: true,
-        cacheTtl: 120,
+        cacheTTL: 120,
         maxCandidates: 8,
       } as ITypesenseSearchQuery,
     });
@@ -817,7 +817,7 @@ describe('TypesenseQueryDialect.toWireParams - typed tuning', () => {
     expect(wire).toEqual({ q: 'sho' });
   });
 
-  test.each(['numTypos', 'dropTokensThreshold', 'typoTokensThreshold', 'cacheTtl'])(
+  test.each(['numTypos', 'dropTokensThreshold', 'typoTokensThreshold', 'cacheTTL'])(
     '%s must be a non-negative integer, as a field and inside engineParams',
     (key) => {
       for (const bad of [-1, 1.5, Number.NaN, '2']) {

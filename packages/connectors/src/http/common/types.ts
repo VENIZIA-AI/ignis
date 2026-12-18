@@ -45,7 +45,7 @@ export interface IHTTPCallOptions {
 /** Settings of the HTTP datasource: where to send, which headers and token to attach, and what to do on a 401. */
 export interface IHTTPDataSourceSettings {
   /** An absolute URL, or a path from the page origin (`/api`). A path-relative one is refused. */
-  baseUrl: string;
+  baseURL: string;
 
   /** The server's `error.rootKey`: an error envelope wrapped under it is unwrapped before it is read. */
   errorRootKey?: string;

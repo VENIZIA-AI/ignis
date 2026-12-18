@@ -18,7 +18,7 @@ const CALLEE = 'pricing';
 let signer: ServiceAssertionSignerService;
 let jwksServer: ReturnType<typeof Bun.serve>;
 let calleeServer: ReturnType<typeof Bun.serve>;
-let calleeUrl: string;
+let calleeURL: string;
 const seenTokens: string[] = [];
 let failFirst = false;
 let failures = 0;
@@ -84,7 +84,7 @@ beforeAll(async () => {
       }
     },
   });
-  calleeUrl = `http://localhost:${calleeServer.port}`;
+  calleeURL = `http://localhost:${calleeServer.port}`;
 });
 
 afterAll(async () => {
@@ -110,7 +110,7 @@ const readJti = (token: string): string => {
 describe('signer.createRequestHook', () => {
   test('the callee accepts a hook-signed call, and Authorization is left to the caller', async () => {
     const response = await fetcherFor(CALLEE).post({
-      url: `${calleeUrl}/v1/api/calc`,
+      url: `${calleeURL}/v1/api/calc`,
       headers: { authorization: 'Bearer user-token' },
       body: { a: 1 },
     });
@@ -121,7 +121,7 @@ describe('signer.createRequestHook', () => {
 
   test('a path with spaces and non-ASCII characters verifies: the hook signs the percent-encoded path', async () => {
     const response = await fetcherFor(CALLEE).get({
-      url: `${calleeUrl}/v1/api/sku/ABC 123/quốc`,
+      url: `${calleeURL}/v1/api/sku/ABC 123/quốc`,
     });
 
     const result2 = await response.json();
@@ -139,7 +139,7 @@ describe('signer.createRequestHook', () => {
         hooks: { onRequest: signer.createRequestHook({ audience: CALLEE }) },
         defaults: { retry: { maxAttempts: 2, backoff: { initialDelayMs: 1, maxDelayMs: 2 } } },
       });
-      const response = await fetcher.get({ url: `${calleeUrl}/v1/api/retried` });
+      const response = await fetcher.get({ url: `${calleeURL}/v1/api/retried` });
 
       expect(response.status).toBe(200);
       expect(seenTokens).toHaveLength(2);
@@ -152,7 +152,7 @@ describe('signer.createRequestHook', () => {
 
   test('a call signed for another audience is refused by the callee', async () => {
     const error = await Rejection.of({
-      task: fetcherFor('someone-else').get({ url: `${calleeUrl}/v1/api/calc` }),
+      task: fetcherFor('someone-else').get({ url: `${calleeURL}/v1/api/calc` }),
     });
 
     expect(URLFetchError.is(error)).toBe(true);
@@ -172,7 +172,7 @@ describe('signer.createRequestHook', () => {
       hooks: { onRequest: verifyOnly.createRequestHook({ audience: CALLEE }) },
     });
     const error = await Rejection.of({
-      task: noKeysFetcher.get({ url: `${calleeUrl}/v1/api/calc` }),
+      task: noKeysFetcher.get({ url: `${calleeURL}/v1/api/calc` }),
     });
 
     expect((error as Error).message).toMatch(/no signing keys/);

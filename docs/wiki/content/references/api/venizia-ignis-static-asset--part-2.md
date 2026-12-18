@@ -339,7 +339,7 @@ export declare class StaticAssetIngest {
      * The served content type is decided from the stored KEY, never from what the remote host
      * claimed - the same rule the asset routes apply, and for the same reason.
      */
-    static fromUrl(opts: IStaticAssetIngestFromURLOptions): Promise<IStaticAssetIngestFromURLResult>;
+    static fromURL(opts: IStaticAssetIngestFromURLOptions): Promise<IStaticAssetIngestFromURLResult>;
 }
 ```
 

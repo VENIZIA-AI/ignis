@@ -4,7 +4,7 @@ import { getError } from '@/modules/error';
 // browser-pure fetcher contract with it.
 import type { ILogger } from '@/modules/logger/common/types';
 import { URLSafetyDefaults } from '@/modules/network/url/safety/common/constants';
-import { URLFetchError, UrlSafetyErrors } from '@/modules/network/url/safety/common/errors';
+import { URLFetchError, URLSafetyErrors } from '@/modules/network/url/safety/common/errors';
 import type { IURLSafetyPolicy } from '@/modules/network/url/safety/common/types';
 import { URLBuilder } from '@/modules/network/url/url-builder';
 import { Cancellation } from '@/modules/execution/cancellation';
@@ -69,7 +69,7 @@ export interface IFetchExchange<RS> {
   /** The same answer with at most `maxBytes` of its body kept readable, the rest released: what a refused status hands back. */
   keepBody(opts: { maxBytes: number }): Promise<RS>;
   /** The body as JSON; throws a `SyntaxError` when it is not. */
-  readJson(opts: { maxBytes?: number }): Promise<unknown>;
+  readJSON(opts: { maxBytes?: number }): Promise<unknown>;
   /** The same answer with its body cut off at `maxBytes`. */
   capped(opts: { maxBytes: number }): RS;
 }
@@ -187,7 +187,7 @@ export abstract class AbstractNetworkFetchableHelper<
   protected hooks: IFetcherHooks;
   protected guardEngine?: IFetchGuard;
   /** The base a relative call url is joined to; unset, a call url must be absolute. */
-  protected baseUrl?: string;
+  protected baseURL?: string;
 
   constructor(opts: {
     name: string;
@@ -198,14 +198,16 @@ export abstract class AbstractNetworkFetchableHelper<
     /** The server half of the url guard (`URLGuard`); a call that passes `guard` needs it. */
     guardEngine?: IFetchGuard;
     /** A relative call url is joined to it (`URLBuilder.join`: no dot segment, stays under the base); an absolute call url is sent as it is. */
-    baseUrl?: string;
+    baseURL?: string;
+    /** Renamed to `baseURL` in 0.5.1. */
+    baseUrl?: never;
   }) {
     this.name = opts.name;
     this.variant = opts.variant;
     this.defaults = opts.defaults ?? {};
     this.hooks = opts.hooks ?? {};
     this.guardEngine = opts.guardEngine;
-    this.baseUrl = opts.baseUrl;
+    this.baseURL = opts.baseURL;
 
     if (opts.worker !== undefined) {
       this.worker = opts.worker;
@@ -219,7 +221,7 @@ export abstract class AbstractNetworkFetchableHelper<
   ): Promise<IFetchExchange<RS>>;
 
   /** The url of a call with its `params` written into the query string. */
-  protected abstract buildUrl(opts: { url: string; params?: Record<string, unknown> }): string;
+  protected abstract buildURL(opts: { url: string; params?: Record<string, unknown> }): string;
 
   /** Whether `body` can be sent again to a redirect target. */
   protected isReplayable(opts: { body: unknown }): boolean {
@@ -311,11 +313,11 @@ export abstract class AbstractNetworkFetchableHelper<
 
     return {
       method,
-      url: this.buildUrl({
+      url: this.buildURL({
         url:
-          this.baseUrl === undefined || this.baseUrl === ''
+          this.baseURL === undefined || this.baseURL === ''
             ? request.url
-            : URLBuilder.resolve({ baseUrl: this.baseUrl, url: request.url, scope: this.name }),
+            : URLBuilder.resolve({ baseURL: this.baseURL, url: request.url, scope: this.name }),
         params: request.params,
       }),
       headers: HTTPHeader.forBody({
@@ -433,7 +435,7 @@ export abstract class AbstractNetworkFetchableHelper<
     let method = call.method;
     let body = call.body;
     let headers = request.headers;
-    let target = this.parseUrl({ url: request.url });
+    let target = this.parseURL({ url: request.url });
     let exchange: IFetchExchange<RS> | undefined;
 
     logger?.debug(
@@ -496,14 +498,14 @@ export abstract class AbstractNetworkFetchableHelper<
 
         if (!location) {
           throw getError({
-            error: UrlSafetyErrors.URL_REFUSED,
+            error: URLSafetyErrors.URL_REFUSED,
             message: `[fetch] Redirect carried no location | url: ${request.url}`,
           });
         }
 
         if (hop === maxRedirects) {
           throw getError({
-            error: UrlSafetyErrors.URL_REFUSED,
+            error: URLSafetyErrors.URL_REFUSED,
             message: `[fetch] Too many redirects | max: ${maxRedirects} | url: ${request.url}`,
           });
         }
@@ -524,12 +526,12 @@ export abstract class AbstractNetworkFetchableHelper<
           headers = HTTPHeader.without({ headers, names: HTTPRedirect.BODY_HEADERS });
         } else if (body !== undefined && !isSameOrigin) {
           throw getError({
-            error: UrlSafetyErrors.URL_REFUSED,
+            error: URLSafetyErrors.URL_REFUSED,
             message: `[fetch] Redirect would replay the request body to another origin | from: ${target.origin} | to: ${next.origin}`,
           });
         } else if (body !== undefined && !this.isReplayable({ body })) {
           throw getError({
-            error: UrlSafetyErrors.URL_REFUSED,
+            error: URLSafetyErrors.URL_REFUSED,
             message: `[fetch] Redirect would replay a body that cannot be sent twice | url: ${request.url}`,
           });
         }
@@ -600,7 +602,7 @@ export abstract class AbstractNetworkFetchableHelper<
     let value: unknown;
 
     try {
-      const parsed = await exchange.readJson({ maxBytes });
+      const parsed = await exchange.readJSON({ maxBytes });
 
       value = parsed;
     } catch (error) {
@@ -629,13 +631,13 @@ export abstract class AbstractNetworkFetchableHelper<
     };
   }
 
-  private parseUrl(opts: { url: string }): URL {
+  private parseURL(opts: { url: string }): URL {
     try {
       return new URL(opts.url);
       // eslint-disable-next-line @venizia/no-silent-catch -- rethrown below as a typed refusal that names the url
     } catch {
       throw getError({
-        error: UrlSafetyErrors.URL_REFUSED,
+        error: URLSafetyErrors.URL_REFUSED,
         message: `[fetch] Malformed url | url: ${opts.url}`,
       });
     }

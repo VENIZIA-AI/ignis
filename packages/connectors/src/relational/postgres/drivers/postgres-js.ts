@@ -23,9 +23,9 @@ export class PostgresJsDriver<
     const { client } = opts;
 
     // A `pg.Pool` has neither verb, so naming the wrong driver class fails here rather than at the first transaction.
-    const isSql = typeof client?.reserve === 'function' && typeof client?.unsafe === 'function';
+    const isSQL = typeof client?.reserve === 'function' && typeof client?.unsafe === 'function';
 
-    if (!isSql) {
+    if (!isSQL) {
       throw getError({
         message: `[${PostgresJsDriver.name}] Expected a \`postgres\` Sql | Got a client without reserve()/unsafe() - a \`pg.Pool\`? | Construct \`postgres({ ... })\`, or name NodePostgresDriver instead`,
       });

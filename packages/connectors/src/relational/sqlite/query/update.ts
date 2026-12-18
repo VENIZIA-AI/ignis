@@ -44,7 +44,7 @@ export class SqliteUpdateBuilder extends RelationalUpdateBuilder {
    * survive `sql.raw`. `json(...)` is what keeps an object, an array or `true` from being stored as
    * a JSON string.
    */
-  protected override composeJsonSet(opts: { target: SQL; path: string[]; value: unknown }): SQL {
+  protected override composeJSONSet(opts: { target: SQL; path: string[]; value: unknown }): SQL {
     const { target, path, value } = opts;
 
     const serialized = JSON.stringify(value);

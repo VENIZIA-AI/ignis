@@ -51,7 +51,7 @@ Eighteen source files, three subsystems, one export entry.
 | Subsystem | What it holds |
 |---|---|
 | `applications/` | `WorkerApplication` - extends the kernel's `RESTApplication`, adds `listen()` and `stop()` |
-| `envelope/` | `BFFEnvelope` - `encodeRequest`/`decodeRequest`, `encodeResponse`/`decodeResponse`, `encodeError`/`decodeError`, `toSyntheticUrl` - plus `BFF_SYNTHETIC_ORIGIN` and the envelope types |
+| `envelope/` | `BFFEnvelope` - `encodeRequest`/`decodeRequest`, `encodeResponse`/`decodeResponse`, `encodeError`/`decodeError`, `toSyntheticURL` - plus `BFF_SYNTHETIC_ORIGIN` and the envelope types |
 | `transport/` | `IBFFTransport` and its three implementations - `WorkerBFFTransport` (one Worker), `SharedBFFTransport` (one Worker per origin), `InProcessBFFTransport` (no Worker at all) - plus `BFFFetchBridge` |
 
 Everything else comes from the kernel. `hono` and `@hono/zod-openapi` are the only peers.
@@ -123,7 +123,7 @@ take the single-tab branch, which is the one branch the suite is not about.
 BFFFetchBridge.install({ transport: bff, basePath: '/api' });
 ```
 
-The old free function `installBffFetch` is gone; `devz codemod namespace-functions` moves its callers.
+The old free function `installBFFFetch` is gone; `devz codemod namespace-functions` moves its callers.
 
 Routes the page's own `fetch` into a transport for anything under `basePath`, and leaves every other
 call on the network. It returns an uninstall function, and refuses a second install rather than
@@ -144,7 +144,7 @@ generated client reaches the network through the global `fetch`, so answering th
 only place an in-browser backend is a drop-in swap rather than a fork of the client. Install it
 **before** the application that uses it boots.
 
-The one non-obvious line is `resolveRequestUrl`, which reads the URL without constructing a
+The one non-obvious line is `resolveRequestURL`, which reads the URL without constructing a
 `Request`. `new Request(existingRequest)` marks the original body disturbed in Chromium - `bodyUsed`
 flips to `true` and `text()` then throws - so building one just to read `.url` breaks the very
 pass-through it is deciding about. Bun does **not** disturb it, so no test under the Bun runner can

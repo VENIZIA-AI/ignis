@@ -11,9 +11,9 @@ export class JSONOrderByTestService extends BaseTestService {
   async run(): Promise<void> {
     this.logSection('[JSONOrderByTestService] Starting JSON order by test cases');
 
-    await this.case1CreateWithNestedJson();
-    await this.case2OrderBySimpleJsonField();
-    await this.case3OrderByNestedJsonField();
+    await this.case1CreateWithNestedJSON();
+    await this.case2OrderBySimpleJSONField();
+    await this.case3OrderByNestedJSONField();
     await this.case4OrderByArrayIndex();
     await this.case5OrderByNonExistentField();
     await this.case6OrderByNonExistentNestedField();
@@ -25,7 +25,7 @@ export class JSONOrderByTestService extends BaseTestService {
   // ----------------------------------------------------------------
   // CASE 1: Create records with nested JSON data
   // ----------------------------------------------------------------
-  private async case1CreateWithNestedJson(): Promise<void> {
+  private async case1CreateWithNestedJSON(): Promise<void> {
     const repo = this.configurationRepository;
     this.logCase('[CASE 1] Create records with nested JSON data');
 
@@ -101,7 +101,7 @@ export class JSONOrderByTestService extends BaseTestService {
   // ----------------------------------------------------------------
   // CASE 2: Order by simple JSON field (jValue.priority)
   // ----------------------------------------------------------------
-  private async case2OrderBySimpleJsonField(): Promise<void> {
+  private async case2OrderBySimpleJSONField(): Promise<void> {
     const repo = this.configurationRepository;
     this.logCase('[CASE 2] Order by jValue.priority');
 
@@ -171,7 +171,7 @@ export class JSONOrderByTestService extends BaseTestService {
   // ----------------------------------------------------------------
   // CASE 3: Order by nested JSON field (jValue.metadata.score)
   // ----------------------------------------------------------------
-  private async case3OrderByNestedJsonField(): Promise<void> {
+  private async case3OrderByNestedJSONField(): Promise<void> {
     const repo = this.configurationRepository;
     this.logCase('[CASE 3] Order by jValue.metadata.score');
 

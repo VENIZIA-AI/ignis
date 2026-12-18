@@ -28,7 +28,7 @@ type TRow = { id: string; name: string };
 
 const build = (opts?: { paths?: { search?: string } }) => {
   return new HTTPRepository<TRow>({
-    dataSource: new HTTPDataSource({ baseUrl: 'https://api.example.com' }),
+    dataSource: new HTTPDataSource({ baseURL: 'https://api.example.com' }),
     resource: 'tickets',
     ...opts,
   });
@@ -106,7 +106,7 @@ describe('search maps onto the IGNIS search route', () => {
 
     const calls = stubFetch({ body: ANSWER });
     const repository = new ScopedRepository({
-      dataSource: new HTTPDataSource({ baseUrl: 'https://api.example.com' }),
+      dataSource: new HTTPDataSource({ baseURL: 'https://api.example.com' }),
       resource: 'tickets',
     });
     await repository.search({ input: { mode: 'keyword', query: 'a' } });

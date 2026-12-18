@@ -21,13 +21,13 @@ const ConfigurationResponse = z.object({
 
 describe('rpc-api-server', () => {
   let application: Application;
-  let baseUrl = '';
+  let baseURL = '';
   let userId = '';
   let token = '';
   let configurationId = '';
 
   const request = (opts: { method: string; path: string; body?: object; token?: string }) => {
-    return fetch(`${baseUrl}${opts.path}`, {
+    return fetch(`${baseURL}${opts.path}`, {
       method: opts.method,
       headers: {
         'content-type': 'application/json',
@@ -54,7 +54,7 @@ describe('rpc-api-server', () => {
     application.init();
     await application.start();
 
-    baseUrl = `http://${HOST}:${application.getServerPort()}/api`;
+    baseURL = `http://${HOST}:${application.getServerPort()}/api`;
   });
 
   afterAll(async () => {
@@ -62,7 +62,7 @@ describe('rpc-api-server', () => {
   });
 
   test('GET /health answers', async () => {
-    const response = await fetch(`${baseUrl}/health`);
+    const response = await fetch(`${baseURL}/health`);
     expect(response.status).toBe(200);
   });
 
@@ -165,7 +165,7 @@ describe('rpc-api-server', () => {
   });
 
   test('GET / renders the JSX home page', async () => {
-    const response = await fetch(baseUrl);
+    const response = await fetch(baseURL);
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toContain('text/html');
     const html = await response.text();
@@ -173,7 +173,7 @@ describe('rpc-api-server', () => {
   });
 
   test('GET /doc/openapi.json describes the auth and CRUD routes', async () => {
-    const response = await fetch(`${baseUrl}/doc/openapi.json`);
+    const response = await fetch(`${baseURL}/doc/openapi.json`);
     expect(response.status).toBe(200);
 
     const payload = await response.json();

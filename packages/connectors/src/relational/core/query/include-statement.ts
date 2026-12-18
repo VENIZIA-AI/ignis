@@ -140,7 +140,7 @@ const asFloat: ICodec = {
   },
 };
 // Sent as text so that a JSON null (the text 'null') stays apart from a SQL NULL.
-const asJson: ICodec = {
+const asJSON: ICodec = {
   write: asText.write,
   read: ({ value }) => {
     return JSON.parse(String(value));
@@ -208,7 +208,7 @@ const POSTGRES = new Map<string, ICodec>([
     ],
   }),
   ...group({ codec: asFloat, types: ['real', 'float4', 'double precision', 'float8'] }),
-  ...group({ codec: asJson, types: ['json', 'jsonb'] }),
+  ...group({ codec: asJSON, types: ['json', 'jsonb'] }),
   ['bytea', asBytes],
 ]);
 /** Built-in columns whose own decoder reads the type's text. Named by column type, so a custom column of the same SQL type is not affected. */

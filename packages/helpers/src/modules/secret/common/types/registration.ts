@@ -32,13 +32,15 @@ interface IBaseSecretRegistration {
    *
    * @default 300
    */
-  cacheTtlSeconds?: number;
+  cacheTTLSeconds?: number;
+  /** Renamed to `cacheTTLSeconds` in 0.5.1. */
+  cacheTtlSeconds?: never;
 }
 
 /** The helper options a registration's `config` fills; the registration owns the identifier, the cache TTL and the renewal ratio. */
 type TRegistrationConfig<Options> = Omit<
   Options,
-  'identifier' | 'cacheTtlSeconds' | 'renewBeforeRatio'
+  'identifier' | 'cacheTTLSeconds' | 'renewBeforeRatio'
 >;
 
 /** Registers the process environment as the provider; it takes no `config`. */

@@ -25,7 +25,7 @@ export interface IServiceAssertionClaims extends JWTPayload {
 export type TServiceCallerEntry =
   | string
   | {
-      jwksUrl: string;
+      jwksURL: string;
       /** Widens the accepted age for THIS caller only. Falls back to the service-wide setting. */
       acceptMaxAgeSeconds?: number;
     };

@@ -199,15 +199,15 @@ describe('the schema', () => {
 
   test('a body that is not JSON, and an empty one, are mismatches too', async () => {
     const fetcher = buildFetcher();
-    const notJson = await Rejection.of({
+    const notJSON = await Rejection.of({
       task: fetcher.get({ url: `${base}/html`, schema: User }),
     });
     const empty = await Rejection.of({
       task: fetcher.get({ url: `${base}/empty`, schema: User }),
     });
 
-    expect(FetchSchemaError.is(notJson)).toBe(true);
-    expect((notJson as FetchSchemaError).issues[0].code).toBe('invalid_json');
+    expect(FetchSchemaError.is(notJSON)).toBe(true);
+    expect((notJSON as FetchSchemaError).issues[0].code).toBe('invalid_json');
     expect(FetchSchemaError.is(empty)).toBe(true);
   });
 

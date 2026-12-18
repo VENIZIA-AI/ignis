@@ -25,7 +25,7 @@ describe('HTTPRepository - a { count, data } list answer', () => {
     );
 
     return new HTTPRepository<{ id: string }>({
-      dataSource: new HTTPDataSource({ baseUrl: 'https://api.example.com' }),
+      dataSource: new HTTPDataSource({ baseURL: 'https://api.example.com' }),
       resource: 'items',
     });
   };

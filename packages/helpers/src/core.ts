@@ -29,7 +29,7 @@ export type {
   IURLTrustedHosts,
   TTrustedOrigin,
 } from './modules/network/url/safety/common/types';
-export { URLFetchError, UrlSafetyErrors } from './modules/network/url/safety/common/errors';
+export { URLFetchError, URLSafetyErrors } from './modules/network/url/safety/common/errors';
 export * from './modules/network/url/safety/policy';
 export * from './modules/network/url/query-string';
 export * from './modules/network/url/query-string.constant';

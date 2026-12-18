@@ -57,11 +57,11 @@ const waitForServer = async (opts: { url: string; process: Bun.Subprocess }) => 
 
 describe('5-mins-qs', () => {
   let server: Bun.Subprocess;
-  let baseUrl = '';
+  let baseURL = '';
 
   beforeAll(async () => {
     const port = await findFreePort();
-    baseUrl = `http://${HOST}:${port}/api`;
+    baseURL = `http://${HOST}:${port}/api`;
 
     server = Bun.spawn(['bun', 'run', 'src/index.ts'], {
       cwd: path.resolve(__dirname, '../..'),
@@ -70,7 +70,7 @@ describe('5-mins-qs', () => {
       stderr: 'inherit',
     });
 
-    await waitForServer({ url: `${baseUrl}/hello`, process: server });
+    await waitForServer({ url: `${baseURL}/hello`, process: server });
   });
 
   afterAll(async () => {
@@ -79,7 +79,7 @@ describe('5-mins-qs', () => {
   });
 
   test('GET /hello says hello', async () => {
-    const response = await fetch(`${baseUrl}/hello`);
+    const response = await fetch(`${baseURL}/hello`);
 
     expect(response.status).toBe(200);
     const payload = await response.json();
@@ -87,7 +87,7 @@ describe('5-mins-qs', () => {
   });
 
   test('GET /doc/explorer serves the API reference', async () => {
-    const response = await fetch(`${baseUrl}/doc/explorer`);
+    const response = await fetch(`${baseURL}/doc/explorer`);
 
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toContain('text/html');

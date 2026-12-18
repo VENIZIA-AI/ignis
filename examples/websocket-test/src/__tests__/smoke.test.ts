@@ -49,9 +49,9 @@ const parseMessage = (raw: unknown) => {
 };
 
 /** Connects and authenticates; resolves the socket once the server confirms it with `connected`. */
-const connectAuthenticated = (opts: { wsUrl: string; token: string }) => {
+const connectAuthenticated = (opts: { wsURL: string; token: string }) => {
   return new Promise<WebSocket>((resolve, reject) => {
-    const socket = new WebSocket(opts.wsUrl);
+    const socket = new WebSocket(opts.wsURL);
 
     socket.addEventListener('open', () => {
       socket.send(JSON.stringify({ event: 'authenticate', data: { token: opts.token } }));
@@ -70,9 +70,9 @@ const connectAuthenticated = (opts: { wsUrl: string; token: string }) => {
 };
 
 /** Connects with no valid token and resolves with the close code the server sent. */
-const connectRejected = (opts: { wsUrl: string }) => {
+const connectRejected = (opts: { wsURL: string }) => {
   return new Promise<number>((resolve, reject) => {
-    const socket = new WebSocket(opts.wsUrl);
+    const socket = new WebSocket(opts.wsURL);
 
     socket.addEventListener('open', () => {
       socket.send(JSON.stringify({ event: 'authenticate', data: { token: 'wrong-token' } }));
@@ -95,8 +95,8 @@ const connectRejected = (opts: { wsUrl: string }) => {
 
 describe('websocket-test', () => {
   let application: Application;
-  let apiUrl = '';
-  let wsUrl = '';
+  let apiURL = '';
+  let wsURL = '';
 
   beforeAll(async () => {
     if (!redisReachable) {
@@ -116,8 +116,8 @@ describe('websocket-test', () => {
     await application.start();
 
     const port = application.getServerPort();
-    apiUrl = `http://${HOST}:${port}/api`;
-    wsUrl = `ws://${HOST}:${port}${WebSocketDefaults.PATH}`;
+    apiURL = `http://${HOST}:${port}/api`;
+    wsURL = `ws://${HOST}:${port}${WebSocketDefaults.PATH}`;
   });
 
   afterAll(async () => {
@@ -129,14 +129,14 @@ describe('websocket-test', () => {
   });
 
   test.skipIf(!redisReachable)('GET /health answers', async () => {
-    const response = await fetch(`${apiUrl}/health`);
+    const response = await fetch(`${apiURL}/health`);
     expect(response.status).toBe(200);
   });
 
   test.skipIf(!redisReachable)(
     'an authenticated client joins the default room and a message round-trips',
     async () => {
-      const socket = await connectAuthenticated({ wsUrl, token: AUTH_TOKEN });
+      const socket = await connectAuthenticated({ wsURL, token: AUTH_TOKEN });
 
       try {
         const received = new Promise<{ message: string }>((resolve) => {
@@ -149,7 +149,7 @@ describe('websocket-test', () => {
           });
         });
 
-        const response = await fetch(`${apiUrl}/chat/messages`, {
+        const response = await fetch(`${apiURL}/chat/messages`, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ message: 'hello lobby' }),
@@ -170,7 +170,7 @@ describe('websocket-test', () => {
   );
 
   test.skipIf(!redisReachable)('an unauthenticated client is refused', async () => {
-    const code = await connectRejected({ wsUrl });
+    const code = await connectRejected({ wsURL });
     expect(code).toBe(4003);
   });
 });

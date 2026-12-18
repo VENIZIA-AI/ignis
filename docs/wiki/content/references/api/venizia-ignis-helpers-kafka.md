@@ -593,7 +593,7 @@ export declare class PlatformaticKafkaPlugin {
     /** `@platformatic/kafka` resolves some dependencies through `createRequire(import.meta.url)` at module scope (2.8-2.9, and 2.17 and later); `bun build --compile` cannot see through that, so the binary dies with "Cannot find module" before boot - this plugin hoists those calls to static imports of the file each `require` would load. A version with no such call is left as it is. */
     static buildRequire(): BunPlugin;
     /** `@platformatic/wasm-utils`'s default entrypoint reads `native.wasm` from disk at module load and `bun build --compile` embeds JS only, so it resolves against `/$bunfs` and the binary dies with ENOENT - this plugin redirects the import to the `/bundled` entrypoint (wasm inlined). */
-    static buildWasm(): BunPlugin;
+    static buildWASM(): BunPlugin;
     static build(): BunPlugin[];
 }
 ```

@@ -167,7 +167,7 @@ describe('End-to-end search wiring - dual-schema, @repository, controller factor
       const dataSource = new AppSearchDataSource({ name: 'wiring-search-ds-3', config: {} });
       const repositoryInstance = new ProductSearchRepository(dataSource);
 
-      const ProductSearchCrudController = CRUDControllerFactory.build({
+      const ProductSearchCRUDController = CRUDControllerFactory.build({
         repository: ProductSearchRepository,
         routes: {
           count: true,
@@ -180,7 +180,7 @@ describe('End-to-end search wiring - dual-schema, @repository, controller factor
       });
 
       @controller({ path: '/search/products' })
-      class ProductSearchController extends ProductSearchCrudController {}
+      class ProductSearchController extends ProductSearchCRUDController {}
 
       const productController = new ProductSearchController(repositoryInstance);
 

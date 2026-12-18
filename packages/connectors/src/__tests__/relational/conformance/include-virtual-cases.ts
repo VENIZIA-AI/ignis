@@ -106,7 +106,7 @@ export const defineIncludeVirtualCases = ({ context }: { context: IIncludeWiring
       },
       type: 'real',
     },
-    badJson: {
+    badJSON: {
       sql: () => {
         return sql.raw("'{oops'");
       },
@@ -314,7 +314,7 @@ export const defineIncludeVirtualCases = ({ context }: { context: IIncludeWiring
       'exponentInteger',
       'infinityReal',
       'paddedReal',
-      'badJson',
+      'badJSON',
     ];
     const refusedOnSqlite = ['textAsInteger'];
     const strictCases = [...refusedOnBoth, ...(isPg ? [] : refusedOnSqlite)];

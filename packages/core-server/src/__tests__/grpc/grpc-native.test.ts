@@ -27,7 +27,7 @@ import {
   type IAuthorizeOptions,
 } from '@venizia/ignis-kernel';
 import { connect as connectHttp2 } from 'node:http2';
-import { connect as connectTcp } from 'node:net';
+import { connect as connectTCP } from 'node:net';
 import type { ClientHttp2Session } from 'node:http2';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -950,7 +950,7 @@ describe('native gRPC port - lifecycle', () => {
     const folder = mkdtempSync(path.join(tmpdir(), 'ignis-grpc-handshake-'));
     const secure = await start({ port: 0, tls: certificate(folder), shutdownTimeout: 5_000 });
     const [host, port] = addressOf(secure).split(':');
-    const socket = connectTcp({ host, port: Number(port) });
+    const socket = connectTCP({ host, port: Number(port) });
     const closed = new Promise<boolean>((resolve) => {
       return socket.once('close', () => {
         return resolve(true);

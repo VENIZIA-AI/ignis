@@ -40,7 +40,7 @@ class TestApplication extends BaseApplication {
   setupMiddlewares() {}
 }
 
-const readJson = async (response: Response): Promise<Record<string, any>> => {
+const readJSON = async (response: Response): Promise<Record<string, any>> => {
   const result = await response.json();
 
   return result as Record<string, any>;
@@ -49,7 +49,7 @@ const readJson = async (response: Response): Promise<Record<string, any>> => {
 const UUID_SEGMENT = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\//;
 
 /** The default key without its uuid segment, so a test that is not about the key can name its object. */
-const withoutUuidSegment: TStaticAssetObjectKeyResolver = ({ defaultKey }) => {
+const withoutUUIDSegment: TStaticAssetObjectKeyResolver = ({ defaultKey }) => {
   return defaultKey.replace(UUID_SEGMENT, '');
 };
 
@@ -79,7 +79,7 @@ const mountAssetController = async (opts: {
     maxFolderDepth,
     keyPrefix,
     routes,
-    serverUpload: { use: true, objectKey: withoutUuidSegment, ...serverUpload },
+    serverUpload: { use: true, objectKey: withoutUUIDSegment, ...serverUpload },
     directUpload: { use: false },
     metaLink: metaLink ? { use: true, ...metaLink } : { use: false },
     extend,
@@ -156,7 +156,7 @@ describe('StaticAsset controller — path traversal hardening', () => {
     const response = await router.request(`/assets/objects/${objectName}`);
     expect(response.status).toBe(400);
 
-    const body = await readJson(response);
+    const body = await readJSON(response);
     expect(body.normalized?.code).toBe('core.static_asset.object_name_invalid');
     expect(
       helper.calls.filter((call) => {
@@ -264,7 +264,7 @@ describe('StaticAsset controller - a missing object is a 404, and only a missing
     const response = await router.request(path);
     expect(response.status).toBe(404);
 
-    const body = await readJson(response);
+    const body = await readJSON(response);
     expect(body.normalized?.code).toBe('core.storage.object_not_found');
   });
 
@@ -370,7 +370,7 @@ describe('StaticAsset controller — multipart upload edge cases', () => {
     });
 
     expect(response.status).toBe(400);
-    const body = await readJson(response);
+    const body = await readJSON(response);
     expect(String(body.message)).not.toContain('Invalid file size');
     expect(
       helper.calls.filter((call) => {
@@ -539,7 +539,7 @@ describe('StaticAsset controller — nested folder objects', () => {
     );
     expect(recreateResponse.status).toBe(200);
 
-    const body = await readJson(recreateResponse);
+    const body = await readJSON(recreateResponse);
     const link = String(body.metaLink?.link ?? '');
     expect(link).not.toBe('');
 
@@ -747,7 +747,7 @@ describe('StaticAsset controller — extend.after hook', () => {
 
     const response = await router.request('/assets/health');
     expect(response.status).toBe(200);
-    const result = await readJson(response);
+    const result = await readJSON(response);
     expect(result).toEqual({ basePath: '/assets' });
   });
 
@@ -802,7 +802,7 @@ describe('StaticAsset controller — extend.after hook', () => {
 
     const healthResponse = await router.request('/assets/health');
     expect(healthResponse.status).toBe(200);
-    const result3 = await readJson(healthResponse);
+    const result3 = await readJSON(healthResponse);
     expect(result3).toEqual({ buckets: 1 });
   });
 });
@@ -911,7 +911,7 @@ describe('StaticAsset controller — raw nested object paths', () => {
     const overCap = await router.request('/assets/objects/a/b/c/d/photo.jpg');
     expect(overCap.status).toBe(400);
 
-    const body = await readJson(overCap);
+    const body = await readJSON(overCap);
     expect(body.normalized?.code).toBe('core.static_asset.object_name_invalid');
   });
 
@@ -926,7 +926,7 @@ describe('StaticAsset controller — raw nested object paths', () => {
     const response = await router.request('/assets/objects/a/b/c/photo.jpg');
     expect(response.status).toBe(400);
 
-    const body = await readJson(response);
+    const body = await readJSON(response);
     expect(body.normalized?.code).toBe('core.static_asset.object_name_invalid');
     expect(
       helper.calls.filter((call) => {
@@ -1543,7 +1543,7 @@ describe('StaticAsset controller - the folder is checked by the storage helper',
       });
 
       expect(response.status).toBe(400);
-      const body = await readJson(response);
+      const body = await readJSON(response);
       expect(body.normalized?.code).toBe('core.storage.folder_path_invalid');
       expect(
         helper.calls.filter((call) => {
@@ -1564,7 +1564,7 @@ describe('StaticAsset controller - the folder is checked by the storage helper',
     });
 
     expect(response.status).toBe(400);
-    const body = await readJson(response);
+    const body = await readJSON(response);
     expect(body.normalized?.code).toBe('core.storage.folder_depth_exceeded');
     expect(
       helper.calls.filter((call) => {
@@ -1589,7 +1589,7 @@ describe('StaticAsset controller - the folder is checked by the storage helper',
     });
 
     expect(response.status).toBe(400);
-    const body = await readJson(response);
+    const body = await readJSON(response);
     expect(body.normalized?.code).toBe('core.storage.folder_depth_exceeded');
     expect(
       helper.calls.filter((call) => {

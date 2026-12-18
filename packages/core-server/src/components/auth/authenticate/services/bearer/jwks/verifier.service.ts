@@ -13,7 +13,7 @@ import { JoseLoader } from '../../jose-loader';
 import { JWKSURLPolicy } from '../../jwks-url-policy';
 import { AbstractJWKSTokenService } from './abstract.service';
 
-/** Verifies tokens against a remote JWKS fetched from `jwksUrl`. The key set is cached for `cacheTtlMs` (default 43_200_000 ms) with a `cooldownMs` refetch cooldown (default 30_000 ms). */
+/** Verifies tokens against a remote JWKS fetched from `jwksURL`. The key set is cached for `cacheTTLMs` (default 43_200_000 ms) with a `cooldownMs` refetch cooldown (default 30_000 ms). */
 export class JWKSVerifierTokenService<E extends Env = Env> extends AbstractJWKSTokenService<E> {
   protected jwksVerifier: ReturnType<typeof createRemoteJWKSet> | null = null;
 
@@ -32,14 +32,14 @@ export class JWKSVerifierTokenService<E extends Env = Env> extends AbstractJWKST
 
   protected override async initialize(): Promise<void> {
     const { createRemoteJWKSet } = await JoseLoader.load();
-    const jwksUrl = JWKSURLPolicy.assertUrl({
+    const jwksURL = JWKSURLPolicy.assertURL({
       scope: JWKSVerifierTokenService.name,
-      label: 'jwksUrl',
-      url: this.options.jwksUrl,
+      label: 'jwksURL',
+      url: this.options.jwksURL,
       trusted: this.options.jwks?.trusted,
     });
-    this.jwksVerifier = createRemoteJWKSet(jwksUrl, {
-      cacheMaxAge: this.options.cacheTtlMs ?? 43_200_000,
+    this.jwksVerifier = createRemoteJWKSet(jwksURL, {
+      cacheMaxAge: this.options.cacheTTLMs ?? 43_200_000,
       cooldownDuration: this.options.cooldownMs ?? 30_000,
     });
 
@@ -47,7 +47,7 @@ export class JWKSVerifierTokenService<E extends Env = Env> extends AbstractJWKST
 
     this.logger
       .for(this.initialize.name)
-      .info('JWKS verifier initialized | origin: %s', jwksUrl.origin);
+      .info('JWKS verifier initialized | origin: %s', jwksURL.origin);
   }
 
   protected override async doVerify(token: string): Promise<IJWTTokenPayload> {

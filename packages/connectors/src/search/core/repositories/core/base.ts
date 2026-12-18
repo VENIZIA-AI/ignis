@@ -218,9 +218,9 @@ export abstract class SearchBaseRepository<
     }
 
     // Once per value, with its key, as JSON.stringify calls it; what it returns is not converted again.
-    const toJson: unknown = Reflect.get(value, 'toJSON');
+    const toJSON: unknown = Reflect.get(value, 'toJSON');
     const json: unknown =
-      typeof toJson === 'function' ? Reflect.apply(toJson, value, [key]) : value;
+      typeof toJSON === 'function' ? Reflect.apply(toJSON, value, [key]) : value;
 
     // A Date, for one, is sent as a primitive: nothing is nested under it, so it stays as it is.
     if (json === null || typeof json !== 'object') {

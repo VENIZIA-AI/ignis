@@ -4,12 +4,12 @@
  */
 export class FilterKey {
   /** A key with a `.` or a `[` is a JSON path into a column (`meta.tags[0]`), not a column name. */
-  static isJsonPath(opts: { key: string }): boolean {
+  static isJSONPath(opts: { key: string }): boolean {
     return opts.key.includes('.') || opts.key.includes('[');
   }
 
   /** Splits a JSON path on dots and brackets, dropping the empty parts: `[meta].pin`, `.meta.pin` and `meta.pin` all read `meta`, then `pin`. */
-  static parseJsonPath(opts: { key: string }): { columnName: string; path: string[] } {
+  static parseJSONPath(opts: { key: string }): { columnName: string; path: string[] } {
     const parts = opts.key.split(/[.[\]]+/).filter(Boolean);
     const [columnName = opts.key, ...path] = parts;
 
@@ -18,6 +18,6 @@ export class FilterKey {
 
   /** The column a key reaches: the first part of a JSON path, or the key itself. */
   static columnOf(opts: { key: string }): string {
-    return FilterKey.isJsonPath(opts) ? FilterKey.parseJsonPath(opts).columnName : opts.key;
+    return FilterKey.isJSONPath(opts) ? FilterKey.parseJSONPath(opts).columnName : opts.key;
   }
 }

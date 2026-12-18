@@ -30,22 +30,22 @@ export class URLBuilder {
   }
 
   /** The base is an absolute url or a path from the origin (`/api`), and carries no query or fragment. */
-  static assertBase(opts: { baseUrl: string; scope: string }): void {
-    const { baseUrl, scope } = opts;
+  static assertBase(opts: { baseURL: string; scope: string }): void {
+    const { baseURL, scope } = opts;
 
     // Against the page, `api` would follow the current route; `localhost:3000` is not a URL at all.
-    if (!ABSOLUTE_URL_PATTERN.test(baseUrl) && !baseUrl.startsWith('/')) {
+    if (!ABSOLUTE_URL_PATTERN.test(baseURL) && !baseURL.startsWith('/')) {
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-        message: `[${scope}] baseUrl '${baseUrl}' is neither absolute nor a path from the origin | Pass '/api' or an absolute URL such as 'https://api.example.com'`,
+        message: `[${scope}] baseURL '${baseURL}' is neither absolute nor a path from the origin | Pass '/api' or an absolute URL such as 'https://api.example.com'`,
       });
     }
 
     // A `?` or `#` in the base would swallow the request paths into the query or the fragment.
-    if (/[?#]/.test(baseUrl)) {
+    if (/[?#]/.test(baseURL)) {
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-        message: `[${scope}] baseUrl must not carry a query or a fragment: the request paths would end up inside it | Pass the base without '?' or '#', and use the call's query option`,
+        message: `[${scope}] baseURL must not carry a query or a fragment: the request paths would end up inside it | Pass the base without '?' or '#', and use the call's query option`,
       });
     }
   }
@@ -75,10 +75,10 @@ export class URLBuilder {
     }
   }
 
-  /** `baseUrl` (no trailing slash) followed by each path with one leading slash: `('/api/', ['a', '/b'])` is `/api/a/b`. */
-  static toText(opts: { baseUrl: string; paths: ReadonlyArray<string> }): string {
-    const { baseUrl, paths } = opts;
-    const base = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
+  /** `baseURL` (no trailing slash) followed by each path with one leading slash: `('/api/', ['a', '/b'])` is `/api/a/b`. */
+  static toText(opts: { baseURL: string; paths: ReadonlyArray<string> }): string {
+    const { baseURL, paths } = opts;
+    const base = baseURL.endsWith('/') ? baseURL.slice(0, -1) : baseURL;
 
     const text = paths
       .map((path) => {
@@ -94,12 +94,12 @@ export class URLBuilder {
   }
 
   /**
-   * A call url as sent: an absolute one stays as it is, a relative one is joined to `baseUrl` by `join`, with its refusals.
+   * A call url as sent: an absolute one stays as it is, a relative one is joined to `baseURL` by `join`, with its refusals.
    * Only the path part is checked, as `join` checks a path: the query and the fragment pass as they were written. An empty
    * path is the base itself, and a `//host/x` is a path under the base, never another host.
    */
-  static resolve(opts: { baseUrl: string; url: string; scope: string }): string {
-    const { baseUrl, url, scope } = opts;
+  static resolve(opts: { baseURL: string; url: string; scope: string }): string {
+    const { baseURL, url, scope } = opts;
 
     if (ABSOLUTE_URL_PATTERN.test(url)) {
       return url;
@@ -109,7 +109,7 @@ export class URLBuilder {
     const path = cut === -1 ? url : url.slice(0, cut);
     const rest = cut === -1 ? '' : url.slice(cut);
 
-    return `${URLBuilder.join({ baseUrl, paths: path === '' ? [] : [path], scope }).toString()}${rest}`;
+    return `${URLBuilder.join({ baseURL, paths: path === '' ? [] : [path], scope }).toString()}${rest}`;
   }
 
   /**
@@ -118,18 +118,18 @@ export class URLBuilder {
    * must be on the base's origin and under its path.
    */
   static join(opts: {
-    baseUrl: string;
+    baseURL: string;
     paths: ReadonlyArray<string>;
     scope: string;
     origin?: string;
   }): URL {
-    const { baseUrl, paths, scope } = opts;
+    const { baseURL, paths, scope } = opts;
 
-    URLBuilder.assertBase({ baseUrl, scope });
+    URLBuilder.assertBase({ baseURL, scope });
     URLBuilder.assertPaths({ paths, scope });
 
-    const isRelative = !ABSOLUTE_URL_PATTERN.test(baseUrl);
-    const text = URLBuilder.toText({ baseUrl, paths });
+    const isRelative = !ABSOLUTE_URL_PATTERN.test(baseURL);
+    const text = URLBuilder.toText({ baseURL, paths });
 
     // A page or a Web Worker has an origin to resolve '/api' against; a server has none.
     const origin = isRelative ? (opts.origin ?? URLBuilder.readLocationOrigin()) : undefined;
@@ -137,13 +137,13 @@ export class URLBuilder {
     if (isRelative && !origin) {
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-        message: `[${scope}] Relative baseUrl '${baseUrl}' needs a page or worker location to resolve against, and there is none here | Pass an absolute baseUrl such as 'https://api.example.com'`,
+        message: `[${scope}] Relative baseURL '${baseURL}' needs a page or worker location to resolve against, and there is none here | Pass an absolute baseURL such as 'https://api.example.com'`,
       });
     }
 
     const url = new URL(text, origin);
 
-    URLBuilder.assertUnderBase({ url, baseUrl, origin, scope });
+    URLBuilder.assertUnderBase({ url, baseURL, origin, scope });
 
     return url;
   }
@@ -151,12 +151,12 @@ export class URLBuilder {
   /** The resolved URL, whatever built it, is on the base's origin and under its path: the check that holds when the text checks above miss a form. */
   static assertUnderBase(opts: {
     url: URL;
-    baseUrl: string;
+    baseURL: string;
     origin?: string;
     scope: string;
   }): void {
-    const { url, baseUrl, origin, scope } = opts;
-    const base = new URL(baseUrl, origin);
+    const { url, baseURL, origin, scope } = opts;
+    const base = new URL(baseURL, origin);
     const basePath = base.pathname.replace(/\/+$/, '');
     const isUnderBase =
       url.origin === base.origin &&

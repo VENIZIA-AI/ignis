@@ -20,7 +20,7 @@ logger.info = () => {
   return undefined;
 };
 
-const readJson = async (response: Response): Promise<Record<string, any>> => {
+const readJSON = async (response: Response): Promise<Record<string, any>> => {
   const result = await response.json();
 
   return result as Record<string, any>;
@@ -38,7 +38,7 @@ describe('notFoundHandler', () => {
     const response = await application.request('/nowhere');
     expect(response.status).toBe(HTTP.ResultCodes.RS_4.NotFound);
 
-    const body = await readJson(response);
+    const body = await readJSON(response);
     expect(body.message).toBe('URL NOT FOUND');
     expect(body.statusCode).toBe(HTTP.ResultCodes.RS_4.NotFound);
     expect(body.requestId).toBe('req-404');
@@ -96,7 +96,7 @@ describe('AppErrorMiddleware - internal detail must never leak outside a develop
 
   const readBody = async (opts: { env?: Record<string, string> }) => {
     const response = await mountRaw().request('/x', undefined, opts.env);
-    const result = await readJson(response);
+    const result = await readJSON(response);
 
     return { response, body: result };
   };
@@ -187,7 +187,7 @@ describe('AppErrorMiddleware - intentional ApplicationError identity', () => {
     const response = await application.request('/x');
     expect(response.status).toBe(HTTP.ResultCodes.RS_4.NotFound);
 
-    const body = await readJson(response);
+    const body = await readJSON(response);
     expect(body.statusCode).toBe(HTTP.ResultCodes.RS_4.NotFound);
     expect(body.normalized.code).toBe('user.not-found');
     expect(body.message).toBe('User not found');
@@ -211,7 +211,7 @@ describe('AppErrorMiddleware - intentional ApplicationError identity', () => {
     const response = await application.request('/x');
     expect(response.status).toBe(HTTP.ResultCodes.RS_4.Forbidden);
 
-    const body = await readJson(response);
+    const body = await readJSON(response);
     expect(body.normalized.code).toBe('auth.forbidden');
     expect(body.message).toBe('Forbidden');
     expect(body.details.stack).toBeUndefined();
@@ -231,7 +231,7 @@ describe('AppErrorMiddleware - intentional ApplicationError identity', () => {
     });
 
     const response = await application.request('/x');
-    const body = await readJson(response);
+    const body = await readJSON(response);
 
     expect(body.error.normalized.code).toBe('bad.request');
     expect(body.error.statusCode).toBe(HTTP.ResultCodes.RS_4.BadRequest);

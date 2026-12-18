@@ -429,7 +429,7 @@ export class DiskHelper extends BaseStorageHelper {
       size: stat.size,
       lastModified: stat.mtime,
       metadata: {
-        mimetype: this.getMimeType({ filename: object.key }),
+        mimetype: this.getMIMEType({ filename: object.key }),
       },
     };
   }

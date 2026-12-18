@@ -222,10 +222,10 @@ this.bind<TJWTTokenServiceOptions>({ key: AuthenticateBindingKeys.JWT_OPTIONS })
   standard: JOSEStandards.JWKS,
   options: {
     mode: JWKSModes.VERIFIER,
-    jwksUrl: 'https://auth-service.internal/certs',
+    jwksURL: 'https://auth-service.internal/certs',
     claims: { issuer: 'https://auth-service.internal', audience: 'api-service' }, // what the issuer stamps
     verify: { algorithms: ['ES256'] },                                          // required: the verifier cannot know it
-    cacheTtlMs: 43_200_000,
+    cacheTTLMs: 43_200_000,
     cooldownMs: 30_000,
   },
 });
@@ -237,9 +237,9 @@ The verifier requires the `iss` and `aud` the issuer stamps, so a token minted f
 
 ```typescript
 // JWKS verifier
-options: { mode: JWKSModes.VERIFIER, jwksUrl: 'http://auth-service:3000/certs', jwks: { trusted: ['http://auth-service:3000'] }, /* claims, verify.algorithms */ }
+options: { mode: JWKSModes.VERIFIER, jwksURL: 'http://auth-service:3000/certs', jwks: { trusted: ['http://auth-service:3000'] }, /* claims, verify.algorithms */ }
 
-// Service assertions: every caller's jwksUrl
+// Service assertions: every caller's jwksURL
 { name: 'inventory', callers: { commerce: 'http://commerce:3000/svc-certs' }, jwks: { trusted: ['http://commerce:3000'] }, /* resolvePrincipal */ }
 
 // An internal service reached by address: the IP and port, or an IPv6 address in brackets
@@ -299,7 +299,7 @@ const applicationSecret = AppEnvs.get('APP_ENV_APPLICATION_SECRET');
 const issuer = { mode: JWKSModes.ISSUER, /* claims, ... */ applicationSecret };
 
 // Verifier - must match
-const verifier = { mode: JWKSModes.VERIFIER, jwksUrl: '...', /* claims, verify.algorithms, ... */ applicationSecret };
+const verifier = { mode: JWKSModes.VERIFIER, jwksURL: '...', /* claims, verify.algorithms, ... */ applicationSecret };
 ```
 
 ## Auth flows

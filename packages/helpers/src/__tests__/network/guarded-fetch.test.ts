@@ -109,7 +109,7 @@ describe('NativeFetcher with a guard - the redirect walk', () => {
   });
 });
 
-describe('isUrlRefusedError - permanent versus worth retrying', () => {
+describe('isURLRefusedError - permanent versus worth retrying', () => {
   const refusedFrom = async (task: Promise<unknown>): Promise<unknown> => {
     try {
       await task;

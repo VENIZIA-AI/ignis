@@ -377,7 +377,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `IRedisSentinelHelperProps`
 
-*interface* - [Declaration](/references/api/venizia-ignis-helpers--part-2#iredissentinelhelperprops)
+*interface* - [Declaration](/references/api/venizia-ignis-helpers--part-3#iredissentinelhelperprops)
 
 ## `IRedisSet`
 
@@ -605,15 +605,15 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `RedisClusterHelper`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers--part-3#redisclusterhelper)
+*class* - [Declaration](/references/api/venizia-ignis-helpers--part-4#redisclusterhelper)
 
 ## `RedisConcurrency`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers--part-3#redisconcurrency)
+*class* - [Declaration](/references/api/venizia-ignis-helpers--part-4#redisconcurrency)
 
 ## `RedisConnection`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers--part-3#redisconnection)
+*class* - [Declaration](/references/api/venizia-ignis-helpers--part-4#redisconnection)
 
 ## `RedisDefaults`
 
@@ -1161,7 +1161,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `URLFetchError` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `URLPolicy` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `URLSafetyDefaults` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
-- `UrlSafetyErrors` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `URLSafetyErrors` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `URLSchemes` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `UUID_PATTERN` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `UUIDHelper` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)

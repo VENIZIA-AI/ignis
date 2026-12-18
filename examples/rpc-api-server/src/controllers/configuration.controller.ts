@@ -4,7 +4,7 @@ import { Authentication, controller, CRUDControllerFactory, CRUDRoutes } from '@
 const BASE_PATH = '/configurations';
 
 /** Generates the CRUD routes; every one of them demands a valid JWT. */
-const BaseCrudController = CRUDControllerFactory.build({
+const BaseCRUDController = CRUDControllerFactory.build({
   repository: ConfigurationRepository,
   authenticate: { strategies: [Authentication.STRATEGY_JWT] },
   routes: {
@@ -18,4 +18,4 @@ const BaseCrudController = CRUDControllerFactory.build({
 });
 
 @controller({ path: BASE_PATH })
-export class ConfigurationController extends BaseCrudController {}
+export class ConfigurationController extends BaseCRUDController {}

@@ -329,7 +329,7 @@ describe('ReadableSearchRepository - searchCount, facets and suggest', () => {
   });
 
   describe('tuning through engineParams', () => {
-    const tuning = { numTypos: 0, useCache: true, cacheTtl: 30, maxCandidates: 4 };
+    const tuning = { numTypos: 0, useCache: true, cacheTTL: 30, maxCandidates: 4 };
 
     const expectTuning = (wire: Record<string, unknown>) => {
       expect(wire['num_typos']).toBe(0);

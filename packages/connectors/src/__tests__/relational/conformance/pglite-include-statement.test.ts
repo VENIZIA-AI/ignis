@@ -8,13 +8,13 @@ const JSON_TYPES = [114, 3802];
 
 defineIncludeStatementCases({
   target: 'pglite',
-  open: async ({ schema, setup, parseJson, casing }) => {
+  open: async ({ schema, setup, parseJSON, casing }) => {
     const client = new PGlite(
-      parseJson
+      parseJSON
         ? {
             parsers: Object.fromEntries(
               JSON_TYPES.map((id) => {
-                return [id, parseJson];
+                return [id, parseJSON];
               }),
             ),
           }

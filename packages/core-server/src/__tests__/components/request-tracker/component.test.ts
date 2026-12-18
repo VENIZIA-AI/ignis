@@ -12,7 +12,7 @@ import type { OpenAPIHono } from '@hono/zod-openapi';
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { Multipart } from '@venizia/ignis-helpers';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { readJson } from '../../helpers/json-shape';
+import { readJSON } from '../../helpers/json-shape';
 
 const TEST_CONFIGS: IApplicationConfigs = {
   host: '0.0.0.0',
@@ -190,7 +190,7 @@ describe('RequestTrackerComponent — body parsing', () => {
     });
     expect(response.status).toBe(400);
 
-    const responseBody = await readJson<{ message?: string }>(response);
+    const responseBody = await readJSON<{ message?: string }>(response);
     expect(responseBody.message).toBe('Malformed Body Payload');
   });
 
@@ -204,7 +204,7 @@ describe('RequestTrackerComponent — body parsing', () => {
     });
 
     // `content-length: 0` short-circuits the spy, so the status comes from the downstream route validator, not an unhandled throw inside the middleware.
-    const responseBody = await readJson<{ message?: string }>(response);
+    const responseBody = await readJSON<{ message?: string }>(response);
     expect(responseBody.message).not.toBe('Malformed Body Payload');
   });
 
@@ -223,7 +223,7 @@ describe('RequestTrackerComponent — body parsing', () => {
     });
 
     // The spy itself must not reject a non-JSON payload; the route (JSON body) decides.
-    const responseBody = await readJson<{ message?: string }>(response);
+    const responseBody = await readJSON<{ message?: string }>(response);
     expect(responseBody.message).not.toBe('Malformed Body Payload');
   });
 

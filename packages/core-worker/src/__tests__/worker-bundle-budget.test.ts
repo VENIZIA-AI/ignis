@@ -69,7 +69,7 @@ const bundle = async (entrypoint: string) => {
   };
 };
 
-const openApiPackagesOf = (packages: Set<string>): string[] => {
+const openAPIPackagesOf = (packages: Set<string>): string[] => {
   return [...packages]
     .filter((name) => {
       return OPENAPI_PACKAGES.has(name);
@@ -83,7 +83,7 @@ describe('a worker that uses no validation and no OpenAPI', () => {
 
     // Names the packages: a bare "expected [] received [...]" sends the reader hunting.
     expect(
-      openApiPackagesOf(result.packages),
+      openAPIPackagesOf(result.packages),
       'The minimal worker bundles the OpenAPI layer. Look for a new import of @hono/zod-openapi, or of a module that has one, on the path from WorkerApplication through RESTApplication.',
     ).toEqual([]);
   });
@@ -107,7 +107,7 @@ describe('a worker with a REST controller', () => {
   test('still carries the OpenAPI layer', async () => {
     const result = await bundle(CONTROLLER_WORKER);
 
-    expect(openApiPackagesOf(result.packages)).toEqual([
+    expect(openAPIPackagesOf(result.packages)).toEqual([
       '@asteasolutions/zod-to-openapi',
       '@hono/zod-openapi',
       'zod',

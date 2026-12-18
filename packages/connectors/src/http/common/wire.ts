@@ -28,37 +28,37 @@ export class HTTPWire {
    */
   static toRequestBody(opts: { body?: THTTPBody }): {
     payload: RequestInit['body'];
-    isJson: boolean;
+    isJSON: boolean;
     isFormData: boolean;
   } {
     const { body } = opts;
 
     if (body === undefined) {
-      return { payload: undefined, isJson: false, isFormData: false };
+      return { payload: undefined, isJSON: false, isFormData: false };
     }
 
     // A typed array may sit on a SharedArrayBuffer, which `fetch` refuses; a Blob copy never does.
     if (ArrayBuffer.isView(body)) {
       return {
         payload: new Blob([new Uint8Array(body.buffer, body.byteOffset, body.byteLength).slice()]),
-        isJson: false,
+        isJSON: false,
         isFormData: false,
       };
     }
 
     if (NativeFetcher.isRawBody(body)) {
-      return { payload: body, isJson: false, isFormData: body instanceof FormData };
+      return { payload: body, isJSON: false, isFormData: body instanceof FormData };
     }
 
     return {
-      payload: HTTPWire.toJson({ value: body, label: 'The request body' }),
-      isJson: true,
+      payload: HTTPWire.toJSON({ value: body, label: 'The request body' }),
+      isJSON: true,
       isFormData: false,
     };
   }
 
   /** JSON, or a 400 naming what failed: a bigint or a cycle would otherwise escape as a bare TypeError. */
-  static toJson(opts: { value: unknown; label: string }): string {
+  static toJSON(opts: { value: unknown; label: string }): string {
     const { value, label } = opts;
 
     try {
@@ -99,7 +99,7 @@ export class HTTPWire {
 
     throw getError({
       statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-      message: `[read] A list was asked for and the response is neither an array nor a { count, data } envelope, whose data must be an array | ${HTTPWire.describeUrl({ url })}`,
+      message: `[read] A list was asked for and the response is neither an array nor a { count, data } envelope, whose data must be an array | ${HTTPWire.describeURL({ url })}`,
     });
   }
 
@@ -126,7 +126,7 @@ export class HTTPWire {
    * The path a message names - never the host or the query. A server that relays this error would
    * otherwise send an internal host and a filter's values to its own clients. 414/431 add the length.
    */
-  static describeUrl(opts: { url: string; status?: number }): string {
+  static describeURL(opts: { url: string; status?: number }): string {
     const { url, status } = opts;
     const { pathname } = new URL(url);
 

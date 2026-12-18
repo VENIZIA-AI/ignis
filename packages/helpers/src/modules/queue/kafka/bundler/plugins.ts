@@ -51,7 +51,7 @@ export class PlatformaticKafkaPlugin {
   }
 
   /** `@platformatic/wasm-utils`'s default entrypoint reads `native.wasm` from disk at module load and `bun build --compile` embeds JS only, so it resolves against `/$bunfs` and the binary dies with ENOENT - this plugin redirects the import to the `/bundled` entrypoint (wasm inlined). */
-  static buildWasm(): BunPlugin {
+  static buildWASM(): BunPlugin {
     return {
       name: KafkaBundlerPluginNames.PLATFORMATIC_WASM,
       setup(build) {
@@ -66,7 +66,7 @@ export class PlatformaticKafkaPlugin {
           } catch (error) {
             throw getError({
               message: [
-                `[platformaticWasmPlugin] Failed to resolve ${PlatformaticWASMSpecifiers.BUNDLED_ENTRYPOINT}`,
+                `[platformaticWASMPlugin] Failed to resolve ${PlatformaticWASMSpecifiers.BUNDLED_ENTRYPOINT}`,
                 `from ${args.importer}`,
                 `| Error: ${error instanceof Error ? error.message : String(error)}`,
               ].join(' '),
@@ -78,6 +78,6 @@ export class PlatformaticKafkaPlugin {
   }
 
   static build(): BunPlugin[] {
-    return [PlatformaticKafkaPlugin.buildWasm(), PlatformaticKafkaPlugin.buildRequire()];
+    return [PlatformaticKafkaPlugin.buildWASM(), PlatformaticKafkaPlugin.buildRequire()];
   }
 }

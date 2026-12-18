@@ -8,7 +8,7 @@ import { FetchSchemaError } from '@/modules/network/http-request/fetcher/common/
 import { HTTPResponseReader } from '@/modules/network/http-request/fetcher/common/response-reader';
 import { HTTPHeader } from '@/modules/network/http-request/fetcher/common/utilities';
 import { NativeFetcher } from '@/modules/network/http-request/fetcher/native-fetcher';
-import { UrlSafetyErrors, URLSafetyRefusal } from '@/modules/network/url/safety/common/errors';
+import { URLSafetyErrors, URLSafetyRefusal } from '@/modules/network/url/safety/common/errors';
 import { URLPolicy } from '@/modules/network/url/safety/policy';
 
 describe('HTTPResponseReader.readText', () => {
@@ -73,25 +73,25 @@ describe('an empty body with a schema is still a FetchSchemaError, capped or not
   });
 });
 
-describe('HTTPHeader.withJsonDefault', () => {
+describe('HTTPHeader.withJSONDefault', () => {
   test('is the JSON content type under the layers: replaced in any case, or removed with null', () => {
-    expect(HTTPHeader.withJsonDefault({ layers: [] }).get(HTTP.Headers.CONTENT_TYPE)).toBe(
+    expect(HTTPHeader.withJSONDefault({ layers: [] }).get(HTTP.Headers.CONTENT_TYPE)).toBe(
       HTTP.HeaderValues.APPLICATION_JSON_UTF8,
     );
     expect(
-      HTTPHeader.withJsonDefault({ layers: [{ 'Content-Type': 'text/plain' }] }).get(
+      HTTPHeader.withJSONDefault({ layers: [{ 'Content-Type': 'text/plain' }] }).get(
         'content-type',
       ),
     ).toBe('text/plain');
     expect(
-      HTTPHeader.withJsonDefault({ layers: [{ 'content-type': null }] }).has('content-type'),
+      HTTPHeader.withJSONDefault({ layers: [{ 'content-type': null }] }).has('content-type'),
     ).toBe(false);
   });
 });
 
 describe('one refusal test', () => {
   test('URLSafetyRefusal.is and URLPolicy.isRefusedError agree: the guard error, and nothing else', () => {
-    const refusal = getError({ error: UrlSafetyErrors.URL_REFUSED, message: 'no' });
+    const refusal = getError({ error: URLSafetyErrors.URL_REFUSED, message: 'no' });
 
     expect(URLSafetyRefusal.is({ error: refusal })).toBe(true);
     expect(URLPolicy.isRefusedError({ error: refusal })).toBe(true);

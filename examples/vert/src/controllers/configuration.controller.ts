@@ -23,7 +23,7 @@ const CreateConfigurationSchema = z
  * The CRUD routes from the factory, with per-route authentication: every route takes a JWT or
  * Basic credentials, `count` is public, `create` takes Basic only, and both deletes take a JWT only.
  */
-const BaseCrudController = CRUDControllerFactory.build({
+const BaseCRUDController = CRUDControllerFactory.build({
   repository: ConfigurationRepository,
   authenticate: { strategies: [Authentication.STRATEGY_JWT, Authentication.STRATEGY_BASIC] },
   routes: {
@@ -44,7 +44,7 @@ const BaseCrudController = CRUDControllerFactory.build({
 
 /** Overrides a generated handler to add behaviour around it, then calls the generated one. */
 @controller({ path: BASE_PATH })
-export class ConfigurationController extends BaseCrudController {
+export class ConfigurationController extends BaseCRUDController {
   override async create(opts: { context: TRouteContext }) {
     const { context } = opts;
     const user = context.get(Authentication.CURRENT_USER);

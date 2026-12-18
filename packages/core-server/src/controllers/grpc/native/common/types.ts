@@ -35,7 +35,7 @@ export interface IConnectNodeModule {
   universalRequestFromNodeRequest(
     request: Http2ServerRequest,
     response: Http2ServerResponse,
-    parsedJsonBody: undefined,
+    parsedJSONBody: undefined,
     contextValues: ContextValues,
   ): UniversalServerRequest;
   universalResponseToNodeResponse(

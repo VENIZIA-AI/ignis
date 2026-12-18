@@ -57,7 +57,7 @@ export class HTTPDataSource extends DataSourceRoot<IHTTPDataSourceSettings> {
     const configured = HTTPHeader.merge({ layers: [settings.headers] });
     HTTPWire.assertNoRequestCountHeader({ headers: configured, name });
 
-    URLBuilder.assertBase({ baseUrl: settings.baseUrl, scope: name });
+    URLBuilder.assertBase({ baseURL: settings.baseURL, scope: name });
 
     this.configuredHeaders = configured;
     this.name = name;
@@ -87,14 +87,14 @@ export class HTTPDataSource extends DataSourceRoot<IHTTPDataSourceSettings> {
   protected buildHeaders(opts: {
     token?: IAuthToken;
     requestHeaders?: Headers;
-    isJsonBody?: boolean;
+    isJSONBody?: boolean;
     isFormDataBody?: boolean;
   }): Headers {
-    const { token, requestHeaders, isJsonBody, isFormDataBody } = opts;
+    const { token, requestHeaders, isJSONBody, isFormDataBody } = opts;
     // A request's own headers win over the configured ones; the connector's below win over both.
     const headers = HTTPHeader.merge({ layers: [this.configuredHeaders, requestHeaders] });
 
-    if (isJsonBody && !headers.has(HTTP.Headers.CONTENT_TYPE)) {
+    if (isJSONBody && !headers.has(HTTP.Headers.CONTENT_TYPE)) {
       headers.set(HTTP.Headers.CONTENT_TYPE, HTTP.HeaderValues.APPLICATION_JSON);
     }
 
@@ -127,7 +127,7 @@ export class HTTPDataSource extends DataSourceRoot<IHTTPDataSourceSettings> {
    */
   private writeQueryParameter(opts: { key: string; value: unknown }): string {
     const { key, value } = opts;
-    const isJson =
+    const isJSON =
       value !== null &&
       typeof value === 'object' &&
       (!Array.isArray(value) ||
@@ -139,7 +139,7 @@ export class HTTPDataSource extends DataSourceRoot<IHTTPDataSourceSettings> {
       return QueryString.toQueryString({
         params: { [key]: value },
         nullish: 'skip',
-        nested: isJson ? 'json' : 'drop',
+        nested: isJSON ? 'json' : 'drop',
       });
     } catch (error) {
       throw getError({
@@ -149,9 +149,9 @@ export class HTTPDataSource extends DataSourceRoot<IHTTPDataSourceSettings> {
     }
   }
 
-  buildUrl(opts: { paths: Array<string>; query?: Record<string, unknown> }): string {
+  buildURL(opts: { paths: Array<string>; query?: Record<string, unknown> }): string {
     const { paths, query } = opts;
-    const url = URLBuilder.join({ baseUrl: this.settings.baseUrl, paths, scope: this.name });
+    const url = URLBuilder.join({ baseURL: this.settings.baseURL, paths, scope: this.name });
 
     const written = Object.entries(query ?? {})
       .map(([key, value]) => {
@@ -179,7 +179,7 @@ export class HTTPDataSource extends DataSourceRoot<IHTTPDataSourceSettings> {
       body?: THTTPBody;
     } & IHTTPCallOptions,
   ): Promise<Response> {
-    return this.sendRequest({ ...opts, url: this.buildUrl(opts) });
+    return this.sendRequest({ ...opts, url: this.buildURL(opts) });
   }
 
   /** `request` on a URL already built: `read` and `write` serialise a long query once, not per use. */
@@ -197,7 +197,7 @@ export class HTTPDataSource extends DataSourceRoot<IHTTPDataSourceSettings> {
 
     const method = opts.method ?? HTTP.Methods.GET;
     const context: IHTTPRequestContext = { paths: opts.paths, method, url, signal };
-    const { payload, isJson, isFormData } = HTTPWire.toRequestBody({ body: opts.body });
+    const { payload, isJSON, isFormData } = HTTPWire.toRequestBody({ body: opts.body });
     const { onUnauthorized } = this.settings;
 
     // One fetcher per call: its hooks close over this call's context. Both resolvers run in `onRequest`, so the retry sends what they answer after the refresh.
@@ -212,7 +212,7 @@ export class HTTPDataSource extends DataSourceRoot<IHTTPDataSourceSettings> {
             requestHeaders: HTTPHeader.merge({
               layers: [this.resolveHeaders({ context }), requestHeaders],
             }),
-            isJsonBody: isJson,
+            isJSONBody: isJSON,
             isFormDataBody: isFormData,
           });
 
@@ -279,12 +279,12 @@ export class HTTPDataSource extends DataSourceRoot<IHTTPDataSourceSettings> {
    * The body as JSON, `null` when there is none; a body that is not JSON is the server's fault, named
    * as such. Its content stays out of the message, which a relaying server may pass to its clients.
    */
-  protected async readJsonBody(opts: { response: Response; url: string; verb: string }) {
+  protected async readJSONBody(opts: { response: Response; url: string; verb: string }) {
     const { response, url, verb } = opts;
 
-    return HTTPResponseReader.readJson({
+    return HTTPResponseReader.readJSON({
       response,
-      context: `[${this.name}][${verb}] ${response.status} | ${HTTPWire.describeUrl({ url, status: response.status })}`,
+      context: `[${this.name}][${verb}] ${response.status} | ${HTTPWire.describeURL({ url, status: response.status })}`,
     });
   }
 
@@ -296,7 +296,7 @@ export class HTTPDataSource extends DataSourceRoot<IHTTPDataSourceSettings> {
    */
   protected async toResponseError(opts: { response: Response; url: string; verb: string }) {
     const { response, url, verb } = opts;
-    const described = HTTPWire.describeUrl({ url, status: response.status });
+    const described = HTTPWire.describeURL({ url, status: response.status });
 
     return HTTPResponseReader.toApplicationError({
       response,
@@ -322,7 +322,7 @@ export class HTTPDataSource extends DataSourceRoot<IHTTPDataSourceSettings> {
       isEveryDefaultOff?: boolean;
     } & IHTTPCallOptions,
   ): Promise<IHTTPReadResult<R>> {
-    const url = this.buildUrl(opts);
+    const url = this.buildURL(opts);
     const headers = HTTPWire.withExtraHeader({
       headers: opts.headers,
       extra: opts.extra,
@@ -336,7 +336,7 @@ export class HTTPDataSource extends DataSourceRoot<IHTTPDataSourceSettings> {
     }
 
     // A 204 or an empty body is no row; a list asked for of it still throws below.
-    const parsed = await this.readJsonBody({ response, url, verb: 'read' });
+    const parsed = await this.readJSONBody({ response, url, verb: 'read' });
     const { body, extra } = HTTPResponseReader.readExtra({
       body: parsed,
       headers: response.headers,
@@ -370,7 +370,7 @@ export class HTTPDataSource extends DataSourceRoot<IHTTPDataSourceSettings> {
       extra?: TExtraRequest;
     } & IHTTPCallOptions,
   ): Promise<IHTTPWriteResult<R>> {
-    const url = this.buildUrl(opts);
+    const url = this.buildURL(opts);
     const headers = HTTPWire.withExtraHeader({ headers: opts.headers, extra: opts.extra });
     const response = await this.sendRequest({ ...opts, url, headers });
 
@@ -380,7 +380,7 @@ export class HTTPDataSource extends DataSourceRoot<IHTTPDataSourceSettings> {
     }
 
     // A 204, or a route that answers nothing, has no body to parse.
-    const parsed = await this.readJsonBody({ response, url, verb: 'write' });
+    const parsed = await this.readJSONBody({ response, url, verb: 'write' });
     const { extra } = HTTPResponseReader.readExtra({ body: parsed, headers: response.headers });
     // `extra` is only read off an object body, which carries the rows under `data`.
     // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the caller names the type of a response body that nothing here checks

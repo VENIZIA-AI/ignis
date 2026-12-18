@@ -45,7 +45,7 @@ class EmptyProbeRepository extends RestorableStubRepository {
 }
 
 const open = async () => {
-  const CrudController = CRUDControllerFactory.build({
+  const CRUDController = CRUDControllerFactory.build({
     repository: EmptyProbeRepository,
     routes: {
       findById: true,
@@ -57,7 +57,7 @@ const open = async () => {
   });
 
   @controller({ path: '/items' })
-  class EmptyProbeController extends CrudController {}
+  class EmptyProbeController extends CRUDController {}
 
   const container = new Container();
   container

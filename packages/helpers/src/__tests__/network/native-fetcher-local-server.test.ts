@@ -3,7 +3,7 @@ import { NativeFetchNetworkRequest } from '@/modules/network';
 
 /** The ARDOR path end to end against a real server: no `fetch` stub, so what is asserted is what a server receives. */
 let server: ReturnType<typeof Bun.serve>;
-let baseUrl: string;
+let baseURL: string;
 
 beforeAll(() => {
   server = Bun.serve({
@@ -29,7 +29,7 @@ beforeAll(() => {
       });
     },
   });
-  baseUrl = `http://localhost:${server.port}`;
+  baseURL = `http://localhost:${server.port}`;
 });
 
 afterAll(async () => {
@@ -40,7 +40,7 @@ const buildRequest = () => {
   return new NativeFetchNetworkRequest({
     name: 'local-server',
     networkOptions: {
-      baseUrl,
+      baseURL,
       queryString: { nullish: 'skip', nested: 'json' },
     },
   });
@@ -52,7 +52,7 @@ describe('NativeFetchNetworkRequest against a local server', () => {
     const filter = { where: { id: { inq: [1, 2] } } };
 
     const rs = await request.getNetworkService().post({
-      url: request.getRequestUrl({ paths: ['items'] }),
+      url: request.getRequestURL({ paths: ['items'] }),
       params: { filter, skipped: undefined },
       body: { name: 'lamp' } as never,
     });
@@ -79,7 +79,7 @@ describe('NativeFetchNetworkRequest against a local server', () => {
     try {
       await request
         .getNetworkService()
-        .get({ url: request.getRequestUrl({ paths: ['slow'] }), timeout: 30 });
+        .get({ url: request.getRequestURL({ paths: ['slow'] }), timeout: 30 });
     } catch (error) {
       expect(error).toBeDefined();
       outcome = 'aborted';
@@ -92,7 +92,7 @@ describe('NativeFetchNetworkRequest against a local server', () => {
     const request = buildRequest();
     const controller = new AbortController();
     const pending = request.getNetworkService().get({
-      url: request.getRequestUrl({ paths: ['slow'] }),
+      url: request.getRequestURL({ paths: ['slow'] }),
       timeout: 5_000,
       signal: controller.signal,
     });

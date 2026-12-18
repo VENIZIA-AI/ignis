@@ -12,7 +12,7 @@ import {
 } from './include-statement-harness';
 
 /** A JSON-path order IGNIS builds is repeated outside the level and ranks a many level, and the rows are a plain read's. */
-export const defineIncludeJsonOrderCases = (context: IIncludeContext) => {
+export const defineIncludeJSONOrderCases = (context: IIncludeContext) => {
   const { isPg, core, tableOf } = toolsOf({ context });
   const plainTree = plainOf({ context });
   const { relations }: Record<string, any> = drizzle;

@@ -92,7 +92,7 @@ beforeAll(async () => {
     entityClass: HTTPRoundTripNote,
   });
 
-  const NoteCrudController = CRUDControllerFactory.build({
+  const NoteCRUDController = CRUDControllerFactory.build({
     repository: HTTPRoundTripNoteRepository,
     routes: {
       ...CRUDRoutes.READ,
@@ -105,7 +105,7 @@ beforeAll(async () => {
   });
 
   @controller({ path: '/notes' })
-  class NoteController extends NoteCrudController {}
+  class NoteController extends NoteCRUDController {}
 
   const noteController = new NoteController(noteRepository);
   await noteController.configure();
@@ -123,13 +123,13 @@ beforeAll(async () => {
   wrappedServer = Bun.serve({ port: 0, fetch: wrappedApp.fetch });
 
   notes = new HTTPRepository<TNote>({
-    dataSource: new HTTPDataSource({ baseUrl: `http://127.0.0.1:${server.port}` }),
+    dataSource: new HTTPDataSource({ baseURL: `http://127.0.0.1:${server.port}` }),
     resource: 'notes',
   });
 
   wrappedNotes = new HTTPRepository<TNote>({
     dataSource: new HTTPDataSource({
-      baseUrl: `http://127.0.0.1:${wrappedServer.port}`,
+      baseURL: `http://127.0.0.1:${wrappedServer.port}`,
       errorRootKey: 'error',
     }),
     resource: 'notes',

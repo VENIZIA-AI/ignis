@@ -4,7 +4,7 @@ export const wrongShape = <Target>(value: unknown): Target => {
 };
 
 /** Reads a response body as the shape the test then asserts on: `Response.json()` is `unknown`, and each assertion on the result is what proves the shape. */
-export const readJson = async <Shape>(response: Response): Promise<Shape> => {
+export const readJSON = async <Shape>(response: Response): Promise<Shape> => {
   const text = await response.text();
 
   return JSON.parse(text);

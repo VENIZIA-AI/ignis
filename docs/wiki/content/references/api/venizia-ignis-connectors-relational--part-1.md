@@ -451,7 +451,7 @@ export declare abstract class FilterBuilder extends BaseHelper {
     private getColumns;
     private isPrimitiveValue;
     /**
-     * Protected, not private: an engine overriding `buildJsonWhereCondition` must tell an operator
+     * Protected, not private: an engine overriding `buildJSONWhereCondition` must tell an operator
      * object from a bare value, and cannot reach the base's own walk to do it.
      */
     protected isOperatorObject(opts: {
@@ -464,7 +464,7 @@ export declare abstract class FilterBuilder extends BaseHelper {
     /**
      * Builds a SQL condition for a simple value (null, array, or
      * equality). Protected for the same reason as `isOperatorObject`: an
-     * overridden `buildJsonWhereCondition` needs the bare-value branch.
+     * overridden `buildJSONWhereCondition` needs the bare-value branch.
      */
     protected buildValueCondition(opts: {
         column: AnyColumn | SQL;
@@ -478,7 +478,7 @@ export declare abstract class FilterBuilder extends BaseHelper {
     /** The condition an operator gave, grouped as `toGroupedCondition` says; a subquery operator already stands in its own brackets. */
     private toOperatorCondition;
     /** Whether an operand, or an item of a list at any depth, is SQL rather than a value, a column or a parameter. */
-    private holdsSql;
+    private holdsSQL;
     protected buildOperatorConditions(opts: {
         column: AnyColumn | SQL;
         value: Record<string, unknown>;
@@ -506,7 +506,7 @@ export declare abstract class FilterBuilder extends BaseHelper {
         key: string;
         tableName: string;
     }): Error;
-    protected validateJsonColumn(opts: {
+    protected validateJSONColumn(opts: {
         key: string;
         columns: TTableColumns;
         tableName: string;
@@ -527,7 +527,7 @@ export declare abstract class FilterBuilder extends BaseHelper {
      * Emits the engine JSON extraction for one where key. Abstract because the syntax is
      * engine-owned: a default would hand the next engine one branch's SQL with no compile error.
      */
-    protected abstract buildJsonWhereCondition(opts: {
+    protected abstract buildJSONWhereCondition(opts: {
         key: string;
         value: unknown;
         columns: TTableColumns;
@@ -537,7 +537,7 @@ export declare abstract class FilterBuilder extends BaseHelper {
      * A bare JSON operand IS its operator equivalent - `isOperatorObject` counts an array
      * as primitive, so `[10, 20]` must take the same cast `{ inq: [10, 20] }` does.
      */
-    protected toBareJsonOperators(opts: {
+    protected toBareJSONOperators(opts: {
         value: unknown;
     }): Record<string, unknown>;
     /**
@@ -545,26 +545,26 @@ export declare abstract class FilterBuilder extends BaseHelper {
      * `{ not: { gt: 50 } }` (-> `text > integer`) and over-casts the extraction `like` shares in
      * `{ gte: 1, like: '%a%' }` (-> `numeric ~~ text`).
      */
-    protected buildJsonOperatorConditions(opts: {
+    protected buildJSONOperatorConditions(opts: {
         jsonPath: string | SQL;
         safeNumericCast: string | SQL;
         operators: Record<string, unknown>;
     }): SQL[];
     /**
      * Emits the engine's JSON extraction for one order key.
-     * Abstract for the same reason as `buildJsonWhereCondition`.
+     * Abstract for the same reason as `buildJSONWhereCondition`.
      */
-    protected abstract buildJsonOrderBy(opts: {
+    protected abstract buildJSONOrderBy(opts: {
         key: string;
         direction: TConstValue<typeof Sorts>;
         columns: TTableColumns;
         tableName: string;
     }): SQL;
     /**
-     * The extraction `buildJsonOrderBy` sorts by, without its direction, and the column it reads. An engine that gives it
+     * The extraction `buildJSONOrderBy` sorts by, without its direction, and the column it reads. An engine that gives it
      * lets an include repeat the order outside a level; one that does not has its JSON orders left unrecorded.
      */
-    protected buildJsonOrderValue(_opts: {
+    protected buildJSONOrderValue(_opts: {
         key: string;
         columns: TTableColumns;
         tableName: string;

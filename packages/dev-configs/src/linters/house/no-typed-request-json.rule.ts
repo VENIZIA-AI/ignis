@@ -15,7 +15,7 @@ export class NoTypedRequestJSONRule {
       type: 'problem',
       schema: [],
       messages: {
-        typedJson:
+        typedJSON:
           "`req.json<T>()` asserts the shape of a body nobody checked: use `context.req.valid('json')` with the body schema on the route, or validate the answer of `req.json()` with zod.",
       },
     },
@@ -53,7 +53,7 @@ export class NoTypedRequestJSONRule {
             return;
           }
 
-          context.report({ node, messageId: 'typedJson' });
+          context.report({ node, messageId: 'typedJSON' });
         },
       };
     },

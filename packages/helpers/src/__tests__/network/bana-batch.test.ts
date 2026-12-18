@@ -15,7 +15,7 @@ import {
   NativeFetcher,
   NativeFetchNetworkRequest,
 } from '@/modules/network/http-request/fetcher/native-fetcher';
-import { UrlSafetyErrors, URLSafetyRefusal } from '@/modules/network/url/safety/common/errors';
+import { URLSafetyErrors, URLSafetyRefusal } from '@/modules/network/url/safety/common/errors';
 import { getError } from '@/modules/error';
 import { URLBuilder } from '@/modules/network/url/url-builder';
 
@@ -48,12 +48,12 @@ describe('a body over the cap has a code of its own', () => {
 
     expect(URLSafetyRefusal.isBodyTooLarge({ error })).toBe(true);
     expect(URLSafetyRefusal.is({ error })).toBe(true);
-    expect(error.normalized.code).toBe(UrlSafetyErrors.BODY_TOO_LARGE.message.code);
-    expect(error.normalized.code).not.toBe(UrlSafetyErrors.URL_REFUSED.message.code);
+    expect(error.normalized.code).toBe(URLSafetyErrors.BODY_TOO_LARGE.message.code);
+    expect(error.normalized.code).not.toBe(URLSafetyErrors.URL_REFUSED.message.code);
   });
 
   test('a refused address is not a body over the cap', () => {
-    const error = getError({ error: UrlSafetyErrors.URL_REFUSED, message: '[fetch] refused' });
+    const error = getError({ error: URLSafetyErrors.URL_REFUSED, message: '[fetch] refused' });
 
     expect(URLSafetyRefusal.isBodyTooLarge({ error })).toBe(false);
     expect(URLSafetyRefusal.is({ error })).toBe(true);
@@ -82,7 +82,7 @@ describe('an axios field the pipeline drops is refused at run time too', () => {
       ['data', "pass the body as 'body'"],
       ['validateStatus', "use 'acceptStatus'"],
       ['paramsSerializer', "custom query string into 'url'"],
-      ['baseURL', "'baseUrl'"],
+      ['baseURL', "'baseURL'"],
       ['allowAbsoluteUrls', 'one absolute url'],
     ];
 
@@ -114,7 +114,7 @@ describe('a native call with data is refused, as an axios one is', () => {
     const fetcher = new NativeFetcher({ name: 'n' });
     const request = new NativeFetchNetworkRequest({
       name: 'n',
-      networkOptions: { baseUrl: origin },
+      networkOptions: { baseURL: origin },
     }).getNetworkService();
 
     await Rejection.expect({
@@ -210,15 +210,15 @@ type TUploadCall = {
   headers?: Record<string, string>;
 };
 
-/** One poster per fetcher, each sending `call` to the echo route through a client built with a baseUrl (so with the JSON default content type). */
+/** One poster per fetcher, each sending `call` to the echo route through a client built with a baseURL (so with the JSON default content type). */
 const posters: Array<(call: TUploadCall) => Promise<{ data: z.infer<typeof Echo> }>> = [
   (call) => {
-    return new AxiosNetworkRequest({ name: 'a', networkOptions: { baseUrl: origin } })
+    return new AxiosNetworkRequest({ name: 'a', networkOptions: { baseURL: origin } })
       .getNetworkService()
       .post({ url: '/echo', ...call, schema: Echo });
   },
   (call) => {
-    return new NativeFetchNetworkRequest({ name: 'n', networkOptions: { baseUrl: origin } })
+    return new NativeFetchNetworkRequest({ name: 'n', networkOptions: { baseURL: origin } })
       .getNetworkService()
       .post({ url: '/echo', ...call, schema: Echo });
   },
@@ -266,23 +266,23 @@ describe('a FormData, URLSearchParams or Blob body under the JSON default conten
 
 describe('LOW fixes: a bare % in a path, a quoted-pair in a filename', () => {
   test('a % that is not an escape becomes %25 in the path part, a valid escape is left alone', () => {
-    expect(URLBuilder.toText({ baseUrl: 'http://x.test/api', paths: ['100%'] })).toBe(
+    expect(URLBuilder.toText({ baseURL: 'http://x.test/api', paths: ['100%'] })).toBe(
       'http://x.test/api/100%25',
     );
-    expect(URLBuilder.toText({ baseUrl: 'http://x.test/api', paths: ['a%20b', 'c%3Fd'] })).toBe(
+    expect(URLBuilder.toText({ baseURL: 'http://x.test/api', paths: ['a%20b', 'c%3Fd'] })).toBe(
       'http://x.test/api/a%20b/c%3Fd',
     );
-    expect(URLBuilder.toText({ baseUrl: 'http://x.test/api', paths: ['50%/off?x=100%'] })).toBe(
+    expect(URLBuilder.toText({ baseURL: 'http://x.test/api', paths: ['50%/off?x=100%'] })).toBe(
       'http://x.test/api/50%25/off?x=100%',
     );
     // A path after one that opened the query is already in the query.
-    expect(URLBuilder.toText({ baseUrl: 'http://x.test/api', paths: ['a?x', '100%'] })).toBe(
+    expect(URLBuilder.toText({ baseURL: 'http://x.test/api', paths: ['a?x', '100%'] })).toBe(
       'http://x.test/api/a?x/100%',
     );
   });
 
   test('a ? and a # in a segment still start the query and the fragment', () => {
-    const url = URLBuilder.join({ baseUrl: 'http://x.test/api', paths: ['a?b#c'], scope: 'test' });
+    const url = URLBuilder.join({ baseURL: 'http://x.test/api', paths: ['a?b#c'], scope: 'test' });
 
     expect(url.search).toBe('?b');
     expect(url.hash).toBe('#c');

@@ -150,7 +150,7 @@ describe('prefer-http-method: the fix', () => {
         "export const c = { method: 'POST', path: '/', responses } satisfies IAuthRouteConfig;",
         "this.fetcher.send({ method: 'PUT', url });",
         "client.request({ method: 'DELETE', path: '/a' });",
-        "source.execute({ method: isNew ? 'POST' : 'PATCH', baseUrl });",
+        "source.execute({ method: isNew ? 'POST' : 'PATCH', baseURL });",
       ].join('\n'),
     });
 
@@ -162,7 +162,7 @@ describe('prefer-http-method: the fix', () => {
         "export const c = { method: HTTP.Methods.POST, path: '/', responses } satisfies IAuthRouteConfig;",
         'this.fetcher.send({ method: HTTP.Methods.PUT, url });',
         "client.request({ method: HTTP.Methods.DELETE, path: '/a' });",
-        'source.execute({ method: isNew ? HTTP.Methods.POST : HTTP.Methods.PATCH, baseUrl });',
+        'source.execute({ method: isNew ? HTTP.Methods.POST : HTTP.Methods.PATCH, baseURL });',
       ].join('\n'),
     );
   });
@@ -173,7 +173,7 @@ describe('prefer-http-method: the fix', () => {
         `import { HTTPRepository } from '${from}';`,
         'export class Merchants extends HTTPRepository {',
         '  aggregate(id: string, data: IMerchant) {',
-        "    return this.execute({ paths: [RestEndpoints.MERCHANT, encodeURIComponent(String(id)), 'aggregate'], method: 'PATCH', body: data, schema: z.custom<IMerchant>() });",
+        "    return this.execute({ paths: [RESTEndpoints.MERCHANT, encodeURIComponent(String(id)), 'aggregate'], method: 'PATCH', body: data, schema: z.custom<IMerchant>() });",
         '  }',
         '}',
       ].join('\n');

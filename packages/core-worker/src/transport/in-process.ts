@@ -31,7 +31,7 @@ export class InProcessBFFTransport extends BaseHelper implements IBFFTransport {
     const requestEnvelope = await BFFEnvelope.encodeRequest({
       request: opts.request,
       id,
-      url: BFFEnvelope.toSyntheticUrl({ url: opts.request.url }),
+      url: BFFEnvelope.toSyntheticURL({ url: opts.request.url }),
     });
 
     let responseEnvelope: IBFFResponseEnvelope;

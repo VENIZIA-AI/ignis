@@ -97,7 +97,7 @@ export class GRPCComponent extends BaseComponent {
           continue;
         }
 
-        instance.connectRpcModule = options?.module;
+        instance.connectRPCModule = options?.module;
         instance.interceptors = options?.interceptors;
         instance.limits = options?.limits;
         instance.native = native && { shutdownSignal: shutdown.signal };

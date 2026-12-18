@@ -250,7 +250,7 @@ export const defineIncludeStatementNewCases = (context: IIncludeContext) => {
         const other = await context.open({
           schema,
           setup,
-          parseJson: () => {
+          parseJSON: () => {
             return 'mangled';
           },
         });

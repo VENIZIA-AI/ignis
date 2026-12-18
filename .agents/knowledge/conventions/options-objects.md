@@ -27,7 +27,7 @@ The rule holds at one parameter. Write `isValidName({ name })`, never `isValidNa
 
 One positional parameter reads fine until the second one arrives. By then the method is published,
 and the cost lands on every caller instead of on the one person writing it. `IStorageHelper` kept
-`isValidName(name)`, `isValidPath(path, opts)` and `getMimeType(filename)` positional on exactly that
+`isValidName(name)`, `isValidPath(path, opts)` and `getMIMEType(filename)` positional on exactly that
 reasoning; converting them later touched 72 call sites in this repository and broke five in the
 downstream consumer.
 

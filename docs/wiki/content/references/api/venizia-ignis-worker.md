@@ -14,7 +14,7 @@ description: "Every export of @venizia/ignis-worker, from the built declarations
 *const*
 
 Every request built inside the Worker uses this origin. Never `self.location.href`: a `blob:`
-worker origin is opaque and `new URL(path, blobUrl)` throws, and Hono's `getPath()` mis-parses
+worker origin is opaque and `new URL(path, blobURL)` throws, and Hono's `getPath()` mis-parses
 `file://`. Hono never resolves the host - it string-scans from `indexOf(':') + 4`.
 
 ```ts
@@ -41,7 +41,7 @@ export declare class BFFEnvelope {
      * against the page's real origin (or a relative path resolved against it); `decodeRequest` on the
      * far side always reconstructs on `BFF_SYNTHETIC_ORIGIN`.
      */
-    static toSyntheticUrl(opts: {
+    static toSyntheticURL(opts: {
         url: string;
     }): string;
     /**
@@ -116,7 +116,7 @@ export declare class BFFFetchBridge {
      * Bun does NOT disturb it, so the unit tests pass either way and cannot guard this. The browser is
      * where this code runs, so the browser is the behaviour to write for.
      */
-    private static resolveRequestUrl;
+    private static resolveRequestURL;
     private static toPrefixList;
     /**
      * Routes the page's own `fetch` into a BFF transport for anything under `basePath`, and leaves every

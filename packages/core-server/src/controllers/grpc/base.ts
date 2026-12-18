@@ -54,7 +54,7 @@ export abstract class BaseGRPCController<
       logger.warn('Overwriting RPC handler | name: %s', configs.name);
     }
 
-    const middlewares = this.buildRpcMiddlewares({ configs });
+    const middlewares = this.buildRPCMiddlewares({ configs });
     this.definitions[configs.name] = { configs, handler, middlewares };
     logger.debug('Registered RPC | name: %s | method: %s', configs.name, configs.method);
   }

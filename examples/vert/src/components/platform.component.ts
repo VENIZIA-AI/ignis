@@ -108,7 +108,7 @@ export class PlatformComponent extends BaseComponent {
   }
 
   @provide({ key: AuthenticateBindingKeys.REST_OPTIONS })
-  authenticationRestOptions(): TAuthenticationRESTOptions {
+  authenticationRESTOptions(): TAuthenticationRESTOptions {
     return {
       useAuthController: true,
       controllerOpts: {

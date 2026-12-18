@@ -57,7 +57,7 @@ export interface IStaticAssetIngestFromURLOptions {
   normalizeLinkFn: (opts: { bucket: IBucketRef; object: IObjectRef }) => string;
 }
 
-const readKeyFromUrl = (opts: { url: URL; folderPath?: string }): string => {
+const readKeyFromURL = (opts: { url: URL; folderPath?: string }): string => {
   const { url, folderPath } = opts;
   const lastSegment = url.pathname.split('/').filter(Boolean).pop() ?? 'object';
   const normalized = lastSegment.toLowerCase().replace(/ /g, '_');
@@ -78,7 +78,7 @@ export class StaticAssetIngest {
    * The served content type is decided from the stored KEY, never from what the remote host
    * claimed - the same rule the asset routes apply, and for the same reason.
    */
-  static async fromUrl(
+  static async fromURL(
     opts: IStaticAssetIngestFromURLOptions,
   ): Promise<IStaticAssetIngestFromURLResult> {
     const { helper, url, bucket, folderPath, policy, resolveKey, normalizeLinkFn } = opts;
@@ -95,25 +95,25 @@ export class StaticAssetIngest {
 
     const key = resolveKey
       ? resolveKey({ url: parsed, contentType: remoteType })
-      : readKeyFromUrl({ url: parsed, folderPath });
+      : readKeyFromURL({ url: parsed, folderPath });
 
     // The helper's own default, not an unbounded one: an object arriving through ingest must obey
     // the same depth rule as one arriving through the upload route.
     if (!helper.isValidObjectKey({ object: { key }, maxDepth: opts.maxFolderDepth })) {
       await response.body?.cancel();
       throw getError({
-        message: `[StaticAssetIngest.fromUrl] Invalid object key | key: ${key}`,
+        message: `[StaticAssetIngest.fromURL] Invalid object key | key: ${key}`,
       });
     }
 
     if (!response.body) {
       throw getError({
-        message: `[StaticAssetIngest.fromUrl] Response carried no body | url: ${url}`,
+        message: `[StaticAssetIngest.fromURL] Response carried no body | url: ${url}`,
       });
     }
 
     const object: IObjectRef = { key };
-    const contentType = helper.getMimeType({ filename: key });
+    const contentType = helper.getMIMEType({ filename: key });
 
     await helper.writeStream({
       bucket,
@@ -128,7 +128,7 @@ export class StaticAssetIngest {
 
     if (!link) {
       throw getError({
-        message: `[StaticAssetIngest.fromUrl] normalizeLinkFn returned an empty link | key: ${key}`,
+        message: `[StaticAssetIngest.fromURL] normalizeLinkFn returned an empty link | key: ${key}`,
       });
     }
 

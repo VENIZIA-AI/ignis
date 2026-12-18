@@ -101,7 +101,7 @@ export class ServiceAssertionVerifierService extends BaseService {
     }
 
     const entry = callers[issuer];
-    const jwksUrl = typeof entry === 'string' ? entry : entry.jwksUrl;
+    const jwksURL = typeof entry === 'string' ? entry : entry.jwksURL;
 
     this.acceptMaxAges.set(
       issuer,
@@ -112,10 +112,10 @@ export class ServiceAssertionVerifierService extends BaseService {
     );
 
     const keySet = jose.createRemoteJWKSet(
-      JWKSURLPolicy.assertUrl({
+      JWKSURLPolicy.assertURL({
         scope: ServiceAssertionVerifierService.name,
-        label: 'the caller jwksUrl',
-        url: jwksUrl,
+        label: 'the caller jwksURL',
+        url: jwksURL,
         trusted: this.options.jwks?.trusted,
       }),
       {

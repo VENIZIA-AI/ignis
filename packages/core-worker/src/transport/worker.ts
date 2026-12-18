@@ -233,7 +233,7 @@ export class WorkerBFFTransport extends BaseHelper implements IBFFTransport {
     const requestEnvelope = await BFFEnvelope.encodeRequest({
       request,
       id,
-      url: BFFEnvelope.toSyntheticUrl({ url: request.url }),
+      url: BFFEnvelope.toSyntheticURL({ url: request.url }),
     });
 
     return new Promise<Response>((resolve, reject) => {

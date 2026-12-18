@@ -13,7 +13,7 @@ const resolvePlugins = (): BunPlugin[] => {
     return PlatformaticKafkaPlugin.build();
   }
 
-  return process.argv.includes('--plugin') ? [PlatformaticKafkaPlugin.buildWasm()] : [];
+  return process.argv.includes('--plugin') ? [PlatformaticKafkaPlugin.buildWASM()] : [];
 };
 
 const probe = async (): Promise<void> => {
@@ -33,8 +33,8 @@ const probe = async (): Promise<void> => {
       console.log(
         JSON.stringify({
           success: built.success,
-          hasOnDiskWasmRead: code.includes('native.wasm'),
-          hasInlinedWasm: code.includes('atob'),
+          hasOnDiskWASMRead: code.includes('native.wasm'),
+          hasInlinedWASM: code.includes('atob'),
         }),
       );
 

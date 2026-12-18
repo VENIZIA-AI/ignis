@@ -69,10 +69,10 @@ const fakeContext = <TInput>(input: TInput, requestHeaders: Record<string, strin
   return {
     context: context as any,
     responseHeaders,
-    getJsonBody: () => {
+    getJSONBody: () => {
       return jsonBody;
     },
-    getJsonStatus: () => {
+    getJSONStatus: () => {
       return jsonStatus;
     },
   };
@@ -149,7 +149,7 @@ describe('SearchControllerFactory.build', () => {
     class ProductSearchController extends BuiltProductSearchController {}
     const controller = new ProductSearchController(repositoryInstance);
 
-    const { context, getJsonBody, getJsonStatus } = fakeContext({
+    const { context, getJSONBody, getJSONStatus } = fakeContext({
       mode: SearchModes.KEYWORD,
       query: 'foo',
       queryBy: ['title'],
@@ -159,12 +159,12 @@ describe('SearchControllerFactory.build', () => {
 
     expect(dataSource.fakeConnector.searchCalls.length).toBe(1);
     expect(dataSource.fakeConnector.searchCalls[0]?.collection).toBe('products');
-    expect(getJsonBody()).toEqual({
+    expect(getJSONBody()).toEqual({
       found: 1,
       isFoundExact: true,
       hits: [{ document: { id: '1', title: 'foo' } }],
     });
-    expect(getJsonStatus()).toBe(HTTP.ResultCodes.RS_2.Ok);
+    expect(getJSONStatus()).toBe(HTTP.ResultCodes.RS_2.Ok);
   });
 
   test('POST /multi-search dispatches to dataSource.multiSearch() and returns its result verbatim', async () => {
@@ -184,7 +184,7 @@ describe('SearchControllerFactory.build', () => {
     const controller = new ProductSearchController(repositoryInstance);
 
     const searches = [{ collection: 'products', query: 'foo' }];
-    const { context, getJsonBody, getJsonStatus } = fakeContext({ searches, union: true });
+    const { context, getJSONBody, getJSONStatus } = fakeContext({ searches, union: true });
 
     await controller['multiSearch']({ context });
 
@@ -195,8 +195,8 @@ describe('SearchControllerFactory.build', () => {
         union: true,
       },
     ]);
-    expect(getJsonBody()).toEqual({ results: [{ found: 2, isFoundExact: true, hits: [] }] });
-    expect(getJsonStatus()).toBe(HTTP.ResultCodes.RS_2.Ok);
+    expect(getJSONBody()).toEqual({ results: [{ found: 2, isFoundExact: true, hits: [] }] });
+    expect(getJSONStatus()).toBe(HTTP.ResultCodes.RS_2.Ok);
   });
 });
 
@@ -239,7 +239,7 @@ describe('AbstractSearchController list headers', () => {
       isFoundExact: false,
       hits: twoHits,
     });
-    const { context, responseHeaders, getJsonBody } = fakeContext({
+    const { context, responseHeaders, getJSONBody } = fakeContext({
       mode: SearchModes.KEYWORD,
       query: 'foo',
       queryBy: ['title'],
@@ -252,7 +252,7 @@ describe('AbstractSearchController list headers', () => {
     expect(responseHeaders[HTTP.Headers.RESPONSE_COUNT_DATA]).toBe('2');
     expect(responseHeaders[HTTP.Headers.RESPONSE_FORMAT]).toBe('array');
     // The body keeps its shape: `isFoundExact` has no place in a `{ count, data }` envelope.
-    expect(getJsonBody()).toEqual({ found: 7, isFoundExact: false, hits: twoHits });
+    expect(getJSONBody()).toEqual({ found: 7, isFoundExact: false, hits: twoHits });
   });
 
   test('POST /search in raw mode derives the start from page and per_page', async () => {

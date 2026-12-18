@@ -40,7 +40,7 @@ export class AdvancedFilterQueryTestService extends BaseTestService {
 
     // 5. Stress & Security
     await edgeCases.testMassiveArrayInOperator();
-    await edgeCases.testMalformedJsonPaths();
+    await edgeCases.testMalformedJSONPaths();
 
     await this.cleanupData();
     this.logSection('[AdvancedFilterQueryTestService] All advanced tests completed');

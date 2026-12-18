@@ -35,7 +35,7 @@ export abstract class BaseStorageHelper extends BaseHelper implements IStorageHe
     super(opts);
   }
 
-  getMimeType(opts: { filename: string }): string {
+  getMIMEType(opts: { filename: string }): string {
     return ContentTypeTable.resolve(opts);
   }
 
@@ -461,7 +461,7 @@ export abstract class BaseStorageHelper extends BaseHelper implements IStorageHe
       object,
       file: {
         originalName: object.key,
-        mimetype: contentType ?? this.getMimeType({ filename: object.key }),
+        mimetype: contentType ?? this.getMIMEType({ filename: object.key }),
         buffer,
         size: buffer.length,
       },

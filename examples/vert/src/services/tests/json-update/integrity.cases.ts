@@ -8,7 +8,7 @@ export class IntegrityCases extends BaseTestCases {
   // ----------------------------------------------------------------
   // CASE 8: Different value types
   // ----------------------------------------------------------------
-  async case8JsonPathDifferentValueTypes(): Promise<void> {
+  async case8JSONPathDifferentValueTypes(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase(
       '[CASE 8] Different value types: string, number, boolean, null, object, array',
@@ -192,7 +192,7 @@ export class IntegrityCases extends BaseTestCases {
   // ----------------------------------------------------------------
   // CASE 11: updateBy with JSON paths
   // ----------------------------------------------------------------
-  async case11UpdateByWithJsonPaths(): Promise<void> {
+  async case11UpdateByWithJSONPaths(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 11] Bulk update with JSON paths');
 

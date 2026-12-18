@@ -78,7 +78,7 @@ The folder, labels and `maxKeys` changes also change codes. See the [error refer
 
 ### Unchanged, on purpose
 
-`StaticAssetIngest.fromUrl`, `rawObjectPath`, `extend.before` and `extend.after`, and the `recreateMetaLink` route stay. `commit`, `verify` and `validate` keep their parameters, and `owner` is now required: see [Resolvers replace `resolveOwner`](#resolvers-replace-resolveowner). `validate` now also answers a `commitToken`: see [The validation handler](#the-validation-handler).
+`StaticAssetIngest.fromURL`, `rawObjectPath`, `extend.before` and `extend.after`, and the `recreateMetaLink` route stay. `commit`, `verify` and `validate` keep their parameters, and `owner` is now required: see [Resolvers replace `resolveOwner`](#resolvers-replace-resolveowner). `validate` now also answers a `commitToken`: see [The validation handler](#the-validation-handler).
 
 ### New and not breaking
 

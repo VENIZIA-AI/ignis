@@ -441,7 +441,7 @@ export declare abstract class RelationalUpdateBuilder extends BaseHelper {
      * Wraps `target` so the value lands at `path`. Called once per path, each call receiving the
      * expression built so far, so two paths on one column nest instead of discarding each other.
      */
-    protected abstract composeJsonSet(opts: {
+    protected abstract composeJSONSet(opts: {
         target: SQL;
         path: string[];
         value: unknown;
@@ -460,7 +460,7 @@ export declare abstract class RelationalUpdateBuilder extends BaseHelper {
      * Resolves a JSON-path key to its schema PROPERTY name plus the validated path. The property
      * is what `jsonExpressions` is keyed by, while the emitted SQL quotes the DB column.
      */
-    private resolveJsonTarget;
+    private resolveJSONTarget;
 }
 ```
 

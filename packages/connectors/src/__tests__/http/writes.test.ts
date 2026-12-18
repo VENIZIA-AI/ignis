@@ -51,7 +51,7 @@ const stubFetch = (responses: Array<TStubResponse>) => {
 const BASE_URL = 'https://api.example.com';
 
 const buildDataSource = (opts?: { onUnauthorized?: () => boolean }) => {
-  return new HTTPDataSource({ baseUrl: BASE_URL, onUnauthorized: opts?.onUnauthorized });
+  return new HTTPDataSource({ baseURL: BASE_URL, onUnauthorized: opts?.onUnauthorized });
 };
 
 type TTicket = { id: string; title: string; status?: string };

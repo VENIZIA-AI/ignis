@@ -230,8 +230,8 @@ Source: `packages/kernel/src/controllers/common/schema-builders.ts`
 Generic route decorator. Registers route config in metadata registry.
 
 ```ts
-export declare const api: <RestRouteConfigType extends IAuthRouteConfig>(opts: {
-    configs: RestRouteConfigType;
+export declare const api: <RESTRouteConfigType extends IAuthRouteConfig>(opts: {
+    configs: RESTRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
 

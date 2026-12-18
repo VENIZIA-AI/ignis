@@ -20,7 +20,7 @@ import type { TMetaLinkSchema } from '@/components/static-asset/models';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
-import { readJson } from '../../helpers/json-shape';
+import { readJSON } from '../../helpers/json-shape';
 import { FakeMetaLinkRepository } from './fake-meta-link.repository';
 import { buildDirectUploadServices } from './direct-upload-services';
 import { FakeStorageHelper } from './fake-storage.helper';
@@ -696,7 +696,7 @@ describe('recreate-metalink refreshes every row of the pair, or creates one the 
     const router = await mount({ helper, metaLink: toMetaLinkConfig({ repository }) });
 
     const response = await router.request('/assets/meta-links/photo.jpg', { method: 'PUT' });
-    const body = await readJson<{ metaLinks: unknown[] }>(response);
+    const body = await readJSON<{ metaLinks: unknown[] }>(response);
 
     expect(response.status).toBe(200);
     expect(body).toMatchObject({
@@ -758,7 +758,7 @@ describe('recreate-metalink refreshes every row of the pair, or creates one the 
     });
 
     const response = await router.request('/assets/meta-links/photo.jpg', { method: 'PUT' });
-    const body = await readJson<unknown>(response);
+    const body = await readJSON<unknown>(response);
 
     expect(body).toMatchObject({
       success: true,
@@ -826,7 +826,7 @@ describe('recreate-metalink refreshes every row of the pair, or creates one the 
     const router = await mount({ helper, metaLink: toMetaLinkConfig({ repository }) });
 
     const response = await router.request('/assets/meta-links/photo.jpg', { method: 'PUT' });
-    const body = await readJson<unknown>(response);
+    const body = await readJSON<unknown>(response);
 
     expect(body).toMatchObject({ action: MetaLinkRecreateActions.REFRESHED, count: 2 });
     expect(repository.updateCalls).toEqual(['updateBy', 'updateById', 'updateById']);

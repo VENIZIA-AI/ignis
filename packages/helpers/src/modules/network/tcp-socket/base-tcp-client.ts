@@ -8,7 +8,7 @@ import {
 } from 'node:net';
 import {
   type ConnectionOptions as TlsConnectionOptions,
-  type TLSSocket as TlsSocketClient,
+  type TLSSocket as TLSSocketClient,
 } from 'node:tls';
 import { ExecutionFrames } from '@/modules/execution';
 
@@ -17,7 +17,7 @@ const DEFAULT_MAX_RETRY = 5;
 /** Options of a TCP client. `createClientFn` opens the socket, so one client type serves plain and TLS. */
 export interface INetworkTCPClientProps<
   SocketClientOptions extends PlainConnectionOptions | TlsConnectionOptions,
-  SocketClientType extends PlainSocketClient | TlsSocketClient,
+  SocketClientType extends PlainSocketClient | TLSSocketClient,
 > {
   identifier: string;
   scope?: string;
@@ -50,7 +50,7 @@ export interface INetworkTCPClientProps<
 /** TCP or TLS client that opens its socket through `createClientFn`, reports connect, data, close and error to the `on*` callbacks, and reconnects when enabled. */
 export class BaseNetworkTCPClient<
   SocketClientOptions extends PlainConnectionOptions | TlsConnectionOptions,
-  SocketClientType extends PlainSocketClient | TlsSocketClient,
+  SocketClientType extends PlainSocketClient | TLSSocketClient,
 > extends BaseHelper {
   protected client?: SocketClientType | null;
 

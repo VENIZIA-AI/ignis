@@ -462,7 +462,7 @@ describe('WorkerBFFTransport', () => {
 const TRANSPORT_SOURCE = path.resolve(__dirname, '..', 'transport', 'worker.ts');
 
 /** The last JSON line a child printed - the logger writes its own lines around it. */
-const lastJsonLine = (opts: { output: string }): string => {
+const lastJSONLine = (opts: { output: string }): string => {
   return (
     opts.output
       .split('\n')
@@ -498,7 +498,7 @@ describe('WorkerBFFTransport outside a secure context', () => {
       stderr: 'pipe',
     });
     const report: { ids: Array<string>; draws: number } = JSON.parse(
-      lastJsonLine({ output: run.stdout.toString() }),
+      lastJSONLine({ output: run.stdout.toString() }),
     );
 
     expect(report.ids).toHaveLength(2);

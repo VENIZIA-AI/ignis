@@ -46,7 +46,7 @@ this.logger.info('[connect] Broker: %s', Redact.urlCredentials({ url: brokerUrl 
 - Options-object spellings: `password`, `passphrase`, `secret`, `token`, `apiKey`, `privateKey`, `credential`, `credentials`, `authorization`, `connectionString`, ...
 - Any `*_token` / `*Token` key: `access_token`, `refresh_token`, `vaultToken`, ...
 - Any `*_credential` / `*Credential` key, singular or plural: `dbCredential`, `api_credentials`, ...
-- Named secrets: cloud and signing keys (`secretAccessKey`, `signingKey`, `encryptionKey`, `masterKey`, `hmacKey`, `licenseKey`), session and one-time values (`jwt`, `sessionId`, `sid`, `otp`, `totp`, `resetCode`, `verificationCode`, `authorization_code`), `signature` / `sig`, card and national-id numbers (`cvv`, `cardNumber`, `ssn`, `nationalId`), `passwd` / `pwd`, `redisUrl` / `mongoUri`, and the kebab spellings (`id-token`, `refresh-token`, `client-secret`, `private-key`). Plain names such as `primaryKey`, `cacheKey` and `code` stay visible.
+- Named secrets: cloud and signing keys (`secretAccessKey`, `signingKey`, `encryptionKey`, `masterKey`, `hmacKey`, `licenseKey`), session and one-time values (`jwt`, `sessionId`, `sid`, `otp`, `totp`, `resetCode`, `verificationCode`, `authorization_code`), `signature` / `sig`, card and national-id numbers (`cvv`, `cardNumber`, `ssn`, `nationalId`), `passwd` / `pwd`, `redisURL` / `mongoURI`, and the kebab spellings (`id-token`, `refresh-token`, `client-secret`, `private-key`). Plain names such as `primaryKey`, `cacheKey` and `code` stay visible.
 
 String values are scrubbed as well: the password of a url (`scheme://user:password@host`), a `Bearer` / `Basic` credential and credential-like query parameters (`access_token`, `signature`, `code`, ...) read `[REDACTED]` wherever they sit in a string, an `Error` message and stack included. The request log masks the OAuth callback `code` and `state` parameters.
 - Vault wire keys: `client_token`, `secret_id`, `role_id`
@@ -59,7 +59,7 @@ These are the primitives the framework itself uses. MQTT broker URLs (`MQTTClien
 > [!WARNING]
 > `APP_ENV_LOGGER_DO_REDACT=false` turns both functions into the identity function. It is a local-debugging kill-switch and must never be set in production. The check is fail-closed - only the literal string `false` disables redaction - and is read per call, so it can be flipped at runtime.
 
-To keep the key masking on whatever the switch says, pass `force: true`: `Redact.secrets({ value, force: true })`, and the same option on `Redact.urlCredentials` and `toJsonSafe`. The logger never passes it, so the switch keeps working for log lines.
+To keep the key masking on whatever the switch says, pass `force: true`: `Redact.secrets({ value, force: true })`, and the same option on `Redact.urlCredentials` and `toJSONSafe`. The logger never passes it, so the switch keeps working for log lines.
 
 `force` masks by key name only, so a card number under `number` or an email under `email` is not masked. Its output is also the log-shaped copy, not a faithful document: strings over `APP_ENV_LOGGER_MAX_STRING_LENGTH` (2048 by default) are cut, a second reference to the same object reads `[Circular]`, and binary and `Map` values are summarized. Use it for a copy that is logged or inspected, not as the payload you write to a file or send to a third party.
 

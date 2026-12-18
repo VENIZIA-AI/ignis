@@ -274,7 +274,7 @@ export class ArrayCases extends BaseTestCases {
     }
   }
 
-  async testJsonArrayMultipleIndices(): Promise<void> {
+  async testJSONArrayMultipleIndices(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[JSON-ARRAY] JSON array index: { "jValue.metadata.tags[0]": "a" }');
 
@@ -305,7 +305,7 @@ export class ArrayCases extends BaseTestCases {
     }
   }
 
-  async testJsonEmptyArray(): Promise<void> {
+  async testJSONEmptyArray(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[JSON-EMPTY-ARR] JSON empty array in field');
 

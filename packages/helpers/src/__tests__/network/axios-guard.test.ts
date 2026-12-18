@@ -7,8 +7,8 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { Rejection } from '@venizia/dev-configs/testing';
 
-const realDnsModule = await import('node:dns/promises');
-const realDns = { ...realDnsModule };
+const realDNSModule = await import('node:dns/promises');
+const realDNS = { ...realDNSModule };
 const lookupMock = mock(async (_hostname: string, _options?: unknown): Promise<unknown[]> => {
   return [];
 });
@@ -75,7 +75,7 @@ afterAll(async () => {
   mock.restore();
   // Later files in this process resolve names for real again.
   await mock.module('node:dns/promises', () => {
-    return realDns;
+    return realDNS;
   });
 });
 

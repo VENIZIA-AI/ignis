@@ -74,7 +74,7 @@ export class SearchDialect {
   }
 
   /** `fields` -> comma-joined include list. */
-  static toFieldsCsv(opts: { fields: TFields }): string {
+  static toFieldsCSV(opts: { fields: TFields }): string {
     return SearchDialect.toFieldNames(opts).join(',');
   }
 

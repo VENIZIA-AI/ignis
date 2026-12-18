@@ -16,7 +16,7 @@ describe('HTTPDataSource.write - an empty count header', () => {
       headers: { [HTTP.Headers.RESPONSE_COUNT_DATA]: opts.header },
     });
     spies.push(spyOn(globalThis, 'fetch').mockResolvedValue(response));
-    const dataSource = new HTTPDataSource({ baseUrl: 'https://api.example.com' });
+    const dataSource = new HTTPDataSource({ baseURL: 'https://api.example.com' });
     const result = await dataSource.write({ paths: ['items'], method: 'POST', body: {} });
 
     return result.count;

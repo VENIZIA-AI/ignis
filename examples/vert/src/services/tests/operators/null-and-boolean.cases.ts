@@ -140,7 +140,7 @@ export class NullAndBooleanCases extends BaseTestCases {
   // SECTION 8: JSON ADVANCED EDGE CASES
   // ================================================================
 
-  async testJsonNullValue(): Promise<void> {
+  async testJSONNullValue(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[JSON-NULL] JSON field with null value: { "jValue.priority": null }');
 
@@ -168,7 +168,7 @@ export class NullAndBooleanCases extends BaseTestCases {
     }
   }
 
-  async testJsonBooleanValue(): Promise<void> {
+  async testJSONBooleanValue(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[JSON-BOOL] JSON boolean: Creating and querying boolean value');
 

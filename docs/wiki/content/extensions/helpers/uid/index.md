@@ -61,7 +61,7 @@ const tokens = ['alice', 'bob'].map(UUIDV4Generator.generate); // map passes (va
 
 The same holds for `UUIDV4Generator.create()`, `UUIDV7Generator.create()` and `UUIDHelper.getInstance().v4` / `.v7`, and for Hono's `requestId({ generator: UUIDV7Generator.generate })`, which passes the request context. `generate` reads no `this`, so it is safe to pass detached.
 
-The old names `uuidV4`, `uuidV5`, `uuidV7` and `createUuidV4`, `createUuidV5`, `createUuidV7` are removed; `bun run devz codemod namespace-functions` moves your calls to `UUIDV4Generator.generate()`, `UUIDV5Generator.generate({ namespace, name })`, `UUIDV7Generator.generate()` and `.create()`.
+The old names `uuidV4`, `uuidV5`, `uuidV7` and `createUUIDV4`, `createUUIDV5`, `createUUIDV7` are removed; `bun run devz codemod namespace-functions` moves your calls to `UUIDV4Generator.generate()`, `UUIDV5Generator.generate({ namespace, name })`, `UUIDV7Generator.generate()` and `.create()`.
 
 ### In a browser bundle, import the version you need
 

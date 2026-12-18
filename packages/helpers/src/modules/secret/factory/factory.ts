@@ -12,7 +12,7 @@ export class SecretHelperFactory {
   static async create(opts: TSecretRegistration & { identifier?: string }): Promise<ISecretHelper> {
     const shared = {
       identifier: opts.identifier,
-      cacheTtlSeconds: opts.cacheTtlSeconds,
+      cacheTTLSeconds: opts.cacheTTLSeconds,
       renewBeforeRatio: opts.renewBeforeRatio,
     };
 

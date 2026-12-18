@@ -53,7 +53,7 @@ export class FrameworkExports {
   }
 
   /** A JSON file, or `undefined` when it cannot be read or does not parse. */
-  private static readJson(opts: { file: string }): unknown {
+  private static readJSON(opts: { file: string }): unknown {
     const text = FrameworkExports.readText(opts);
 
     if (text === undefined) {
@@ -123,7 +123,7 @@ export class FrameworkExports {
     let found: IPackageManifest | undefined;
 
     if (existsSync(file)) {
-      const parsed = FrameworkExports.readJson({ file });
+      const parsed = FrameworkExports.readJSON({ file });
       const name = AstNode.readField({ node: parsed, key: 'name' });
       const names = ['dependencies', 'peerDependencies'].flatMap((key) => {
         const group = AstNode.readField({ node: parsed, key });
@@ -381,7 +381,7 @@ export class FrameworkExports {
     FrameworkExports.packages.set(directory, exported);
 
     const typescript = FrameworkExports.loadTypeScript({ directory });
-    const manifest = FrameworkExports.readJson({ file: join(directory, 'package.json') });
+    const manifest = FrameworkExports.readJSON({ file: join(directory, 'package.json') });
     const name = AstNode.readField({ node: manifest, key: 'name' });
 
     if (!typescript || typeof name !== 'string') {

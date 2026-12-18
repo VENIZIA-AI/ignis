@@ -18,7 +18,7 @@ export type TDocumentUIType = TConstValue<typeof DocumentUITypes>;
  * ```typescript
  * import { APIReferenceBindingKeys, type BaseApplication, type IAPIReferenceOptions } from '@venizia/ignis';
  *
- * export const bindApiReference = (application: BaseApplication) => {
+ * export const bindAPIReference = (application: BaseApplication) => {
  *   application
  *     .bind({ key: APIReferenceBindingKeys.API_REFERENCE_OPTIONS })
  *     .toValue({ restOptions: { base: { path: '/docs' }, ui: { type: 'swagger' } } });

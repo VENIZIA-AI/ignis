@@ -91,7 +91,9 @@ export class NativeFetcher extends AbstractNetworkFetchableHelper<
     /** `RequestInit` settings for every call (`credentials`, `mode`, `cache`, ...); headers and the signal belong to `defaults` and to the call. */
     defaultConfigs?: TNativeRequestInit;
     /** Joined to a relative call url; an absolute one is sent as it is. */
-    baseUrl?: string;
+    baseURL?: string;
+    /** Renamed to `baseURL` in 0.5.1. */
+    baseUrl?: never;
     defaults?: IFetcherDefaults;
     hooks?: IFetcherHooks;
     /** The server half of the url guard (`URLGuard`); a call that passes `guard` needs it. */
@@ -106,7 +108,7 @@ export class NativeFetcher extends AbstractNetworkFetchableHelper<
       name: opts.name,
       variant: 'native',
       worker: fetch,
-      baseUrl: opts.baseUrl,
+      baseURL: opts.baseURL,
       defaults: opts.defaults,
       hooks: opts.hooks,
       guardEngine: opts.guardEngine,
@@ -157,7 +159,7 @@ export class NativeFetcher extends AbstractNetworkFetchableHelper<
     return NativeFetcher.isRawBody(body) ? body : JSON.stringify(body);
   }
 
-  protected override buildUrl(opts: { url: string; params?: Record<string, unknown> }): string {
+  protected override buildURL(opts: { url: string; params?: Record<string, unknown> }): string {
     const { url, params } = opts;
 
     // `?` only when the url carries no query string of its own - a second `?` is not a separator, so the server would read the previous parameter's value as `1?extra=2`.
@@ -318,7 +320,7 @@ export class NativeFetcher extends AbstractNetworkFetchableHelper<
           headers: response.headers,
         });
       },
-      readJson: async ({ maxBytes }) => {
+      readJSON: async ({ maxBytes }) => {
         const text = await HTTPResponseReader.readText({ response, maxBytes });
 
         return JSON.parse(text);
@@ -336,11 +338,13 @@ export class NativeFetcher extends AbstractNetworkFetchableHelper<
   }
 }
 
-/** Options of `NativeFetchNetworkRequest`: `RequestInit` plus `baseUrl` and `queryString`, which sets how `params` are written into every url. */
+/** Options of `NativeFetchNetworkRequest`: `RequestInit` plus `baseURL` and `queryString`, which sets how `params` are written into every url. */
 export interface INativeFetchNetworkRequestOptions {
   name: string;
   networkOptions: RequestInit & {
-    baseUrl?: string;
+    baseURL?: string;
+    /** Renamed to `baseURL` in 0.5.1. */
+    baseUrl?: never;
     /** How `params` are written into every url this request sends; see {@link IQueryStringOptions}. */
     queryString?: IQueryStringOptions;
   };
@@ -355,7 +359,7 @@ export class NativeFetchNetworkRequest extends BaseNetworkRequest<'native'> {
     const { name, networkOptions } = opts;
     const {
       headers,
-      baseUrl,
+      baseURL,
       queryString,
       signal: _signal,
       body: _body,
@@ -365,17 +369,17 @@ export class NativeFetchNetworkRequest extends BaseNetworkRequest<'native'> {
     } = networkOptions;
 
     // Case-insensitive, like the wire: a caller's `Content-Type` replaces the default one.
-    const mergedHeaders = HTTPHeader.withJsonDefault({
+    const mergedHeaders = HTTPHeader.withJSONDefault({
       layers: [headers === undefined ? undefined : new Headers(headers), opts.defaults?.headers],
     });
 
     super({
       name,
-      baseUrl,
+      baseURL,
       fetcher: new NativeFetcher({
         name,
         defaultConfigs: requestInit,
-        baseUrl,
+        baseURL,
         defaults: { ...opts.defaults, headers: mergedHeaders },
         hooks: opts.hooks,
         guardEngine: opts.guardEngine,

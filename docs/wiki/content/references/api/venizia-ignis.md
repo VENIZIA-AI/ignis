@@ -1516,7 +1516,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `URLGuard` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `URLPolicy` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `URLSafetyDefaults` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
-- `UrlSafetyErrors` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `URLSafetyErrors` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `URLSafetyRefusal` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `URLSchemes` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `UserStatuses` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)

@@ -47,7 +47,7 @@ describe('supabase-example', async () => {
 
   describe.skipIf(!reachable)('RLS scopes every row to its owner', () => {
     let application: Application;
-    let baseUrl = '';
+    let baseURL = '';
 
     const userAId = UUIDV4Generator.generate();
     const userBId = UUIDV4Generator.generate();
@@ -62,7 +62,7 @@ describe('supabase-example', async () => {
       method?: string;
       body?: object;
     }) => {
-      return fetch(`${baseUrl}${opts.path}`, {
+      return fetch(`${baseURL}${opts.path}`, {
         method: opts.method ?? 'GET',
         headers: {
           'content-type': 'application/json',
@@ -100,7 +100,7 @@ describe('supabase-example', async () => {
       application.init();
       await application.start();
 
-      baseUrl = `http://${HOST}:${application.getServerPort()}/api`;
+      baseURL = `http://${HOST}:${application.getServerPort()}/api`;
 
       const mintedTokenA = await mintToken({ subject: userAId });
       tokenA = mintedTokenA;
@@ -113,7 +113,7 @@ describe('supabase-example', async () => {
     });
 
     test('GET /health answers', async () => {
-      const response = await fetch(`${baseUrl}/health`);
+      const response = await fetch(`${baseURL}/health`);
       expect(response.status).toBe(200);
     });
 
@@ -224,7 +224,7 @@ describe('supabase-example', async () => {
     });
 
     test('GET /doc/openapi.json serves the API description', async () => {
-      const response = await fetch(`${baseUrl}/doc/openapi.json`);
+      const response = await fetch(`${baseURL}/doc/openapi.json`);
       expect(response.status).toBe(200);
     });
   });

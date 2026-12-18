@@ -25,7 +25,7 @@ const probe = async (): Promise<void> => {
       minify: { whitespace: true, syntax: true },
       plugins: isPluginEnabled
         ? PlatformaticKafkaPlugin.build()
-        : [PlatformaticKafkaPlugin.buildWasm()],
+        : [PlatformaticKafkaPlugin.buildWASM()],
       ...(isCompiled ? { compile: { outfile } } : {}),
     });
 

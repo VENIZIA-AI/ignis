@@ -44,17 +44,17 @@ class SqliteShapedDialect extends FilterBuilder {
     };
   }
 
-  protected override buildJsonWhereCondition(opts: {
+  protected override buildJSONWhereCondition(opts: {
     key: string;
     value: unknown;
     columns: TTableColumns;
     tableName: string;
   }): SQL[] {
-    const { column, path } = this.validateJsonColumn({
+    const { column, path } = this.validateJSONColumn({
       key: opts.key,
       columns: opts.columns,
       tableName: opts.tableName,
-      methodName: 'buildJsonWhereCondition',
+      methodName: 'buildJSONWhereCondition',
     });
 
     const extraction = `json_extract("${column.name}", '$.${path.join('.')}')`;
@@ -62,24 +62,24 @@ class SqliteShapedDialect extends FilterBuilder {
     const operators = this.toOperatorObject({ value: opts.value }) ?? { eq: opts.value };
     const needsNumericCast = this.jsonNeedsNumericCast({ operators });
 
-    return this.buildJsonOperatorConditions({
+    return this.buildJSONOperatorConditions({
       jsonPath: extraction,
       safeNumericCast: needsNumericCast ? `CAST(${extraction} AS REAL)` : extraction,
       operators,
     });
   }
 
-  protected override buildJsonOrderBy(opts: {
+  protected override buildJSONOrderBy(opts: {
     key: string;
     direction: TSortDirection;
     columns: TTableColumns;
     tableName: string;
   }): SQL {
-    const { column, path } = this.validateJsonColumn({
+    const { column, path } = this.validateJSONColumn({
       key: opts.key,
       columns: opts.columns,
       tableName: opts.tableName,
-      methodName: 'buildJsonOrderBy',
+      methodName: 'buildJSONOrderBy',
     });
 
     return sql.raw(

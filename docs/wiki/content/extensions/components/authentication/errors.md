@@ -61,9 +61,9 @@ Thrown during `binding()` while validating options and wiring services.
 | `[defineJWSAuth] verify must be an object` | 500 | `verify` is a string, a number, a list or `null` | Pass an object, or remove it |
 | `[defineJWSAuth] the algorithm 'none' is refused` | 500 | `headerAlgorithm` or `verify.algorithms` names `none` | Name a real algorithm |
 | `[verify] Invalid or expired token` with cause `A service assertion is not a user token` | 401 | A token with `typ: svc+jwt` reached the user-token path | Send service assertions in the `x-service-assertion` header |
-| `[defineJWKSAuth] jwksUrl uses http: and the origin '{origin}' is not trusted` | 500 | A plain-http JWKS URL whose origin is neither loopback nor in `jwks.trusted` | Use `https:`, or add the origin (`http://host:port`) to `jwks.trusted` |
-| `[defineJWKSAuth] jwksUrl uses port 0` | 500 | A plain-http JWKS URL on port 0 | Name the real port |
-| `[defineJWKSAuth] jwksUrl must use https \| scheme: {scheme}` | 500 | A JWKS URL that is not `http:` or `https:` | Use `https:` |
+| `[defineJWKSAuth] jwksURL uses http: and the origin '{origin}' is not trusted` | 500 | A plain-http JWKS URL whose origin is neither loopback nor in `jwks.trusted` | Use `https:`, or add the origin (`http://host:port`) to `jwks.trusted` |
+| `[defineJWKSAuth] jwksURL uses port 0` | 500 | A plain-http JWKS URL on port 0 | Name the real port |
+| `[defineJWKSAuth] jwksURL must use https \| scheme: {scheme}` | 500 | A JWKS URL that is not `http:` or `https:` | Use `https:` |
 | `[defineServiceAuth] jwks.trusted holds "{entry}" \| list exact origins only ...` | 500 | An entry that is not an exact origin (see the list below the table) | List exact origins, for example `http://identity-service`, `http://10.0.0.5:8080` or `http://[fd00::1]:8443` |
 | `[defineJWKSAuth] verify.algorithms is required` | 500 | A JWKS verifier without `verify.algorithms` | Pass the algorithms the issuer signs with, for example `verify: { algorithms: ['RS256'] }` |
 | `[defineJWSAuth] jwtSecret is too short: {n} bytes, at least 32 are required` | 500 | `jwtSecret` is shorter than 32 UTF-8 bytes | Generate a longer secret, for example `openssl rand -base64 48` |
@@ -72,17 +72,17 @@ Thrown during `binding()` while validating options and wiring services.
 | `[defineJWKSAuth] keys.format is required and must be one of: pem, jwk` | 400 | `keys.format` missing or invalid | Use `JWKSKeyFormats.PEM` or `JWKSKeyFormats.JWK` |
 | `[defineJWKSAuth] kid is required for issuer mode` | 400 | `kid` (Key ID) not provided | Provide a unique `kid` string |
 | `[defineJWKSAuth] getTokenExpiresFn is required for issuer mode` | 400 | `getTokenExpiresFn` missing | Provide a token-expiry function |
-| `[defineJWKSAuth] jwksUrl is required for verifier mode` | 400 | Verifier mode missing `jwksUrl` | Provide the issuer's `/certs` URL |
+| `[defineJWKSAuth] jwksURL is required for verifier mode` | 400 | Verifier mode missing `jwksURL` | Provide the issuer's `/certs` URL |
 | `[defineJWKSAuth] Invalid JWKS mode: {mode}` | 400 | `mode` is not `'issuer'` or `'verifier'` | Use `JWKSModes.ISSUER` or `JWKSModes.VERIFIER` |
 | `[defineBasicAuth] verifyCredentials function is required` | 400 | `BASIC_OPTIONS` bound without a `verifyCredentials` callback | Provide the callback - see [Setup](./#common-tasks) |
 | `[defineServiceAuth] name is required \| it is the issuer this service stamps and the audience it demands` | 400 | `SERVICE_OPTIONS` bound without `name` | Set `name` to this service's own identifier |
 | `[defineServiceAuth] resolvePrincipal is required` | 400 | `SERVICE_OPTIONS` bound without `resolvePrincipal` | Provide the callback that turns a caller name into one of your principals |
 | `[defineControllers] Auth controller requires jwtOptions to be configured` | 400 | `useAuthController: true` but no `jwtOptions` bound | Bind `JWT_OPTIONS` before enabling the auth controller |
 
-The full messages of the rows above that are shortened (each `[defineJWKSAuth]` message also comes as `[defineServiceAuth] callers["{name}"].jwksUrl ...`):
+The full messages of the rows above that are shortened (each `[defineJWKSAuth]` message also comes as `[defineServiceAuth] callers["{name}"].jwksURL ...`):
 
-- `[defineJWKSAuth] jwksUrl uses http: and the origin '{origin}' is not trusted | use https, or list the origin in jwks.trusted`
-- `[defineJWKSAuth] jwksUrl uses port 0 | the host is '{host}'`
+- `[defineJWKSAuth] jwksURL uses http: and the origin '{origin}' is not trusted | use https, or list the origin in jwks.trusted`
+- `[defineJWKSAuth] jwksURL uses port 0 | the host is '{host}'`
 - `[defineJWSAuth] jwtSecret is too short: {n} bytes, at least 32 are required | Generate one with: openssl rand -base64 48` (also `[JWSTokenService]`). The message never shows the secret.
 - `[defineServiceAuth] resolvePrincipal is required | the framework proves WHICH SERVICE called, the application decides who that acts as`
 

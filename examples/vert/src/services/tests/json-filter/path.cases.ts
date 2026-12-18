@@ -86,7 +86,7 @@ export class PathCases extends BaseTestCases {
   // ----------------------------------------------------------------
   // CASE 2: Filter by simple JSON field (eq)
   // ----------------------------------------------------------------
-  async case2FilterBySimpleJsonField(): Promise<void> {
+  async case2FilterBySimpleJSONField(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 2] Filter by jValue.priority = 3');
 
@@ -115,7 +115,7 @@ export class PathCases extends BaseTestCases {
   // ----------------------------------------------------------------
   // CASE 3: Filter by nested JSON field (eq)
   // ----------------------------------------------------------------
-  async case3FilterByNestedJsonField(): Promise<void> {
+  async case3FilterByNestedJSONField(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 3] Filter by jValue.metadata.level = "high"');
 
@@ -160,7 +160,7 @@ export class PathCases extends BaseTestCases {
   // ----------------------------------------------------------------
   // CASE 15: Non-existent JSON path
   // ----------------------------------------------------------------
-  async case15NonExistentJsonPath(): Promise<void> {
+  async case15NonExistentJSONPath(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 15] Filter by non-existent path: jValue.nonExistent = "value"');
 
@@ -192,7 +192,7 @@ export class PathCases extends BaseTestCases {
   // CASE 17: Kebab-case JSON keys (Flaw 1 fix)
   // Previously: Regex /^[a-zA-Z_][a-zA-Z0-9_]*$/ blocked hyphens
   // ----------------------------------------------------------------
-  async case17KebabCaseJsonKeys(): Promise<void> {
+  async case17KebabCaseJSONKeys(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 17] Kebab-case JSON keys: jValue.user-id, jValue.api-key');
 

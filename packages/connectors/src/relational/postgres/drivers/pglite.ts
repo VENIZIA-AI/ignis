@@ -171,7 +171,7 @@ export class PGliteDriver<
   async end(): Promise<void> {
     await this.slot.destroy();
     await this.client.close();
-    this.clearWasmHostExitStatus();
+    this.clearWASMHostExitStatus();
   }
 
   /**
@@ -184,7 +184,7 @@ export class PGliteDriver<
    * `undefined` and the optional chain short-circuits, while the member-access spelling is what the
    * purity gate treats as fatal.
    */
-  private clearWasmHostExitStatus(): void {
+  private clearWASMHostExitStatus(): void {
     const host = globalThis.process;
 
     if (host?.exitCode !== PGliteDriver.WASM_HOST_EXIT_STATUS) {

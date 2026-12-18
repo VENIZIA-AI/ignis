@@ -235,16 +235,16 @@ describe('a guard refuses every option that chooses the connection', () => {
     });
   }
 
-  test("axios: a baseUrl on AxiosNetworkRequest is refused in the caller's words", async () => {
+  test("axios: a baseURL on AxiosNetworkRequest is refused in the caller's words", async () => {
     const request = new AxiosNetworkRequest({
       name: 'a',
-      networkOptions: { baseUrl: base },
+      networkOptions: { baseURL: base },
       guardEngine: engine,
     });
     const message = await refusal(request.getNetworkService().get({ url: `${base}/x`, guard: {} }));
 
     expect(message).toContain('needs one absolute url');
-    expect(message).toContain('AxiosFetcher without baseUrl');
+    expect(message).toContain('AxiosFetcher without baseURL');
   });
 
   test('axios: a transformRequest that would move the request to a unix socket never runs', async () => {

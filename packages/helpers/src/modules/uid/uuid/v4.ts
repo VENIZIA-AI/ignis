@@ -10,10 +10,10 @@ export class UUIDV4Generator {
    * throw.
    */
   static create(): () => string {
-    const randomUuid = globalThis.crypto?.randomUUID;
+    const randomUUID = globalThis.crypto?.randomUUID;
 
-    if (typeof randomUuid === 'function') {
-      const native = randomUuid.bind(globalThis.crypto);
+    if (typeof randomUUID === 'function') {
+      const native = randomUUID.bind(globalThis.crypto);
 
       return () => {
         return native();

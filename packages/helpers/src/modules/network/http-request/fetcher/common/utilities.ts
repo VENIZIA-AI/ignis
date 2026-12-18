@@ -61,7 +61,7 @@ export class HTTPHeader {
   }
 
   /** `merge` under a JSON content type: the layers may replace it (any case) or remove it with `null`. */
-  static withJsonDefault(opts: { layers: ReadonlyArray<TNullable<THTTPHeaders>> }): Headers {
+  static withJSONDefault(opts: { layers: ReadonlyArray<TNullable<THTTPHeaders>> }): Headers {
     return HTTPHeader.merge({
       layers: [
         { [HTTP.Headers.CONTENT_TYPE]: HTTP.HeaderValues.APPLICATION_JSON_UTF8 },

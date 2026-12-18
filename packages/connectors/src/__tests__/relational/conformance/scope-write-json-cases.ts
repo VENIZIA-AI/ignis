@@ -51,7 +51,7 @@ const rejected = (task: Promise<unknown>) => {
   return Rejection.expect({ task, message: /write refused by the access scope/ });
 };
 
-export const defineScopeWriteJsonCases = (opts: {
+export const defineScopeWriteJSONCases = (opts: {
   engine: string;
   context: () => IJSONScopeContext;
 }) => {

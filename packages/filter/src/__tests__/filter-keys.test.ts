@@ -22,12 +22,12 @@ describe('FilterKey.columnOf', () => {
   });
 });
 
-describe('FilterKey.isJsonPath and parseJsonPath', () => {
+describe('FilterKey.isJSONPath and parseJSONPath', () => {
   test('a dot or a bracket makes a path, and the path is what follows the column', () => {
-    expect(FilterKey.isJsonPath({ key: 'meta' })).toBe(false);
-    expect(FilterKey.isJsonPath({ key: 'meta.pin' })).toBe(true);
-    expect(FilterKey.isJsonPath({ key: '[meta]' })).toBe(true);
-    expect(FilterKey.parseJsonPath({ key: 'meta.a[0].b' })).toEqual({
+    expect(FilterKey.isJSONPath({ key: 'meta' })).toBe(false);
+    expect(FilterKey.isJSONPath({ key: 'meta.pin' })).toBe(true);
+    expect(FilterKey.isJSONPath({ key: '[meta]' })).toBe(true);
+    expect(FilterKey.parseJSONPath({ key: 'meta.a[0].b' })).toEqual({
       columnName: 'meta',
       path: ['a', '0', 'b'],
     });

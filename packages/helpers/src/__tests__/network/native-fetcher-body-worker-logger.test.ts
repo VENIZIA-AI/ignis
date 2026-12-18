@@ -97,7 +97,7 @@ describe('NativeFetcher - worker', () => {
   test('and through a network request', () => {
     const request = new NativeFetchNetworkRequest({
       name: 'worker-test',
-      networkOptions: { baseUrl: 'http://example.test' },
+      networkOptions: { baseURL: 'http://example.test' },
     });
 
     expect(request.getWorker()).toBe(fetch);
@@ -133,13 +133,13 @@ describe('NativeFetcher - query string options', () => {
     const request = new NativeFetchNetworkRequest({
       name: 'qs-test',
       networkOptions: {
-        baseUrl: 'http://example.test',
+        baseURL: 'http://example.test',
         queryString: { nullish: 'skip', nested: 'json' },
       },
     });
 
     await request.getNetworkService().get({
-      url: request.getRequestUrl({ paths: ['items'] }),
+      url: request.getRequestURL({ paths: ['items'] }),
       params: { filter },
     });
 
@@ -235,9 +235,9 @@ describe('NativeFetcher - logging', () => {
 
     const request = new NativeFetchNetworkRequest({
       name: 'no-logger',
-      networkOptions: { baseUrl: 'http://example.test', headers: { a: 'b' } },
+      networkOptions: { baseURL: 'http://example.test', headers: { a: 'b' } },
     });
-    await request.getNetworkService().send({ url: request.getRequestUrl({ paths: ['x'] }) });
+    await request.getNetworkService().send({ url: request.getRequestURL({ paths: ['x'] }) });
 
     expect(resolved).toBe(0);
     expect(lines).toEqual([]);

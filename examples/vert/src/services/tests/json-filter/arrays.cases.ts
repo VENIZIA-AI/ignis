@@ -174,7 +174,7 @@ export class ArraysCases extends BaseTestCases {
   // ----------------------------------------------------------------
   // CASE 13: AND with multiple JSON paths
   // ----------------------------------------------------------------
-  async case13AndWithMultipleJsonPaths(): Promise<void> {
+  async case13AndWithMultipleJSONPaths(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 13] AND: jValue.priority > 2 AND jValue.metadata.level = "high"');
 
@@ -230,7 +230,7 @@ export class ArraysCases extends BaseTestCases {
   // ----------------------------------------------------------------
   // CASE 14: OR with JSON paths
   // ----------------------------------------------------------------
-  async case14OrWithJsonPaths(): Promise<void> {
+  async case14OrWithJSONPaths(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 14] OR: jValue.priority = 1 OR jValue.priority = 5');
 

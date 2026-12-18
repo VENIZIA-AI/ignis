@@ -21,8 +21,8 @@ export class JSONFilterTestService extends BaseTestService {
     this.logSection('[JSONFilterTestService] Starting JSON filter test cases');
 
     await pathCases.case1SetupTestData();
-    await pathCases.case2FilterBySimpleJsonField();
-    await pathCases.case3FilterByNestedJsonField();
+    await pathCases.case2FilterBySimpleJSONField();
+    await pathCases.case3FilterByNestedJSONField();
     await arraysCases.case4FilterByArrayIndex();
     await operatorsCases.case5FilterWithNeqOperator();
     await operatorsCases.case6FilterWithGtGteOperators();
@@ -31,14 +31,14 @@ export class JSONFilterTestService extends BaseTestService {
     await arraysCases.case9FilterWithInOperator();
     await arraysCases.case10FilterWithNinOperator();
     await arraysCases.case11FilterWithBetweenOperator();
-    await operatorsCases.case12CombinedJsonAndRegularFilter();
-    await arraysCases.case13AndWithMultipleJsonPaths();
-    await arraysCases.case14OrWithJsonPaths();
-    await pathCases.case15NonExistentJsonPath();
+    await operatorsCases.case12CombinedJSONAndRegularFilter();
+    await arraysCases.case13AndWithMultipleJSONPaths();
+    await arraysCases.case14OrWithJSONPaths();
+    await pathCases.case15NonExistentJSONPath();
     await edgeCases.case16Cleanup();
 
     // Flaw fix verification tests
-    await pathCases.case17KebabCaseJsonKeys();
+    await pathCases.case17KebabCaseJSONKeys();
     await edgeCases.case18PlainObjectEquality();
     await edgeCases.case19EmptyObjectEquality();
     await edgeCases.case20MixedTypeNumericSafety();

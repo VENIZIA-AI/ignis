@@ -1082,7 +1082,7 @@ describe('authenticate', () => {
       ).mockRestore?.();
     });
 
-    const mountJwt = () => {
+    const mountJWT = () => {
       spyOn(AuthenticationStrategyRegistry, 'getInstance').mockReturnValue({
         resolveStrategy: ({ name }: { name: string }) => {
           return name === 'jwt' ? jwt : undefined;
@@ -1103,7 +1103,7 @@ describe('authenticate', () => {
     });
 
     test('a valid token is served, a request without a token or with another scheme is a 401', async () => {
-      const { send } = await mountJwt();
+      const { send } = await mountJWT();
       const served = await send(keyword(), { authorization: 'Bearer good-token' });
       const anonymous = await send(keyword());
       const basic = await send(keyword(), { authorization: 'Basic dXNlcjpwYXNz' });

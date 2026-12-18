@@ -70,7 +70,7 @@ export class LibSQLDriver<
 
     // A `bun:sqlite` / better-sqlite3 Database leads with prepare()/exec() and has none
     // of these, so the wrong driver class fails here rather than at the first query.
-    const isLibSqlClient = DuckTyping.hasMembers({
+    const isLibSQLClient = DuckTyping.hasMembers({
       value: client,
       members: {
         execute: 'function',
@@ -80,7 +80,7 @@ export class LibSQLDriver<
       },
     });
 
-    if (!isLibSqlClient) {
+    if (!isLibSQLClient) {
       throw getError({
         message: `[${LibSQLDriver.name}] Expected an \`@libsql/client\` Client | Got a client without execute()/batch()/transaction() - a \`bun:sqlite\` Database? | Construct \`createClient({ url: 'file:./data.db' })\``,
       });

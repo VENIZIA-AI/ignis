@@ -67,7 +67,7 @@ export declare class PGliteDriver<Schema extends TAnyDataSourceSchema = TAnyData
      * `undefined` and the optional chain short-circuits, while the member-access spelling is what the
      * purity gate treats as fatal.
      */
-    private clearWasmHostExitStatus;
+    private clearWASMHostExitStatus;
     /**
      * The pool's destroy hook. A failed COMMIT/ROLLBACK may leave the session inside a transaction,
      * and the next borrower would inherit it. `ROLLBACK` outside a transaction is a no-op, so this is

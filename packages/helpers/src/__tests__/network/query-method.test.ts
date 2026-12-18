@@ -19,7 +19,7 @@ class CapturingFetcher extends AbstractNetworkFetchableHelper<'native', IRequest
     super({ name: 'capturing', variant: 'native' });
   }
 
-  protected override buildUrl(opts: { url: string; params?: Record<string, unknown> }): string {
+  protected override buildURL(opts: { url: string; params?: Record<string, unknown> }): string {
     const query = new URLSearchParams(
       Object.entries(opts.params ?? {}).map(([name, value]): [string, string] => {
         return [name, String(value)];
@@ -46,7 +46,7 @@ class CapturingFetcher extends AbstractNetworkFetchableHelper<'native', IRequest
       keepBody: async () => {
         return response;
       },
-      readJson: async () => {
+      readJSON: async () => {
         return {};
       },
       capped: () => {
@@ -89,11 +89,11 @@ describe('AbstractNetworkFetchableHelper.query', () => {
   test('is exposed by every network request client via getNetworkService', () => {
     const nodeFetchRequest = new NativeFetchNetworkRequest({
       name: 'native-client',
-      networkOptions: { baseUrl: 'http://example.test' },
+      networkOptions: { baseURL: 'http://example.test' },
     });
     const axiosRequest = new AxiosNetworkRequest({
       name: 'axios-client',
-      networkOptions: { baseUrl: 'http://example.test' },
+      networkOptions: { baseURL: 'http://example.test' },
     });
 
     expect(typeof nodeFetchRequest.getNetworkService().query).toBe('function');
@@ -125,7 +125,7 @@ describe('getVariant()/getWorker() stay precise off the ./core path', () => {
   test('AxiosNetworkRequest.getWorker() yields a real AxiosInstance through BaseNetworkRequest, not unknown', () => {
     const request = new AxiosNetworkRequest({
       name: 'axios-worker-precision',
-      networkOptions: { baseUrl: 'http://example.test' },
+      networkOptions: { baseURL: 'http://example.test' },
     });
 
     // Compiles only if BaseNetworkRequest.getWorker() returns TFetcherWorker<'axios'> (AxiosInstance) -
@@ -143,7 +143,7 @@ interface IEchoedRequest {
 describe('QUERY wire integration against a live Bun.serve echo', () => {
   const payload = JSON.stringify({ q: 'ignis', filter: 'age > 1' });
 
-  const withServer = async (assertion: (opts: { baseUrl: string }) => Promise<void>) => {
+  const withServer = async (assertion: (opts: { baseURL: string }) => Promise<void>) => {
     const server = Bun.serve({
       port: 0,
       async fetch(request) {
@@ -161,21 +161,21 @@ describe('QUERY wire integration against a live Bun.serve echo', () => {
     });
 
     try {
-      await assertion({ baseUrl: `http://localhost:${server.port}` });
+      await assertion({ baseURL: `http://localhost:${server.port}` });
     } finally {
       await server.stop(true);
     }
   };
 
   test('NativeFetchNetworkRequest puts real QUERY on the wire with an intact body', async () => {
-    await withServer(async ({ baseUrl }) => {
+    await withServer(async ({ baseURL }) => {
       const client = new NativeFetchNetworkRequest({
         name: 'native-query',
-        networkOptions: { baseUrl },
+        networkOptions: { baseURL },
       });
 
       const response = await client.getNetworkService().query({
-        url: `${baseUrl}/search`,
+        url: `${baseURL}/search`,
         body: payload,
         headers: { ['content-type']: 'application/json' },
       });
@@ -189,14 +189,14 @@ describe('QUERY wire integration against a live Bun.serve echo', () => {
   });
 
   test('AxiosNetworkRequest puts real QUERY on the wire with an intact body', async () => {
-    await withServer(async ({ baseUrl }) => {
+    await withServer(async ({ baseURL }) => {
       const client = new AxiosNetworkRequest({
         name: 'axios-query',
-        networkOptions: { baseUrl },
+        networkOptions: { baseURL },
       });
 
       const response = await client.getNetworkService().query({
-        url: `${baseUrl}/search`,
+        url: `${baseURL}/search`,
         body: payload,
         headers: { ['content-type']: 'application/json' },
       });

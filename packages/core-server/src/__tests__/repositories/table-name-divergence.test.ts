@@ -164,17 +164,17 @@ describe('DefaultCRUDRepository resolves @model settings for a divergent-name en
 });
 
 // Type-level only: fails to compile if DefaultCRUDRepository stops satisfying ICRUDRepository.
-function assertDefaultCrudSatisfiesICrudRepository(
+function assertDefaultCRUDSatisfiesICRUDRepository(
   repo: DivergedCRUDRepository,
 ): ICRUDRepository<TTableObject<typeof divergedTable>, TTableInsert<typeof divergedTable>> {
   return repo;
 }
 
 describe('DefaultCRUDRepository satisfies ICRUDRepository (type-level, compile-time only)', () => {
-  test('assignment compiles - see assertDefaultCrudSatisfiesICrudRepository above', () => {
+  test('assignment compiles - see assertDefaultCRUDSatisfiesICRUDRepository above', () => {
     const repo = new DivergedCRUDRepository(
       new PostgresDivergedDataSource({ name: 'diverged-crud-type-ds', config: {} }),
     );
-    expect(assertDefaultCrudSatisfiesICrudRepository(repo)).toBe(repo);
+    expect(assertDefaultCRUDSatisfiesICRUDRepository(repo)).toBe(repo);
   });
 });

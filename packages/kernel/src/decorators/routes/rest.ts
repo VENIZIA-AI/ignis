@@ -4,8 +4,8 @@ import type { IAuthRouteConfig } from '../../controllers';
 import { DroppedRouteDecorators } from './common';
 
 /** Generic route decorator. Registers route config in metadata registry. */
-export const api = <RestRouteConfigType extends IAuthRouteConfig>(opts: {
-  configs: RestRouteConfigType;
+export const api = <RESTRouteConfigType extends IAuthRouteConfig>(opts: {
+  configs: RESTRouteConfigType;
 }) => {
   return function (
     target: object,
@@ -25,8 +25,8 @@ export const api = <RestRouteConfigType extends IAuthRouteConfig>(opts: {
 };
 
 /** GET route decorator. Equivalent to @api but automatically sets method to 'get'. */
-export const get = <RestRouteConfigType extends Omit<IAuthRouteConfig, 'method'>>(opts: {
-  configs: RestRouteConfigType;
+export const get = <RESTRouteConfigType extends Omit<IAuthRouteConfig, 'method'>>(opts: {
+  configs: RESTRouteConfigType;
 }) => {
   return api({
     configs: { ...opts.configs, method: HTTP.Methods.GET },
@@ -34,8 +34,8 @@ export const get = <RestRouteConfigType extends Omit<IAuthRouteConfig, 'method'>
 };
 
 /** POST route decorator. Equivalent to @api but automatically sets method to 'post'. */
-export const post = <RestRouteConfigType extends Omit<IAuthRouteConfig, 'method'>>(opts: {
-  configs: RestRouteConfigType;
+export const post = <RESTRouteConfigType extends Omit<IAuthRouteConfig, 'method'>>(opts: {
+  configs: RESTRouteConfigType;
 }) => {
   return api({
     configs: { ...opts.configs, method: HTTP.Methods.POST },
@@ -43,8 +43,8 @@ export const post = <RestRouteConfigType extends Omit<IAuthRouteConfig, 'method'
 };
 
 /** PUT route decorator. Equivalent to @api but automatically sets method to 'put'. */
-export const put = <RestRouteConfigType extends Omit<IAuthRouteConfig, 'method'>>(opts: {
-  configs: RestRouteConfigType;
+export const put = <RESTRouteConfigType extends Omit<IAuthRouteConfig, 'method'>>(opts: {
+  configs: RESTRouteConfigType;
 }) => {
   return api({
     configs: { ...opts.configs, method: HTTP.Methods.PUT },
@@ -52,8 +52,8 @@ export const put = <RestRouteConfigType extends Omit<IAuthRouteConfig, 'method'>
 };
 
 /** PATCH route decorator. Equivalent to @api but automatically sets method to 'patch'. */
-export const patch = <RestRouteConfigType extends Omit<IAuthRouteConfig, 'method'>>(opts: {
-  configs: RestRouteConfigType;
+export const patch = <RESTRouteConfigType extends Omit<IAuthRouteConfig, 'method'>>(opts: {
+  configs: RESTRouteConfigType;
 }) => {
   return api({
     configs: { ...opts.configs, method: HTTP.Methods.PATCH },
@@ -61,8 +61,8 @@ export const patch = <RestRouteConfigType extends Omit<IAuthRouteConfig, 'method
 };
 
 /** DELETE route decorator. Equivalent to @api but automatically sets method to 'delete'. */
-export const del = <RestRouteConfigType extends Omit<IAuthRouteConfig, 'method'>>(opts: {
-  configs: RestRouteConfigType;
+export const del = <RESTRouteConfigType extends Omit<IAuthRouteConfig, 'method'>>(opts: {
+  configs: RESTRouteConfigType;
 }) => {
   return api({
     configs: { ...opts.configs, method: HTTP.Methods.DELETE },

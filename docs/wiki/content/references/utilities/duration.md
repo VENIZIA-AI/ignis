@@ -61,10 +61,10 @@ Adding `MONTH` to 31 January lands on 1 March in a leap year and 2 March otherwi
 An unknown unit, a `NaN` value, an unreadable string - all return `null`. A caller that wants an error raises its own, with its own context:
 
 ```typescript
-const ttlMs = DurationMultipliers.parseToMilliseconds(config.cacheTtl);
+const ttlMs = DurationMultipliers.parseToMilliseconds(config.cacheTTL);
 
 if (ttlMs === null) {
-  throw getError({ message: `[cache] Unreadable TTL: '${config.cacheTtl}'` });
+  throw getError({ message: `[cache] Unreadable TTL: '${config.cacheTTL}'` });
 }
 ```
 

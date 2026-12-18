@@ -119,7 +119,7 @@ export class MultiPathCases extends BaseTestCases {
   // ----------------------------------------------------------------
   // CASE 7: Mixed regular and JSON path fields
   // ----------------------------------------------------------------
-  async case7UpdateByIdMixedRegularAndJsonPaths(): Promise<void> {
+  async case7UpdateByIdMixedRegularAndJSONPaths(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 7] Mixed: description + jValue.theme');
 

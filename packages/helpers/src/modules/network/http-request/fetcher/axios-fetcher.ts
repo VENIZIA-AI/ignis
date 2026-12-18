@@ -50,7 +50,7 @@ const REFUSED_CALL_FIELDS: Readonly<Record<string, string>> = {
   data: "pass the body as 'body'",
   validateStatus: "use 'acceptStatus'",
   paramsSerializer: "write a custom query string into 'url'",
-  baseURL: "the base is the fetcher's 'baseUrl'",
+  baseURL: "the base is the fetcher's 'baseURL'",
   allowAbsoluteUrls: 'the pipeline sends one absolute url',
 };
 
@@ -78,7 +78,7 @@ export interface IAxiosRequestOptions
   validateStatus?: never;
   /** Not accepted: `params` are written into the url by the pipeline, so a call's `paramsSerializer` would be dropped. */
   paramsSerializer?: never;
-  /** Not accepted: the base is the fetcher's `baseUrl`, so a call's `baseURL` would be ignored. */
+  /** Not accepted: the base is the fetcher's `baseURL`, so a call's `baseURL` would be ignored. */
   baseURL?: never;
   /** Not accepted: the pipeline sends one absolute url, so axios must not join it again. */
   allowAbsoluteUrls?: never;
@@ -139,7 +139,9 @@ export class AxiosFetcher extends AbstractNetworkFetchableHelper<
     name: string;
     defaultConfigs?: Omit<AxiosRequestConfig, TRefusedAxiosFields>;
     /** Joined to a relative call url; an absolute one is sent as it is. Unset, `defaultConfigs.baseURL` is used. */
-    baseUrl?: string;
+    baseURL?: string;
+    /** Renamed to `baseURL` in 0.5.1. */
+    baseUrl?: never;
     defaults?: IFetcherDefaults;
     hooks?: IFetcherHooks;
     /** The server half of the url guard (`URLGuard`); a call that passes `guard` needs it. */
@@ -155,7 +157,7 @@ export class AxiosFetcher extends AbstractNetworkFetchableHelper<
     super({
       name: opts.name,
       variant: 'axios',
-      baseUrl: opts.baseUrl ?? opts.defaultConfigs?.baseURL,
+      baseURL: opts.baseURL ?? opts.defaultConfigs?.baseURL,
       defaults: opts.defaults,
       hooks: opts.hooks,
       guardEngine: opts.guardEngine,
@@ -200,7 +202,7 @@ export class AxiosFetcher extends AbstractNetworkFetchableHelper<
 
     if (found.includes('baseURL') || found.includes('allowAbsoluteUrls')) {
       throw getError({
-        message: `[${this.name}] A guarded call needs one absolute url | use an AxiosFetcher without baseUrl, or a NativeFetcher (found: ${found.join(', ')})`,
+        message: `[${this.name}] A guarded call needs one absolute url | use an AxiosFetcher without baseURL, or a NativeFetcher (found: ${found.join(', ')})`,
       });
     }
 
@@ -223,7 +225,7 @@ export class AxiosFetcher extends AbstractNetworkFetchableHelper<
     }
   }
 
-  protected override buildUrl(opts: { url: string; params?: Record<string, unknown> }): string {
+  protected override buildURL(opts: { url: string; params?: Record<string, unknown> }): string {
     const { url, params } = opts;
     const query = params ? QueryString.toQueryString({ params }) : '';
 
@@ -328,7 +330,7 @@ export class AxiosFetcher extends AbstractNetworkFetchableHelper<
         keepBody: async () => {
           return response;
         },
-        readJson: async () => {
+        readJSON: async () => {
           return response.data;
         },
         // `maxContentLength` stopped an oversized body while it was read; the answer is as it came.
@@ -345,14 +347,12 @@ export class AxiosFetcher extends AbstractNetworkFetchableHelper<
   }
 }
 
-/** Options of `AxiosNetworkRequest`: an axios config with `baseUrl` in place of `baseURL`. */
+/** Options of `AxiosNetworkRequest`: an axios config, with `headers` and `timeout` narrowed. */
 export interface IAxiosNetworkRequestOptions {
   name: string;
-  networkOptions: Omit<
-    AxiosRequestConfig,
-    'baseURL' | 'headers' | 'timeout' | TRefusedAxiosFields
-  > & {
-    baseUrl?: string;
+  networkOptions: Omit<AxiosRequestConfig, 'headers' | 'timeout' | TRefusedAxiosFields> & {
+    /** Renamed to `baseURL` in 0.5.1. */
+    baseUrl?: never;
     headers?: Record<string, string>;
     /** Per attempt, in milliseconds. @default 60000 */
     timeout?: number;
@@ -366,25 +366,25 @@ export interface IAxiosNetworkRequestOptions {
 export class AxiosNetworkRequest extends BaseNetworkRequest<'axios'> {
   constructor(opts: IAxiosNetworkRequestOptions) {
     const { name, networkOptions } = opts;
-    const { headers, baseUrl, timeout, ...rest } = networkOptions;
+    const { headers, baseURL, timeout, ...rest } = networkOptions;
 
     const defaultConfigs: Omit<AxiosRequestConfig, TRefusedAxiosFields> = {
       withCredentials: true,
       ...rest,
-      baseURL: baseUrl,
+      baseURL: baseURL,
     };
 
     super({
       name,
-      baseUrl,
+      baseURL,
       fetcher: new AxiosFetcher({
         name,
         defaultConfigs,
-        baseUrl,
+        baseURL,
         defaults: {
           timeout: timeout ?? 60 * 1000,
           ...opts.defaults,
-          headers: HTTPHeader.withJsonDefault({ layers: [headers, opts.defaults?.headers] }),
+          headers: HTTPHeader.withJSONDefault({ layers: [headers, opts.defaults?.headers] }),
         },
         hooks: opts.hooks,
         guardEngine: opts.guardEngine,

@@ -36,7 +36,9 @@ export interface IHashiCorpVaultHelperOptions {
   endpoint: string;
   auth: TVaultAuth;
   identifier?: string;
-  cacheTtlSeconds?: number;
+  cacheTTLSeconds?: number;
+  /** Renamed to `cacheTTLSeconds` in 0.5.1. */
+  cacheTtlSeconds?: never;
   renewBeforeRatio?: number;
   clock?: IClock;
   timers?: ITimerAdapter;
@@ -59,7 +61,7 @@ export class HashiCorpVaultHelper extends AbstractSecretHelper {
     super({
       scope: HashiCorpVaultHelper.name,
       identifier: opts.identifier,
-      cacheTtlSeconds: opts.cacheTtlSeconds,
+      cacheTTLSeconds: opts.cacheTTLSeconds,
       renewBeforeRatio: opts.renewBeforeRatio,
       clock: opts.clock,
       timers: opts.timers,

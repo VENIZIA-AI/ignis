@@ -25,17 +25,17 @@ export class JSONUpdateTestService extends BaseTestService {
     await pathsCases.case1UpdateByIdNormalColumns();
 
     // Simple JSON path updates
-    await pathsCases.case2UpdateByIdSimpleJsonPath();
-    await pathsCases.case3UpdateByIdNestedJsonPath();
+    await pathsCases.case2UpdateByIdSimpleJSONPath();
+    await pathsCases.case3UpdateByIdNestedJSONPath();
     await pathsCases.case4UpdateByIdArrayIndexPath();
 
     // Multiple paths
     await multiPathCases.case5UpdateByIdMultiplePathsSameColumn();
     await multiPathCases.case6UpdateByIdMultiplePaths();
-    await multiPathCases.case7UpdateByIdMixedRegularAndJsonPaths();
+    await multiPathCases.case7UpdateByIdMixedRegularAndJSONPaths();
 
     // Value types
-    await integrityCases.case8JsonPathDifferentValueTypes();
+    await integrityCases.case8JSONPathDifferentValueTypes();
 
     // Sibling preservation
     await integrityCases.case9SiblingFieldsNotAffected();
@@ -44,16 +44,16 @@ export class JSONUpdateTestService extends BaseTestService {
     await integrityCases.case10CreatesMissingIntermediateKeys();
 
     // updateBy with JSON paths
-    await integrityCases.case11UpdateByWithJsonPaths();
+    await integrityCases.case11UpdateByWithJSONPaths();
 
     // Error handling
     await edgeCases.case12ErrorNonExistentColumn();
-    await edgeCases.case13ErrorNonJsonColumn();
+    await edgeCases.case13ErrorNonJSONColumn();
     await edgeCases.case14ErrorInvalidPathComponent();
 
     // Security tests
-    await edgeCases.case15SecuritySqlInjectionInPath();
-    await edgeCases.case16SecuritySqlInjectionInValue();
+    await edgeCases.case15SecuritySQLInjectionInPath();
+    await edgeCases.case16SecuritySQLInjectionInValue();
 
     this.logSection('[JSONUpdateTestService] All JSON path update test cases completed');
   }

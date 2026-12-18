@@ -298,14 +298,14 @@ A consumer's `ReportDataSource` shape. Falsified by `__tests__/relational/dataso
 | `IsolationLevels` (`READ COMMITTED`/`REPEATABLE READ`/`SERIALIZABLE`) | SQLite has no isolation levels - its BEGIN axis is a locking mode, not a level |
 | `PostgresQueryOperators` (`query/operators.ts`) | Drizzle root exports (`ilike`, `arrayContains`, `arrayContained`, `arrayOverlaps`) that compile to literal Postgres SQL and fail on SQLite at the database |
 | `SQLQueryOperator.common` (`core/query/operators.ts`) | The handlers both SQL engines share (comparisons, null and presence, `in`/`nin`, `between`, `like`, subqueries): `PostgresQueryOperators` and `SqliteQueryOperators` spread it into their `FNS` with their own class name as `scope` (it prefixes the `between` error) and add or replace only what they differ on. Not exported from a barrel |
-| `UpdateBuilder.composeJsonSet()` (`query/update.ts`) | Chained `jsonb_set(...)` and `::jsonb` casts. Only that one method: the split, the validation and `toUpdateData` sit in the neutral `RelationalUpdateBuilder` |
+| `UpdateBuilder.composeJSONSet()` (`query/update.ts`) | Chained `jsonb_set(...)` and `::jsonb` casts. Only that one method: the split, the validation and `toUpdateData` sit in the neutral `RelationalUpdateBuilder` |
 | `PostgresFilterBuilder` (`query/filter.ts`) | Binds the neutral `FilterBuilder`'s abstract `operators` to `PostgresQueryOperators.FNS`, and owns the `#>>`/`#>` JSON extractions and the `::numeric` guard cast |
 
 `FilterBuilder` lives in the neutral tier
 (`relational/core/query/filter.ts`), not in `relational/postgres`. It has
 **zero** `drizzle-orm/pg-core` imports, and filter merging, plain `where`/`orderBy`, column selection
 and relation `include` carry no engine-specific SQL. The class is `abstract`, and it emits no
-engine-specific SQL at all: `operators`, `buildJsonWhereCondition` and `buildJsonOrderBy` are all
+engine-specific SQL at all: `operators`, `buildJSONWhereCondition` and `buildJSONOrderBy` are all
 declared `protected abstract`, so a second engine that forgets one gets a compile error rather than
 Postgres SQL.
 
@@ -321,16 +321,16 @@ the rest only when your JSON semantics differ. You inherit the other ~700 lines 
 | Member | Override to |
 |---|---|
 | `get operators()` | **Required.** Return your own `TQueryOperatorHandlers` table |
-| `buildJsonWhereCondition()` | **Required.** Emit your JSON path syntax, and the cast variant if your extraction is text |
-| `buildJsonOrderBy()` | **Required.** Emit your JSON path syntax for one order key |
-| `buildJsonOperatorConditions()` | Only if per-operator cast placement differs; it takes both extractions as arguments and names no engine. Both are typed `string \| SQL` - the shipped engines pass `SQL` built from the Drizzle column object, so it renders qualified with the table; a plain `string` is still accepted and wrapped with `sql.raw` once, but renders unqualified. An override still typed `jsonPath: string` compiles (parameters are bivariant): one that only forwards the value keeps working, qualified; one that treats it as text (`sql.raw`, a template string) now receives an `SQL` object and emits `[object Object]`, failing the query - retype it to `string \| SQL` and pass the value through |
+| `buildJSONWhereCondition()` | **Required.** Emit your JSON path syntax, and the cast variant if your extraction is text |
+| `buildJSONOrderBy()` | **Required.** Emit your JSON path syntax for one order key |
+| `buildJSONOperatorConditions()` | Only if per-operator cast placement differs; it takes both extractions as arguments and names no engine. Both are typed `string \| SQL` - the shipped engines pass `SQL` built from the Drizzle column object, so it renders qualified with the table; a plain `string` is still accepted and wrapped with `sql.raw` once, but renders unqualified. An override still typed `jsonPath: string` compiles (parameters are bivariant): one that only forwards the value keeps working, qualified; one that treats it as text (`sql.raw`, a template string) now receives an `SQL` object and emits `[object Object]`, failing the query - retype it to `string \| SQL` and pass the value through |
 | `jsonNeedsNumericCast()` | Only if your extraction is not text-typed; it picks between the two extractions you passed in |
-| `validateJsonColumn()` | Only if your JSON column type check differs |
+| `validateJSONColumn()` | Only if your JSON column type check differs |
 | `buildOperatorConditions()` | Only if `not` needs different composition; it already resolves handlers via `operators` |
-| `toBareJsonOperators()` | Never. Call it - it maps a bare JSON operand to the operator object that decides its cast |
-| `isOperatorObject()` | Never. Call it - your `buildJsonWhereCondition` needs it to tell an operator object from a bare value |
+| `toBareJSONOperators()` | Never. Call it - it maps a bare JSON operand to the operator object that decides its cast |
+| `isOperatorObject()` | Never. Call it - your `buildJSONWhereCondition` needs it to tell an operator object from a bare value |
 | `toOperatorObject()` | Never. Call it - `isOperatorObject` that hands the operator object back (`undefined` for a bare value), so the operators need no cast |
-| `buildValueCondition()` | Never. Call it - it is the bare-value branch (null, array, equality) of your `buildJsonWhereCondition` |
+| `buildValueCondition()` | Never. Call it - it is the bare-value branch (null, array, equality) of your `buildJSONWhereCondition` |
 
 The last four are call-only, and they are `protected` for that reason: without them a second engine
 has to copy the base's own bare-value logic into its JSON override.
@@ -340,12 +340,12 @@ Falsified twice. `__tests__/postgres/repositories/dialect-seam.test.ts` builds a
 operator table, with no SQLite driver involved, and asserts `PostgresQueryDialect` still emits
 exactly what a bare `PostgresFilterBuilder` does. `__tests__/sqlite/dialect/dialect.test.ts` runs
 the shipped `SqliteQueryDialect` through Drizzle's `SQLiteSyncDialect`: `SqliteFilterBuilder`
-overrides only `operators`, `jsonNeedsNumericCast`, `buildJsonWhereCondition` and `buildJsonOrderBy`.
+overrides only `operators`, `jsonNeedsNumericCast`, `buildJSONWhereCondition` and `buildJSONOrderBy`.
 
 ### The update builder has the same shape
 
 `RelationalUpdateBuilder` (`relational/core/query/update.ts`) is `abstract` with
-**one** abstract member, `composeJsonSet({ target, path, value })`. It owns the plain-versus-JSON
+**one** abstract member, `composeJSONSet({ target, path, value })`. It owns the plain-versus-JSON
 split, the column-not-found throws, `toUpdateData`, and the two path validators - and that last part
 is why it is a base rather than a copied skeleton: an engine composing through `sql.raw` is
 injectable the moment it forgets `JSONPath.validateComponents`.

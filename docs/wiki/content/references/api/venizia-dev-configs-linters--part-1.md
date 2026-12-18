@@ -313,7 +313,7 @@ export declare class FrameworkExports {
     /** The text of a file, or `undefined` when it cannot be read. */
     private static readText;
     /** A JSON file, or `undefined` when it cannot be read or does not parse. */
-    private static readJson;
+    private static readJSON;
     /**
      * TypeScript for the linted package: from its own folder, the working directory, or this package's install, the first that
      * has the parser API. `undefined` when none does (the rule then reports nothing).

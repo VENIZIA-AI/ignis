@@ -65,8 +65,8 @@ Source: `packages/kernel/src/controllers/factory/crud/persistable.ts`
 POST route decorator. Equivalent to @api but automatically sets method to 'post'.
 
 ```ts
-export declare const post: <RestRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
-    configs: RestRouteConfigType;
+export declare const post: <RESTRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
+    configs: RESTRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
 
@@ -146,8 +146,8 @@ Source: `packages/kernel/src/middlewares/app-error/postgres-errors.ts`
 PUT route decorator. Equivalent to @api but automatically sets method to 'put'.
 
 ```ts
-export declare const put: <RestRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
-    configs: RestRouteConfigType;
+export declare const put: <RESTRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
+    configs: RESTRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
 

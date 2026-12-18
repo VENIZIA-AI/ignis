@@ -79,13 +79,13 @@ describe('a search-backed CRUD controller keeps the document type of its reposit
   });
 
   test('this.repository and its payloads are typed with the document', () => {
-    const CrudController = CRUDControllerFactory.build({
+    const CRUDController = CRUDControllerFactory.build({
       repository: RowTypesArticleRepository,
       routes: { ...CRUDRoutes.READ, create: true },
     });
 
     @controller({ path: '/articles' })
-    class ArticleController extends CrudController {
+    class ArticleController extends CRUDController {
       byHeadline(): Promise<unknown> {
         return this.repository.findOne({ filter: { where: { headline: 'a' } } });
       }
@@ -118,13 +118,13 @@ describe('a relational CRUD controller keeps the table row type of its repositor
   });
 
   test('this.repository and its payloads are typed with the table', () => {
-    const CrudController = CRUDControllerFactory.build({
+    const CRUDController = CRUDControllerFactory.build({
       repository: RowTypesNoteRepository,
       routes: { ...CRUDRoutes.READ, create: true },
     });
 
     @controller({ path: '/notes' })
-    class NoteController extends CrudController {
+    class NoteController extends CRUDController {
       byBody = () => {
         return this.repository.findOne({ filter: { where: { body: 'a' } } });
       };

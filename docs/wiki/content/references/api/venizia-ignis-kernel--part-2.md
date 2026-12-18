@@ -243,7 +243,7 @@ export declare class BaseAppErrorMiddleware extends BaseHelper implements IProvi
     private readonly environment?;
     /** Replaces {@link renderErrorForLog} - `@venizia/ignis` passes `ErrorPrettier`, which reaches `node:util` and so cannot live here. */
     private readonly formatErrorOverride?;
-    private readonly logUrlOverride?;
+    private readonly logURLOverride?;
     constructor(opts?: {
         logger?: ILogger;
         rootKey?: string;
@@ -252,7 +252,7 @@ export declare class BaseAppErrorMiddleware extends BaseHelper implements IProvi
         environment?: () => string | undefined;
         formatError?: TErrorLogFormatter;
         /** @internal The URL a log line names; the request's own without it. */
-        logUrl?: TErrorLogURLReader;
+        logURL?: TErrorLogURLReader;
     });
     /** Renders a thrown error for the log, through the `formatError` option when one was given. */
     protected formatError(opts: {
@@ -291,7 +291,7 @@ export declare class BaseAppErrorMiddleware extends BaseHelper implements IProvi
      */
     private resolveLogLevel;
     /** The URL a log line names. */
-    private readLogUrl;
+    private readLogURL;
     /** The one place a thrown error reaches the log - called once the status is known, so it carries it. */
     private logError;
     /** Only an intentional error's message is a catalog template; every other branch writes its own text, so it passes through as is. */
@@ -487,8 +487,8 @@ Source: `packages/kernel/src/controllers/rest/base.ts`
 Bidirectional streaming RPC decorator. Equivalent to @rpc but automatically sets method to 'bidi_streaming'.
 
 ```ts
-export declare const bidiStream: <RpcRouteConfigType extends Omit<IRPCMetadata, "method">>(opts: {
-    configs: RpcRouteConfigType;
+export declare const bidiStream: <RPCRouteConfigType extends Omit<IRPCMetadata, "method">>(opts: {
+    configs: RPCRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
 
@@ -695,8 +695,8 @@ Source: `packages/kernel/src/auth/models/requests/change-password.schema.ts`
 Client streaming RPC decorator. Equivalent to @rpc but automatically sets method to 'client_streaming'.
 
 ```ts
-export declare const clientStream: <RpcRouteConfigType extends Omit<IRPCMetadata, "method">>(opts: {
-    configs: RpcRouteConfigType;
+export declare const clientStream: <RPCRouteConfigType extends Omit<IRPCMetadata, "method">>(opts: {
+    configs: RPCRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
 

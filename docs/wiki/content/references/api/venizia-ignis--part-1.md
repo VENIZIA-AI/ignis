@@ -141,7 +141,7 @@ export declare abstract class AbstractGRPCController<RouteEnv extends Env = Env,
     /** The mount path under the application's base path; `@controller`'s `path` wins over the constructor's. */
     path: string;
     /** Assigned by GRPCComponent from its options, before configure(). Absent means the adapter resolves the peer itself. */
-    connectRpcModule?: IConnectRPCModule;
+    connectRPCModule?: IConnectRPCModule;
     /** ConnectRPC interceptors, assigned by GRPCComponent from its options before configure(). Applied to every RPC this controller registers. */
     interceptors?: Interceptor[];
     /** Size limits, assigned by GRPCComponent from its options before configure(). */
@@ -159,7 +159,7 @@ export declare abstract class AbstractGRPCController<RouteEnv extends Env = Env,
     /** Returns the per-controller sub-router. */
     getRouter(): Hono<RouteEnv, RouteSchema, BasePath>;
     /** Builds pre-built auth middleware from RPC config (symmetric with REST's buildRouteMiddlewares). */
-    buildRpcMiddlewares(opts: {
+    buildRPCMiddlewares(opts: {
         configs: IRPCMetadata;
     }): TRPCMiddleware<RouteEnv>[];
     /** Processes RPC config (symmetric with REST's getRouteConfigs). Returns configs as-is. */
@@ -167,7 +167,7 @@ export declare abstract class AbstractGRPCController<RouteEnv extends Env = Env,
         configs: IRPCMetadata;
     }): IRPCMetadata;
     /** Registers RPC methods defined via @rpc/@unary/@serverStream/etc. decorators from the metadata registry. */
-    registerRpcsFromRegistry(): void;
+    registerRPCsFromRegistry(): void;
     /** Configures the controller by binding all RPCs, registering decorator-based RPCs, and mounting the adapter. Idempotent. */
     configure(opts?: ConfigurableOptions): Promise<void>;
     /** Override to register RPCs using bindRoute or defineRoute. */

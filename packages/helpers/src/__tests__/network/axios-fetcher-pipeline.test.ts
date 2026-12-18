@@ -217,15 +217,15 @@ describe('AxiosNetworkRequest', () => {
   test('keeps its defaults: a json content type and a 60s timeout, and a 404 now throws', async () => {
     const request = new AxiosNetworkRequest({
       name: 'a',
-      networkOptions: { baseUrl: base },
+      networkOptions: { baseURL: base },
     });
     const fetcher = request.getNetworkService();
 
-    await fetcher.get({ url: request.getRequestUrl({ paths: ['user'] }) });
+    await fetcher.get({ url: request.getRequestURL({ paths: ['user'] }) });
     expect(hits[hits.length - 1].headers.get('content-type')).toContain('application/json');
 
     const error = await Rejection.of({
-      task: fetcher.get({ url: request.getRequestUrl({ paths: ['404'] }) }),
+      task: fetcher.get({ url: request.getRequestURL({ paths: ['404'] }) }),
     });
     expect(URLFetchError.is(error)).toBe(true);
   });

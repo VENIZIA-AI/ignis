@@ -26,7 +26,7 @@ import type {
 } from '../common/types';
 
 // Loading this module makes the application's routers `OpenAPIHono` (see `RouterFactories`).
-RouterFactories.registerOpenApi({
+RouterFactories.registerOpenAPI({
   factory: ({ strict }) => {
     return new OpenAPIHono({ strict });
   },

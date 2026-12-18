@@ -46,7 +46,7 @@ export abstract class AbstractGRPCController<
   /** The mount path under the application's base path; `@controller`'s `path` wins over the constructor's. */
   path: string;
   /** Assigned by GRPCComponent from its options, before configure(). Absent means the adapter resolves the peer itself. */
-  connectRpcModule?: IConnectRPCModule;
+  connectRPCModule?: IConnectRPCModule;
   /** ConnectRPC interceptors, assigned by GRPCComponent from its options before configure(). Applied to every RPC this controller registers. */
   interceptors?: Interceptor[];
   /** Size limits, assigned by GRPCComponent from its options before configure(). */
@@ -95,7 +95,7 @@ export abstract class AbstractGRPCController<
   }
 
   /** Builds pre-built auth middleware from RPC config (symmetric with REST's buildRouteMiddlewares). */
-  buildRpcMiddlewares(opts: { configs: IRPCMetadata }): TRPCMiddleware<RouteEnv>[] {
+  buildRPCMiddlewares(opts: { configs: IRPCMetadata }): TRPCMiddleware<RouteEnv>[] {
     const { configs } = opts;
     const mws: TRPCMiddleware<RouteEnv>[] = [];
 
@@ -148,7 +148,7 @@ export abstract class AbstractGRPCController<
   }
 
   /** Registers RPC methods defined via @rpc/@unary/@serverStream/etc. decorators from the metadata registry. */
-  registerRpcsFromRegistry(): void {
+  registerRPCsFromRegistry(): void {
     const rpcs = MetadataRegistry.getInstance().controllers.grpc.rpcs({
       target: Object.getPrototypeOf(this),
     });
@@ -157,7 +157,7 @@ export abstract class AbstractGRPCController<
       return;
     }
 
-    const logger = this.logger.for(this.registerRpcsFromRegistry.name);
+    const logger = this.logger.for(this.registerRPCsFromRegistry.name);
 
     for (const [methodName, rpcMetadata] of rpcs) {
       // Dynamic dispatch by decorator-recorded method name - the controller class has no static index signature, so this read cannot be typed narrower than `unknown`.
@@ -196,11 +196,11 @@ export abstract class AbstractGRPCController<
     logger.info('START | Binding gRPC controller | Options: %j', opts ?? {});
 
     await this.binding();
-    this.registerRpcsFromRegistry();
+    this.registerRPCsFromRegistry();
 
     const adapter = await GRPCRequestAdapter.build({
       controller: this,
-      module: this.connectRpcModule,
+      module: this.connectRPCModule,
       interceptors: this.interceptors,
       limits: this.limits,
       native: this.native,

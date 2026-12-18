@@ -104,11 +104,11 @@ describe('BunS3Helper.presignPut / presignGet - real S3Client, unreachable endpo
 
 describe('BunS3Helper.getObjectTags / replaceObjectTags - stubbed fetch', () => {
   test('getObjectTags sends GET with the tagging query and parses the response', async () => {
-    let capturedUrl = '';
+    let capturedURL = '';
     let capturedMethod = '';
 
     stubFetch((input, init) => {
-      capturedUrl = String(input);
+      capturedURL = String(input);
       capturedMethod = init?.method ?? '';
       const xml =
         '<Tagging><TagSet><Tag><Key>temp</Key><Value>true</Value></Tag></TagSet></Tagging>';
@@ -122,8 +122,8 @@ describe('BunS3Helper.getObjectTags / replaceObjectTags - stubbed fetch', () => 
     });
 
     expect(capturedMethod).toBe('GET');
-    expect(capturedUrl).toContain('/assets/file.png');
-    expect(capturedUrl.endsWith('?tagging=')).toBe(true);
+    expect(capturedURL).toContain('/assets/file.png');
+    expect(capturedURL.endsWith('?tagging=')).toBe(true);
     expect(tags).toEqual({ temp: 'true' });
   });
 
@@ -162,12 +162,12 @@ describe('BunS3Helper.getObjectTags / replaceObjectTags - stubbed fetch', () => 
   });
 
   test('replaceObjectTags sends PUT with the tagging query and the built XML body', async () => {
-    let capturedUrl = '';
+    let capturedURL = '';
     let capturedMethod = '';
     let capturedBody = '';
 
     stubFetch((input, init) => {
-      capturedUrl = String(input);
+      capturedURL = String(input);
       capturedMethod = init?.method ?? '';
       capturedBody = String(init?.body ?? '');
 
@@ -181,8 +181,8 @@ describe('BunS3Helper.getObjectTags / replaceObjectTags - stubbed fetch', () => 
     });
 
     expect(capturedMethod).toBe('PUT');
-    expect(capturedUrl).toContain('/assets/file.png');
-    expect(capturedUrl.endsWith('?tagging=')).toBe(true);
+    expect(capturedURL).toContain('/assets/file.png');
+    expect(capturedURL.endsWith('?tagging=')).toBe(true);
     expect(capturedBody).toBe(
       '<Tagging><TagSet><Tag><Key>temp</Key><Value>true</Value></Tag></TagSet></Tagging>',
     );

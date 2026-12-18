@@ -151,7 +151,7 @@ class TuningWireKeys {
     'numTypos',
     'dropTokensThreshold',
     'typoTokensThreshold',
-    'cacheTtl',
+    'cacheTTL',
   ]);
 
   /** Fields that must be a positive integer. */
@@ -171,7 +171,7 @@ class TuningWireKeys {
     textMatchType: 'text_match_type',
     rerankHybridMatches: 'rerank_hybrid_matches',
     useCache: 'use_cache',
-    cacheTtl: 'cache_ttl',
+    cacheTTL: 'cache_ttl',
     maxCandidates: 'max_candidates',
     sortBy: 'sort_by',
   };
@@ -357,7 +357,7 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
     }
 
     // An empty selection (`[]`, or an object with no `true`) selects nothing in particular: the engine returns whole documents, so no include list is sent.
-    const included = fields ? SearchDialect.toFieldsCsv({ fields }) : '';
+    const included = fields ? SearchDialect.toFieldsCSV({ fields }) : '';
 
     if (included) {
       query.includeFields = included;
@@ -517,13 +517,13 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
   }): string {
     const { field, nearVector, k, alpha, distanceThreshold, ef } = opts;
 
-    const vectorCsv = (nearVector ?? [])
+    const vectorCSV = (nearVector ?? [])
       .map((value) => {
         return this.escapeValue({ field, value });
       })
       .join(', ');
 
-    let clause = `${field}:([${vectorCsv}]`;
+    let clause = `${field}:([${vectorCSV}]`;
 
     if (k !== undefined) {
       clause += `, k: ${k}`;

@@ -82,13 +82,13 @@ const statusOf = async (opts: { router: OpenAPIHono; method: string; path: strin
 
 describe('CRUDControllerFactory.build - a route exists only when it is listed', () => {
   test('a listed route is served, every other route answers 404', async () => {
-    const CrudController = CRUDControllerFactory.build({
+    const CRUDController = CRUDControllerFactory.build({
       repository: PlainProbeRepository,
       routes: { count: true },
     });
 
     @controller({ path: '/items' })
-    class OnlyCountController extends CrudController {}
+    class OnlyCountController extends CRUDController {}
 
     const router = await open({
       controllerClass: OnlyCountController,
@@ -110,10 +110,10 @@ describe('CRUDControllerFactory.build - a route exists only when it is listed', 
   });
 
   test('no routes at all means no route', async () => {
-    const CrudController = CRUDControllerFactory.build({ repository: PlainProbeRepository });
+    const CRUDController = CRUDControllerFactory.build({ repository: PlainProbeRepository });
 
     @controller({ path: '/none' })
-    class NoRoutesController extends CrudController {}
+    class NoRoutesController extends CRUDController {}
 
     const router = await open({
       controllerClass: NoRoutesController,
@@ -129,13 +129,13 @@ describe('CRUDControllerFactory.build - a route exists only when it is listed', 
   test('CRUDRoutes.READ lists the four read routes and no write route', async () => {
     expect(Object.keys(CRUDRoutes.READ).sort()).toEqual(['count', 'find', 'findById', 'findOne']);
 
-    const CrudController = CRUDControllerFactory.build({
+    const CRUDController = CRUDControllerFactory.build({
       repository: PlainProbeRepository,
       routes: { ...CRUDRoutes.READ },
     });
 
     @controller({ path: '/read' })
-    class ReadController extends CrudController {}
+    class ReadController extends CRUDController {}
 
     const router = await open({
       controllerClass: ReadController,
@@ -184,13 +184,13 @@ describe('CRUDControllerFactory.build - a route exists only when it is listed', 
 
 describe('CRUDControllerFactory.build - the restore routes', () => {
   test('restoreById and restoreBy are listed on a repository that has the restore methods', async () => {
-    const CrudController = CRUDControllerFactory.build({
+    const CRUDController = CRUDControllerFactory.build({
       repository: SoftProbeRepository,
       routes: { restoreById: true, restoreBy: true },
     });
 
     @controller({ path: '/soft' })
-    class SoftController extends CrudController {}
+    class SoftController extends CRUDController {}
 
     const repositoryInstance = new SoftProbeRepository('x');
     const router = await open({
@@ -216,13 +216,13 @@ describe('CRUDControllerFactory.build - the restore routes', () => {
   });
 
   test('restoreBy without a where is a 400, and restores nothing', async () => {
-    const CrudController = CRUDControllerFactory.build({
+    const CRUDController = CRUDControllerFactory.build({
       repository: SoftProbeRepository,
       routes: { restoreBy: true },
     });
 
     @controller({ path: '/softly' })
-    class SoftlyController extends CrudController {}
+    class SoftlyController extends CRUDController {}
 
     const repositoryInstance = new SoftProbeRepository('x');
     const router = await open({
@@ -274,13 +274,13 @@ describe('CRUDControllerFactory.build - the restore routes', () => {
 
 describe('CRUDControllerFactory.build - routes of the subclass come first', () => {
   test('a custom static path declared in binding() wins over GET /{id}', async () => {
-    const CrudController = CRUDControllerFactory.build({
+    const CRUDController = CRUDControllerFactory.build({
       repository: SoftProbeRepository,
       routes: { ...CRUDRoutes.READ },
     });
 
     @controller({ path: '/orders' })
-    class OrderController extends CrudController {
+    class OrderController extends CRUDController {
       override binding() {
         this.router.get('/launchpad', (context) => {
           return context.text('custom');

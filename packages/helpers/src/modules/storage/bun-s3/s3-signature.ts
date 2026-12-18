@@ -170,8 +170,8 @@ export class S3Signature {
 
     const canonicalQueryString = S3Signature.buildCanonicalQueryString({ query });
     const canonicalPath = S3Signature.encodeSigV4Path({ path });
-    const baseUrl = `${endpoint.replace(/\/$/, '')}${canonicalPath}`;
-    const url = canonicalQueryString ? `${baseUrl}?${canonicalQueryString}` : baseUrl;
+    const baseURL = `${endpoint.replace(/\/$/, '')}${canonicalPath}`;
+    const url = canonicalQueryString ? `${baseURL}?${canonicalQueryString}` : baseURL;
     const host = new URL(endpoint).host;
     const payloadHash = await S3Signature.sha256Hex({ data: body });
 
@@ -225,7 +225,7 @@ export class S3Signature {
     };
   }
 
-  private static escapeXmlText(opts: { value: string }): string {
+  private static escapeXMLText(opts: { value: string }): string {
     return opts.value
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
@@ -235,7 +235,7 @@ export class S3Signature {
   }
 
   /** `&amp;` decodes LAST - a literal `&lt;` in the source text must not turn into `<` through the `&amp;` step. */
-  private static unescapeXmlText(opts: { value: string }): string {
+  private static unescapeXMLText(opts: { value: string }): string {
     return opts.value
       .replace(/&lt;/g, '<')
       .replace(/&gt;/g, '>')
@@ -245,10 +245,10 @@ export class S3Signature {
   }
 
   /** S3's PUT tagging body - no XML dependency, so this is hand-built rather than templated by a library. */
-  static buildTaggingXml(opts: { tags: Record<string, string> }): string {
+  static buildTaggingXML(opts: { tags: Record<string, string> }): string {
     const tagEntries = Object.entries(opts.tags)
       .map(([key, value]) => {
-        return `<Tag><Key>${S3Signature.escapeXmlText({ value: key })}</Key><Value>${S3Signature.escapeXmlText({ value })}</Value></Tag>`;
+        return `<Tag><Key>${S3Signature.escapeXMLText({ value: key })}</Key><Value>${S3Signature.escapeXMLText({ value })}</Value></Tag>`;
       })
       .join('');
 
@@ -265,7 +265,7 @@ export class S3Signature {
   }
 
   /** S3's GET tagging response - hand-parsed rather than a full XML parser; throws rather than returning a half-parsed object. */
-  static parseTaggingXml(opts: { xml: string }): Record<string, string> {
+  static parseTaggingXML(opts: { xml: string }): Record<string, string> {
     const { xml } = opts;
     const trimmed = xml.trim();
 
@@ -276,7 +276,7 @@ export class S3Signature {
     const tagSetMatch = trimmed.match(/<TagSet>([\s\S]*?)<\/TagSet>/);
 
     if (!tagSetMatch) {
-      throw getError({ message: `[parseTaggingXml] Malformed tagging response | body: ${xml}` });
+      throw getError({ message: `[parseTaggingXML] Malformed tagging response | body: ${xml}` });
     }
 
     const tags: Record<string, string> = {};
@@ -287,11 +287,11 @@ export class S3Signature {
       const valueMatch = tagMatch[1].match(/<Value>([\s\S]*?)<\/Value>/);
 
       if (!keyMatch || !valueMatch) {
-        throw getError({ message: `[parseTaggingXml] Malformed tag entry | body: ${xml}` });
+        throw getError({ message: `[parseTaggingXML] Malformed tag entry | body: ${xml}` });
       }
 
-      const key = S3Signature.unescapeXmlText({ value: keyMatch[1].trim() });
-      const value = S3Signature.unescapeXmlText({ value: valueMatch[1].trim() });
+      const key = S3Signature.unescapeXMLText({ value: keyMatch[1].trim() });
+      const value = S3Signature.unescapeXMLText({ value: valueMatch[1].trim() });
       tags[key] = value;
     }
 
@@ -390,7 +390,7 @@ export class S3Signature {
    * expresses equality and nothing else, so a pinned `content-length` rejects every retry at another
    * size; for a ceiling, use {@link S3Signature.buildPostPolicy}.
    */
-  static async buildPresignedUrl(opts: {
+  static async buildPresignedURL(opts: {
     method: THTTPMethod;
     endpoint: string;
     path: string;

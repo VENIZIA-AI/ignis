@@ -24,7 +24,7 @@ Technical reference for the `Secrets` provider family. It covers how IGNIS loads
 | **DotenvVaultHelper** | Static, encrypted `.env.vault` | Decrypts via `@dotenvx/dotenvx`; `lease()` throws NotSupported |
 | **SecretProviders** | Provider const-class | `SYSTEM_ENVS`, `HASHICORP_VAULT`, `DOTENV_VAULT`, `values()`, `isValid()` |
 | **VaultAuthMethods** | Auth const-class | `TOKEN`, `APP_ROLE`, `KUBERNETES`, `values()`, `isValid()` |
-| **TSecretRegistration** | What `registerSecrets()` returns | `provider`, `config`, `hydrate[]`, `lease[]`, `renewBeforeRatio`, `cacheTtlSeconds` |
+| **TSecretRegistration** | What `registerSecrets()` returns | `provider`, `config`, `hydrate[]`, `lease[]`, `renewBeforeRatio`, `cacheTTLSeconds` |
 | **ISecretRotatable** | Opt-in consumer hook | `onSecretRotated({ key, secret })` |
 
 ## Two Paths: Hydrate and Provider
@@ -116,7 +116,7 @@ interface IBaseSecretRegistration {
     path: string;
   }>;
   renewBeforeRatio?: number;              // renew a lease at ttl * ratio (default 0.66)
-  cacheTtlSeconds?: number;               // TTL for the get/getBundle cache (default 300)
+  cacheTTLSeconds?: number;               // TTL for the get/getBundle cache (default 300)
 }
 
 // The provider selects the shape of `config`
@@ -197,7 +197,7 @@ The fallback in development builds a fresh `SystemEnvHelper`. It shuts down the 
 
 **File:** `packages/helpers/src/modules/secret/abstract.helper.ts`
 
-- **TTL cache** - `get()` / `getBundle()` cache each path for `cacheTtlSeconds` (default 300) and re-fetch on expiry.
+- **TTL cache** - `get()` / `getBundle()` cache each path for `cacheTTLSeconds` (default 300) and re-fetch on expiry.
 - **Renewal scheduler** - each lease schedules a renewal at `ttlSeconds × renewBeforeRatio` (default 0.66) through an injectable timer seam.
 - **On renewal fire** - `renewRaw()` extends the same lease. On renew failure or max-TTL, `fetchRaw()` mints a fresh lease and a single rotation is dispatched instead.
 - **Rotation dispatch** - `onRotate` handlers run first. The registered rotatables for that key then run **in series**; a throwing consumer is logged and does not abort the others.

@@ -1,14 +1,14 @@
 import { HTTPDataSource } from '@/http/datasource';
 import { describe, expect, test } from 'bun:test';
 
-const dataSource = new HTTPDataSource({ baseUrl: 'https://api.example.com/v1' });
+const dataSource = new HTTPDataSource({ baseURL: 'https://api.example.com/v1' });
 
 const build = (query: Record<string, unknown>) => {
-  return dataSource.buildUrl({ paths: ['x'], query });
+  return dataSource.buildURL({ paths: ['x'], query });
 };
 
 /** The query rule is the helpers' `toQueryString`: one encoder for the fetchers and for this data source. */
-describe('HTTPDataSource.buildUrl query values', () => {
+describe('HTTPDataSource.buildURL query values', () => {
   test('a null, an undefined and an empty array leave the pair out', () => {
     expect(build({ a: '', b: undefined, c: null, d: [], e: 1 })).toBe(
       'https://api.example.com/v1/x?a=&e=1',
@@ -41,18 +41,18 @@ describe('HTTPDataSource.buildUrl query values', () => {
   });
 
   test('a path that carries its own query keeps it, and the parameters follow', () => {
-    expect(dataSource.buildUrl({ paths: ['x?y=1'], query: { z: 2 } })).toBe(
+    expect(dataSource.buildURL({ paths: ['x?y=1'], query: { z: 2 } })).toBe(
       'https://api.example.com/v1/x?y=1&z=2',
     );
   });
 
   test('a parameter named like one in the path adds to it: y=1&y=2, it no longer replaces', () => {
-    expect(dataSource.buildUrl({ paths: ['x?y=1'], query: { y: 2 } })).toBe(
+    expect(dataSource.buildURL({ paths: ['x?y=1'], query: { y: 2 } })).toBe(
       'https://api.example.com/v1/x?y=1&y=2',
     );
   });
 
   test('no query leaves the url as it was', () => {
-    expect(dataSource.buildUrl({ paths: ['x'] })).toBe('https://api.example.com/v1/x');
+    expect(dataSource.buildURL({ paths: ['x'] })).toBe('https://api.example.com/v1/x');
   });
 });

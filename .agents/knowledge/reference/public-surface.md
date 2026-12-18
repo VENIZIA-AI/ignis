@@ -857,7 +857,7 @@ generated:
 - `URLGuard` class
 - `URLPolicy` class
 - `URLSafetyDefaults` class
-- `UrlSafetyErrors` const
+- `URLSafetyErrors` const
 - `URLSafetyRefusal` class
 - `URLSchemes` class
 - `UUID_PATTERN` const
@@ -1147,7 +1147,7 @@ generated:
 - `URLFetchError` class
 - `URLPolicy` class
 - `URLSafetyDefaults` class
-- `UrlSafetyErrors` const
+- `URLSafetyErrors` const
 - `URLSchemes` class
 - `UUID_PATTERN` const
 - `UUIDHelper` class
@@ -3872,7 +3872,7 @@ generated:
 - `URLGuard` class
 - `URLPolicy` class
 - `URLSafetyDefaults` class
-- `UrlSafetyErrors` const
+- `URLSafetyErrors` const
 - `URLSafetyRefusal` class
 - `URLSchemes` class
 - `useRequestContext` const

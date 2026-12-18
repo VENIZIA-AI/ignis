@@ -155,6 +155,29 @@ acronyms-uppercase:
       - "Pin the packages to 0.5.0, then run bun node_modules/.bin/devz codemod class-renames --write --all --reverse."
   data: Nothing stored changes.
 
+acronyms-uppercase-values:
+  symbols: [UrlSafetyErrors, URLSafetyErrors, JWKSURLPolicy.assertUrl, JWKSURLPolicy.assertURL, StaticAssetIngest.fromUrl, StaticAssetIngest.fromURL, FilterKey.isJsonPath, FilterKey.isJSONPath, FilterKey.parseJsonPath, FilterKey.parseJSONPath, BFFEnvelope.toSyntheticUrl, BFFEnvelope.toSyntheticURL, URLPolicy.assertSafeUrl, URLPolicy.assertSafeURL, URLGuard.assertReachableUrl, URLGuard.assertReachableURL, HTTPHeader.withJsonDefault, HTTPHeader.withJSONDefault, HTTPResponseReader.readJson, HTTPResponseReader.readJSON, PlatformaticKafkaPlugin.buildWasm, PlatformaticKafkaPlugin.buildWASM, Redact.toJsonSafe, Redact.toJSONSafe]
+  upgrade:
+    before: |-
+      import { NativeFetcher, HttpResponseReader } from '@venizia/ignis-helpers';
+
+      const fetcher = new NativeFetcher({ name: 'api', baseUrl: 'https://api.example.com' });
+      const body = await HttpResponseReader.readJson({ response });
+    after: |-
+      import { NativeFetcher, HTTPResponseReader } from '@venizia/ignis-helpers';
+
+      const fetcher = new NativeFetcher({ name: 'api', baseURL: 'https://api.example.com' });
+      const body = await HTTPResponseReader.readJSON({ response });
+    steps:
+      - "Run the codemod from the project root: bun node_modules/.bin/devz codemod class-renames --write --all. It renames UrlSafetyErrors and the static members listed in symbols, at the import and at every call."
+      - "Rename the option keys by hand, in every object that is typed by one of these options: baseUrl to baseURL (BaseNetworkRequest, BaseFetcher, AxiosFetcher, NativeFetcher, IHTTPDataSourceSettings, IAxiosNetworkRequestOptions.networkOptions, INativeFetchNetworkRequestOptions.networkOptions, URLBuilder), cacheTtlSeconds to cacheTTLSeconds (ISecretHelperOptions, the secret registrations, IDotenvVaultHelperOptions, IHashiCorpVaultHelperOptions), cacheTtl to cacheTTL (ITypesenseTuning), cacheTtlMs to cacheTTLMs and jwksUrl to jwksURL (IJWKSVerifierOptions). The old key is a type error, so bun check lists each place. Search for them with: rg -n '\\b(baseUrl|cacheTtl|cacheTtlSeconds|cacheTtlMs|jwksUrl)\\b' src"
+      - "Do not rename a key that belongs to another library: baseUrl of @connectrpc transports and openapi-fetch, allowAbsoluteUrls of axios, taskUid and indexUid of Meilisearch, inSql and ninSql of a filter."
+      - "Rename the members you override or call on an instance, which no codemod can find: this.baseUrl to this.baseURL (BaseNetworkRequest, BaseFetcher), getRequestUrl to getRequestURL, buildUrl to buildURL (HTTPDataSource, NativeFetcher, AxiosFetcher, AbstractNetworkFetchableHelper), readJsonBody to readJSONBody, getMimeType to getMIMEType (BaseStorageHelper, IStorageHelper), readJson to readJSON (IFetchExchange), addRpc to addRPC, connectRpcModule to connectRPCModule, buildRpcMiddlewares to buildRPCMiddlewares, registerRpcsFromRegistry to registerRPCsFromRegistry, and the protected hooks of a filter or update builder: composeJsonSet to composeJSONSet, validateJsonColumn to validateJSONColumn, buildJsonWhereCondition to buildJSONWhereCondition, buildJsonOrderBy to buildJSONOrderBy, buildJsonOrderValue to buildJSONOrderValue, toBareJsonOperators to toBareJSONOperators and buildJsonOperatorConditions to buildJSONOperatorConditions. Search for them with: rg -n '\\b(getRequestUrl|buildUrl|readJsonBody|getMimeType|addRpc|connectRpcModule|buildRpcMiddlewares|registerRpcsFromRegistry|composeJsonSet|validateJsonColumn|buildJson[A-Za-z]+|toBareJsonOperators)\\b' src"
+  downgrade:
+    steps:
+      - "Pin the packages to 0.5.0, run bun node_modules/.bin/devz codemod class-renames --write --all --reverse, then rename the option keys and the members listed above back by hand."
+  data: Nothing stored changes.
+
 typescript-6-required:
   symbols: [typescript]
   upgrade:

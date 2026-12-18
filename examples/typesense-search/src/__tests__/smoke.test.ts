@@ -44,13 +44,13 @@ type TSearchResponse = z.infer<typeof SearchResponse>;
 
 describe('typesense-search', () => {
   let application: Application;
-  let baseUrl = '';
+  let baseURL = '';
 
   const typescriptId = UUIDV4Generator.generate();
   const draftId = UUIDV4Generator.generate();
 
   const post = (opts: { path: string; body: object }) => {
-    return fetch(`${baseUrl}${opts.path}`, {
+    return fetch(`${baseURL}${opts.path}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(opts.body),
@@ -99,22 +99,22 @@ describe('typesense-search', () => {
     application.init();
     await application.start();
 
-    baseUrl = `http://${HOST}:${application.getServerPort()}/api`;
+    baseURL = `http://${HOST}:${application.getServerPort()}/api`;
   });
 
   afterAll(async () => {
     // The `articles` collection lives on docker-compose's persistent volume, so anything indexed
     // here outlives this run unless it is deleted through the same HTTP routes that created it.
     if (isTypesenseUp) {
-      await fetch(`${baseUrl}/articles/${typescriptId}`, { method: 'DELETE' });
-      await fetch(`${baseUrl}/articles/${draftId}`, { method: 'DELETE' });
+      await fetch(`${baseURL}/articles/${typescriptId}`, { method: 'DELETE' });
+      await fetch(`${baseURL}/articles/${draftId}`, { method: 'DELETE' });
     }
 
     await application?.stop();
   });
 
   test.skipIf(!isTypesenseUp)('GET /health answers', async () => {
-    const response = await fetch(`${baseUrl}/health`);
+    const response = await fetch(`${baseURL}/health`);
     expect(response.status).toBe(200);
   });
 
@@ -191,7 +191,7 @@ describe('typesense-search', () => {
   );
 
   test.skipIf(!isTypesenseUp)('GET /doc/openapi.json serves the API description', async () => {
-    const response = await fetch(`${baseUrl}/doc/openapi.json`);
+    const response = await fetch(`${baseURL}/doc/openapi.json`);
     expect(response.status).toBe(200);
   });
 });

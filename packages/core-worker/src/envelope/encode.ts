@@ -4,7 +4,7 @@ import type { IBFFErrorEnvelope, IBFFRequestEnvelope, IBFFResponseEnvelope } fro
 
 /**
  * Every request built inside the Worker uses this origin. Never `self.location.href`: a `blob:`
- * worker origin is opaque and `new URL(path, blobUrl)` throws, and Hono's `getPath()` mis-parses
+ * worker origin is opaque and `new URL(path, blobURL)` throws, and Hono's `getPath()` mis-parses
  * `file://`. Hono never resolves the host - it string-scans from `indexOf(':') + 4`.
  */
 export const BFF_SYNTHETIC_ORIGIN = 'http://ignis.internal';
@@ -22,7 +22,7 @@ export class BFFEnvelope {
    * against the page's real origin (or a relative path resolved against it); `decodeRequest` on the
    * far side always reconstructs on `BFF_SYNTHETIC_ORIGIN`.
    */
-  static toSyntheticUrl(opts: { url: string }): string {
+  static toSyntheticURL(opts: { url: string }): string {
     const url = new URL(opts.url);
 
     return `${BFF_SYNTHETIC_ORIGIN}${url.pathname}${url.search}${url.hash}`;

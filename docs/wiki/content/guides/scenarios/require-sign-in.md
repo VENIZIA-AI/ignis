@@ -154,14 +154,14 @@ Strategies are registered by you, after the component. Run `bun run lint:fix` to
 import { Authentication, controller, CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis';
 import { NoteRepository } from '../repositories/note.repository';
 
-const NoteCrudController = CRUDControllerFactory.build({
+const NoteCRUDController = CRUDControllerFactory.build({
   repository: NoteRepository,
   authenticate: { strategies: [Authentication.STRATEGY_JWT] },
   routes: { ...CRUDRoutes.READ, create: true, updateById: true, deleteById: true },
 });
 
 @controller({ path: '/notes' })
-export class NoteController extends NoteCrudController {}
+export class NoteController extends NoteCRUDController {}
 ```
 
 ## What you see

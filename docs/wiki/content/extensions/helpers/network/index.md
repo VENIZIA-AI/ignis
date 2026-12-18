@@ -19,19 +19,19 @@ class GitHubApi extends NativeFetchNetworkRequest {
   constructor() {
     super({
       name: 'GitHubApi',
-      networkOptions: { baseUrl: 'https://api.github.com' },
+      networkOptions: { baseURL: 'https://api.github.com' },
     });
   }
 
   async getUser(username: string) {
-    const url = this.getRequestUrl({ paths: ['users', username] });
+    const url = this.getRequestURL({ paths: ['users', username] });
     const response = await this.getNetworkService().get({ url });
     return response.json();
   }
 }
 ```
 
-`getRequestUrl()` joins the constructor's `baseUrl` with the path segments and refuses a path that is a dot segment, or carries a backslash or a control character. `getNetworkService()` returns the underlying fetcher, which exposes `send()` plus `get`/`post`/`put`/`patch`/`delete`/`query` shortcuts. A status outside 2xx throws a `URLFetchError`; pass a zod `schema` to get `{ data, status, headers, response }` with a typed `data`.
+`getRequestURL()` joins the constructor's `baseURL` with the path segments and refuses a path that is a dot segment, or carries a backslash or a control character. `getNetworkService()` returns the underlying fetcher, which exposes `send()` plus `get`/`post`/`put`/`patch`/`delete`/`query` shortcuts. A status outside 2xx throws a `URLFetchError`; pass a zod `schema` to get `{ data, status, headers, response }` with a typed `data`.
 
 ## How it works
 
@@ -78,7 +78,7 @@ class PaymentGateway extends AxiosNetworkRequest {
     super({
       name: 'PaymentGateway',
       networkOptions: {
-        baseUrl: 'https://api.payments.com',
+        baseURL: 'https://api.payments.com',
         timeout: 30000,
         headers: { 'X-API-Key': process.env.PAYMENT_API_KEY },
       },
@@ -101,7 +101,7 @@ Pass a logger as the second argument to `send()` or any shortcut method - typica
 
 ```typescript
 async charge(amount: number, currency: string) {
-  const url = this.getRequestUrl({ paths: ['v1', 'charges'] });
+  const url = this.getRequestURL({ paths: ['v1', 'charges'] });
   const response = await this.getNetworkService().post(
     { url, body: { amount, currency } },
     this.logger,
