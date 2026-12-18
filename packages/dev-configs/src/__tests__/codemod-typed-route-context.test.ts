@@ -247,6 +247,23 @@ describe('devz codemod typed-route-context: what the body argument checked stays
     expect(result.output).toContain("import type { TSale } from './sale';");
   });
 
+  test('the 0.5.0 name TJsonResponse is widened the same way', () => {
+    const result = rewrite([
+      "import type { TJsonResponse, TRouteContext } from '@venizia/ignis';",
+      "import type { TSale } from './sale';",
+      'class C {',
+      '  private async find(opts: { context: TRouteContext<AppEnv, TSale> }): Promise<TJsonResponse<TSale, 200>> {',
+      '    return opts.context.json({ ...row, total: 1 }, 200);',
+      '  }',
+      '}',
+    ]);
+
+    expect(result.output).toContain('Promise<TJsonResponse<unknown, 200>>');
+    expect(result.output).toContain(
+      'return opts.context.json({ ...row, total: 1 } satisfies TSale, 200);',
+    );
+  });
+
   test('a TRouteHandler that named the response checks it in its json()', () => {
     const result = rewrite([HEAD, 'const h: TRouteHandler<TSale, AppEnv> = (c) => c.json(row);']);
 

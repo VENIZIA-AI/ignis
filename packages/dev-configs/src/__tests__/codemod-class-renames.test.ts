@@ -51,6 +51,42 @@ describe('devz codemod class-renames: the rewrite', () => {
     }
   });
 
+  test('--reverse gives every new name back as the name 0.5.0 exported', () => {
+    const seen = new Set<string>();
+
+    for (const row of ClassRenameTable.ROWS) {
+      if (seen.has(row.newName)) {
+        continue;
+      }
+
+      seen.add(row.newName);
+
+      const specifier = `${row.packages[0]}/core`;
+      const result = rewrite(
+        `import { ${row.newName} } from '${specifier}';\n${row.newName}.x();\n`,
+        true,
+      );
+      const first = ClassRenameTable.ROWS.find((candidate) => {
+        return candidate.newName === row.newName;
+      });
+
+      expect(result.output).toContain(`import { ${first?.oldName} } from`);
+    }
+  });
+
+  test('an aliased import of an acronym name keeps its alias', () => {
+    const result = rewrite(
+      [
+        "import { UrlBuilder as Builder, type TJsonValue } from '@venizia/ignis-helpers';",
+        'Builder.x();',
+      ].join('\n'),
+    );
+
+    expect(result.output).toContain('URLBuilder as Builder');
+    expect(result.output).toContain('type TJSONValue');
+    expect(result.output).toContain('Builder.x();');
+  });
+
   test('RetryUtility becomes Retry and its four renamed members follow', () => {
     const result = rewrite(
       [

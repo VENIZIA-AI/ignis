@@ -93,6 +93,8 @@ const CONTEXT = 'TRouteContext';
 const HANDLER = 'TRouteHandler';
 const TYPED = 'TContextOf';
 const RESPONSE = 'TJSONResponse';
+/** The name 0.5.0 exported, which the code this codemod migrates still imports. */
+const JSON_RESPONSE_0_5_0 = 'TJsonResponse';
 
 /** A `valid<T>()` whose type argument was dropped: where the call and its method are, in the source and the output. */
 export interface IDroppedTypeArgument {
@@ -245,7 +247,8 @@ class RouteContextFile {
 
       for (const element of bindings.elements) {
         this.topLevel.add(element.name.text);
-        const imported = (element.propertyName ?? element.name).text;
+        const named = (element.propertyName ?? element.name).text;
+        const imported = named === JSON_RESPONSE_0_5_0 ? RESPONSE : named;
 
         if (isFramework && [CONTEXT, HANDLER, TYPED, RESPONSE].includes(imported)) {
           this.locals.set(element.name.text, imported);
