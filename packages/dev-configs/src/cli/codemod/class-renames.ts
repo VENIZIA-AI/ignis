@@ -22,7 +22,7 @@ has the same name as a class is left alone.
   --write    write the changed files (without it, nothing is written); it needs a path, or --all
   --all      with --write and no path: rewrite every source file under the working directory
   --check    dry run that exits 1 while a file would change (for CI)
-  --reverse  rename back, for a downgrade
+  --reverse  rename back, for a downgrade to 0.5.0 (run it while 0.5.1 is still installed; it keeps the names 0.5.0 introduced)
   --help     print this text and exit
 
 With no flag it lists what would change and writes nothing. Inside a git repository it reads the files git
@@ -60,6 +60,8 @@ export interface IClassRename {
   packages: ReadonlyArray<string>;
   /** Static members renamed with the class: old name to new. */
   members?: Readonly<Record<string, string>>;
+  /** Set on a rename of 0.5.0: `--reverse` takes 0.5.1 back to 0.5.0, so it leaves this name as it is. */
+  keptByReverse?: boolean;
 }
 
 /** `@venizia/ignis` re-exports the helpers as types only, so a value import of these classes comes from `@venizia/ignis-helpers`. */
@@ -841,10 +843,25 @@ export class ClassRenameTable {
       members: { toRelationConfigs: 'toConfigs' },
     },
     { oldName: 'AuthModelColumns', newName: 'AuthModelColumn', packages: IGNIS },
-    { oldName: 'trackableHeaders', newName: 'TrackableHeadersSchema', packages: KERNEL },
-    { oldName: 'countableHeaders', newName: 'CountableHeadersSchema', packages: KERNEL },
-    { oldName: 'defaultRequestHeaders', newName: 'DefaultRequestHeadersSchema', packages: KERNEL },
-    { oldName: 'TErrorResponse', newName: 'TErrorOutput', packages: KERNEL },
+    {
+      oldName: 'trackableHeaders',
+      newName: 'TrackableHeadersSchema',
+      packages: KERNEL,
+      keptByReverse: true,
+    },
+    {
+      oldName: 'countableHeaders',
+      newName: 'CountableHeadersSchema',
+      packages: KERNEL,
+      keptByReverse: true,
+    },
+    {
+      oldName: 'defaultRequestHeaders',
+      newName: 'DefaultRequestHeadersSchema',
+      packages: KERNEL,
+      keptByReverse: true,
+    },
+    { oldName: 'TErrorResponse', newName: 'TErrorOutput', packages: KERNEL, keptByReverse: true },
     {
       oldName: 'vaultAuthSchema',
       newName: 'VaultAuthSchema',
@@ -894,7 +911,12 @@ export class ClassRenameTable {
       packages: HELPERS,
     },
     { oldName: 'SystemEnvsHelper', newName: 'SystemEnvHelper', packages: HELPERS },
-    { oldName: 'IWebSocketServerOptions', newName: 'TWebSocketServerOptions', packages: HELPERS },
+    {
+      oldName: 'IWebSocketServerOptions',
+      newName: 'TWebSocketServerOptions',
+      packages: HELPERS,
+      keptByReverse: true,
+    },
     { oldName: 'ObjectUtility', newName: 'Value', packages: INVERSION },
     {
       oldName: 'ResolverUtility',
@@ -1205,9 +1227,13 @@ export class ClassRename {
     rows?: ReadonlyArray<IClassRename>;
   }): IClassRenamesResult {
     const { typescript: ts, fileName, source, reverse = false } = opts;
-    const rows = (opts.rows ?? ClassRenameTable.ROWS).map((row) => {
-      return reverse ? ClassRename.reversed({ row }) : row;
-    });
+    const rows = (opts.rows ?? ClassRenameTable.ROWS)
+      .filter((row) => {
+        return !(reverse && row.keptByReverse);
+      })
+      .map((row) => {
+        return reverse ? ClassRename.reversed({ row }) : row;
+      });
     const scriptKind = fileName.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
     const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, scriptKind);
     const edits = new Map<number, { start: number; end: number; text: string }>();
@@ -1486,9 +1512,13 @@ export class ClassRenamesCommand {
       usage,
       isReversible: true,
       marks: ({ reverse }) => {
-        return rows.map((row) => {
-          return reverse ? row.newName : row.oldName;
-        });
+        return rows
+          .filter((row) => {
+            return !(reverse && row.keptByReverse);
+          })
+          .map((row) => {
+            return reverse ? row.newName : row.oldName;
+          });
       },
       rewrite: (input) => {
         return ClassRename.rewrite({ ...input, rows });

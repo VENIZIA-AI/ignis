@@ -4,11 +4,14 @@ import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/co
 import { RESTApplication } from '#src/applications/rest';
 import { inject, injectable } from '#src/decorators/index';
 import { ArtifactTypes, BindingKey, BindingScopes } from '#src/helpers/inversion/index';
+import { ArtifactIsolation } from '../support/artifact-isolation.ts';
 import { SingletonRealm } from '#src/helpers/singleton-realm';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { describe, expect, test } from 'bun:test';
 import { resolve } from 'node:path';
+
+ArtifactIsolation.install();
 
 class DefineApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
