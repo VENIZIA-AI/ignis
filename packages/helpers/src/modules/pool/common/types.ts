@@ -1,4 +1,4 @@
-import { type TNullable, type TValueOrPromise } from '@/common/types';
+import { type TNullable, type TValueOrPromise } from '#src/common/types/index';
 
 /** Snapshot of a pool: `size` is its configured cap, `available` counts idle resources, `borrowed` those handed out, `pending` the queued acquirers. */
 export interface IPoolStats {

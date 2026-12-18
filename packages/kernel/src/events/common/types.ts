@@ -1,6 +1,6 @@
-import type { TBindingKey } from '@/helpers/inversion';
+import type { TBindingKey } from '#src/helpers/inversion/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { type EventHandlerTypes } from './constants';
+import { type EventHandlerTypes } from './constants.ts';
 
 /** One occurrence of a named domain event, decoupled from whatever publishes or handles it. */
 export interface IDomainEvent<TPayload = unknown> {

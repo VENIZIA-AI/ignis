@@ -1,7 +1,11 @@
 import type { IRPCMetadata } from '@venizia/ignis-kernel';
 import type { Env, Schema } from 'hono';
-import { AbstractGRPCController } from './abstract';
-import type { IGRPCBindRouteOptions, IGRPCDefineRouteOptions, TRPCHandler } from './common/types';
+import { AbstractGRPCController } from './abstract.ts';
+import type {
+  IGRPCBindRouteOptions,
+  IGRPCDefineRouteOptions,
+  TRPCHandler,
+} from './common/types.ts';
 
 /** Recommended base class for gRPC controllers with concrete bindRoute and defineRoute implementations. */
 export abstract class BaseGRPCController<

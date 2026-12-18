@@ -1,10 +1,10 @@
 import { AbstractEntity, MetadataRegistry, model } from '@venizia/ignis-kernel';
 import { afterEach, describe, expect, test, beforeEach, afterAll } from 'bun:test';
 import { pgTable, serial, text } from 'drizzle-orm/pg-core';
-import { ScopeFilter } from '@/common';
-import { BaseRelationalEntity } from '@/relational/core/models';
-import { ScopeThroughLink } from '@/relational/core/scope/through';
-import { useExecutionRunner } from '../testing/execution-runner';
+import { ScopeFilter } from '#src/common/index';
+import { BaseRelationalEntity } from '#src/relational/core/models/index';
+import { ScopeThroughLink } from '#src/relational/core/scope/through';
+import { useExecutionRunner } from '../testing/execution-runner.ts';
 
 /**
  * Two `@model` classes on one table, each under its own name: a lookup by schema answers for neither, so a relation to the

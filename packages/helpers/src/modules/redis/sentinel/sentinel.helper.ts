@@ -1,10 +1,10 @@
-import { getError } from '@/modules/error';
-import { Modular } from '@/modules/modular';
+import { getError } from '#src/modules/error/index';
+import { Modular } from '#src/modules/modular/index';
 import type { Redis } from 'ioredis';
-import { AbstractRedisHelper } from '../abstract.helper';
-import { RedisDefaults } from './../common';
-import { RedisSentinelDefaults, RedisSentinelRoles } from './constants';
-import type { IRedisSentinelHelperOptions } from './types';
+import { AbstractRedisHelper } from '../abstract.helper.ts';
+import { RedisDefaults } from './../common/index.ts';
+import { RedisSentinelDefaults, RedisSentinelRoles } from './constants.ts';
+import type { IRedisSentinelHelperOptions } from './types.ts';
 
 /** Redis helper for a master and replicas behind Sentinel. `redisOptions` overrides the helper defaults; the first-class fields override `redisOptions`. */
 export class RedisSentinelHelper extends AbstractRedisHelper<Redis> {

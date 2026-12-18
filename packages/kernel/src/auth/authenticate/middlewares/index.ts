@@ -1,1 +1,1 @@
-export * from './authenticate.middleware';
+export * from './authenticate.middleware.ts';

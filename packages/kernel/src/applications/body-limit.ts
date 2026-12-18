@@ -2,7 +2,7 @@ import { getError } from '@venizia/ignis-helpers/core';
 import type { Context, MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { matchedRoutes } from 'hono/route';
-import { RequestErrors } from '../middlewares/common/errors';
+import { RequestErrors } from '../middlewares/common/errors.ts';
 
 /** Marks a middleware as the body limit of ONE route. A registry symbol, so two installed copies of this package still read each other's marks. */
 const ROUTE_BODY_LIMIT: unique symbol = Symbol.for('@venizia/ignis-kernel/route-body-limit');

@@ -11,11 +11,14 @@ import {
   model,
   repository,
 } from '@venizia/ignis-kernel';
-import { BaseSearchEntity, SearchCollectionFactory, field } from '@/search/core/models';
-import type { ISearchCollectionDefinition, TSearchDocument } from '@/search/core/models/common';
-import { DefaultSearchRepository } from '@/search/typesense/repositories';
+import { BaseSearchEntity, SearchCollectionFactory, field } from '#src/search/core/models/index';
+import type {
+  ISearchCollectionDefinition,
+  TSearchDocument,
+} from '#src/search/core/models/common/index';
+import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
 
-import { FakeSearchDataSource } from '../repositories/fake-search-connector';
+import { FakeSearchDataSource } from '../repositories/fake-search-connector.ts';
 
 // Own datasource class (not reused from another test file): the model registry is a process-wide singleton keyed by class name.
 class VariantSearchDataSource extends FakeSearchDataSource {}

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { ApplicationError } from '@/modules/error';
-import { Execution } from '@/modules/execution';
+import { ApplicationError } from '#src/modules/error/index';
+import { Execution } from '#src/modules/execution/index';
 
 /** Counts the timers `withTimeout` arms with the given delay and how many of them were cleared. */
 const trackTimers = (delay: number) => {

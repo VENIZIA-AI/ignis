@@ -1,6 +1,6 @@
 import { Resolver } from '@venizia/ignis-inversion';
 
-import type { TClass, TResolver } from './types';
+import type { TClass, TResolver } from './types/index.ts';
 
 // The resolver vocabulary and its two readers live in inversion, the lowest layer, because the
 // container branches on them. Re-exported here so the rest of the stack reaches them through the

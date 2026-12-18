@@ -8,9 +8,9 @@ import {
   AxiosNetworkRequest,
   type IAxiosNetworkRequestOptions,
   type IAxiosRequestOptions,
-} from '@/modules/network/http-request/fetcher/axios-fetcher';
-import { FetchSchemaError } from '@/modules/network/http-request/fetcher/common/errors';
-import { URLFetchError } from '@/modules/network/url/safety/common/errors';
+} from '#src/modules/network/http-request/fetcher/axios-fetcher';
+import { FetchSchemaError } from '#src/modules/network/http-request/fetcher/common/errors';
+import { URLFetchError } from '#src/modules/network/url/safety/common/errors';
 
 const hits: Array<{ path: string; headers: Headers; body: string }> = [];
 let flaky = 0;

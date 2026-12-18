@@ -1,5 +1,5 @@
-import { type IRedisHelper } from '@/modules/redis';
-import { type IWebSocket, type IWebSocketData } from './client';
+import { type IRedisHelper } from '#src/modules/redis/index';
+import { type IWebSocket, type IWebSocketData } from './client.ts';
 import {
   type TWebSocketAuthOptions,
   type TWebSocketClientConnectedFn,
@@ -7,7 +7,7 @@ import {
   type TWebSocketMessageHandler,
   type TWebSocketOutboundTransformer,
   type TWebSocketValidateRoomFn,
-} from './hooks';
+} from './hooks.ts';
 
 /** The subset of a Bun server the WebSocket helper uses to publish to topics. */
 export interface IBunServer {

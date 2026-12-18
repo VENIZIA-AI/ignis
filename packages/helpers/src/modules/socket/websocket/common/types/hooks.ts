@@ -1,8 +1,8 @@
-import { type TValueOrPromise } from '@/common/types';
+import { type TValueOrPromise } from '#src/common/types/index';
 import { type TNullable } from '@venizia/ignis-inversion';
 import type { z } from 'zod';
-import { type IWebSocketClient } from './client';
-import { type IWebSocketMessage } from './message';
+import { type IWebSocketClient } from './client.ts';
+import { type IWebSocketMessage } from './message.ts';
 
 /** Verifies the data a client sends to authenticate. Resolves `{ userId, metadata }` to accept, or `null` or `false` to reject. */
 export type TWebSocketAuthenticateFn<

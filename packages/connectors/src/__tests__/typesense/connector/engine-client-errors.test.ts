@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { TypesenseImportActions } from '@/search/typesense/common';
-import { makeHelper } from './fake-client';
+import { TypesenseImportActions } from '#src/search/typesense/common/index';
+import { makeHelper } from './fake-client.ts';
 
 /** The `ApplicationError` a call rejected with; the test fails if it resolved. */
 const rejection = async (opts: { promise: Promise<unknown> }) => {

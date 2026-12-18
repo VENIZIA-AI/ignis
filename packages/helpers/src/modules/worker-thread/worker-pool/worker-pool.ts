@@ -1,7 +1,7 @@
-import { BaseHelper } from '@/modules/base';
-import { getError } from '@/modules/error';
+import { BaseHelper } from '#src/modules/base';
+import { getError } from '#src/modules/error/index';
 import os from 'node:os';
-import { type IWorker } from '../common';
+import { type IWorker } from '../common/index.ts';
 
 /** Registry of workers by key. `register` refuses a worker once the pool holds one per CPU core, unless `ignoreMaxWarning` is set, and refuses a duplicate key; `getInstance()` returns the shared pool. */
 export class WorkerPoolHelper extends BaseHelper {

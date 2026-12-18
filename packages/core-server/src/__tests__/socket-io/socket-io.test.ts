@@ -9,7 +9,7 @@ import {
   SocketIOConstants,
   SocketIOClientStates,
 } from '@venizia/ignis-helpers/socket-io';
-import { SocketIOBindingKeys } from '@/components/socket-io/common/keys';
+import { SocketIOBindingKeys } from '#src/components/socket-io/common/keys';
 
 const wait = (ms: number) => {
   return new Promise((resolve) => {

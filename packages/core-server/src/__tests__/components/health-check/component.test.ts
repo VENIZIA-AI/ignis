@@ -1,16 +1,19 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/applications';
+import { BaseApplication } from '#src/applications/index';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 import { ControllerTransports } from '@venizia/ignis-kernel';
-import { api, controller } from '@/metadata';
-import { AppErrorMiddleware } from '@/middlewares';
-import { HealthCheckComponent } from '@/components/health-check';
-import { HealthCheckBindingKeys, type IHealthCheckOptions } from '@/components/health-check/common';
-import { HealthCheckController } from '@/components/health-check/controller';
+import { api, controller } from '#src/metadata/index';
+import { AppErrorMiddleware } from '#src/middlewares/index';
+import { HealthCheckComponent } from '#src/components/health-check/index';
+import {
+  HealthCheckBindingKeys,
+  type IHealthCheckOptions,
+} from '#src/components/health-check/common/index';
+import { HealthCheckController } from '#src/components/health-check/controller';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { beforeAll, describe, expect, test } from 'bun:test';
-import { readJSON, wrongShape } from '../../helpers/json-shape';
+import { readJSON, wrongShape } from '../../helpers/json-shape.ts';
 
 /** Applies a method decorator with the legacy call shape `tsc` emits for every consumer app: bun does not resolve the `extends` chain carrying `experimentalDecorators`, so decorator SYNTAX inside this package compiles with TC39 semantics, the decorators reject that shape, and the route is silently dropped. */
 const applyMethodDecorator = (opts: {

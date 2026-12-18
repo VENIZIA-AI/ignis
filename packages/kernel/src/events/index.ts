@@ -1,2 +1,2 @@
-export * from './common';
-export * from './event-bus';
+export * from './common/index.ts';
+export * from './event-bus.ts';

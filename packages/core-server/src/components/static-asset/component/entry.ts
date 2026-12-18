@@ -2,7 +2,7 @@ import { BaseStorageHelper, StorageTypes } from '@venizia/ignis-helpers';
 import type { IObjectLocation, IStorageHelper } from '@venizia/ignis-helpers';
 import type { TValueOrAsyncResolver } from '@venizia/ignis-helpers/common';
 import { getError, Toggle } from '@venizia/ignis-helpers/core';
-import { StaticAssetDefaults, StaticAssetRouteKeys } from '../common';
+import { StaticAssetDefaults, StaticAssetRouteKeys } from '../common/index.ts';
 import type {
   IStaticAssetValidation,
   TMetaLinkConfig,
@@ -14,11 +14,14 @@ import type {
   TStaticAssetRouteConfig,
   TStaticAssetRouteKey,
   TStaticAssetStorageType,
-} from '../common';
-import type { TMetaLinkCompatibleSchema } from '../models';
-import { StaticAssetUploadCommitService, StaticAssetUploadPolicyService } from '../services';
-import { StaticAssetKeyScope } from '../objects/key-scope';
-import { StaticAssetObjectLink } from '../objects/object-link';
+} from '../common/index.ts';
+import type { TMetaLinkCompatibleSchema } from '../models/index.ts';
+import {
+  StaticAssetUploadCommitService,
+  StaticAssetUploadPolicyService,
+} from '../services/index.ts';
+import { StaticAssetKeyScope } from '../objects/key-scope.ts';
+import { StaticAssetObjectLink } from '../objects/object-link.ts';
 import type { z } from '@hono/zod-openapi';
 
 /** One route after its toggle is read: whether it is registered, and what the application overrides. */

@@ -1,8 +1,12 @@
 // Past the barrels: this module ships on the `./uuid` subpath and must not pull their surface.
 import { getError } from '@venizia/ignis-inversion';
-import { HTTP } from '@/common/constants/http';
-import { MAX_CACHED_NAMESPACES, UUID_HEX_OCTETS, UUID_NAMESPACE_PATTERN } from './common/constants';
-import { Sha1Digest } from './sha1';
+import { HTTP } from '#src/common/constants/http';
+import {
+  MAX_CACHED_NAMESPACES,
+  UUID_HEX_OCTETS,
+  UUID_NAMESPACE_PATTERN,
+} from './common/constants.ts';
+import { Sha1Digest } from './sha1.ts';
 
 /** Fits a namespace plus a ~160-character name; a longer one allocates for its own call. */
 const INPUT_SIZE = 512;

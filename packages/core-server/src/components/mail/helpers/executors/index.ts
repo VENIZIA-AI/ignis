@@ -1,3 +1,3 @@
-export * from './bull-mq-executor.helper';
-export * from './direct-executor.helper';
-export * from './internal-queue-executor.helper';
+export * from './bull-mq-executor.helper.ts';
+export * from './direct-executor.helper.ts';
+export * from './internal-queue-executor.helper.ts';

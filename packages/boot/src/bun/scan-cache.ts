@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { ArtifactStereotypes, type IScannedArtifact } from '../generator/common';
+import { ArtifactStereotypes, type IScannedArtifact } from '../generator/common/index.ts';
 
 /** The scanner's answer for one `src`, kept under the package's `node_modules/.cache` and valid while no `.ts` file under `src`, the package manifest or the lockfile changed - a hit skips TypeScript entirely. */
 export class ArtifactScanCache {

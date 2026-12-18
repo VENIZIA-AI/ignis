@@ -6,11 +6,11 @@ import { RetryBackoffStrategies, RetryJitterModes } from '@venizia/ignis-helpers
 import { model } from '@venizia/ignis-kernel';
 import type { TDataWithRange } from '@venizia/ignis-kernel';
 import { RepositoryErrors } from '@venizia/ignis-kernel';
-import { StubDataSource } from '../fixtures/stub-datasource.fixture';
-import type { TTableObject } from '@/relational/core/models';
-import { BaseRelationalEntity } from '@/relational/core/models';
-import type { RelationalBaseRepository } from '@/relational/core/repositories/base';
-import { SoftDeletableRelationalRepository } from '@/relational/core/repositories/soft-deletable';
+import { StubDataSource } from '../fixtures/stub-datasource.fixture.ts';
+import type { TTableObject } from '#src/relational/core/models/index';
+import { BaseRelationalEntity } from '#src/relational/core/models/index';
+import type { RelationalBaseRepository } from '#src/relational/core/repositories/base';
+import { SoftDeletableRelationalRepository } from '#src/relational/core/repositories/soft-deletable';
 
 /**
  * `SoftDeletableRelationalRepository` is the class most consumers extend, so its `findById`

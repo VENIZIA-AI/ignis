@@ -1,14 +1,14 @@
-import { RESTApplication } from '@/applications/rest';
-import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
-import type { IDataSourceOpening, TAnyDataSourceSchema } from '@/datasources';
-import { AbstractDataSource, DataSourceOpenModes, DataSourceRoot } from '@/datasources';
-import { datasource } from '@/decorators';
+import { RESTApplication } from '#src/applications/rest';
+import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/common/index';
+import type { IDataSourceOpening, TAnyDataSourceSchema } from '#src/datasources/index';
+import { AbstractDataSource, DataSourceOpenModes, DataSourceRoot } from '#src/datasources/index';
+import { datasource } from '#src/decorators/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { AbstractLogger } from '@venizia/ignis-helpers';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
-import { BindingKey } from '@/helpers/inversion';
+import { BindingKey } from '#src/helpers/inversion/index';
 
 /**
  * `@datasource({ open: { on: 'first-use' } })`: the application starts without opening the datasource, the first

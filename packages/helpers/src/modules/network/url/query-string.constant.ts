@@ -1,4 +1,4 @@
-import type { TConstValue } from '@/common/types';
+import type { TConstValue } from '#src/common/types/index';
 
 /** What `IQueryStringOptions.nullish` does with a nullish value. */
 export class QueryStringNullishModes {

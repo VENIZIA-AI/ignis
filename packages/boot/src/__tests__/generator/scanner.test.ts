@@ -1,7 +1,7 @@
-import { ArtifactStereotypes } from '@/generator/common';
-import { ArtifactScanner } from '@/generator/scanner';
+import { ArtifactStereotypes } from '#src/generator/common/index';
+import { ArtifactScanner } from '#src/generator/scanner';
 import { describe, expect, spyOn, test } from 'bun:test';
-import { StereotypeReexportResolver } from '@/generator/reexport';
+import { StereotypeReexportResolver } from '#src/generator/reexport';
 import { join, resolve } from 'node:path';
 
 const ROOT = resolve(process.cwd(), 'src', '__tests__', 'fixtures', 'artifacts');

@@ -1,4 +1,4 @@
-import { getError } from '@/modules/error';
+import { getError } from '#src/modules/error/index';
 import type { BunPlugin } from 'bun';
 import { createRequire } from 'node:module';
 import { dirname } from 'node:path';
@@ -6,7 +6,7 @@ import {
   KafkaBundlerPluginNames,
   PlatformaticRequireSpecifiers,
   PlatformaticWASMSpecifiers,
-} from './common';
+} from './common/index.ts';
 
 /** Every `@platformatic/kafka` fix needed by `bun build --compile`: a service compile script registers `build()` instead of tracking the individual plugins. */
 export class PlatformaticKafkaPlugin {

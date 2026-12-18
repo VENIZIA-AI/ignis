@@ -5,8 +5,8 @@ import { afterAll, describe, expect, spyOn, test } from 'bun:test';
 import { MetadataRegistry, model } from '@venizia/ignis-kernel';
 import { ExecutionFrames } from '@venizia/ignis-helpers/core';
 import { integer, pgTable, text } from 'drizzle-orm/pg-core';
-import { ScopeFilter } from '@/common/scope-filter';
-import { BasePostgresEntity } from '@/relational/postgres/models';
+import { ScopeFilter } from '#src/common/scope-filter';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
 
 const table = pgTable('columns_list_things', {
   id: integer('id').primaryKey(),

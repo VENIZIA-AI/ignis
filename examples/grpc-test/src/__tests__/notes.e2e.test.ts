@@ -11,11 +11,11 @@ import {
   createGrpcWebTransport,
 } from '@connectrpc/connect-node';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { Application } from '@/application';
-import { ApplicationConfig } from '@/common/application-configs';
-import { EnvKeys } from '@/common/env-keys';
-import { NotesService } from '@/generated/notes/v1/notes_pb';
-import { NoteService } from '@/services/note.service';
+import { Application } from '#src/application';
+import { ApplicationConfig } from '#src/common/application-configs';
+import { EnvKeys } from '#src/common/env-keys';
+import { NotesService } from '#src/generated/notes/v1/notes_pb';
+import { NoteService } from '#src/services/note.service';
 import { BearerToken } from '@clients/bearer-token';
 import { NotesGRPCJsClient } from '@clients/grpc-js.client';
 import { NotesTour } from '@clients/tour';

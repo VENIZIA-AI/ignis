@@ -1,4 +1,4 @@
-import type { TError } from './common';
+import type { TError } from './common/index.ts';
 
 type TErrorFactory = (opts: TError) => Error;
 

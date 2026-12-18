@@ -1,14 +1,14 @@
-import { Parser } from '@/modules/parser';
+import { Parser } from '#src/modules/parser/index';
 import { Value } from '@venizia/ignis-inversion';
-import { Execution } from '@/modules/execution';
-import { getError } from '@/modules/error';
-import { LoggerFactory } from '@/modules/logger';
-import { Retry } from '@/modules/retry';
-import { BaseHelper } from '@/modules/base';
+import { Execution } from '#src/modules/execution/index';
+import { getError } from '#src/modules/error/index';
+import { LoggerFactory } from '#src/modules/logger/index';
+import { Retry } from '#src/modules/retry/index';
+import { BaseHelper } from '#src/modules/base';
 import zlib from 'node:zlib';
-import { RedisConcurrency, RedisDefaults } from './common/constants';
-import { type IRedisHelper } from './common/interfaces';
-import { type IRedisHelperCallbacks, type TRedisClient } from './common/types';
+import { RedisConcurrency, RedisDefaults } from './common/constants.ts';
+import { type IRedisHelper } from './common/interfaces.ts';
+import { type IRedisHelperCallbacks, type TRedisClient } from './common/types.ts';
 
 /** Registry symbol that marks an instance as a Redis helper; `AbstractRedisHelper.isRedisHelper` tests for it. */
 export const REDIS_HELPER_BRAND = Symbol.for('@venizia/ignis-helpers:abstract-redis-helper');

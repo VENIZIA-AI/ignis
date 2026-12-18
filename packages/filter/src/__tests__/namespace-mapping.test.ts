@@ -29,10 +29,10 @@ const { FILTER_MAPPINGS } = mappingModule as { FILTER_MAPPINGS: ReadonlyArray<IM
 /** The src module behind each specifier of this package. The kernel and the core server re-export `.` with `export *`. */
 const ENTRIES: Record<string, () => Promise<Record<string, unknown>>> = {
   '@venizia/ignis-filter': () => {
-    return import('../index');
+    return import('../index.ts');
   },
   '@venizia/ignis-filter/schemas': () => {
-    return import('../schemas');
+    return import('../schemas/index.ts');
   },
 };
 const RE_EXPORTERS = ['@venizia/ignis-kernel', '@venizia/ignis'];

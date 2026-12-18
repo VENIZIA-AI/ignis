@@ -1,6 +1,6 @@
-import { getError } from '@/modules/error';
-import { MINIMUM_RSA_MODULUS_BITS } from '../common/constants';
-import { BaseCryptoAlgorithm } from './base.algorithm';
+import { getError } from '#src/modules/error/index';
+import { MINIMUM_RSA_MODULUS_BITS } from '../common/constants.ts';
+import { BaseCryptoAlgorithm } from './base.algorithm.ts';
 
 interface IRSAExtraOptions {
   inputEncoding?: { key: BufferEncoding; message: BufferEncoding };

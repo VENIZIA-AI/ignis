@@ -1,10 +1,10 @@
-import type { IApplicationInfo } from '@/applications/common';
-import { RESTApplication } from '@/applications/rest';
-import { datasource, inject, repository, service } from '@/decorators';
-import { AbstractDataSource } from '@/datasources';
-import { AbstractEntity } from '@/models';
-import { BindingNamespaces } from '@/common/bindings';
-import { MetadataRegistry } from '@/helpers/inversion';
+import type { IApplicationInfo } from '#src/applications/common/index';
+import { RESTApplication } from '#src/applications/rest';
+import { datasource, inject, repository, service } from '#src/decorators/index';
+import { AbstractDataSource } from '#src/datasources/index';
+import { AbstractEntity } from '#src/models/index';
+import { BindingNamespaces } from '#src/common/bindings';
+import { MetadataRegistry } from '#src/helpers/inversion/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 

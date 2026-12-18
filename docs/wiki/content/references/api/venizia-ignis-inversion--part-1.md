@@ -194,7 +194,7 @@ export declare abstract class BaseContainer extends AbstractContainer {
     constructor(opts?: {
         scope: string;
     });
-    getMetadataRegistry(): import("../index.js").MetadataRegistry;
+    getMetadataRegistry(): import("../index.ts").MetadataRegistry;
     /** A JavaScript caller can still pass a removed form (a symbol, `{ namespace, key }`): say what replaced it. */
     private static assertKey;
     /**

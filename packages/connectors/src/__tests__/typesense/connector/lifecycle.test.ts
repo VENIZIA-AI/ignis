@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'bun:test';
 import type { Client } from 'typesense';
-import { TypesenseConnector } from '@/search/typesense/connector';
-import { createFakeClient, makeHelper } from './fake-client';
+import { TypesenseConnector } from '#src/search/typesense/connector/index';
+import { createFakeClient, makeHelper } from './fake-client.ts';
 
 describe('TypesenseConnector lifecycle', () => {
   test('getClient returns the injected client', () => {

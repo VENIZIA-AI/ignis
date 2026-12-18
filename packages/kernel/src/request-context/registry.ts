@@ -1,7 +1,7 @@
-import { SingletonRealm } from '@/helpers/singleton-realm';
+import { SingletonRealm } from '#src/helpers/singleton-realm';
 import { Execution } from '@venizia/ignis-helpers/core';
 import type { Context } from 'hono';
-import type { TRequestContextResolver } from './common/types';
+import type { TRequestContextResolver } from './common/types.ts';
 
 /**
  * The seam that keeps `AsyncLocalStorage` out of the kernel and the connectors: a browser has none. The request is the

@@ -1,9 +1,9 @@
-import { HTTPReadShapes, type THTTPReadShape } from './constants';
+import { HTTPReadShapes, type THTTPReadShape } from './constants.ts';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError, HTTPHeader, NativeFetcher } from '@venizia/ignis-helpers/core';
 import type { THTTPHeaders } from '@venizia/ignis-helpers/core';
 import { HTTPExtraRequest } from '@venizia/ignis-kernel/repository';
-import type { TExtraRequest, THTTPBody } from './types';
+import type { TExtraRequest, THTTPBody } from './types.ts';
 
 /**
  * What `HTTPDataSource` puts on the wire and reads back off it: headers, request bodies, rows and

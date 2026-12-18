@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { REDACTED, Redact } from '@/common/redact';
-import { LogFormat } from '@/modules/logger';
+import { REDACTED, Redact } from '#src/common/redact';
+import { LogFormat } from '#src/modules/logger/index';
 
 /** A request config an application logs (headers may carry a bearer token, an api key, a cookie) is redacted. Tests assert on the rendered LOG LINE. The fetchers' own debug line writes header names only. */
 const buildRequestConfig = () => {

@@ -1,10 +1,10 @@
 import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { getError } from '@venizia/ignis-helpers/core';
-import { DuckTyping } from '@/common/internal';
-import { RelationalDialects } from '@/relational/core/drivers';
+import { DuckTyping } from '#src/common/internal/index';
+import { RelationalDialects } from '#src/relational/core/drivers/index';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import type { Pool } from 'pg';
-import type { TRelationalConnection, TRelationalConnector, TRelationalDriver } from './driver';
+import type { TRelationalConnection, TRelationalConnector, TRelationalDriver } from './driver.ts';
 
 /** Driver over a `pg` `Pool`. Throws on construction if given anything without pool accounting, such as a bare `pg.Client`. */
 export class NodePostgresDriver<

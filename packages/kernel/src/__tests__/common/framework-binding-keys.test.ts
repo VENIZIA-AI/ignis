@@ -4,24 +4,24 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { AuthenticateBindingKeys } from '@/auth/authenticate/common/keys';
+import { AuthenticateBindingKeys } from '#src/auth/authenticate/common/keys';
 import {
   JOSEStandards,
   JWKSAlgorithms,
   JWKSKeyDrivers,
   JWKSKeyFormats,
   JWKSModes,
-} from '@/auth/authenticate/common/constants';
-import { AuthorizeBindingKeys } from '@/auth/authorize/common/constants/binding-keys';
-import { RESTBindingKeys } from '@/controllers/rest/component-types';
-import { Container } from '@/helpers/inversion';
+} from '#src/auth/authenticate/common/constants/index';
+import { AuthorizeBindingKeys } from '#src/auth/authorize/common/constants/binding-keys';
+import { RESTBindingKeys } from '#src/controllers/rest/component-types';
+import { Container } from '#src/helpers/inversion/index';
 import type {
   IJWKSIssuerOptions,
   IJWKSVerifierOptions,
   IJWSTokenServiceOptions,
   TJWTTokenServiceOptions,
-} from '@/auth/authenticate/common/types/jwt';
-import type { IAuthorizeOptions } from '@/auth/authorize/common/types/enforcer';
+} from '#src/auth/authenticate/common/types/jwt';
+import type { IAuthorizeOptions } from '#src/auth/authorize/common/types/enforcer';
 
 describe('the kernel binding keys keep their strings', () => {
   test.each([

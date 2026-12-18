@@ -2,7 +2,7 @@ import type { IExtraOptions } from '@venizia/ignis-kernel';
 import type {
   IRelationalDataSource,
   IRelationalTransaction,
-} from '@/relational/core/datasources/common';
+} from '#src/relational/core/datasources/common/index';
 
 /** The SQL branch's `IExtraOptions`: narrows `transaction` to a connector-bearing SQL handle so `options.transaction.connector` needs no cast. An engine binds `TConnector` to keep that access typed; unbound it is `unknown`, which is all neutral code can know. */
 export interface IRelationalExtraOptions<TConnector = unknown> extends IExtraOptions {

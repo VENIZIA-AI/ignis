@@ -1,9 +1,9 @@
 import type { IVirtualColumn, TRequestFilterClause } from '@venizia/ignis-kernel';
-import { ScopeThroughLink } from '@/relational/core/scope/through';
-import { ScopeWriteGuard } from '@/relational/core/scope/write-guard';
-import { OrderRecords } from './order-records';
-import { VirtualColumns } from './virtual-columns';
-import type { IOrderRecord } from './order-records';
+import { ScopeThroughLink } from '#src/relational/core/scope/through';
+import { ScopeWriteGuard } from '#src/relational/core/scope/write-guard';
+import { OrderRecords } from './order-records.ts';
+import { VirtualColumns } from './virtual-columns.ts';
+import type { IOrderRecord } from './order-records.ts';
 import type {
   TDrizzleQueryOptions,
   TFields,
@@ -31,7 +31,7 @@ import type {
   TTableSchemaWithId,
   TRelationConfig,
   TTableColumns,
-} from '@/relational/core/models/common';
+} from '#src/relational/core/models/common/index';
 import { MetadataRegistry } from '@venizia/ignis-kernel';
 import type { TConstValue, TNullable } from '@venizia/ignis-helpers/common';
 import { BaseHelper, Echo, getError, Parser } from '@venizia/ignis-helpers/core';
@@ -57,10 +57,10 @@ import {
   type SQL,
   type SQLWrapper,
 } from 'drizzle-orm';
-import { ScopeFilterDenial, ScopeResolution } from '@/relational/core/scope/resolution';
-import { TableColumnCache } from '@/relational/core/models/column-cache';
-import { DateOperand } from './date-operand';
-import { JSONPath } from './json-path';
+import { ScopeFilterDenial, ScopeResolution } from '#src/relational/core/scope/resolution';
+import { TableColumnCache } from '#src/relational/core/models/column-cache';
+import { DateOperand } from './date-operand.ts';
+import { JSONPath } from './json-path.ts';
 
 /** Operators whose scalar operand determines the JSON numeric-cast need in jsonNeedsNumericCast. */
 /** What one registry lookup yields - named so the three setting readers can accept an already-resolved entry instead of each repeating the lookup. */

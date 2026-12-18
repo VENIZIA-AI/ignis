@@ -1,4 +1,4 @@
-import { UUID_HEX_OCTETS } from './common/constants';
+import { UUID_HEX_OCTETS } from './common/constants.ts';
 
 const POOL_SIZE = 16 * 256;
 

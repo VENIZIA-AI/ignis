@@ -1,4 +1,4 @@
-import { OpenAPISchema } from '@/models/common';
+import { OpenAPISchema } from '#src/models/common/index';
 import { z } from '@hono/zod-openapi';
 
 /** Validates a sign-in body: an `identifier` and a `credential`, each a `scheme` plus `value`, and an optional `clientId`. */

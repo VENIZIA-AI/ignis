@@ -8,9 +8,9 @@ import type {
   ITransactionOptions,
   TAnyDataSourceSchema,
   TDataSourceOpenMode,
-} from './common';
-import { DataSourceOpenDefaults, DataSourceOpenModes } from './common';
-import { OPENING_HANDLES } from './opening-handles';
+} from './common/index.ts';
+import { DataSourceOpenDefaults, DataSourceOpenModes } from './common/index.ts';
+import { OPENING_HANDLES } from './opening-handles.ts';
 
 /**
  * Brands the datasource root so `@repository` can recognise a subclass WITHOUT `instanceof`.

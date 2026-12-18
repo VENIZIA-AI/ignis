@@ -9,10 +9,10 @@ import {
   TypesenseDataSource,
   type TypesenseConnector,
   TypesenseQueryDialect,
-} from '@/search/typesense';
-import { TypesenseCollectionCompiler } from '@/search/typesense/compiler';
+} from '#src/search/typesense/index';
+import { TypesenseCollectionCompiler } from '#src/search/typesense/compiler/index';
 import { MetadataRegistry } from '@venizia/ignis-kernel';
-import { BaseSearchEntity, SearchCollectionFactory, field } from '@/search/core/models';
+import { BaseSearchEntity, SearchCollectionFactory, field } from '#src/search/core/models/index';
 
 /** Minimal fake Typesense client-shaped connector - records `ensureCollection`/`multiSearch`/synonym-set calls. */
 class FakeTypesenseConnector {

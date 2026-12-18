@@ -1,4 +1,4 @@
-import { Parser } from '@/modules/parser';
+import { Parser } from '#src/modules/parser/index';
 
 /** Reads the room list of a socket server's join and leave messages. */
 export class SocketRoomPayload {

@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 
-import type { IApplicationConfigs } from '@/index';
+import type { IApplicationConfigs } from '#src/index';
 import type { IApplicationConfigs as IKernelApplicationConfigs } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 

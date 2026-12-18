@@ -1,5 +1,5 @@
 import { z } from '@hono/zod-openapi';
-import type { TStaticAssetUploadLabels } from '../../common';
+import type { TStaticAssetUploadLabels } from '../../common/index.ts';
 
 /** The labels both upload paths take. They ride the BODY - a form field on an upload, beside the token on a commit - because an identifier in a query string lands in every access log between the client and here. */
 export const UploadLabelsSchema = z.object({

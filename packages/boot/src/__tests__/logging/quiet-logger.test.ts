@@ -1,4 +1,4 @@
-import { QuietLogger } from '@/common/quiet-logger';
+import { QuietLogger } from '#src/common/quiet-logger';
 import { LoggerFactory } from '@venizia/ignis-helpers';
 import { describe, expect, spyOn, test } from 'bun:test';
 

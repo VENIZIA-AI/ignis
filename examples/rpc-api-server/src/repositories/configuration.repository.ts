@@ -1,5 +1,5 @@
-import { PGliteDataSource } from '@/datasources/pglite.datasource';
-import { Configuration, type configurationTable } from '@/models/configuration.model';
+import { PGliteDataSource } from '#src/datasources/pglite.datasource';
+import { Configuration, type configurationTable } from '#src/models/configuration.model';
 import { repository } from '@venizia/ignis';
 import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
 

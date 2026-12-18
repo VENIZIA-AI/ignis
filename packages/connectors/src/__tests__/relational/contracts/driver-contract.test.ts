@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import type { IRelationalDriver } from '@/relational/core/drivers';
-import { AbstractRelationalDataSource } from '@/relational/core/datasources';
-import { AbstractPostgresDataSource } from '@/relational/postgres/datasources';
+import type { IRelationalDriver } from '#src/relational/core/drivers/index';
+import { AbstractRelationalDataSource } from '#src/relational/core/datasources/index';
+import { AbstractPostgresDataSource } from '#src/relational/postgres/datasources/index';
 
 describe('neutral driver contract', () => {
   test('a driver is implementable over an arbitrary connector type', async () => {

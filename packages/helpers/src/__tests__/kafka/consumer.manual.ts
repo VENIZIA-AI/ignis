@@ -1,7 +1,7 @@
 /** Kafka Consumer Integration Test */
 
 import { deserializersFrom, jsonDeserializer, stringDeserializer } from '@platformatic/kafka';
-import { KafkaConsumerHelper } from '../../modules/queue/kafka';
+import { KafkaConsumerHelper } from '../../modules/queue/kafka/index.ts';
 
 // --- Configuration - fill in your broker addresses and credentials ---
 

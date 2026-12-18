@@ -1,4 +1,4 @@
-import type { IFetchRequestContext } from './types';
+import type { IFetchRequestContext } from './types.ts';
 
 /** The request a hook sees, frozen so that its url, method and attempt cannot be assigned: only the headers are for the hook to change. */
 export class FetchRequestContext implements IFetchRequestContext {

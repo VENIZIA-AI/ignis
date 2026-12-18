@@ -1,6 +1,6 @@
 import { BindingKey } from '@venizia/ignis-inversion';
-import type { TGetMailQueueExecutorFn, TGetMailTransportFn } from '../providers';
-import type { MailService, TemplateEngineService } from '../services';
+import type { TGetMailQueueExecutorFn, TGetMailTransportFn } from '../providers/index.ts';
+import type { MailService, TemplateEngineService } from '../services/index.ts';
 import type {
   IMailQueueExecutor,
   IMailTransport,
@@ -9,7 +9,7 @@ import type {
   IVerificationTokenGenerator,
   TMailOptions,
   TMailQueueExecutorConfig,
-} from './types';
+} from './types/index.ts';
 
 /** DI binding keys the mail component registers and reads: options, queue executor config, transport and queue provider/instance, services and verification generators. */
 export class MailKeys {

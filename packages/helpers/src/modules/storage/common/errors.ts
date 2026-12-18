@@ -1,6 +1,6 @@
 import type { TErrorDefinition, TRegisterErrors } from '@venizia/ignis-inversion';
 import { ErrorScopes } from '@venizia/ignis-inversion';
-import { HTTP } from '@/common/constants';
+import { HTTP } from '#src/common/constants/index';
 
 /** Codes a caller branches on for a storage failure that is the request's fault, not the backend's. */
 export const StorageErrors = {

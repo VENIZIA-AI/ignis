@@ -1,6 +1,6 @@
 import type { TErrorDefinition, TRegisterErrors } from '@venizia/ignis-inversion';
 import { ErrorScopes } from '@venizia/ignis-inversion';
-import { HTTP } from '@/common/constants';
+import { HTTP } from '#src/common/constants/index';
 
 /** Codes a caller branches on when a `Numeric` call refuses its input: the caller's fault, so every one is a 4xx. */
 export const NumericErrors = {

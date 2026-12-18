@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { DotenvVaultHelper } from '@/modules/secret/dotenv/dotenv.helper';
+import { DotenvVaultHelper } from '#src/modules/secret/dotenv/dotenv.helper';
 
 describe('DotenvVaultHelper', () => {
   test('getBundle returns the decoded env map', async () => {

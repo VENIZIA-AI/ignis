@@ -9,9 +9,9 @@ import type {
   IMailTransport,
   TMailgunConfig,
   TMailgunModule,
-} from '../../common';
-import { MailErrors } from '../../common';
-import { MailAttachment } from '../../message/attachment';
+} from '../../common/index.ts';
+import { MailErrors } from '../../common/index.ts';
+import { MailAttachment } from '../../message/attachment.ts';
 
 /** Mailgun transport (`mailgun.js`). The constructor throws when `username`, `key` or `domain` is missing. */
 export class MailgunTransportHelper extends BaseHelper implements IMailTransport {

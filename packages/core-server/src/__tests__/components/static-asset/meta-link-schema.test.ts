@@ -1,14 +1,14 @@
 import 'reflect-metadata';
 
-import { model } from '@/metadata';
-import type { BaseApplication } from '@/applications';
-import { StaticAssetComponent } from '@/components/static-asset';
+import { model } from '#src/metadata/index';
+import type { BaseApplication } from '#src/applications/index';
+import { StaticAssetComponent } from '#src/components/static-asset/index';
 import type { DiskHelper } from '@venizia/ignis-helpers';
 import type {
   TMetaLinkConfig,
   TStaticAssetComponentOptions,
-} from '@/components/static-asset/common';
-import { BaseMetaLinkModel } from '@/components/static-asset/models';
+} from '#src/components/static-asset/common/index';
+import { BaseMetaLinkModel } from '#src/components/static-asset/models/index';
 import {
   BaseRelationalEntity,
   type DefaultCRUDRepository,

@@ -1,16 +1,20 @@
 import { datasource, model, MetadataRegistry } from '@venizia/ignis-kernel';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
-import { PostgresFilterBuilder } from '@/relational/postgres/query/filter';
-import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
-import type { TTableInsert, TTableObject, TTableSchemaWithId } from '@/relational/core/models';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { DefaultCRUDRepository } from '#src/relational/postgres/repositories/index';
+import { PostgresFilterBuilder } from '#src/relational/postgres/query/filter';
+import type { IDatabaseExtraOptions } from '#src/relational/postgres/repositories/common/index';
+import type {
+  TTableInsert,
+  TTableObject,
+  TTableSchemaWithId,
+} from '#src/relational/core/models/index';
 import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { pgTable, serial, text } from 'drizzle-orm/pg-core';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 // Two models over one drizzle table: the schema object no longer names ONE of them, so the registry
 // drops that mapping rather than answering with whichever registered last - which would apply the

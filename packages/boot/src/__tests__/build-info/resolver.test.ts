@@ -1,4 +1,4 @@
-import { BuildInfoEnvironmentKeys, BuildInfoResolver } from '@/build-info';
+import { BuildInfoEnvironmentKeys, BuildInfoResolver } from '#src/build-info/index';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

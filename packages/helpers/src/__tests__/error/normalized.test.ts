@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { HTTP } from '@/common/constants';
-import type { TErrorDefinition } from '@/modules/error';
-import { ErrorScopes, getError, MessageCode } from '@/modules/error';
+import { HTTP } from '#src/common/constants/index';
+import type { TErrorDefinition } from '#src/modules/error/index';
+import { ErrorScopes, getError, MessageCode } from '#src/modules/error/index';
 
 const StockErrors = {
   RESERVE_UNAVAILABLE: {

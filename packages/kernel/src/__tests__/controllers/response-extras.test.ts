@@ -1,5 +1,5 @@
-import { ResponseExtra } from '@/controllers/rest/extras';
-import type { TResponseExtra } from '@/controllers/rest/extras';
+import { ResponseExtra } from '#src/controllers/rest/extras';
+import type { TResponseExtra } from '#src/controllers/rest/extras';
 import { describe, expect, test } from 'bun:test';
 
 const offered: Record<string, TResponseExtra> = {

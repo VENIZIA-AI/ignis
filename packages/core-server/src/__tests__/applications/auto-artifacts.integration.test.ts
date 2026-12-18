@@ -5,7 +5,7 @@ import type { TGeneratedArtifactIndex } from '@venizia/ignis-boot/generator';
 import { ArtifactGroup, BaseConfiguration, type IArtifactGroup } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 
-import { BillingArtifacts } from './fixtures/group-package/src/groups';
+import { BillingArtifacts } from './fixtures/group-package/src/groups.ts';
 
 describe('auto artifacts across the kernel and boot', () => {
   test('a real kernel group records its site, and boot\x27s installed resolver fills it with the folder\x27s classes', async () => {

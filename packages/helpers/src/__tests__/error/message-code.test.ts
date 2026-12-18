@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { ApplicationError, getError, MessageCode } from '@/modules/error';
+import { ApplicationError, getError, MessageCode } from '#src/modules/error/index';
 
 /** Clients branch on `messageCode`, never message text - an error raised without one gets a default code instead of an unmappable absence, and every framework code comes from one builder rather than a bare string per throw site. */
 describe('normalized.code - the default', () => {

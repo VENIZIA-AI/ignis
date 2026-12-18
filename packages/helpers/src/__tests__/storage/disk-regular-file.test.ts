@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DiskHelper } from '@/modules/storage/disk';
+import { DiskHelper } from '#src/modules/storage/disk/index';
 
 /** An object is a regular file. A directory under the same path is not an object: every call answers "not found" and touches nothing. */
 const roots: string[] = [];

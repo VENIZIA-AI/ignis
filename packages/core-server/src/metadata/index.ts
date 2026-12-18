@@ -2,4 +2,4 @@
 // types the request of the current frame for the server layer.
 export * from '@venizia/ignis-kernel';
 
-export * from './request-context';
+export * from './request-context.ts';

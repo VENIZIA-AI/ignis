@@ -2,7 +2,7 @@
 
 import type { TConstValue } from '@venizia/ignis-inversion';
 import type { z } from 'zod';
-import type { Sorts } from './operators';
+import type { Sorts } from './operators.ts';
 
 /** The array `fields` of a parsed filter: names a request sent, which no model type checked. Only a filter schema makes one. */
 export type TParsedFieldNames = string[] & z.$brand<'ParsedFieldNames'>;

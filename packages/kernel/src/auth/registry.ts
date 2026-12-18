@@ -1,6 +1,6 @@
 import { Value } from '@venizia/ignis-helpers/common';
 import { BindingKey, BindingScopes, type TBindingKey } from '@venizia/ignis-inversion';
-import type { Container } from '@/helpers/inversion/container';
+import type { Container } from '#src/helpers/inversion/container';
 import type { TClass } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 

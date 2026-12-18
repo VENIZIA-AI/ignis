@@ -1,5 +1,5 @@
-import { IsolationLevels } from '@/relational/postgres/datasources';
-import { SqliteBeginModes } from '@/relational/sqlite/datasources';
+import { IsolationLevels } from '#src/relational/postgres/datasources/index';
+import { SqliteBeginModes } from '#src/relational/sqlite/datasources/index';
 import type { PGlite } from '@electric-sql/pglite';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
@@ -14,9 +14,9 @@ import {
   SqliteTransactionRepository,
   TransactionPostgresDataSource,
   TransactionSqliteDataSource,
-} from './engine-fixtures';
-import { TransactionEndStatements, captureRejection } from './parity-suite';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+} from './engine-fixtures.ts';
+import { TransactionEndStatements, captureRejection } from './parity-suite.ts';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /** `runInTransaction` over a real connection on each in-process engine: rows really land or not. */
 

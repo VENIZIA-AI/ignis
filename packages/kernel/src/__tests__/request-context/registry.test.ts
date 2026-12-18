@@ -1,4 +1,4 @@
-import { RequestContextRegistry } from '@/request-context';
+import { RequestContextRegistry } from '#src/request-context/index';
 import { ExecutionModes, type IExecutionFrame } from '@venizia/ignis-helpers/core';
 import type { Context } from 'hono';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';

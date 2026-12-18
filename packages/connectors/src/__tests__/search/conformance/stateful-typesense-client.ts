@@ -1,9 +1,9 @@
 import { getError } from '@venizia/ignis-helpers/core';
-import type { ITypesenseClientLike } from '@/search/typesense/connector';
+import type { ITypesenseClientLike } from '#src/search/typesense/connector/index';
 import type { CollectionSchema } from 'typesense/lib/Typesense/Collection';
 import type { CollectionCreateSchema } from 'typesense/lib/Typesense/Collections';
-import type { TImportResponse } from '@/search/typesense/common';
-import { toFakeSchema } from '../../typesense/connector/fake-schema';
+import type { TImportResponse } from '#src/search/typesense/common/index';
+import { toFakeSchema } from '../../typesense/connector/fake-schema.ts';
 
 interface IFakeCollection {
   name: string;

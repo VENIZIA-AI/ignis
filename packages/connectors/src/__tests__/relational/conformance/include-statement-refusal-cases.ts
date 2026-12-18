@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import * as drizzle from 'drizzle-orm';
-import { IncludeStatement } from '@/relational/core/query/include-statement';
+import { IncludeStatement } from '#src/relational/core/query/include-statement';
 import {
   expectExact,
   expectRefusedUnsent,
@@ -9,7 +9,7 @@ import {
   toolsOf,
   type IIncludeContext,
   type TConfig,
-} from './include-statement-harness';
+} from './include-statement-harness.ts';
 
 /** Every refusal not covered elsewhere, with no SQL sent, and reads under casing and a PostgreSQL schema. */
 export const defineIncludeRefusalCases = (context: IIncludeContext) => {

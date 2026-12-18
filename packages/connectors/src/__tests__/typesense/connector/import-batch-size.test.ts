@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { makeHelper } from './fake-client';
+import { makeHelper } from './fake-client.ts';
 
 describe('TypesenseConnector.importDocuments - a batch size less than 1', () => {
   for (const batchSize of [0, -1, Number.NaN, 0.1]) {

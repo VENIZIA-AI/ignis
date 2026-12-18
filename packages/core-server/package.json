@@ -95,6 +95,9 @@
     "!**/*.tsbuildinfo"
   ],
   "sideEffects": false,
+  "imports": {
+    "#src/*": "./src/*.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/esm/index.d.ts",
@@ -162,7 +165,6 @@
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
     "postgres": "catalog:",
-    "tsc-alias": "catalog:",
     "typescript": "catalog:",
     "typesense": "catalog:"
   },

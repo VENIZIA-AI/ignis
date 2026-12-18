@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { Redis } from 'ioredis';
-import { RedisSentinelHelper, type IRedisSentinelHelperProps } from '@/modules/redis';
+import { RedisSentinelHelper, type IRedisSentinelHelperProps } from '#src/modules/redis/index';
 
 describe('RedisSentinelHelper', () => {
   let helper: RedisSentinelHelper | undefined;

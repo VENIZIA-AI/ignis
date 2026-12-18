@@ -1,4 +1,4 @@
-import { type IReadPermissionChecker, ReadPermissionRegistry } from '@/helpers/inversion';
+import { type IReadPermissionChecker, ReadPermissionRegistry } from '#src/helpers/inversion/index';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 describe('ReadPermissionRegistry', () => {

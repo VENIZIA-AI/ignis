@@ -1,5 +1,5 @@
-import { getError } from '@/modules/error';
-import { type IMQTTClientOptions, MQTTClientHelper } from '@/modules/queue/mqtt';
+import { getError } from '#src/modules/error/index';
+import { type IMQTTClientOptions, MQTTClientHelper } from '#src/modules/queue/mqtt/index';
 import type { MqttClient } from 'mqtt';
 import { EventEmitter } from 'node:events';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';

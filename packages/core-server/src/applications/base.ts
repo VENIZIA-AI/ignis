@@ -1,9 +1,9 @@
 import { ScopeFilter } from '@venizia/ignis-connectors';
 import { ControllerTransports } from '@venizia/ignis-kernel';
 import { BindingKey, BindingNamespaces, CoreBindings } from '@venizia/ignis-kernel';
-import { EnvironmentKeys } from '@/common/environments';
-import { RequestTrackerComponent } from '@/components';
-import { GRPCComponent } from '@/components/controller/grpc';
+import { EnvironmentKeys } from '#src/common/environments';
+import { RequestTrackerComponent } from '#src/components/index';
+import { GRPCComponent } from '#src/components/controller/grpc/index';
 import {
   BindingScopes,
   BindingValueTypes,
@@ -28,12 +28,12 @@ import {
   Environment,
   SecretProviders,
 } from '@venizia/ignis-helpers';
-import { RequestFrameMiddleware } from '../execution';
-import { AppErrorMiddleware, EmojiFaviconMiddleware } from '../middlewares';
+import { RequestFrameMiddleware } from '../execution/index.ts';
+import { AppErrorMiddleware, EmojiFaviconMiddleware } from '../middlewares/index.ts';
 import { serveStatic } from '@hono/bun';
-import { ServerLoggerStartup } from './common';
-import { ServerBootSteps } from './boot-steps';
-import { ServerApplication } from './server';
+import { ServerLoggerStartup } from './common/index.ts';
+import { ServerBootSteps } from './boot-steps.ts';
+import { ServerApplication } from './server.ts';
 import type { IRESTApplication } from '@venizia/ignis-kernel';
 import type { IBootSequenceStep } from '@venizia/ignis-kernel';
 

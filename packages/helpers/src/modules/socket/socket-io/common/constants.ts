@@ -1,4 +1,4 @@
-import { ConstClass } from '@/common/const-class';
+import { ConstClass } from '#src/common/const-class';
 
 /** Event names and default room names used by the Socket.IO server and client helpers. */
 export class SocketIOConstants {

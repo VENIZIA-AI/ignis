@@ -247,7 +247,7 @@ import { ModelFactory } from '@venizia/ignis-connectors/postgres';
 import { UniqueKey } from '@venizia/ignis-connectors/relational';
 import { sql } from 'drizzle-orm';
 import { jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { currentMerchantId } from '@/utilities/merchant';
+import { currentMerchantId } from '#src/utilities/merchant';
 
 export const selfOrderCacheTable = pgTable(
   'SelfOrderCache',
@@ -351,7 +351,7 @@ IGNIS generates no migrations. `drizzle-kit` reads the schema file you give it (
 ```typescript
 // scripts/migrated-tables.ts
 import { MetadataRegistry } from '@venizia/ignis';
-import '@/models/entities'; // importing the models registers them
+import '#src/models/entities'; // importing the models registers them
 
 const migrated = [...MetadataRegistry.getInstance().models.list()]
   .filter(([, entry]) => entry.metadata?.migration?.use !== false)

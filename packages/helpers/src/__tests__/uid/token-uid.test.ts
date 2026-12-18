@@ -7,9 +7,9 @@ import {
   TokenUIDHelper,
   UIDAlphabets,
   UIDTokenEncodings,
-} from '@/modules/uid';
-import { Crc32 } from '@/modules/uid/common/crc32';
-import { UIDRandom } from '@/modules/uid/common/random';
+} from '#src/modules/uid/index';
+import { Crc32 } from '#src/modules/uid/common/crc32';
+import { UIDRandom } from '#src/modules/uid/common/random';
 
 const realGetRandomValues = crypto.getRandomValues.bind(crypto);
 

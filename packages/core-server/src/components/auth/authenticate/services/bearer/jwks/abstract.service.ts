@@ -1,5 +1,5 @@
 import type { Env } from 'hono';
-import { AbstractBearerTokenService } from '../abstract.service';
+import { AbstractBearerTokenService } from '../abstract.service.ts';
 
 /** Base for JWKS token services (Issuer + Verifier): lazy init where a rejected `initialize()` resets `initPromise`, so the next call retries instead of caching the failure. */
 export abstract class AbstractJWKSTokenService<

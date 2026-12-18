@@ -301,7 +301,7 @@ dayjs.tz.setDefault('Asia/Ho_Chi_Minh');
 export { dayjs };
 ```
 
-Those five plugins and that zone are what IGNIS configured. Then point every import at your module: `import { dayjs } from '@/utilities/dayjs'`.
+Those five plugins and that zone are what IGNIS configured. Then point every import at your module: `import { dayjs } from '#src/utilities/dayjs'`.
 
 > [!WARNING]
 > Keep `customParseFormat`. Without it, `dayjs(value, format)` ignores the format and never says so: `dayjs('09/10/2026', 'DD/MM/YYYY')` reads as 10 September instead of 9 October.

@@ -1,4 +1,4 @@
-import { RedisConnection, type TRedisClient } from '@/modules/redis';
+import { RedisConnection, type TRedisClient } from '#src/modules/redis/index';
 import { describe, expect, test } from 'bun:test';
 import { EventEmitter } from 'node:events';
 

@@ -260,8 +260,8 @@ AbstractRepository (engine-neutral)
 
 ```typescript
 // src/repositories/article.repository.ts
-import { SearchDataSource } from '@/datasources/search.datasource';
-import { ArticleDocument, TArticleDocument } from '@/models/entities';
+import { SearchDataSource } from '#src/datasources/search.datasource';
+import { ArticleDocument, TArticleDocument } from '#src/models/entities';
 import { repository } from '@venizia/ignis';
 import { DefaultSearchRepository } from '@venizia/ignis-connectors/typesense';
 
@@ -586,7 +586,7 @@ Both `searches` entries and `commonParams` are camelCase (`filterBy`, `queryBy`,
 
 ```typescript
 // src/controllers/search.controller.ts
-import { ArticleRepository } from '@/repositories';
+import { ArticleRepository } from '#src/repositories';
 import { Authentication, controller } from '@venizia/ignis';
 import { SearchControllerFactory } from '@venizia/ignis-connectors/typesense/controllers';
 
@@ -690,8 +690,8 @@ A key the search body already has (`query`, `filter`, ...) is refused when the c
 
 ```typescript
 // src/repositories/article.repository.ts
-import { SearchDataSource } from '@/datasources/search.datasource';
-import { ArticleDocument, TArticleDocument } from '@/models/entities';
+import { SearchDataSource } from '#src/datasources/search.datasource';
+import { ArticleDocument, TArticleDocument } from '#src/models/entities';
 import { repository } from '@venizia/ignis';
 import { DefaultSearchRepository, TypesenseDataSource } from '@venizia/ignis-connectors/typesense';
 

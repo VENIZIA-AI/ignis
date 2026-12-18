@@ -11,8 +11,8 @@ import {
 import { exportPKCS8, exportSPKI, generateKeyPair, SignJWT } from 'jose';
 import { ServiceAssertion } from '@venizia/ignis-kernel';
 import type { IServiceAuthOptions } from '@venizia/ignis-kernel';
-import { ServiceAssertionSignerService } from '@/components/auth/authenticate/services/service/signer.service';
-import { ServiceAssertionVerifierService } from '@/components/auth/authenticate/services/service/verifier.service';
+import { ServiceAssertionSignerService } from '#src/components/auth/authenticate/services/service/signer.service';
+import { ServiceAssertionVerifierService } from '#src/components/auth/authenticate/services/service/verifier.service';
 import { Rejection } from '@venizia/dev-configs/testing';
 
 /**

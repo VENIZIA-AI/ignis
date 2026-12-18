@@ -5,9 +5,9 @@ import C from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { AES, RSA, ECDH } from '@/modules/crypto/algorithms';
-import type { IECDHEncryptedPayload } from '@/modules/crypto/algorithms';
-import { Rejection } from './rejection';
+import { AES, RSA, ECDH } from '#src/modules/crypto/algorithms/index';
+import type { IECDHEncryptedPayload } from '#src/modules/crypto/algorithms/index';
+import { Rejection } from './rejection.ts';
 
 const SECRET_32 = 'abcdefghijklmnopqrstuvwxyz012345'; // exactly 32 chars
 const SECRET_SHORT = 'short';

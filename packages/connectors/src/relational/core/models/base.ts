@@ -6,14 +6,14 @@ import type {
   TTableInsert,
   TTableObject,
   TTableSchemaWithId,
-} from './common';
+} from './common/index.ts';
 import type { TValueOrResolver } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { createSchemaFactory } from 'drizzle-zod';
 import type { Table } from 'drizzle-orm';
-import { RelationalEntity } from './relational-entity';
-import type { TPgTableConfig, TSqliteTableConfig, TTableConfigOf } from './table-config';
-import { TableConfig } from './table-config';
+import { RelationalEntity } from './relational-entity.ts';
+import type { TPgTableConfig, TSqliteTableConfig, TTableConfigOf } from './table-config.ts';
+import { TableConfig } from './table-config.ts';
 
 /** Lazy singleton, shared by every entity. */
 let schemaFactory: ReturnType<typeof createSchemaFactory> | undefined;

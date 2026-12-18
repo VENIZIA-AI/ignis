@@ -229,7 +229,7 @@ For standard CRUD (Create, Read, Update, Delete) operations, `IGNIS` provides a 
 
 ```typescript
 // src/controllers/configuration.controller.ts (Example from @examples/vert)
-import { ConfigurationRepository } from '@/repositories';
+import { ConfigurationRepository } from '#src/repositories';
 import { controller, CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis';
 
 const BASE_PATH = '/configurations';

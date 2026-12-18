@@ -1,8 +1,8 @@
 import { Rejection } from '@venizia/dev-configs/testing';
 import { describe, expect, test } from 'bun:test';
 import { decodeJwt, SignJWT } from 'jose';
-import { JWSTokenService } from '@/components/auth/authenticate/services/bearer/jws.service';
-import { AbstractBearerTokenService } from '@/components/auth/authenticate/services/bearer/abstract.service';
+import { JWSTokenService } from '#src/components/auth/authenticate/services/bearer/jws.service';
+import { AbstractBearerTokenService } from '#src/components/auth/authenticate/services/bearer/abstract.service';
 import type { IJWSTokenServiceOptions, IJWTTokenPayload } from '@venizia/ignis-kernel';
 
 /**

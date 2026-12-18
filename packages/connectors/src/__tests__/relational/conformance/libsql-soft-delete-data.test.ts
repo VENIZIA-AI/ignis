@@ -1,16 +1,16 @@
-import type { TScopeResolution } from './scope-resolution';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
-import { BaseSqliteEntity } from '@/relational/sqlite/models';
-import { UniqueKey } from '@/relational/core/models';
+import type { TScopeResolution } from './scope-resolution.ts';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
+import { UniqueKey } from '#src/relational/core/models/index';
 import {
   SoftDeletableRelationalRepository,
   type TSoftDeletableTableSchema,
-} from '@/relational/core/repositories/soft-deletable';
+} from '#src/relational/core/repositories/soft-deletable';
 import {
   DefaultSqliteRepository,
   SoftDeletableSqliteRepository,
-} from '@/relational/sqlite/repositories';
+} from '#src/relational/sqlite/repositories/index';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
 import {
@@ -26,8 +26,8 @@ import {
   type ISoftDeleteDataInsert,
   type ISoftDeleteDataRecord,
   type ISoftDeleteDataRow,
-} from './soft-delete-data-cases';
-import type { TSameShape } from './table-shape';
+} from './soft-delete-data-cases.ts';
+import type { TSameShape } from './table-shape.ts';
 
 /** `deletedAt` on a real SQLite engine (libsql, in memory); the cases are shared with Postgres. */
 const TABLE_NAME = 'soft_delete_data_libsql';

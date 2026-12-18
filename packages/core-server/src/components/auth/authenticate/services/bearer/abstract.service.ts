@@ -19,7 +19,7 @@ import {
   ServiceAssertion,
 } from '@venizia/ignis-kernel';
 import type { Env } from 'hono';
-import { JoseLoader } from '../jose-loader';
+import { JoseLoader } from '../jose-loader/index.ts';
 import type { JWTPayload, JWTVerifyOptions, JWTVerifyResult, SignJWT } from 'jose';
 
 /** What a token service is configured with for claims: the required `claims`, the `verify` checks, and the removed `sign` it refuses. */

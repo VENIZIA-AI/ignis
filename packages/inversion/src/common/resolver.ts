@@ -5,7 +5,7 @@ import type {
   TResolver,
   TValueOrAsyncResolver,
   TValueOrResolver,
-} from './types';
+} from './types.ts';
 
 /** Readers for the value-or-resolver vocabulary the container branches on. */
 export class Resolver {

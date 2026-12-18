@@ -1,22 +1,22 @@
 import type { Hook, OpenAPIHono } from '@hono/zod-openapi';
-import { DataRange } from '@/repositories/common/types';
-import type { TDataRange } from '@/repositories/common/types';
+import { DataRange } from '#src/repositories/common/types/index';
+import type { TDataRange } from '#src/repositories/common/types/index';
 import type { TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { LoggerFactory, Timing, Parser } from '@venizia/ignis-helpers/core';
 import type { Context, Env, Schema, TypedResponse } from 'hono';
-import { ResponseFormats } from '../common/constants';
-import type { TResponseFormat } from '../common/constants';
+import { ResponseFormats } from '../common/constants.ts';
+import type { TResponseFormat } from '../common/constants.ts';
 import type {
   IAuthRouteConfig,
   IBindRouteOptions,
   IDefineRouteOptions,
   TRouteContext,
   TContextOf,
-} from '../common/types';
-import { AbstractRESTController } from './abstract';
-import type { IRequestedExtra, TResponseExtra } from './extras';
-import { ResponseExtra } from './extras';
+} from '../common/types/index.ts';
+import { AbstractRESTController } from './abstract.ts';
+import type { IRequestedExtra, TResponseExtra } from './extras.ts';
+import { ResponseExtra } from './extras.ts';
 
 /** How `x-request-count` is read. */
 class RequestCountData {

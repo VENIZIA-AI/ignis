@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { getError } from '@/modules/error';
-import type { ILogger } from '@/modules/logger';
-import { type ITCPSocketServerOptions, NetworkTCPServer } from '@/modules/network';
+import { getError } from '#src/modules/error/index';
+import type { ILogger } from '#src/modules/logger/index';
+import { type ITCPSocketServerOptions, NetworkTCPServer } from '#src/modules/network/index';
 import { type AddressInfo, connect, type Server, Socket } from 'node:net';
 
 interface IDeferred<T> {

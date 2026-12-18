@@ -2,8 +2,8 @@ import { Rejection } from '@venizia/dev-configs/testing';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { exportPKCS8, exportSPKI, generateKeyPair, SignJWT } from 'jose';
 import type { CryptoKey } from 'jose';
-import { JWKSIssuerTokenService } from '@/components/auth/authenticate/services/bearer/jwks/issuer.service';
-import { JWKSVerifierTokenService } from '@/components/auth/authenticate/services/bearer/jwks/verifier.service';
+import { JWKSIssuerTokenService } from '#src/components/auth/authenticate/services/bearer/jwks/issuer.service';
+import { JWKSVerifierTokenService } from '#src/components/auth/authenticate/services/bearer/jwks/verifier.service';
 import type { IJWKSIssuerOptions, IJWTTokenPayload } from '@venizia/ignis-kernel';
 
 /**

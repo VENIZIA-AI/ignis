@@ -1,12 +1,12 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/applications';
+import { BaseApplication } from '#src/applications/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { Execution, getError } from '@venizia/ignis-helpers/core';
 import { Logger } from '@venizia/ignis-helpers/winston';
-import { GRPCBindingKeys } from '@/components/controller/grpc';
+import { GRPCBindingKeys } from '#src/components/controller/grpc/index';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
-import { timed } from '../helpers/timed';
+import { timed } from '../helpers/timed.ts';
 import { describe, expect, spyOn, test } from 'bun:test';
 
 /** A REST application with a request that never ends. */

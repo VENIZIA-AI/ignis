@@ -1,4 +1,4 @@
-import { inject } from '@/metadata';
+import { inject } from '#src/metadata/index';
 import {
   AuthenticateBindingKeys,
   AuthenticationErrors,
@@ -8,8 +8,8 @@ import {
 import type { IServiceAssertionClaims, IServiceAuthOptions } from '@venizia/ignis-kernel';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { createRemoteJWKSet } from 'jose';
-import { JoseLoader } from '../jose-loader';
-import { JWKSURLPolicy } from '../jwks-url-policy';
+import { JoseLoader } from '../jose-loader/index.ts';
+import { JWKSURLPolicy } from '../jwks-url-policy/index.ts';
 
 type TRemoteKeySet = ReturnType<typeof createRemoteJWKSet>;
 

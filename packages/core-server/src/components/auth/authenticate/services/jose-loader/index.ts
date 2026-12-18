@@ -1,1 +1,1 @@
-export * from './jose-loader';
+export * from './jose-loader.ts';

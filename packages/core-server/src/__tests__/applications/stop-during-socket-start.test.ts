@@ -1,9 +1,9 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/applications';
-import { SocketIOBindingKeys, SocketIOComponent } from '@/components/socket-io';
-import { SocketIOBunHandler } from '@/components/socket-io/handlers';
-import { WebSocketBindingKeys, WebSocketComponent } from '@/components/websocket';
+import { BaseApplication } from '#src/applications/index';
+import { SocketIOBindingKeys, SocketIOComponent } from '#src/components/socket-io/index';
+import { SocketIOBunHandler } from '#src/components/socket-io/handlers/index';
+import { WebSocketBindingKeys, WebSocketComponent } from '#src/components/websocket/index';
 import {
   AbstractRedisHelper,
   type TRedisClient,

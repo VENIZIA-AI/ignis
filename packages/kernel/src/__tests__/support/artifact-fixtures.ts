@@ -1,6 +1,6 @@
-import type { AbstractDataSource, IDataSource, TAnyDataSourceSchema } from '@/datasources';
-import type { AbstractEntity } from '@/models';
-import type { IRepository } from '@/repositories';
+import type { AbstractDataSource, IDataSource, TAnyDataSourceSchema } from '#src/datasources/index';
+import type { AbstractEntity } from '#src/models/index';
+import type { IRepository } from '#src/repositories/index';
 
 /** Structurally a datasource, so a typed `IArtifactIndex` accepts it without a cast; never configured. */
 export class ProbeDataSource implements IDataSource {

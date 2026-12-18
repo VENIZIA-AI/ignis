@@ -1,1 +1,1 @@
-export * from './query-dialect';
+export * from './query-dialect.ts';

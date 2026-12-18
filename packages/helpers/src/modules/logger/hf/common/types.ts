@@ -1,4 +1,4 @@
-import type { TLogLevel } from '../../common';
+import type { TLogLevel } from '../../common/index.ts';
 
 /** The levels the high-frequency logger writes: the shared log levels. */
 export type THfLogLevel = TLogLevel;

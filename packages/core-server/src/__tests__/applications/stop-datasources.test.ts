@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/applications';
+import { BaseApplication } from '#src/applications/index';
 import { PGlite } from '@electric-sql/pglite';
 import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
 import { PGliteDriver } from '@venizia/ignis-connectors/postgres/pglite';

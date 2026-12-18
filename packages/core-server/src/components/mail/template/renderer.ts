@@ -1,6 +1,6 @@
 import { getError } from '@venizia/ignis-helpers/core';
-import { MailErrors, MailTemplateFormats, MailTemplateMissingModes } from '../common';
-import type { TMailTemplateFormat, TMailTemplateMissing } from '../common';
+import { MailErrors, MailTemplateFormats, MailTemplateMissingModes } from '../common/index.ts';
+import type { TMailTemplateFormat, TMailTemplateMissing } from '../common/index.ts';
 
 /**
  * One tag: `{{{key}}}` (group 1), or a placeholder or a section tag (group 2 the sigil `#`, `^` or `/`, group 3 the key; a lone `.` is the current

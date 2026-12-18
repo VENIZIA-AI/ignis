@@ -1,8 +1,8 @@
 import { getError } from '@venizia/ignis-helpers/core';
 
 import { model } from '@venizia/ignis-kernel';
-import { TypesenseDataSource } from '@/search/typesense/datasources';
-import { type TypesenseConnector } from '@/search/typesense/connector';
+import { TypesenseDataSource } from '#src/search/typesense/datasources/index';
+import { type TypesenseConnector } from '#src/search/typesense/connector/index';
 import {
   type IImportResult,
   type ISearchAliasScoped,
@@ -11,14 +11,14 @@ import {
   type ISearchDocumentScoped,
   type ISearchResult,
   type ISearchSynonymSetScoped,
-} from '@/search/core';
+} from '#src/search/core/index';
 import {
   BaseSearchEntity,
   SearchCollectionFactory,
   field,
   type ISynonym,
-} from '@/search/core/models';
-import { type ITypesenseDataSourceSettings } from '@/search/typesense/common';
+} from '#src/search/core/models/index';
+import { type ITypesenseDataSourceSettings } from '#src/search/typesense/common/index';
 
 /** Records every connector call and serves canned responses; shared across the repository test suites so the fake stays in one place. */
 export class FakeSearchEngineHelper implements ISearchConnector {

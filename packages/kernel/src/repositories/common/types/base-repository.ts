@@ -1,4 +1,4 @@
-import type { DataSourceRoot } from '@/datasources';
+import type { DataSourceRoot } from '#src/datasources/index';
 
 /** The datasource every repository has; all a `RepositoryTypes.REMOTE` or `RAW` repository needs. */
 export interface IBaseRepository {

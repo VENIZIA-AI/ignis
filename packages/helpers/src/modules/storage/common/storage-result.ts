@@ -1,8 +1,8 @@
-import { Parser } from '@/modules/parser';
-import { DurationMultipliers, type IDuration } from '@/common';
-import { HTTP } from '@/common/constants';
-import { getError } from '@/modules/error';
-import { S3Defaults, StoragePresignLimits } from './constants';
+import { Parser } from '#src/modules/parser/index';
+import { DurationMultipliers, type IDuration } from '#src/common/index';
+import { HTTP } from '#src/common/constants/index';
+import { getError } from '#src/modules/error/index';
+import { S3Defaults, StoragePresignLimits } from './constants.ts';
 
 /** Backend-neutral checks shared by storage helpers: recognising a "not found" error and turning an `IDuration` into presign seconds. */
 export class StorageResult {

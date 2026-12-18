@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { CasbinAuthorizationEnforcer } from '@/components/auth/authorize/enforcers/casbin.enforcer';
+import { CasbinAuthorizationEnforcer } from '#src/components/auth/authorize/enforcers/casbin.enforcer';
 import { CasbinEnforcerModelDrivers } from '@venizia/ignis-kernel';
-import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '@/components/auth/authorize/enforcers/models/rbac-domain.model';
+import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '#src/components/auth/authorize/enforcers/models/rbac-domain.model';
 
 // destroy() logs and does NOT throw when pool.destroy() rejects.
 

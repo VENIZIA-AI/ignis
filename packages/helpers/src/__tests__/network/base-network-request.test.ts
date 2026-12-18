@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { BaseNetworkRequest, NativeFetcher } from '@/modules/network';
+import { BaseNetworkRequest, NativeFetcher } from '#src/modules/network/index';
 
 const buildRequest = (opts: { baseURL?: string }) => {
   const fetcher = new NativeFetcher({ name: 'base-network-request', defaultConfigs: {} });

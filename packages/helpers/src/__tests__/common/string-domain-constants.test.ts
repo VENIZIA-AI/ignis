@@ -1,13 +1,16 @@
 import { describe, expect, test } from 'bun:test';
-import { type IFieldMapping } from '@/common/types';
-import { AESAlgorithms, type AESAlgorithmType } from '@/modules/crypto/algorithms/aes.algorithm';
-import { PinoFrequencies, type TFrequency } from '@/modules/logger/pino/common';
-import { type TFetcherVariant } from '@/modules/network/http-request/common';
-import { type ITCPSocketClient } from '@/modules/network/tcp-socket';
-import { type TBullQueueRole } from '@/modules/queue/common';
-import { TemporalNameWidths, TemporalWrittenDateStyles } from '@/modules/temporal/common/constants';
-import { PatternTokens, type TPatternToken } from '@/modules/temporal/pattern/common';
-import { ContentDispositionTypes } from '@/common/constants/content-disposition';
+import { type IFieldMapping } from '#src/common/types/index';
+import { AESAlgorithms, type AESAlgorithmType } from '#src/modules/crypto/algorithms/aes.algorithm';
+import { PinoFrequencies, type TFrequency } from '#src/modules/logger/pino/common/index';
+import { type TFetcherVariant } from '#src/modules/network/http-request/common/index';
+import { type ITCPSocketClient } from '#src/modules/network/tcp-socket/index';
+import { type TBullQueueRole } from '#src/modules/queue/common/index';
+import {
+  TemporalNameWidths,
+  TemporalWrittenDateStyles,
+} from '#src/modules/temporal/common/constants';
+import { PatternTokens, type TPatternToken } from '#src/modules/temporal/pattern/common/index';
+import { ContentDispositionTypes } from '#src/common/constants/content-disposition';
 
 /**
  * Each string domain that used to be a raw literal union is a const class now. The values are the

@@ -1,4 +1,4 @@
-import { ArticleRepository } from '@/repositories/article.repository';
+import { ArticleRepository } from '#src/repositories/article.repository';
 import { controller, CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis';
 
 const BASE_PATH = '/articles';

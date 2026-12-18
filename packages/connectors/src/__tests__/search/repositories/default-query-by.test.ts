@@ -1,11 +1,11 @@
 import { describe, test, expect, beforeEach } from 'bun:test';
 
-import { ReadableSearchRepository, SearchModes } from '@/search/typesense/repositories';
+import { ReadableSearchRepository, SearchModes } from '#src/search/typesense/repositories/index';
 import {
   FakeSearchDataSource,
   ProductDocument,
   ProductDocumentWithDefaultQueryBy,
-} from './fake-search-connector';
+} from './fake-search-connector.ts';
 
 /**
  * Typesense cannot run a text search without being told WHICH FIELDS the text should match

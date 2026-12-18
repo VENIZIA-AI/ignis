@@ -364,8 +364,8 @@ export class PostgresDataSource extends BaseDataSource<IDataSourceConfigs> {
 
 ```typescript
 // src/repositories/product.repository.ts
-import { Product, type productTable } from '@/models/product.model';
-import { PostgresDataSource } from '@/datasources/postgres.datasource';
+import { Product, type productTable } from '#src/models/product.model';
+import { PostgresDataSource } from '#src/datasources/postgres.datasource';
 import { repository } from '@venizia/ignis';
 import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
 
@@ -377,8 +377,8 @@ export class ProductRepository extends DefaultCRUDRepository<typeof productTable
 
 ```typescript
 // src/repositories/category.repository.ts
-import { Category, type categoryTable } from '@/models/category.model';
-import { PostgresDataSource } from '@/datasources/postgres.datasource';
+import { Category, type categoryTable } from '#src/models/category.model';
+import { PostgresDataSource } from '#src/datasources/postgres.datasource';
 import { repository } from '@venizia/ignis';
 import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
 
@@ -390,8 +390,8 @@ export class CategoryRepository extends DefaultCRUDRepository<typeof categoryTab
 
 ```typescript
 // src/repositories/cart.repository.ts
-import { Cart, CartItem, type cartTable, type cartItemTable } from '@/models/cart.model';
-import { PostgresDataSource } from '@/datasources/postgres.datasource';
+import { Cart, CartItem, type cartTable, type cartItemTable } from '#src/models/cart.model';
+import { PostgresDataSource } from '#src/datasources/postgres.datasource';
 import { inject, repository, BindingKey } from '@venizia/ignis';
 import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
 
@@ -445,8 +445,8 @@ export class CartRepository extends DefaultCRUDRepository<typeof cartTable> {
 
 ```typescript
 // src/repositories/order.repository.ts
-import { Order, OrderItem, type orderTable, type orderItemTable } from '@/models/order.model';
-import { PostgresDataSource } from '@/datasources/postgres.datasource';
+import { Order, OrderItem, type orderTable, type orderItemTable } from '#src/models/order.model';
+import { PostgresDataSource } from '#src/datasources/postgres.datasource';
 import { inject, repository, BindingKey } from '@venizia/ignis';
 import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
 

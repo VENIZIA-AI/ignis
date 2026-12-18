@@ -1,13 +1,13 @@
-import { AuditUserResolver } from '@/relational/core/models/enrichers';
+import { AuditUserResolver } from '#src/relational/core/models/enrichers/index';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { SQLiteIntegerBuilderInitial } from 'drizzle-orm/sqlite-core';
-import type { TSQLiteTextColumn } from '../columns';
+import type { TSQLiteTextColumn } from '../columns.ts';
 import { integer, text } from 'drizzle-orm/sqlite-core';
 import type {
   TColumnDefinitions,
   TUserAuditColumnOpts,
   TUserAuditEnricherOptions,
-} from '../common/types';
+} from '../common/types/index.ts';
 
 /** The column definitions with `createdBy` and `modifiedBy` user columns added. */
 export type TUserAuditEnricherResult<

@@ -1,5 +1,5 @@
 import { connect, type ConnectionOptions, type TLSSocket } from 'node:tls';
-import { BaseNetworkTCPClient, type INetworkTCPClientProps } from './base-tcp-client';
+import { BaseNetworkTCPClient, type INetworkTCPClientProps } from './base-tcp-client.ts';
 
 /** TLS TCP client (`node:tls` `connect`) on top of the shared base client; `options` are `tls.ConnectionOptions`. */
 export class NetworkTLSTCPClient extends BaseNetworkTCPClient<ConnectionOptions, TLSSocket> {

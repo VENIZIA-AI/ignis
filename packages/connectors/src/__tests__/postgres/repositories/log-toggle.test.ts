@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 import type { TRepositoryLogOptions } from '@venizia/ignis-kernel';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { PersistableRepository } from '@/relational/postgres/repositories';
-import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
-import { buildFakeConnector } from './fake-connector';
-import { StubDataSource } from './stub-data-source';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { PersistableRepository } from '#src/relational/postgres/repositories/index';
+import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
+import { buildFakeConnector } from './fake-connector.ts';
+import { StubDataSource } from './stub-data-source.ts';
 
 const table = pgTable('log_toggle_fixture', {
   id: serial('id').primaryKey(),

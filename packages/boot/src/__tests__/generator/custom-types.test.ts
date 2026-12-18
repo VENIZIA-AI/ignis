@@ -1,7 +1,7 @@
-import { AutoArtifactsLoader } from '@/bun/auto-loader';
-import { ArtifactStereotypes } from '@/generator/common';
-import { ArtifactIndexEmitter } from '@/generator/emitter';
-import { ArtifactScanner } from '@/generator/scanner';
+import { AutoArtifactsLoader } from '#src/bun/auto-loader';
+import { ArtifactStereotypes } from '#src/generator/common/index';
+import { ArtifactIndexEmitter } from '#src/generator/emitter';
+import { ArtifactScanner } from '#src/generator/scanner';
 import { describe, expect, test } from 'bun:test';
 import { join, resolve } from 'node:path';
 

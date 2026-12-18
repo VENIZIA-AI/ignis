@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/applications';
-import type { IApplicationConfigs, IApplicationInfo } from '@/applications';
+import { BaseApplication } from '#src/applications/index';
+import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/index';
 import { ControllerTransports } from '@venizia/ignis-kernel';
 import { AppEnvs } from '@venizia/ignis-helpers';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';

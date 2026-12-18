@@ -2,9 +2,9 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { MetadataRegistry, model } from '@venizia/ignis-kernel';
 import { integer, pgSchema, pgTable } from 'drizzle-orm/pg-core';
 import { integer as lite, sqliteTable } from 'drizzle-orm/sqlite-core';
-import { ModelFactory } from '@/relational/core/models/factory';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { BaseSqliteEntity } from '@/relational/sqlite/models';
+import { ModelFactory } from '#src/relational/core/models/factory';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
 
 const registry = MetadataRegistry.getInstance();
 const appSchema = pgSchema('billing');

@@ -1,7 +1,7 @@
-import { BaseHelper } from '@/modules/base';
+import { BaseHelper } from '#src/modules/base';
 import type { Deserializers, Serializers } from '@platformatic/kafka';
 import { ConfluentSchemaRegistry } from '@platformatic/kafka';
-import type { IKafkaSchemaRegistryOptions } from '../common/types';
+import type { IKafkaSchemaRegistryOptions } from '../common/types/index.ts';
 
 /** Wrapper around `@platformatic/kafka` ConfluentSchemaRegistry; exposes the registry for producer/consumer helpers to share. */
 export class KafkaSchemaRegistryHelper<

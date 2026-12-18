@@ -1,5 +1,5 @@
-import { ConstClass } from '@/common/const-class';
-import type { TConstValue } from '@/common';
+import { ConstClass } from '#src/common/const-class';
+import type { TConstValue } from '#src/common/index';
 
 /** Key size in bits assumed when an algorithm name carries no size suffix (see `getAlgorithmKeySize`). */
 export const DEFAULT_CIPHER_BITS = 256;

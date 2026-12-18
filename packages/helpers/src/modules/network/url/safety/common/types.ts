@@ -1,6 +1,6 @@
-import type { IDuration } from '@/common/constants/duration';
-import type { TConstValue } from '@/common/types';
-import type { URLSchemes } from './constants';
+import type { IDuration } from '#src/common/constants/duration';
+import type { TConstValue } from '#src/common/types/index';
+import type { URLSchemes } from './constants.ts';
 
 /** An origin written the way `new URL(origin).origin` writes it: scheme, host and a non-default port, nothing else. */
 export type TTrustedOrigin = `${TConstValue<typeof URLSchemes>}//${string}`;

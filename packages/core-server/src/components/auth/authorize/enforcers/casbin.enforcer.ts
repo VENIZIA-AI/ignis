@@ -22,12 +22,12 @@ import {
   type TAuthorizationDecision,
   type TCasbinDomainMatchingFunction,
 } from '@venizia/ignis-kernel';
-import { DomainHierarchyRoleManager } from '../role-managers/domain-hierarchy';
-import { CasbinModule } from './casbin-module';
-import { MembershipRoleManager } from '../role-managers/membership';
-import { ResourceRoleManager } from '../role-managers/resource';
-import { PolicyLineCodec } from './policy-line-codec';
-import { UserPolicyLineCache } from './user-policy-line-cache';
+import { DomainHierarchyRoleManager } from '../role-managers/domain-hierarchy.ts';
+import { CasbinModule } from './casbin-module.ts';
+import { MembershipRoleManager } from '../role-managers/membership.ts';
+import { ResourceRoleManager } from '../role-managers/resource.ts';
+import { PolicyLineCodec } from './policy-line-codec.ts';
+import { UserPolicyLineCache } from './user-policy-line-cache.ts';
 
 /** Payload shape for the scoped/custom path, matching defaultScopedPayloadFn(). */
 type TNormalizePayloadFn<E extends Env, TAction, TResource> = (opts: {

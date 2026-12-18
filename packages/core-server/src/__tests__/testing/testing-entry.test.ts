@@ -7,7 +7,7 @@ import {
   IsolationLevels,
   type IDatabaseExtraOptions,
 } from '@venizia/ignis-connectors/postgres';
-import { PostgresTransactionDouble, TransactionStates } from '@/testing';
+import { PostgresTransactionDouble, TransactionStates } from '#src/testing/index';
 
 /**
  * `@venizia/ignis/testing` re-exports `@venizia/ignis-connectors/testing`. Both are proved through

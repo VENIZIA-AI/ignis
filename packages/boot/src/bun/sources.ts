@@ -1,8 +1,8 @@
 import { getError } from '@venizia/ignis-helpers';
 import { existsSync } from 'node:fs';
 import { dirname, join, matchesGlob, relative, resolve, sep } from 'node:path';
-import { ArtifactStereotypes, type IScannedArtifact } from '../generator/common';
-import { ArtifactScanCache } from './scan-cache';
+import { ArtifactStereotypes, type IScannedArtifact } from '../generator/common/index.ts';
+import { ArtifactScanCache } from './scan-cache.ts';
 
 interface IArtifactScanner {
   scanWithReport(opts: { root: string; followReexports: boolean }): {

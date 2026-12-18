@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import type { webcrypto } from 'node:crypto';
-import { BaseHelper } from '@/modules/base';
-import { AbstractCryptoAlgorithm, AES, ECDH, RSA } from '@/modules/crypto/algorithms';
-import type { IECDHEncryptedPayload } from '@/modules/crypto/algorithms';
+import { BaseHelper } from '#src/modules/base';
+import { AbstractCryptoAlgorithm, AES, ECDH, RSA } from '#src/modules/crypto/algorithms/index';
+import type { IECDHEncryptedPayload } from '#src/modules/crypto/algorithms/index';
 
 /**
  * `ECDH` runs in a browser, so its base64 is `btoa`/`atob`, not `Buffer`. These tests hold the wire format

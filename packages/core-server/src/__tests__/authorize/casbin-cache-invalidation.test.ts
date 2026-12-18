@@ -8,11 +8,11 @@ import {
   type IAuthorizationEnforcer,
   type ICasbinEnforcerOptions,
   type TAuthorizationDecision,
-} from '@/components/auth/authorize';
+} from '#src/components/auth/authorize/index';
 import { Container } from '@venizia/ignis-kernel';
 import { BaseHelper } from '@venizia/ignis-helpers/core';
 import type { FilteredAdapter, Model } from 'casbin';
-import { createFreshRegistry } from './helpers';
+import { createFreshRegistry } from './helpers.ts';
 
 // Minimal RBAC model (no domain) — enough to extract p/g policy lines after a filtered load.
 const MODEL = `

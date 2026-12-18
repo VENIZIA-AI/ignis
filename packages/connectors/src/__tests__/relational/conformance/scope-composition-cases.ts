@@ -1,9 +1,9 @@
 import { ScopeFilters } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 import type { ITransaction, TWhere } from '@venizia/ignis-kernel';
-import { relatedRowsOf } from './related-rows';
-import type { TRepositoryPort } from './repository-port';
-import type { TScopeResolution } from './scope-resolution';
+import { relatedRowsOf } from './related-rows.ts';
+import type { TRepositoryPort } from './repository-port.ts';
+import type { TScopeResolution } from './scope-resolution.ts';
 
 /**
  * The access scope is a condition the caller can only NARROW. These cases run against both engines

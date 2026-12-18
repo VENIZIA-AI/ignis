@@ -1,7 +1,7 @@
-import type { IdType } from '@/models/common';
-import type { Authentication } from '../authenticate/common/constants';
-import type { Authorization } from '../authorize/common/constants';
-import type { IAuthUser } from '../authenticate/common/types';
+import type { IdType } from '#src/models/common/index';
+import type { Authentication } from '../authenticate/common/constants/index.ts';
+import type { Authorization } from '../authorize/common/constants/index.ts';
+import type { IAuthUser } from '../authenticate/common/types/index.ts';
 
 declare module 'hono' {
   interface ContextVariableMap {

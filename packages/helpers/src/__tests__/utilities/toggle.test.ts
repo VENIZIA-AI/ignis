@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import type { TToggle } from '../../common';
-import { Toggle } from '@/modules/parser/toggle';
+import type { TToggle } from '../../common/index.ts';
+import { Toggle } from '#src/modules/parser/toggle';
 
 type TOptions = { limit: number; label: string };
 

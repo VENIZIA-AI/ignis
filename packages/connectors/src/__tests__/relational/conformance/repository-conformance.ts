@@ -4,8 +4,12 @@ import {
   type IExtraOptions,
   type ITransaction,
 } from '@venizia/ignis-kernel';
-import type { TTableInsert, TTableObject, TTableSchemaWithId } from '@/relational/core/models';
-import type { DefaultRelationalRepository } from '@/relational/core/repositories';
+import type {
+  TTableInsert,
+  TTableObject,
+  TTableSchemaWithId,
+} from '#src/relational/core/models/index';
+import type { DefaultRelationalRepository } from '#src/relational/core/repositories/index';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { beforeEach, describe, expect, test } from 'bun:test';

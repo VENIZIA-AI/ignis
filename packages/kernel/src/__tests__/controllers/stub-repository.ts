@@ -1,8 +1,8 @@
-import { AbstractRepository } from '@/repositories';
-import type { TCount } from '@/repositories';
+import { AbstractRepository } from '#src/repositories/index';
+import type { TCount } from '#src/repositories/index';
 import type { TNullable } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import { untyped } from '../support/untyped';
+import { untyped } from '../support/untyped.ts';
 
 const denied = (opts: { method: string }): Promise<never> => {
   return Promise.reject(getError({ message: `[StubRepository][${opts.method}] is not stubbed` }));

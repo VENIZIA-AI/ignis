@@ -1,8 +1,8 @@
 import { describe, test, expect, beforeEach } from 'bun:test';
 
 import type { ICRUDRepository } from '@venizia/ignis-kernel';
-import { DefaultSearchRepository } from '@/search/typesense/repositories';
-import { FakeSearchDataSource, ProductDocument } from './fake-search-connector';
+import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
+import { FakeSearchDataSource, ProductDocument } from './fake-search-connector.ts';
 
 interface IProductDocument {
   id: string;

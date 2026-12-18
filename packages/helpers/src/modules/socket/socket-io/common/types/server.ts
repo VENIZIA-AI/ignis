@@ -1,11 +1,11 @@
-import { type RuntimeModules } from '@/common/constants';
-import { type IRedisHelper } from '@/modules/redis';
+import { type RuntimeModules } from '#src/common/constants/index';
+import { type IRedisHelper } from '#src/modules/redis/index';
 import type { ServerOptions } from 'socket.io';
 import {
   type TSocketIOAuthenticateFn,
   type TSocketIOClientConnectedFn,
   type TSocketIOValidateRoomFn,
-} from './hooks';
+} from './hooks.ts';
 
 /** Options shared by every Socket.IO server runtime. `authenticateTimeout` and `pingInterval` are milliseconds. */
 export interface ISocketIOServerBaseOptions {

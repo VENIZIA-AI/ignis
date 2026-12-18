@@ -1,16 +1,16 @@
-import type { IDatabaseTransaction } from '@/relational/postgres/datasources/common';
+import type { IDatabaseTransaction } from '#src/relational/postgres/datasources/common/index';
 import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { PGliteDefaultRepository } from './pglite-repositories';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { PGliteDefaultRepository } from './pglite-repositories.ts';
 import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll } from 'bun:test';
 import { integer, jsonb, pgTable, serial, text } from 'drizzle-orm/pg-core';
-import type { IConformanceHarness } from './repository-conformance';
-import { runRepositoryConformance } from './repository-conformance';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import type { IConformanceHarness } from './repository-conformance.ts';
+import { runRepositoryConformance } from './repository-conformance.ts';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /**
  * The model registry is a process-wide singleton keyed by table name, so a name shared with the

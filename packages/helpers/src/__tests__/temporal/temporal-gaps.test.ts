@@ -9,9 +9,9 @@ import {
   TemporalHelper,
   TemporalInclusivities,
   TemporalUnits,
-} from '@/modules/temporal';
-import type { TTemporalUnit } from '@/modules/temporal';
-import { PACKAGE_ROOT } from '../package/package-root';
+} from '#src/modules/temporal/index';
+import type { TTemporalUnit } from '#src/modules/temporal/index';
+import { PACKAGE_ROOT } from '../package/package-root.ts';
 import { Spawn } from '@venizia/dev-configs/testing';
 
 dayjs.extend(utc);

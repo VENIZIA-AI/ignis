@@ -1,6 +1,6 @@
 /** BunS3Helper tagging XML builder/parser - the hand-written replacement for a full XML parser (Task 4) */
 
-import { S3Signature } from '@/modules/storage/bun-s3/s3-signature';
+import { S3Signature } from '#src/modules/storage/bun-s3/s3-signature';
 import { describe, expect, test } from 'bun:test';
 
 describe('buildTaggingXML', () => {

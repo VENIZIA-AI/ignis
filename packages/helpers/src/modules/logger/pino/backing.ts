@@ -1,9 +1,9 @@
-import { Defaults } from '@/common/constants';
+import { Defaults } from '#src/common/constants/index';
 import pino from 'pino';
-import { LoggerConfig } from '../common';
+import { LoggerConfig } from '../common/index.ts';
 
-import { PINO_CUSTOM_LEVELS, type TPinoInstance } from './common';
-import { PinoDestination } from './destination';
+import { PINO_CUSTOM_LEVELS, type TPinoInstance } from './common/index.ts';
+import { PinoDestination } from './destination.ts';
 
 /** Owns the single pino instance every scope writes through, and the transport thread behind it. */
 export class PinoBackingLogger {

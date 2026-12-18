@@ -1,12 +1,12 @@
-import type { Binding } from '@/helpers/inversion';
+import type { Binding } from '#src/helpers/inversion/index';
 import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
-import type { IApplication, TArtifactIndexInput } from '../../applications';
-import type { BaseComponent } from '../../components';
-import type { BaseConfiguration } from '../../configurations';
-import type { IDataSource } from '../../datasources';
-import type { IBaseRepository } from '../../repositories';
-import type { TMixinOpts, TOptionsOf } from './options';
-import type { IService } from '../../services';
+import type { IApplication, TArtifactIndexInput } from '../../applications/index.ts';
+import type { BaseComponent } from '../../components/index.ts';
+import type { BaseConfiguration } from '../../configurations/index.ts';
+import type { IDataSource } from '../../datasources/index.ts';
+import type { IBaseRepository } from '../../repositories/index.ts';
+import type { TMixinOpts, TOptionsOf } from './options.ts';
+import type { IService } from '../../services/index.ts';
 
 /** Mixin contract for registering configuration classes on the application. */
 export interface IConfigurationMixin {

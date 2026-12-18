@@ -1,6 +1,11 @@
-import { ArtifactIndexHelper } from '@/applications/artifact-index';
-import { service } from '@/decorators';
-import { ArtifactTypes, BindingKey, BindingScopes, MetadataRegistry } from '@/helpers/inversion';
+import { ArtifactIndexHelper } from '#src/applications/artifact-index';
+import { service } from '#src/decorators/index';
+import {
+  ArtifactTypes,
+  BindingKey,
+  BindingScopes,
+  MetadataRegistry,
+} from '#src/helpers/inversion/index';
 import { describe, expect, test } from 'bun:test';
 
 describe('MetadataRegistry.artifacts', () => {

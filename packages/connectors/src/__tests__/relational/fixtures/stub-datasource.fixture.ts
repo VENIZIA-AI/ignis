@@ -1,11 +1,11 @@
-import { BaseRelationalDataSource } from '@/relational/core/datasources';
-import type { TRelationalTransactionOptions } from '@/relational/core/datasources';
+import { BaseRelationalDataSource } from '#src/relational/core/datasources/index';
+import type { TRelationalTransactionOptions } from '#src/relational/core/datasources/index';
 import type {
   IRelationalQueryDialect,
   IRelationalQueryExecutor,
-} from '@/relational/core/query/common';
-import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
-import { PostgresQueryExecutor } from '@/relational/postgres/query/executor';
+} from '#src/relational/core/query/common/index';
+import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
+import { PostgresQueryExecutor } from '#src/relational/postgres/query/executor';
 
 /** Never connected: hands a repository the Postgres dialect and executor and the connector a test stubbed. */
 export class StubDataSource extends BaseRelationalDataSource {

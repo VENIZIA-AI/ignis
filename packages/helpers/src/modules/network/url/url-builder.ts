@@ -1,6 +1,6 @@
-import { HTTP } from '@/common/constants/http';
-import { getError } from '@/modules/error';
-import { Echo } from '@/modules/parser/echo';
+import { HTTP } from '#src/common/constants/http';
+import { getError } from '#src/modules/error/index';
+import { Echo } from '#src/modules/parser/echo';
 
 const ABSOLUTE_URL_PATTERN = /^[a-z][a-z\d+.-]*:\/\//i;
 

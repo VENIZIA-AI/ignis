@@ -3,16 +3,16 @@ import { createClient, type Client } from '@libsql/client';
 import { datasource, model, RelationTypes, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll } from 'bun:test';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import type { TRelationConfig } from '@/relational/core/models/common';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
-import { BaseSqliteEntity } from '@/relational/sqlite/models';
+import type { TRelationConfig } from '#src/relational/core/models/common/index';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
 import {
   DefaultSqliteRepository,
   SoftDeletableSqliteRepository,
-} from '@/relational/sqlite/repositories';
-import { defineWhereGroupingCases, type IWhereGroupingContext } from './where-grouping-cases';
+} from '#src/relational/sqlite/repositories/index';
+import { defineWhereGroupingCases, type IWhereGroupingContext } from './where-grouping-cases.ts';
 
 const GROUP_TABLE = 'where_grouping_group';
 const ITEM_TABLE = 'where_grouping_item';

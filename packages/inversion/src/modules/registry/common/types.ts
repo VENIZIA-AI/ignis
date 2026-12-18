@@ -1,4 +1,4 @@
-import type { TBindingKey, TInjectTarget } from '@/common/types';
+import type { TBindingKey, TInjectTarget } from '#src/common/types';
 
 // No index signature: it would let a misspelled read (`metadata.optional`) compile as `any`.
 /** Metadata recorded for an injected property. */

@@ -10,19 +10,19 @@ import type { TNullable } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { alias, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
-import { BaseSqliteEntity } from '@/relational/sqlite/models';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
 import {
   DefaultSqliteRepository,
   SoftDeletableSqliteRepository,
-} from '@/relational/sqlite/repositories';
+} from '#src/relational/sqlite/repositories/index';
 import {
   defineFieldsSubqueryCases,
   FIELDS_SUBQUERY_SEED,
   subqueryWhere,
   type TSubqueryForm,
-} from './fields-subquery-cases';
+} from './fields-subquery-cases.ts';
 
 const columnsOf = () => {
   return {

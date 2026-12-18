@@ -1,5 +1,5 @@
-import { DomainHierarchyRoleManager } from '@/components/auth/authorize/role-managers/domain-hierarchy';
-import { MembershipRoleManager } from '@/components/auth/authorize/role-managers/membership';
+import { DomainHierarchyRoleManager } from '#src/components/auth/authorize/role-managers/domain-hierarchy';
+import { MembershipRoleManager } from '#src/components/auth/authorize/role-managers/membership';
 import { describe, expect, it } from 'bun:test';
 import type { ILogger } from '@venizia/ignis-helpers/core';
 

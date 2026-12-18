@@ -9,8 +9,8 @@ import {
   type TGetTokenExpiresFn,
 } from '@venizia/ignis-kernel';
 import { type Env } from 'hono';
-import { JoseLoader } from '../jose-loader';
-import { AbstractBearerTokenService } from './abstract.service';
+import { JoseLoader } from '../jose-loader/index.ts';
+import { AbstractBearerTokenService } from './abstract.service.ts';
 
 /** Symmetric JWT (JWS) token service with optional AES-encrypted payloads. */
 export class JWSTokenService<E extends Env = Env> extends AbstractBearerTokenService<E> {

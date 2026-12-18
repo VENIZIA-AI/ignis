@@ -287,8 +287,8 @@ export class PostgresDataSource extends BaseDataSource<IDataSourceConfigs> {
 
 ```typescript
 // src/repositories/user.repository.ts
-import { User, type userTable } from '@/models/user.model';
-import { PostgresDataSource } from '@/datasources/postgres.datasource';
+import { User, type userTable } from '#src/models/user.model';
+import { PostgresDataSource } from '#src/datasources/postgres.datasource';
 import { repository } from '@venizia/ignis';
 import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
 
@@ -300,8 +300,8 @@ export class UserRepository extends DefaultCRUDRepository<typeof userTable> {}
 
 ```typescript
 // src/repositories/room.repository.ts
-import { Room, RoomMember, type roomTable, type roomMemberTable } from '@/models/room.model';
-import { PostgresDataSource } from '@/datasources/postgres.datasource';
+import { Room, RoomMember, type roomTable, type roomMemberTable } from '#src/models/room.model';
+import { PostgresDataSource } from '#src/datasources/postgres.datasource';
 import { inject, repository, BindingKey } from '@venizia/ignis';
 import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
 
@@ -371,8 +371,8 @@ export class RoomRepository extends DefaultCRUDRepository<typeof roomTable> {
 
 ```typescript
 // src/repositories/message.repository.ts
-import { Message, DirectMessage, type messageTable, type directMessageTable } from '@/models/message.model';
-import { PostgresDataSource } from '@/datasources/postgres.datasource';
+import { Message, DirectMessage, type messageTable, type directMessageTable } from '#src/models/message.model';
+import { PostgresDataSource } from '#src/datasources/postgres.datasource';
 import { inject, repository, BindingKey } from '@venizia/ignis';
 import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
 
@@ -456,7 +456,7 @@ import { SocketIOBindingKeys } from '@venizia/ignis/socket-io';
 import { getError, Parser } from '@venizia/ignis-helpers';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TWhere } from '@venizia/ignis-filter';
-import type { TMessage } from '@/models/message.model';
+import type { TMessage } from '#src/models/message.model';
 import { ISocketIOClient, SocketIOServerHelper } from '@venizia/ignis-helpers/socket-io';
 import { Socket } from 'socket.io';
 import { MessageRepository } from '../repositories/message.repository';

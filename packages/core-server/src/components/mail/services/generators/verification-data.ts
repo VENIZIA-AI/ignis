@@ -1,4 +1,4 @@
-import { inject } from '@/metadata';
+import { inject } from '#src/metadata/index';
 import { BaseHelper } from '@venizia/ignis-helpers/core';
 // Interfaces are `import type`: with emitDecoratorMetadata on, a value import of a type-only name survives transpilation and the ESM named-import check fails at load.
 import type {
@@ -7,8 +7,8 @@ import type {
   IVerificationDataGenerator,
   IVerificationGenerationOptions,
   IVerificationTokenGenerator,
-} from '../../common';
-import { MailKeys } from '../../common';
+} from '../../common/index.ts';
+import { MailKeys } from '../../common/index.ts';
 
 const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;

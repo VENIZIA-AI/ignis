@@ -1,6 +1,6 @@
-import { AbstractDataSource } from '@/datasources';
-import { AbstractEntity } from '@/models';
-import { MetadataRegistry } from '@/helpers/inversion';
+import { AbstractDataSource } from '#src/datasources/index';
+import { AbstractEntity } from '#src/models/index';
+import { MetadataRegistry } from '#src/helpers/inversion/index';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 const { datasources, repositories, models } = MetadataRegistry.getInstance();

@@ -1,10 +1,10 @@
-import type { TArtifactCondition } from '@/helpers/inversion/common/types/artifact';
+import type { TArtifactCondition } from '#src/helpers/inversion/common/types/artifact';
 import type { TClass } from '@venizia/ignis-helpers/common';
-import type { BaseComponent } from '../../../components/base';
-import type { BaseConfiguration } from '../../../configurations/base';
-import type { IDataSource } from '../../../datasources';
-import type { IBaseRepository } from '../../../repositories/common/types/base-repository';
-import type { IService } from '../../../services/common/types';
+import type { BaseComponent } from '../../../components/base.ts';
+import type { BaseConfiguration } from '../../../configurations/base.ts';
+import type { IDataSource } from '../../../datasources/index.ts';
+import type { IBaseRepository } from '../../../repositories/common/types/base-repository.ts';
+import type { IService } from '../../../services/common/types.ts';
 
 /** The shape `@venizia/ignis-boot`'s generator emits and `registerArtifacts()` consumes. Fields are registered in this order. */
 export interface IArtifactIndex {

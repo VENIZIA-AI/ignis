@@ -1,12 +1,12 @@
 // Import order guard: see route-registration.test.ts.
-import '@/applications';
+import '#src/applications/index';
 
-import { BaseApplication } from '@/applications';
-import { ServerBootSteps } from '@/applications';
-import type { IApplicationConfigs, IArtifactIndex } from '@/applications';
-import { BaseRESTController } from '@/controllers';
-import { controller, get, inject, model, repository, service } from '@/metadata';
-import { ApplicationBootAssertion } from '@/testing';
+import { BaseApplication } from '#src/applications/index';
+import { ServerBootSteps } from '#src/applications/index';
+import type { IApplicationConfigs, IArtifactIndex } from '#src/applications/index';
+import { BaseRESTController } from '#src/controllers/index';
+import { controller, get, inject, model, repository, service } from '#src/metadata/index';
+import { ApplicationBootAssertion } from '#src/testing/index';
 import { z } from '@hono/zod-openapi';
 import {
   BasePostgresDataSource,

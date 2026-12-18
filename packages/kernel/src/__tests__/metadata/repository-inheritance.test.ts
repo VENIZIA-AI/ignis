@@ -1,11 +1,16 @@
-import { repository } from '@/decorators';
-import { AbstractEntity } from '@/models';
-import { BindingNamespaces } from '@/common/bindings';
-import { BindingKey, Container, MetadataKeys, MetadataRegistry } from '@/helpers/inversion';
+import { repository } from '#src/decorators/index';
+import { AbstractEntity } from '#src/models/index';
+import { BindingNamespaces } from '#src/common/bindings';
+import {
+  BindingKey,
+  Container,
+  MetadataKeys,
+  MetadataRegistry,
+} from '#src/helpers/inversion/index';
 import type { IInjectMetadata } from '@venizia/ignis-inversion';
 import type { TClass } from '@venizia/ignis-helpers/common';
 import { describe, expect, spyOn, test } from 'bun:test';
-import { ProbeDataSource } from '../support/artifact-fixtures';
+import { ProbeDataSource } from '../support/artifact-fixtures.ts';
 
 /** The schema is irrelevant here; `JSON.parse` returns the untyped shape the abstract signature asks for without a cast. */
 class ProbeModel extends AbstractEntity {

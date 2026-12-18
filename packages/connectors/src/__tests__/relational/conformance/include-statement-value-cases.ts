@@ -1,8 +1,14 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import * as drizzle from 'drizzle-orm';
-import { PostgresDataTypeEnricher, isoTimestamp as pgIsoTimestamp } from '@/relational/postgres';
-import { SqliteDataTypeEnricher, isoTimestamp as sqliteIsoTimestamp } from '@/relational/sqlite';
-import { captureRejection } from '../../meilisearch/connector/test-helpers';
+import {
+  PostgresDataTypeEnricher,
+  isoTimestamp as pgIsoTimestamp,
+} from '#src/relational/postgres/index';
+import {
+  SqliteDataTypeEnricher,
+  isoTimestamp as sqliteIsoTimestamp,
+} from '#src/relational/sqlite/index';
+import { captureRejection } from '../../meilisearch/connector/test-helpers.ts';
 import {
   errorTexts,
   expectExact,
@@ -10,7 +16,7 @@ import {
   selectOf,
   toolsOf,
   type IIncludeContext,
-} from './include-statement-harness';
+} from './include-statement-harness.ts';
 
 /** The PostgreSQL types the include refuses below the root. */
 const REFUSED = [

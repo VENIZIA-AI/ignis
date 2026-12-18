@@ -7,14 +7,14 @@ import type { Context, Env, Schema } from 'hono';
 import { Hono } from 'hono';
 import { cloneRawRequest } from 'hono/request';
 import { BodyLimits, type TRouteContext } from '@venizia/ignis-kernel';
-import { AppErrorMiddleware } from '@/middlewares/app-error/app-error.middleware';
-import type { AbstractGRPCController } from './abstract';
-import { GRPCError } from './errors';
-import { GRPCTimeoutGuard } from './timeout.guard';
-import { GRPCNativeCallStore } from './native/call.store';
-import type { IConnectNodeModule } from './native/common/types';
-import { GRPCNativeWriter } from './native/native.writer';
-import { GRPCSignalIterable } from './signal-iterable';
+import { AppErrorMiddleware } from '#src/middlewares/app-error/app-error.middleware';
+import type { AbstractGRPCController } from './abstract.ts';
+import { GRPCError } from './errors.ts';
+import { GRPCTimeoutGuard } from './timeout.guard.ts';
+import { GRPCNativeCallStore } from './native/call.store.ts';
+import type { IConnectNodeModule } from './native/common/types.ts';
+import { GRPCNativeWriter } from './native/native.writer.ts';
+import { GRPCSignalIterable } from './signal-iterable.ts';
 import type {
   IConnectAdapterResult,
   IConnectRPCModule,
@@ -22,7 +22,7 @@ import type {
   IGRPCNativeAdapterOptions,
   IRPCRegistration,
   TRPCMiddleware,
-} from './common/types';
+} from './common/types.ts';
 
 const CONNECT_RPC_MODULES = ['@connectrpc/connect'];
 const CONNECT_RPC_PROTOCOL_MODULE = '@connectrpc/connect/protocol';

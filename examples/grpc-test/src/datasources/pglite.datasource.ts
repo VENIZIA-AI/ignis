@@ -1,4 +1,4 @@
-import { EnvKeys } from '@/common/env-keys';
+import { EnvKeys } from '#src/common/env-keys';
 import { PGlite } from '@electric-sql/pglite';
 import { datasource, type TAnyDataSourceSchema } from '@venizia/ignis';
 import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';

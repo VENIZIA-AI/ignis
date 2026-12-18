@@ -1,4 +1,4 @@
-import { ArtifactTypes } from '@/helpers/inversion';
+import { ArtifactTypes } from '#src/helpers/inversion/index';
 import { describe, expect, test } from 'bun:test';
 
 describe('ArtifactTypes', () => {

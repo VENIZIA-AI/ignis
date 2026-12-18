@@ -4,15 +4,15 @@ import {
   ScopeFilterMissingBehaviors,
   type TAnyDataSourceSchema,
 } from '@venizia/ignis-kernel';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { PGliteDefaultRepository, PGliteSoftDeletableRepository } from './pglite-repositories';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { PGliteDefaultRepository, PGliteSoftDeletableRepository } from './pglite-repositories.ts';
 import type { PGlite } from '@electric-sql/pglite';
 import type { TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /**
  * End-to-end proof, against a real Postgres engine (PGlite), that `@model` settings.access

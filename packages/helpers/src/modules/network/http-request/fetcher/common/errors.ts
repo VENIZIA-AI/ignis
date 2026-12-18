@@ -1,4 +1,4 @@
-import { HTTP } from '@/common/constants';
+import { HTTP } from '#src/common/constants/index';
 import type { TErrorDefinition, TRegisterErrors } from '@venizia/ignis-inversion';
 import type { z } from 'zod';
 import { ApplicationError, ErrorScopes } from '@venizia/ignis-inversion';

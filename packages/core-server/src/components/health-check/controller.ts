@@ -1,5 +1,5 @@
-import { BaseRESTController, type TRouteContext } from '@/controllers';
-import { api, inject } from '@/metadata';
+import { BaseRESTController, type TRouteContext } from '#src/controllers/index';
+import { api, inject } from '#src/metadata/index';
 import { OpenAPIResponse } from '@venizia/ignis-kernel';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
 import { z } from '@hono/zod-openapi';
@@ -9,8 +9,8 @@ import {
   HealthCheckHeaders,
   HealthCheckRESTPaths,
   type IHealthCheckOptions,
-} from './common';
-import { HealthCheckReporter } from './reporter';
+} from './common/index.ts';
+import { HealthCheckReporter } from './reporter.ts';
 
 const RouteConfigs = {
   ROOT: {

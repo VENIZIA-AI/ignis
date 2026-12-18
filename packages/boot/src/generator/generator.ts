@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import type { IScanReport, IScannedArtifact } from './common';
-import { ArtifactIndexEmitter } from './emitter';
-import { ArtifactScanner } from './scanner';
+import type { IScanReport, IScannedArtifact } from './common/index.ts';
+import { ArtifactIndexEmitter } from './emitter.ts';
+import { ArtifactScanner } from './scanner.ts';
 
 /** Options for writing or checking the artifact index file. */
 export interface IGenerateOptions {

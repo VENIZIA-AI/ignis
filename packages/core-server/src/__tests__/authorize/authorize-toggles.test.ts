@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test';
-import { CustomGrantExpander } from '@/components/auth/authorize/adapters/custom-grant-expander';
-import { ScopedCasbinAdapter } from '@/components/auth/authorize/adapters/scoped-casbin';
+import { CustomGrantExpander } from '#src/components/auth/authorize/adapters/custom-grant-expander';
+import { ScopedCasbinAdapter } from '#src/components/auth/authorize/adapters/scoped-casbin/index';
 import type {
   ICasbinPolicySource,
   IScopedCasbinEntities,
-} from '@/components/auth/authorize/adapters/common';
-import { CasbinAuthorizationEnforcer } from '@/components/auth/authorize/enforcers/casbin.enforcer';
-import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '@/components/auth/authorize/enforcers/models/rbac-domain.model';
+} from '#src/components/auth/authorize/adapters/common/index';
+import { CasbinAuthorizationEnforcer } from '#src/components/auth/authorize/enforcers/casbin.enforcer';
+import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '#src/components/auth/authorize/enforcers/models/rbac-domain.model';
 import { CasbinEnforcerModelDrivers, type ICasbinEnforcerOptions } from '@venizia/ignis-kernel';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { Context } from 'hono';

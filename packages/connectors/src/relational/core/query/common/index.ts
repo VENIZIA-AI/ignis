@@ -1,3 +1,3 @@
-export * from './dialect';
-export * from './executor';
-export * from './update';
+export * from './dialect.ts';
+export * from './executor.ts';
+export * from './update.ts';

@@ -1,5 +1,5 @@
-import { SequentialQueueHelper } from '@/modules/queue';
-import { Execution } from '@/modules/execution';
+import { SequentialQueueHelper } from '#src/modules/queue/index';
+import { Execution } from '#src/modules/execution/index';
 import { describe, expect, test } from 'bun:test';
 import { AsyncLocalStorage } from 'node:async_hooks';
 

@@ -1,6 +1,6 @@
 import { Rejection } from '@venizia/dev-configs/testing';
 import { describe, expect, test } from 'bun:test';
-import type { TScopeResolution } from './scope-resolution';
+import type { TScopeResolution } from './scope-resolution.ts';
 
 /**
  * The write side of an access scope on a JSON member (`{ 'meta.merchantId': 'm-a' }`), against a real engine. The cases run

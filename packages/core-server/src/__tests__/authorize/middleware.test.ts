@@ -20,7 +20,7 @@ import {
   createFreshRegistry,
   TestAuthorizationEnforcer,
   type TTestRule,
-} from './helpers';
+} from './helpers.ts';
 
 describe('Enforcer Registry Middleware Flow', () => {
   const setupMiddlewareTest = (opts: {

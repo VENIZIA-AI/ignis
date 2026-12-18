@@ -1,11 +1,11 @@
-import type { IRelationalConnection, IRelationalDriver } from '@/relational/core/drivers';
-import { CommitOutcome } from '@/relational/core/drivers';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
+import type { IRelationalConnection, IRelationalDriver } from '#src/relational/core/drivers/index';
+import { CommitOutcome } from '#src/relational/core/drivers/index';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
 import type {
   IRelationalQueryDialect,
   IRelationalQueryExecutor,
-} from '@/relational/core/query/common';
-import { VirtualColumns } from '@/relational/core/query/virtual-columns';
+} from '#src/relational/core/query/common/index';
+import { VirtualColumns } from '#src/relational/core/query/virtual-columns';
 import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { ILogger } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-helpers/core';
@@ -16,16 +16,16 @@ import {
   type TRelationBuilder,
 } from '@venizia/ignis-kernel';
 import { is, Table } from 'drizzle-orm';
-import { AbstractRelationalDataSource } from './abstract';
+import { AbstractRelationalDataSource } from './abstract.ts';
 import type {
   IRelationalDataSource,
   IRelationalTransaction,
   TRelationalDataSourceOpening,
   TRelationalTransactionOptions,
-} from './common';
-import { RelationPairing } from './relation-pairing';
-import type { ITransactionEnd } from './transaction-lifecycle';
-import { TransactionLifecycle, TransactionStates } from './transaction-lifecycle';
+} from './common/index.ts';
+import { RelationPairing } from './relation-pairing.ts';
+import type { ITransactionEnd } from './transaction-lifecycle.ts';
+import { TransactionLifecycle, TransactionStates } from './transaction-lifecycle.ts';
 
 /** The handle `beginTransaction()` returns: the shared end rules over one acquired connection. On a failed end the connection is discarded rather than pooled - the next borrower would inherit an open transaction - and the error rethrown: a caller must never believe a failed COMMIT succeeded. */
 class ConnectionTransaction<TConnector>

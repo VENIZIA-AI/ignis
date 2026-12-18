@@ -1,8 +1,8 @@
 /** `filename*` carries the real name; `filename` is the ASCII fallback. Both must be legal header text. */
 
 import { describe, expect, test } from 'bun:test';
-import { HTTPResponseReader } from '@/modules/network/http-request/fetcher/common/response-reader';
-import { Multipart } from '@/modules/request/multipart';
+import { HTTPResponseReader } from '#src/modules/network/http-request/fetcher/common/response-reader';
+import { Multipart } from '#src/modules/request/multipart';
 
 const toHeaderValue = (opts: { filename: string }): string => {
   return Multipart.contentDisposition({

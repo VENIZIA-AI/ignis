@@ -1,5 +1,5 @@
-import { type TValueOf } from '../types';
-import * as HTTP from './http-groups';
+import { type TValueOf } from '../types/index.ts';
+import * as HTTP from './http-groups.ts';
 
 /**
  * HTTP constants, by group: `Headers`, `CorsHeaders`, `HeaderValues`, `Methods`, `Protocols` and `ResultCodes`. Header

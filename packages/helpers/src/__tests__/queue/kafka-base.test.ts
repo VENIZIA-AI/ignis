@@ -1,8 +1,8 @@
-import { getError, ApplicationError } from '@/modules/error';
-import { QueueHook } from '@/modules/queue/common';
-import { KafkaClientEvents, KafkaHealthStatuses } from '@/modules/queue/kafka/common/constants';
-import { BaseKafkaHelper } from '@/modules/queue/kafka/base';
-import type { TKafkaBrokerEventCallback } from '@/modules/queue/kafka/common/types';
+import { getError, ApplicationError } from '#src/modules/error/index';
+import { QueueHook } from '#src/modules/queue/common/index';
+import { KafkaClientEvents, KafkaHealthStatuses } from '#src/modules/queue/kafka/common/constants';
+import { BaseKafkaHelper } from '#src/modules/queue/kafka/base';
+import type { TKafkaBrokerEventCallback } from '#src/modules/queue/kafka/common/types/index';
 import type { Base, BaseOptions } from '@platformatic/kafka';
 import { EventEmitter } from 'node:events';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';

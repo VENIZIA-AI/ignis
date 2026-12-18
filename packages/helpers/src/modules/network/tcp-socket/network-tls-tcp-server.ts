@@ -4,7 +4,7 @@ import {
   type TLSSocket as SocketClient,
   type TlsOptions,
 } from 'node:tls';
-import { BaseNetworkTCPServer, type ITCPSocketServerOptions } from './base-tcp-server';
+import { BaseNetworkTCPServer, type ITCPSocketServerOptions } from './base-tcp-server.ts';
 
 type TTLSTCPServerOptions = Omit<
   ITCPSocketServerOptions<TlsOptions, Server, SocketClient>,

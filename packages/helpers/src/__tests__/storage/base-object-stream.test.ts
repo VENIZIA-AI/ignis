@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from 'bun:test';
 import type { Readable } from 'node:stream';
-import { BaseStorageHelper } from '@/modules/storage/base';
+import { BaseStorageHelper } from '#src/modules/storage/base';
 import type {
   IBucketInfo,
   IBucketRef,
@@ -12,7 +12,7 @@ import type {
   IObjectLocation,
   IObjectRef,
   IUploadFile,
-} from '@/modules/storage/common';
+} from '#src/modules/storage/common/index';
 
 /** The smallest backend: every operation but the base's own is unused. */
 class BareHelper extends BaseStorageHelper {

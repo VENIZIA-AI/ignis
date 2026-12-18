@@ -1,6 +1,6 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError, Parser } from '@venizia/ignis-helpers/core';
-import type { IPayloadFieldCodec, TJWTTokenRole } from './types';
+import type { IPayloadFieldCodec, TJWTTokenRole } from './types/index.ts';
 
 /** Ready-made payload field codecs, plus `build` to define one. A codec turns one JWT payload field into a string and back so it can ride through the encrypted payload envelope. */
 export class AuthenticationFieldCodecs {

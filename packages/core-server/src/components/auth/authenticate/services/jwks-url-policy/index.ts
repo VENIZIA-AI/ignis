@@ -1,1 +1,1 @@
-export * from './jwks-url-policy';
+export * from './jwks-url-policy.ts';

@@ -1,19 +1,19 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/applications';
-import { AppErrorMiddleware } from '@/middlewares';
-import { StaticAssetComponent } from '@/components/static-asset';
+import { BaseApplication } from '#src/applications/index';
+import { AppErrorMiddleware } from '#src/middlewares/index';
+import { StaticAssetComponent } from '#src/components/static-asset/index';
 import {
   StaticAssetBindingKeys,
   StaticAssetTokenStages,
   StaticAssetValidation,
   type TMetaLinkConfig,
   type TStaticAssetComponentOptions,
-} from '@/components/static-asset/common';
-import { StaticAssetCommitToken } from '@/components/static-asset/commit/commit-token';
+} from '#src/components/static-asset/common/index';
+import { StaticAssetCommitToken } from '#src/components/static-asset/commit/commit-token';
 import {
   StaticAssetUploadCommitService,
   StaticAssetUploadPolicyService,
-} from '@/components/static-asset/services';
+} from '#src/components/static-asset/services/index';
 import { z } from '@hono/zod-openapi';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
@@ -22,8 +22,8 @@ import type { IDuration, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 import { ControllerTransports, MetadataRegistry } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
-import type { TDirectUploadOptions } from './direct-upload-services';
-import { FakeStorageHelper } from './fake-storage.helper';
+import type { TDirectUploadOptions } from './direct-upload-services.ts';
+import { FakeStorageHelper } from './fake-storage.helper.ts';
 
 const SECRET = 'a-secret-nobody-else-has';
 const TEST_CONFIGS: IApplicationConfigs = {

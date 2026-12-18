@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { BFFEnvelope } from '@/envelope/encode';
-import type { IBFFRequestEnvelope } from '@/envelope/common';
-import { BFFRoles, SharedBFFTransport } from '@/transport/shared';
-import { ChannelMessageTypes } from '@/transport/shared/common';
+import { BFFEnvelope } from '#src/envelope/encode';
+import type { IBFFRequestEnvelope } from '#src/envelope/common/index';
+import { BFFRoles, SharedBFFTransport } from '#src/transport/shared/index';
+import { ChannelMessageTypes } from '#src/transport/shared/common/index';
 
 /**
  * A `Worker` stand-in that answers envelopes the way `WorkerApplication.listen()` does, so a leader

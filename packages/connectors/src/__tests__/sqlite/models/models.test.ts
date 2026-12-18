@@ -1,5 +1,5 @@
 import { SchemaTypes } from '@venizia/ignis-kernel';
-import type { TTableInsert, TTableObject } from '@/relational/sqlite/models';
+import type { TTableInsert, TTableObject } from '#src/relational/sqlite/models/index';
 import {
   BaseSqliteEntity,
   SqliteDataTypeEnricher,
@@ -7,7 +7,7 @@ import {
   SqlitePrincipalEnricher,
   SqliteTzEnricher,
   RelationalEntity,
-} from '@/relational/sqlite/models';
+} from '#src/relational/sqlite/models/index';
 import { describe, expect, test } from 'bun:test';
 import { sqliteTable, text } from 'drizzle-orm/sqlite-core';
 

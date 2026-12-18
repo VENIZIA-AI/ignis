@@ -1,6 +1,6 @@
-import { getError } from '@/modules/error';
-import { BullMQHelper } from '@/modules/queue/bullmq';
-import type { IRedisHelper } from '@/modules/redis';
+import { getError } from '#src/modules/error/index';
+import { BullMQHelper } from '#src/modules/queue/bullmq/index';
+import type { IRedisHelper } from '#src/modules/redis/index';
 import type { Job, Processor, Queue, QueueOptions, Worker, WorkerOptions } from 'bullmq';
 import { Cluster } from 'ioredis';
 import { EventEmitter } from 'node:events';

@@ -29,10 +29,10 @@ const { BOOT_MAPPINGS } = mappingModule as { BOOT_MAPPINGS: ReadonlyArray<IMappi
 /** The src module behind each specifier of this package. */
 const ENTRIES: Record<string, () => Promise<Record<string, unknown>>> = {
   '@venizia/ignis-boot': () => {
-    return import('../../index');
+    return import('../../index.ts');
   },
   '@venizia/ignis-boot/generator': () => {
-    return import('../../generator');
+    return import('../../generator/index.ts');
   },
 };
 

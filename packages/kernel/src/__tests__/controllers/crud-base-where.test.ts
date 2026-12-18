@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import type { Env } from 'hono';
 import type { TFilter, TWhere } from '@venizia/ignis-filter';
-import type { AbstractEntity } from '@/models';
-import type { AbstractRepository } from '@/repositories';
-import type { TRouteContext } from '@/controllers/common';
-import { ReadableCRUDController } from '@/controllers/factory/crud';
-import { controller as controllerDecorator } from '@/decorators';
-import type { TAnyObjectSchema } from '@/controllers/common/schema-builders';
+import type { AbstractEntity } from '#src/models/index';
+import type { AbstractRepository } from '#src/repositories/index';
+import type { TRouteContext } from '#src/controllers/common/index';
+import { ReadableCRUDController } from '#src/controllers/factory/crud/index';
+import { controller as controllerDecorator } from '#src/decorators/index';
+import type { TAnyObjectSchema } from '#src/controllers/common/schema-builders';
 
 type TRow = { id: string; tenantId: string; status?: string };
 

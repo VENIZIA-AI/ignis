@@ -47,6 +47,9 @@
   ],
   "main": "./dist/esm/index.js",
   "types": "./dist/esm/index.d.ts",
+  "imports": {
+    "#src/*": "./src/*.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/esm/index.d.ts",
@@ -101,7 +104,6 @@
     "eslint": "catalog:",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
-    "tsc-alias": "catalog:",
     "typescript": "catalog:"
   },
   "peerDependencies": {

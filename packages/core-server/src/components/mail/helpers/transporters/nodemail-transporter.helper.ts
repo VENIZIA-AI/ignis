@@ -7,9 +7,9 @@ import type {
   INodemailerTransporter,
   TNodemailerConfig,
   TNodemailerModule,
-} from '../../common';
-import { MailAttachment } from '../../message/attachment';
-import { MailMessage } from '../../message/message';
+} from '../../common/index.ts';
+import { MailAttachment } from '../../message/attachment.ts';
+import { MailMessage } from '../../message/message.ts';
 
 /** SMTP transport on `nodemailer`, with its file and URL access switched off. */
 export class NodemailerTransportHelper extends BaseHelper implements IMailTransport {

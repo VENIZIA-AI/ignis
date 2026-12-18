@@ -1,10 +1,10 @@
 import { describe, test, expect } from 'bun:test';
 import { newModelFromString } from 'casbin';
-import { BaseFilteredAdapter } from '@/components/auth/authorize/adapters/base-filtered';
+import { BaseFilteredAdapter } from '#src/components/auth/authorize/adapters/base-filtered';
 import type {
   ICasbinPolicyFilter,
   ICasbinPolicySource,
-} from '@/components/auth/authorize/adapters/common';
+} from '#src/components/auth/authorize/adapters/common/index';
 
 /** The base is a thin, read-only template, so a tiny subclass exercises every branch - the only abstract member is loadFilteredPolicy. */
 

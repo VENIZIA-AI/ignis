@@ -1,7 +1,7 @@
-import { BaseLogger } from '../base';
-import { type ILogger, type TLogLevel } from '../common';
-import { LogFormat } from '../formatting';
-import { PinoBackingLogger } from './backing';
+import { BaseLogger } from '../base.ts';
+import { type ILogger, type TLogLevel } from '../common/index.ts';
+import { LogFormat } from '../formatting/index.ts';
+import { PinoBackingLogger } from './backing.ts';
 
 /** pino provider satisfying `ILoggerProvider`, staying pino-native: numeric levels, `msg`, epoch `time`, pid/hostname pass through unchanged. No custom-instance param on `get()` unlike `WinstonLogger.get` - advanced/test injection goes through `PinoBackingLogger.set()`. */
 export class PinoLogger extends BaseLogger {

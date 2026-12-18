@@ -1,10 +1,10 @@
 #!/usr/bin/env bun
-import '../common/install-quiet-logger';
+import '../common/install-quiet-logger.ts';
 import { relative } from 'node:path';
 import { parseArgs } from 'node:util';
-import { ArtifactIndexEmitter, ArtifactIndexGenerator } from '../generator';
-import type { IScannedArtifact } from '../generator';
-import { writeLine } from './write-line';
+import { ArtifactIndexEmitter, ArtifactIndexGenerator } from '../generator/index.ts';
+import type { IScannedArtifact } from '../generator/index.ts';
+import { writeLine } from './write-line.ts';
 
 const USAGE =
   'ignis-artifacts <generate|check> [--root src] [--out src/generated/artifacts.ts] [--ignore a,b] [--export GeneratedArtifacts] [--source-module <specifier>]...';

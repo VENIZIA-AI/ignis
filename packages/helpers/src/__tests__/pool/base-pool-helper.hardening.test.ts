@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { BasePoolHelper } from '@/modules/pool';
+import { BasePoolHelper } from '#src/modules/pool/index';
 
 // --- Fixtures / helpers ---
 

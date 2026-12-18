@@ -5,18 +5,21 @@ import { getError } from '@venizia/ignis-helpers/core';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 
 import { datasource, model, repository } from '@venizia/ignis-kernel';
-import { DuckTyping } from '@/common/internal';
-import { BaseSearchDataSource } from '@/search/core/datasources';
-import { type ISearchConnector } from '@/search/core';
-import { type ISearchDataSourceOptions } from '@/search/core/datasources';
-import { BasePostgresEntity } from '@/relational/postgres/models';
+import { DuckTyping } from '#src/common/internal/index';
+import { BaseSearchDataSource } from '#src/search/core/datasources/index';
+import { type ISearchConnector } from '#src/search/core/index';
+import { type ISearchDataSourceOptions } from '#src/search/core/datasources/index';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
 import {
   BaseSearchEntity,
   SearchCollectionFactory,
   field,
   type ISearchCollectionDefinition,
-} from '@/search/core/models';
-import { type ISearchQueryDialect, SearchFilterOutcomes } from '@/search/core/repositories/common';
+} from '#src/search/core/models/index';
+import {
+  type ISearchQueryDialect,
+  SearchFilterOutcomes,
+} from '#src/search/core/repositories/common/index';
 import { MetadataRegistry } from '@venizia/ignis-kernel';
 
 /** A fake that carries only the members a test reaches, stated as a guard so it can be handed over as the connector. */

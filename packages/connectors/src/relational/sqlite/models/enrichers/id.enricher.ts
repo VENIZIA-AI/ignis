@@ -1,5 +1,5 @@
 import { CoreErrorCodes, getError } from '@venizia/ignis-helpers/core';
-import { DefaultStringId } from '@/relational/core/models/enrichers/default-string-id';
+import { DefaultStringId } from '#src/relational/core/models/enrichers/default-string-id';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { HasDefault, HasRuntimeDefault, IsPrimaryKey, NotNull } from 'drizzle-orm';
 import type {
@@ -7,7 +7,7 @@ import type {
   SQLiteTextBuilderInitial,
 } from 'drizzle-orm/sqlite-core';
 import { integer, text } from 'drizzle-orm/sqlite-core';
-import type { TColumnDefinitions, TIdEnricherOptions } from '../common/types';
+import type { TColumnDefinitions, TIdEnricherOptions } from '../common/types/index.ts';
 
 type TStringIdCol = HasRuntimeDefault<
   HasDefault<

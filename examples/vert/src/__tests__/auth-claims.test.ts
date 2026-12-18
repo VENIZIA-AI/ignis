@@ -3,7 +3,7 @@ import type { IJWTTokenPayload, TContext } from '@venizia/ignis';
 import { describe, expect, test } from 'bun:test';
 import type { Env } from 'hono';
 // The augmentation of `IAuthUser` is part of the program through this import.
-import '@/common/auth-claims';
+import '#src/common/auth-claims';
 
 type TRoles = Array<string | { identifier: string }> | undefined;
 

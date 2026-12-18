@@ -17,16 +17,16 @@ import {
   type IMailMessage,
   type IMailTransport,
   type TMailOptions,
-} from '@/components/mail/common';
-import { MailComponent } from '@/components/mail/component';
+} from '#src/components/mail/common/index';
+import { MailComponent } from '#src/components/mail/component/index';
 import {
   AmazonSESTransportHelper,
   MailgunTransportHelper,
   NodemailerTransportHelper,
-} from '@/components/mail/helpers/transporters';
-import { MailService } from '@/components/mail/services';
+} from '#src/components/mail/helpers/transporters/index';
+import { MailService } from '#src/components/mail/services/index';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { FakeMailTransport, MailTestApplication, wrongShape } from './fakes';
+import { FakeMailTransport, MailTestApplication, wrongShape } from './fakes.ts';
 import { Spawn } from '@venizia/dev-configs/testing';
 
 const PATH_REFUSED = 'core.mail.attachment_path_refused';

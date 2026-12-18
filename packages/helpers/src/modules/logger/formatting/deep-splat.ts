@@ -1,6 +1,6 @@
-import { Redact } from '@/common/redact';
+import { Redact } from '#src/common/redact';
 import util from 'node:util';
-import { ErrorPrettier } from './error-prettier';
+import { ErrorPrettier } from './error-prettier.ts';
 
 /** The placeholders `util.format` understands. `%%` is an escape, not a placeholder. */
 const PLACEHOLDER_PATTERN = /%[sjdifoOc%]/g;

@@ -4,6 +4,9 @@
   "private": true,
   "description": "IGNIS as a Backend-for-Frontend inside a browser Worker - the same controllers, served from PGlite in OPFS, with no server running",
   "type": "module",
+  "imports": {
+    "#src/*": "./src/worker/*.js"
+  },
   "scripts": {
     "server:dev": "APP_ENV_PGLITE_DATA_DIR=opfs-ahp://ignis-browser-bff vite --config .configs/builders/vite.config.ts",
     "compile": "sh scripts/compile.sh",

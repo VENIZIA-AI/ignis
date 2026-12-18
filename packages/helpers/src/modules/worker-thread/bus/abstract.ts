@@ -1,7 +1,7 @@
-import { type TValueOrPromise } from '@/common/types';
-import { BaseHelper } from '@/modules/base';
+import { type TValueOrPromise } from '#src/common/types/index';
+import { BaseHelper } from '#src/modules/base';
 import { type MessagePort, type Transferable } from 'node:worker_threads';
-import { type IWorkerBus, type IWorkerMessageBusHandler } from '../common';
+import { type IWorkerBus, type IWorkerMessageBusHandler } from '../common/index.ts';
 
 /** Base for a bus over a `MessagePort`: incoming messages go to `handler`, outgoing ones through `postMessage`. */
 export abstract class AbstractWorkerBusHelper<IConsumePayload, IPublishPayload>

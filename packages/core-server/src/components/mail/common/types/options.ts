@@ -1,5 +1,5 @@
 import type SMTPTransport from 'nodemailer/lib/smtp-transport';
-import type { IMailTransport } from './message';
+import type { IMailTransport } from './message.ts';
 
 /** Options shared by every mail provider. */
 export interface IBaseMailOptions {

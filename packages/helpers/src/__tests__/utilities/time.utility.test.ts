@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { Execution } from '@/modules/execution';
-import { Timing } from '@/modules/timing';
+import { Execution } from '#src/modules/execution/index';
+import { Timing } from '#src/modules/timing/index';
 
 describe('sleep', () => {
   test('resolves after at least the requested delay', async () => {

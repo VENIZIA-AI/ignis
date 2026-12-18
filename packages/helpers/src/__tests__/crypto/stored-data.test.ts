@@ -1,10 +1,10 @@
 import { describe, expect, spyOn, test } from 'bun:test';
 // `node:crypto` is the REFERENCE here only: it proves what the old implementation read and wrote.
 import C from 'node:crypto';
-import { AES, type AESAlgorithmType } from '../../modules/crypto/algorithms/aes.algorithm';
-import { RSA } from '../../modules/crypto/algorithms/rsa.algorithm';
+import { AES, type AESAlgorithmType } from '../../modules/crypto/algorithms/aes.algorithm.ts';
+import { RSA } from '../../modules/crypto/algorithms/rsa.algorithm.ts';
 import fixtures from './fixtures/stored-ciphertexts.json';
-import { Rejection } from './rejection';
+import { Rejection } from './rejection.ts';
 
 /**
  * Known-answer fixtures recorded with the synchronous `node:crypto` implementation, before `AES`,

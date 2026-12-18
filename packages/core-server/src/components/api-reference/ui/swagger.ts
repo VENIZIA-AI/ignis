@@ -1,5 +1,5 @@
 import type { Context, Next } from 'hono';
-import type { IUIConfig, IUIProvider } from '../common';
+import type { IUIConfig, IUIProvider } from '../common/index.ts';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 
 /** Renders the Swagger UI. Needs the optional `@hono/swagger-ui` package, and throws on render when it is not installed. */

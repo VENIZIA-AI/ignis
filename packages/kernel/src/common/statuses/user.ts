@@ -1,4 +1,4 @@
-import { CommonStatuses } from './common';
+import { CommonStatuses } from './common.ts';
 import { ConstClass } from '@venizia/ignis-helpers/common';
 
 /** User statuses. */

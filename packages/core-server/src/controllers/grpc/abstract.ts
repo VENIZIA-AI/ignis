@@ -11,7 +11,7 @@ import {
 } from '@venizia/ignis-kernel';
 import type { Env, Schema } from 'hono';
 import { Hono } from 'hono';
-import { GRPCRequestAdapter } from './adapter';
+import { GRPCRequestAdapter } from './adapter.ts';
 import type {
   IConnectRPCModule,
   IGRPCBindRouteOptions,
@@ -23,7 +23,7 @@ import type {
   IRPCRegistration,
   TRPCHandler,
   TRPCMiddleware,
-} from './common/types';
+} from './common/types.ts';
 
 /** Abstract base class for gRPC controllers, providing RPC registration and ConnectRPC integration. */
 export abstract class AbstractGRPCController<

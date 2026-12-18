@@ -1,7 +1,7 @@
 /** Kafka Producer Integration Test */
 
 import { jsonSerializer, serializersFrom, stringSerializer } from '@platformatic/kafka';
-import { KafkaProducerHelper } from '../../modules/queue/kafka';
+import { KafkaProducerHelper } from '../../modules/queue/kafka/index.ts';
 
 // --- Configuration - fill in your broker addresses and credentials ---
 

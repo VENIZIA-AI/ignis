@@ -1,8 +1,8 @@
 import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { SqliteFilterBuilder } from '@/relational/sqlite/query/filter';
-import type { ISearchQueryDialect } from '@/search/core/repositories/common';
-import { MeilisearchQueryDialect } from '@/search/meilisearch/repositories/dialect/query-dialect';
-import { TypesenseQueryDialect } from '@/search/typesense/repositories/dialect/query-dialect';
+import { SqliteFilterBuilder } from '#src/relational/sqlite/query/filter';
+import type { ISearchQueryDialect } from '#src/search/core/repositories/common/index';
+import { MeilisearchQueryDialect } from '#src/search/meilisearch/repositories/dialect/query-dialect';
+import { TypesenseQueryDialect } from '#src/search/typesense/repositories/dialect/query-dialect';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';

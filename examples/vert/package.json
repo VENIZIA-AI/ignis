@@ -9,6 +9,9 @@
     "email": "developer@venizia.ai",
     "url": "https://venizia.ai"
   },
+  "imports": {
+    "#src/*": "./src/*.js"
+  },
   "scripts": {
     "server:dev": "NODE_ENV=development bun run src/index.ts",
     "compile": "bun scripts/compile.ts",
@@ -46,7 +49,6 @@
     "eslint": "catalog:",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
-    "tsc-alias": "catalog:",
     "typescript": "catalog:"
   },
   "engines": {

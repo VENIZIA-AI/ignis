@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { CredentialHash } from '@/modules/crypto';
-import { Rejection } from './rejection';
+import { CredentialHash } from '#src/modules/crypto/index';
+import { Rejection } from './rejection.ts';
 
 /**
  * Hashes written by the `bcrypt` package 6.0.0 (cost 4), kept as fixtures so the helper is proven against

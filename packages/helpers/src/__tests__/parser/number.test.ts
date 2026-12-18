@@ -1,5 +1,5 @@
-import { Parser } from '@/modules/parser';
-import { round } from '@/modules/parser/round';
+import { Parser } from '#src/modules/parser/index';
+import { round } from '#src/modules/parser/round';
 import { describe, expect, test } from 'bun:test';
 
 /** What the old `toInt` and `toFloat` answered `0` for. */

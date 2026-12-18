@@ -541,10 +541,6 @@ Use the centralized TypeScript configs:
   "compilerOptions": {
     "outDir": "dist",
     "rootDir": "src",
-    "baseURL": "src",
-    "paths": {
-      "@/*": ["./*"]
-    },
     "experimentalDecorators": true,
     "useDefineForClassFields": false
   },

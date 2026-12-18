@@ -1,11 +1,11 @@
-import { Parser } from '@/modules/parser';
-import { Execution, ExecutionFrames } from '@/modules/execution';
+import { Parser } from '#src/modules/parser/index';
+import { Execution, ExecutionFrames } from '#src/modules/execution/index';
 import { Worker, type WorkerOptions } from 'node:worker_threads';
 
-import { type TValueOrPromise } from '@/common/types';
-import { getError } from '@/modules/error';
-import { type IWorker } from '../common';
-import { AbstractWorkerHelper } from './abstract';
+import { type TValueOrPromise } from '#src/common/types/index';
+import { getError } from '#src/modules/error/index';
+import { type IWorker } from '../common/index.ts';
+import { AbstractWorkerHelper } from './abstract.ts';
 
 /** Starts a `Worker` from `path` and routes its events to `eventHandlers`, or logs them when no handler is given. A throwing handler is logged, not rethrown. */
 export class BaseWorkerHelper<MessageType> extends AbstractWorkerHelper<MessageType> {

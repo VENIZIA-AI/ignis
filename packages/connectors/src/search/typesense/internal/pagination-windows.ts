@@ -1,4 +1,4 @@
-import type { ISearchResult } from '@/search/core';
+import type { ISearchResult } from '#src/search/core/index';
 
 /** `--max-per-page`: Typesense refuses a page larger than this, so a bigger caller limit is served as consecutive windows of one multi_search call rather than as several calls. */
 export const MAX_HITS_PER_PAGE = 250;

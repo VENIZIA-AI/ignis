@@ -1,5 +1,5 @@
-import { ArtifactScanCache, ArtifactSources } from '@/bun';
-import { ArtifactScanner } from '@/generator';
+import { ArtifactScanCache, ArtifactSources } from '#src/bun/index';
+import { ArtifactScanner } from '#src/generator/index';
 import { describe, expect, test } from 'bun:test';
 import {
   cpSync,

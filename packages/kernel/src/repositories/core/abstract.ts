@@ -1,7 +1,7 @@
-import type { DataSourceRoot } from '@/datasources';
-import type { AbstractEntity, IdType } from '@/models';
-import type { IModelMetadata } from '@/helpers/inversion';
-import { MetadataRegistry } from '@/helpers/inversion';
+import type { DataSourceRoot } from '#src/datasources/index';
+import type { AbstractEntity, IdType } from '#src/models/index';
+import type { IModelMetadata } from '#src/helpers/inversion/index';
+import { MetadataRegistry } from '#src/helpers/inversion/index';
 import type { TClass, TNullable } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import { Resolver } from '@venizia/ignis-helpers/common';
@@ -16,16 +16,16 @@ import type {
   TFindOptions,
   TFindRangeOptions,
   TRepositoryOperationScope,
-} from '../common';
+} from '../common/index.ts';
 // The file, not the `../common` barrel: the barrel re-exports the OpenAPI schemas, and this module is
 // on the `./repository` entry, which must load without `@hono/zod-openapi` installed.
 import {
   DEFAULT_MAX_LIMIT,
   RepositoryErrorCodes,
   RepositoryOperationScopes,
-} from '../common/constants';
-import { RequestFilterGuard } from '../common/request-filter-guard';
-import type { IRequestFilterJudge, IRequestFilterShape } from '../common/request-filter-guard';
+} from '../common/constants.ts';
+import { RequestFilterGuard } from '../common/request-filter-guard.ts';
+import type { IRequestFilterJudge, IRequestFilterShape } from '../common/request-filter-guard.ts';
 import type {
   TByIdFilter,
   TFields,

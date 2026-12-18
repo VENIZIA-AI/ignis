@@ -4,7 +4,7 @@ import {
   ScopeThrough,
   type IModelSettings,
   type TModelAccessSettings,
-} from '@/index';
+} from '#src/index';
 
 /** What `ModelFactory.defineEntity` builds, reduced to the part `ScopeThrough.of` reads. */
 const VariantBase = {

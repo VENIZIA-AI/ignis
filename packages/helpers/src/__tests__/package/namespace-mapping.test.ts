@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import path from 'node:path';
-import { PACKAGE_ROOT } from './package-root';
+import { PACKAGE_ROOT } from './package-root.ts';
 
 /**
  * The functions of `@venizia/ignis-helpers` that moved into classes, and the codemod table that is the only

@@ -4,7 +4,7 @@ import {
   TokenUIDHelper,
   UIDTokenEncodings,
 } from '@venizia/ignis-helpers/core';
-import type { IVerificationTokenGenerator } from '../../common';
+import type { IVerificationTokenGenerator } from '../../common/index.ts';
 
 /**
  * Generates base64url tokens from random bytes, through `TokenUIDHelper`. `generateToken` throws

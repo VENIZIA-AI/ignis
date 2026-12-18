@@ -6,15 +6,15 @@ import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterEach, beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { pgTable, serial, text } from 'drizzle-orm/pg-core';
-import type { TRelationalDataSourceOpening } from '@/relational/core/datasources/common';
-import type { TTableInsert, TTableObject } from '@/relational/core/models';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import type { TRelationalConnector } from '@/relational/postgres/drivers';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
-import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import type { TRelationalDataSourceOpening } from '#src/relational/core/datasources/common/index';
+import type { TTableInsert, TTableObject } from '#src/relational/core/models/index';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import type { TRelationalConnector } from '#src/relational/postgres/drivers/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { DefaultCRUDRepository } from '#src/relational/postgres/repositories/index';
+import type { IDatabaseExtraOptions } from '#src/relational/postgres/repositories/common/index';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 // A PGlite instance starts a Postgres in WebAssembly. Set only on the files whose tests CI logs showed over the
 // threshold: up to 9.1 s here, in a parallel run on a small runner.

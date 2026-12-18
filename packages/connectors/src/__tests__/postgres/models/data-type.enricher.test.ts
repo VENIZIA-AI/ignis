@@ -1,4 +1,4 @@
-import { PostgresDataTypeEnricher } from '@/relational/postgres/models';
+import { PostgresDataTypeEnricher } from '#src/relational/postgres/models/index';
 import { describe, expect, test } from 'bun:test';
 import { pgTable } from 'drizzle-orm/pg-core';
 

@@ -1,5 +1,5 @@
-import { Modular } from '@/modules/modular';
-import { ProjectRootRegistry } from '@/registries/project-root.registry';
+import { Modular } from '#src/modules/modular/index';
+import { ProjectRootRegistry } from '#src/registries/project-root.registry';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 describe('ProjectRootRegistry', () => {

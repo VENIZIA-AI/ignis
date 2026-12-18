@@ -1,10 +1,10 @@
-import type { BaseApplication } from '@/applications/base';
+import type { BaseApplication } from '#src/applications/base';
 import { BaseComponent } from '@venizia/ignis-kernel';
 import { inject } from '@venizia/ignis-kernel';
 import { CoreBindings } from '@venizia/ignis-kernel';
 import { getError, Toggle } from '@venizia/ignis-helpers/core';
 import { type TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { AuthorizeReadChecker } from '../read-permission';
+import { AuthorizeReadChecker } from '../read-permission/index.ts';
 import {
   AuthorizationEnforcerRegistry,
   AuthorizeBindingKeys,

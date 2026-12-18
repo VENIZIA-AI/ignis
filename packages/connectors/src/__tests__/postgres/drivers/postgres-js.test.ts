@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { PostgresJsDriver } from '@/relational/postgres/drivers/postgres-js';
-import { run } from './conformance/driver-conformance';
-import { createFakeSQL } from './fake-postgres-js-client';
+import { PostgresJsDriver } from '#src/relational/postgres/drivers/postgres-js';
+import { run } from './conformance/driver-conformance.ts';
+import { createFakeSQL } from './fake-postgres-js-client.ts';
 
 type TSchema = Record<string, never>;
 

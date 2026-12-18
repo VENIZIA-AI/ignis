@@ -1,4 +1,4 @@
-import { CurrentUser } from '@/common/current-user';
+import { CurrentUser } from '#src/common/current-user';
 import { model } from '@venizia/ignis';
 import {
   ModelFactory,

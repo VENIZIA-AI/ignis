@@ -1,2 +1,2 @@
-export * from './common';
-export * from './internal';
+export * from './common/index.ts';
+export * from './internal/index.ts';

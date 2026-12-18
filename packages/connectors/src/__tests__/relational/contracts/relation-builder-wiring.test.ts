@@ -7,10 +7,10 @@ import { RelationTypes } from '@venizia/ignis-kernel';
 // as a side effect of that module loading. Referencing `BaseRelationalDataSource` below - and only
 // this reference - is what guarantees the install has run before `datasources.schema()` is exercised. A
 // later "unused import" cleanup that deletes this import would silently disable this test's guard.
-import { BaseRelationalDataSource } from '@/relational/core';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import type { TRelationConfig } from '@/relational/core/models/common';
+import { BaseRelationalDataSource } from '#src/relational/core/index';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import type { TRelationConfig } from '#src/relational/core/models/common/index';
 import { MetadataRegistry } from '@venizia/ignis-kernel';
 
 const parentTable = pgTable('relation_wiring_parent', {

@@ -3,11 +3,11 @@
 // file must never import - `policy.ts` is re-exported from the `./core` subpath and is gated by
 // `make purity`.
 
-import { HTTP } from '@/common/constants';
-import { getError } from '@/modules/error';
-import { URLSafetyDefaults, URLSchemes } from './common/constants';
-import { URLSafetyErrors, URLSafetyRefusal } from './common/errors';
-import type { IURLSafetyPolicy } from './common/types';
+import { HTTP } from '#src/common/constants/index';
+import { getError } from '#src/modules/error/index';
+import { URLSafetyDefaults, URLSchemes } from './common/constants.ts';
+import { URLSafetyErrors, URLSafetyRefusal } from './common/errors.ts';
+import type { IURLSafetyPolicy } from './common/types.ts';
 
 /** Everything about a url that can be decided without touching the network. */
 export class URLPolicy {

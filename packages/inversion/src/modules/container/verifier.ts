@@ -1,7 +1,7 @@
-import type { TClass } from '@/common/types';
-import type { IBinding } from '../binding/common/types';
-import { getError } from '../error';
-import type { IContainer } from './common/types';
+import type { TClass } from '#src/common/types';
+import type { IBinding } from '../binding/common/types.ts';
+import { getError } from '../error/index.ts';
+import type { IContainer } from './common/types.ts';
 
 /** A class (matched exactly, never by subclass), a class name, or a binding key. */
 export type TBindingSkip = TClass<unknown> | string;

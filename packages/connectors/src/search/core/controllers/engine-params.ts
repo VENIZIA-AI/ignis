@@ -1,6 +1,6 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import type { TMultiSearchInput, TSearchInput } from '@/search/core/repositories/common';
+import type { TMultiSearchInput, TSearchInput } from '#src/search/core/repositories/common/index';
 
 /** A name as it is compared: lower-case letters and digits only, so `filter_by`, `filterBy` and `FILTER_BY` are one name. */
 const normalize = (name: string): string => {

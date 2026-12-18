@@ -25,18 +25,18 @@ import {
   RequestFilterParts,
 } from '@venizia/ignis-kernel';
 import { getTableColumns, is, SQL } from 'drizzle-orm';
-import type { IRelationalDataSource } from '@/relational/core/datasources/common';
+import type { IRelationalDataSource } from '#src/relational/core/datasources/common/index';
 import type {
   BaseRelationalEntity,
   TTableInsert,
   TTableObject,
   TTableSchemaWithId,
-} from '@/relational/core/models';
+} from '#src/relational/core/models/index';
 import type { TClass, TNullable } from '@venizia/ignis-helpers/common';
-import type { IRelationalExtraOptions } from './common';
-import { RelationalBaseRepository } from './base';
-import { IncludeQuery } from '@/relational/core/query/include-query';
-import { VirtualColumns } from '@/relational/core/query/virtual-columns';
+import type { IRelationalExtraOptions } from './common/index.ts';
+import { RelationalBaseRepository } from './base.ts';
+import { IncludeQuery } from '#src/relational/core/query/include-query';
+import { VirtualColumns } from '#src/relational/core/query/virtual-columns';
 
 /** The order the Core API reads a filter in: where, then order. */
 const CORE_API_READ_ORDER: ReadonlyArray<TRequestFilterPart> = [

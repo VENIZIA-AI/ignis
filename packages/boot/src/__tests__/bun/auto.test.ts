@@ -1,4 +1,4 @@
-import { AutoArtifactGroup, AutoArtifactsLoader } from '@/bun';
+import { AutoArtifactGroup, AutoArtifactsLoader } from '#src/bun/index';
 import { describe, expect, test } from 'bun:test';
 import { resolve } from 'node:path';
 

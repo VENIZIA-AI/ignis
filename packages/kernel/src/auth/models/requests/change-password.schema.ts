@@ -1,4 +1,4 @@
-import { OpenAPISchema } from '@/models/common';
+import { OpenAPISchema } from '#src/models/common/index';
 import { z } from '@hono/zod-openapi';
 
 /** Validates a change-password body: `scheme`, `oldCredential` and `newCredential` (each at least 8 characters) and the `userId`. */

@@ -1,9 +1,9 @@
 // Import order guard: see route-registration.test.ts.
-import '@/applications';
+import '#src/applications/index';
 
-import { BaseApplication } from '@/applications';
-import type { IApplicationConfigs } from '@/applications';
-import { ApplicationBootAssertion } from '@/testing';
+import { BaseApplication } from '#src/applications/index';
+import type { IApplicationConfigs } from '#src/applications/index';
+import { ApplicationBootAssertion } from '#src/testing/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   AuthorizationEnforcerRegistry,
@@ -13,7 +13,7 @@ import {
   type IApplicationInfo,
 } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
-import { TestAuthorizationEnforcer } from '../authorize/helpers';
+import { TestAuthorizationEnforcer } from '../authorize/helpers.ts';
 
 /** An application that registers an enforcer by name, as an application with Casbin does in `preConfigure()`. */
 class EnforcerApplication extends BaseApplication {

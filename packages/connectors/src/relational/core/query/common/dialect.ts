@@ -15,11 +15,11 @@ import type {
   TRelationConfig,
   TTableObject,
   TTableSchemaWithId,
-} from '@/relational/core/models/common';
-import type { ScopeThroughLink } from '@/relational/core/scope/through';
+} from '#src/relational/core/models/common/index';
+import type { ScopeThroughLink } from '#src/relational/core/scope/through';
 import type { AnyColumn, SQL, SQLWrapper } from 'drizzle-orm';
-import type { RelationalUpdateBuilder } from '../update';
-import type { ITransformedUpdateData } from './update';
+import type { RelationalUpdateBuilder } from '../update.ts';
+import type { ITransformedUpdateData } from './update.ts';
 
 /** The engine-neutral query-dialect surface a repository consumes via `dataSource.getQueryDialect()`, never constructed inside the repository. */
 export interface IRelationalQueryDialect {

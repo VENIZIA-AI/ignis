@@ -1,23 +1,23 @@
 import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { model } from '@venizia/ignis-kernel';
-import type { IRelationalConnection, IRelationalDriver } from '@/relational/core/drivers';
-import type { TTableInsert, TTableObject } from '@/relational/core/models';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories';
-import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
-import { BaseSqliteEntity } from '@/relational/sqlite/models';
-import type { ISqliteExtraOptions } from '@/relational/sqlite/repositories';
-import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
+import type { IRelationalConnection, IRelationalDriver } from '#src/relational/core/drivers/index';
+import type { TTableInsert, TTableObject } from '#src/relational/core/models/index';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import type { IDatabaseExtraOptions } from '#src/relational/postgres/repositories/index';
+import { DefaultCRUDRepository } from '#src/relational/postgres/repositories/index';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
+import type { ISqliteExtraOptions } from '#src/relational/sqlite/repositories/index';
+import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/index';
 import type { PGlite } from '@electric-sql/pglite';
 import type { Client } from '@libsql/client';
 import { integer as sqliteInteger, sqliteTable, text as sqliteText } from 'drizzle-orm/sqlite-core';
 import { pgTable, serial, text } from 'drizzle-orm/pg-core';
-import type { ITransactionParityProbe } from './parity-suite';
-import { TransactionEndStatements } from './parity-suite';
+import type { ITransactionParityProbe } from './parity-suite.ts';
+import { TransactionEndStatements } from './parity-suite.ts';
 
 /**
  * Wraps an engine's real driver and records what the transaction handle does with its connection:

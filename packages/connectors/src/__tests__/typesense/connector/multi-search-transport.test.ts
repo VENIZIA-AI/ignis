@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { makeHelper } from './fake-client';
+import { makeHelper } from './fake-client.ts';
 import { Rejection } from '@venizia/dev-configs/testing';
 
 /**

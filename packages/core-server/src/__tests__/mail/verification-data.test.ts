@@ -1,4 +1,4 @@
-import { DefaultVerificationDataGenerator } from '@/components/mail/services/generators/verification-data';
+import { DefaultVerificationDataGenerator } from '#src/components/mail/services/generators/verification-data';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 const realNow = Date.now;

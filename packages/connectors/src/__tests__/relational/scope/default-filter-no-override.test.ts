@@ -6,17 +6,22 @@ import { FilterSchema } from '@venizia/ignis-filter/schemas';
 import { beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { boolean, integer, pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { many, ModelFactory, one, RelationDeclaration } from '@/relational/postgres/models';
-import type { TRelationDefinitions, TTableSchemaWithId } from '@/relational/core/models';
-import { relatedOf } from '../conformance/related-rows';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import {
+  many,
+  ModelFactory,
+  one,
+  RelationDeclaration,
+} from '#src/relational/postgres/models/index';
+import type { TRelationDefinitions, TTableSchemaWithId } from '#src/relational/core/models/index';
+import { relatedOf } from '../conformance/related-rows.ts';
 import {
   PGliteDefaultRepository,
   PGliteSoftDeletableRepository,
-} from '../conformance/pglite-repositories';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+} from '../conformance/pglite-repositories.ts';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /**
  * A caller's `where` can only narrow a model's default filter, never replace it: on every read, every write that selects rows,

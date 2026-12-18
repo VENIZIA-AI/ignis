@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { MeilisearchQueryDialect } from '@/search/meilisearch/repositories/dialect/query-dialect';
-import { TypesenseQueryDialect } from '@/search/typesense/repositories/dialect/query-dialect';
+import { MeilisearchQueryDialect } from '#src/search/meilisearch/repositories/dialect/query-dialect';
+import { TypesenseQueryDialect } from '#src/search/typesense/repositories/dialect/query-dialect';
 
 /** `hidden properties` is the only thing keeping a password hash out of a search response and it is passed on EVERY call - a dialect that short-circuits on a missing (optional) filter never reaches the exclude-fields block, and the engine happily returns the hidden columns. */
 describe('a filterless search still hides the hidden fields', () => {

@@ -1,4 +1,4 @@
-import { HTTPResponseReader } from '@/modules/network/http-request/fetcher/common/response-reader';
+import { HTTPResponseReader } from '#src/modules/network/http-request/fetcher/common/response-reader';
 import { describe, expect, test } from 'bun:test';
 
 const marked = new Headers({ 'x-response-extra': 'counts' });

@@ -1,5 +1,5 @@
-import { HTTP } from '@/common/constants';
-import { ErrorScopes, getError, type TErrorDefinition } from '@/modules/error';
+import { HTTP } from '#src/common/constants/index';
+import { ErrorScopes, getError, type TErrorDefinition } from '#src/modules/error/index';
 
 /** The one definition of a body the runtime cannot parse; the kernel's `RequestErrors.BODY_MALFORMED` is this object. */
 export const RequestBodyErrors = {

@@ -1,5 +1,5 @@
-import { type TKafkaBrokerEventCallback } from './callbacks';
-import { type IKafkaConnectionOptions } from './connection';
+import { type TKafkaBrokerEventCallback } from './callbacks.ts';
+import { type IKafkaConnectionOptions } from './connection.ts';
 
 /** Options for the Kafka admin helper. `shutdownTimeout` is in milliseconds. */
 export interface IKafkaAdminOptions extends IKafkaConnectionOptions {

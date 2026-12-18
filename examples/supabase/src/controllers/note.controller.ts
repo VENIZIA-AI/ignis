@@ -1,4 +1,4 @@
-import { type NoteService } from '@/services/note.service';
+import { type NoteService } from '#src/services/note.service';
 import {
   Authentication,
   AuthenticateStrategy,

@@ -2,8 +2,8 @@ import {
   type TChangePasswordResponse,
   type TSignInResponse,
   type TSignUpResponse,
-} from '@/models/auth.schema';
-import { UserRepository } from '@/repositories/user.repository';
+} from '#src/models/auth.schema';
+import { UserRepository } from '#src/repositories/user.repository';
 import {
   Authentication,
   BaseService,

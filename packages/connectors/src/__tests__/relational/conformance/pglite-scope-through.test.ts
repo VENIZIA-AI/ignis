@@ -15,13 +15,18 @@ import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { integer, pgTable, serial, text } from 'drizzle-orm/pg-core';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import { many, ModelFactory, one, RelationDeclaration } from '@/relational/postgres/models';
-import { PGliteDefaultRepository } from './pglite-repositories';
-import { relatedOf } from './related-rows';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import {
+  many,
+  ModelFactory,
+  one,
+  RelationDeclaration,
+} from '#src/relational/postgres/models/index';
+import { PGliteDefaultRepository } from './pglite-repositories.ts';
+import { relatedOf } from './related-rows.ts';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /**
  * `access.through`: a child with only a foreign key is scoped by the parent's own `access`. Option goes

@@ -1,9 +1,9 @@
-import type { ITransaction } from '@/datasources';
+import type { ITransaction } from '#src/datasources/index';
 import type { IRetryBackoffOptions, TLogLevel } from '@venizia/ignis-helpers/core';
 import type { TNullable } from '@venizia/ignis-helpers/common';
 import type { SQL } from 'drizzle-orm';
-import type { TLockStrength } from '../constants';
-import type { TDataWithRange } from './results';
+import type { TLockStrength } from '../constants.ts';
+import type { TDataWithRange } from './results.ts';
 
 /** Update data supporting both regular fields and JSON path updates via dot notation. */
 export type TUpdateData<T = object> = Partial<T> & {

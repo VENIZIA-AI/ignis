@@ -1,4 +1,4 @@
-import { PostgresDataSource } from '@/datasources/postgres.datasource';
+import { PostgresDataSource } from '#src/datasources/postgres.datasource';
 import { repository } from '@venizia/ignis';
 import { BaseMetaLinkModel, BaseMetaLinkRepository } from '@venizia/ignis/static-asset';
 

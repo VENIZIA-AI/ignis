@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
-import { ArtifactScanner } from '../generator';
-import { IgnisArtifactsPlugin } from '../bun/plugin';
-import { ArtifactSources } from '../bun/sources';
+import { ArtifactScanner } from '../generator/index.ts';
+import { IgnisArtifactsPlugin } from '../bun/plugin.ts';
+import { ArtifactSources } from '../bun/sources.ts';
 
 /** The slice of Vite's plugin contract this plugin uses - typed here so `@venizia/ignis-boot` does not depend on `vite`. */
 export interface IIgnisVitePlugin {

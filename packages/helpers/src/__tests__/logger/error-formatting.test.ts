@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { getError } from '@/modules/error';
-import { LogFormat } from '@/modules/logger';
+import { getError } from '#src/modules/error/index';
+import { LogFormat } from '#src/modules/logger/index';
 
 /** `Error.message`/`stack` are non-enumerable, so raw `JSON.stringify` drops both - the `%j` path projects the error first, so a mistaken `%j` still carries them. `%s` stays the rule: only it routes through `ErrorPrettier`, which projects unmodelled own properties away. */
 describe('logging an Error - %s is the rule, %j is no longer a silent loss', () => {

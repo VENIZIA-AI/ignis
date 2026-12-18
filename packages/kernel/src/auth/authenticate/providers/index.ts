@@ -1,1 +1,1 @@
-export * from './authentication.provider';
+export * from './authentication.provider.ts';

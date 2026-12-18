@@ -2,7 +2,7 @@ import { describe, test, expect } from 'bun:test';
 import { AuthorizeBindingKeys } from '@venizia/ignis-kernel';
 import type { IAuthorizeOptions } from '@venizia/ignis-kernel';
 import { Container } from '@venizia/ignis-kernel';
-import { createFreshRegistry } from './helpers';
+import { createFreshRegistry } from './helpers.ts';
 
 describe('AuthorizeComponent Lifecycle', () => {
   describe('component with no options', () => {

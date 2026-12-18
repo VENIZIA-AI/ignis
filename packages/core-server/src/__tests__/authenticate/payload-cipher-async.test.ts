@@ -3,8 +3,8 @@ import { describe, expect, spyOn, test } from 'bun:test';
 import C from 'node:crypto';
 import { AES } from '@venizia/ignis-helpers';
 import { decodeJwt, SignJWT } from 'jose';
-import type { IJWSTokenServiceOptions, IJWTTokenPayload } from '@/components/auth';
-import { JWSTokenService } from '@/components/auth';
+import type { IJWSTokenServiceOptions, IJWTTokenPayload } from '#src/components/auth/index';
+import { JWSTokenService } from '#src/components/auth/index';
 
 const JWT_SECRET = 'jwt-secret-that-is-long-enough-for-hs256';
 const APPLICATION_SECRET = '0123456789abcdef0123456789abcdef';

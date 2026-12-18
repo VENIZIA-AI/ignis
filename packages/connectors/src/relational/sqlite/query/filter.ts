@@ -1,13 +1,13 @@
 import type { TQueryOperatorHandlers } from '@venizia/ignis-kernel';
 import { Sorts } from '@venizia/ignis-kernel';
-import type { TTableColumns } from '@/relational/core/models/common';
-import { FilterBuilder } from '@/relational/core/query/filter';
+import type { TTableColumns } from '#src/relational/core/models/common/index';
+import { FilterBuilder } from '#src/relational/core/query/filter';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 import type { SQL } from 'drizzle-orm';
-import type { IOrderRecord } from '@/relational/core/query/order-records';
+import type { IOrderRecord } from '#src/relational/core/query/order-records';
 import { sql, StringChunk } from 'drizzle-orm';
-import { SqliteJSONPath } from './json-path';
-import { SqliteQueryOperators } from './operators';
+import { SqliteJSONPath } from './json-path.ts';
+import { SqliteQueryOperators } from './operators.ts';
 
 const SORT_DIRECTIONS: Record<TConstValue<typeof Sorts>, StringChunk> = {
   [Sorts.ASC]: new StringChunk(' ASC'),

@@ -11,19 +11,19 @@ import type { TAnyObjectSchema } from '@venizia/ignis-kernel';
 import { getError } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { Env, Schema } from 'hono';
-import type { TMultiSearchInput, TSearchInput } from '@/search/core/repositories/common';
-import { SearchInputSchema, SearchModes } from '@/search/core/repositories/common';
-import type { ReadableSearchRepository } from '../repositories/core/readable';
-import { SearchEngineParams } from './engine-params';
-import { SearchModeAllowlist } from './modes';
-import type { TSearchFriendlyMode } from './modes';
-import { SearchRawAccess } from './raw-access';
-import { SearchResponse } from './response';
-import type { ISearchLooseResponse, TSearchLooseHit } from './response';
-import { SearchConfig } from './settings';
-import type { ISearchResolvedQuery } from './settings';
-import { SearchControllerScope } from './scope';
-import type { TSearchScopeResolver } from './scope';
+import type { TMultiSearchInput, TSearchInput } from '#src/search/core/repositories/common/index';
+import { SearchInputSchema, SearchModes } from '#src/search/core/repositories/common/index';
+import type { ReadableSearchRepository } from '../repositories/core/readable.ts';
+import { SearchEngineParams } from './engine-params.ts';
+import { SearchModeAllowlist } from './modes.ts';
+import type { TSearchFriendlyMode } from './modes.ts';
+import { SearchRawAccess } from './raw-access.ts';
+import { SearchResponse } from './response.ts';
+import type { ISearchLooseResponse, TSearchLooseHit } from './response.ts';
+import { SearchConfig } from './settings.ts';
+import type { ISearchResolvedQuery } from './settings.ts';
+import { SearchControllerScope } from './scope.ts';
+import type { TSearchScopeResolver } from './scope.ts';
 
 /** Where the page starts, for `Content-Range`. Friendly modes carry `filter.skip` or `filter.offset`; raw mode carries the engine's own `offset`, or a 1-based `page` with `per_page`/`perPage`. A raw request that names a page but no page size is measured against this page's hit count, so only its last page can be off. */
 const resolveSearchStart = (opts: { input: TSearchInput; hitCount: number }): number => {

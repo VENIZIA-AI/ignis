@@ -1,4 +1,4 @@
-import { Numeric, NumericRounding } from '@/modules/numeric';
+import { Numeric, NumericRounding } from '#src/modules/numeric/index';
 import { describe, expect, test } from 'bun:test';
 import fixture from './fixtures/postgres-numeric.json';
 

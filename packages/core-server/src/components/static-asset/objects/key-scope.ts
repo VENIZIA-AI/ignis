@@ -1,6 +1,6 @@
 import { StorageErrors, type IStorageHelper } from '@venizia/ignis-helpers';
 import { getError } from '@venizia/ignis-helpers/core';
-import { StaticAssetDefaults } from '../common';
+import { StaticAssetDefaults } from '../common/index.ts';
 
 export class StaticAssetKeyScope {
   /** `tenant-a`, `/tenant-a` and `tenant-a/` all become `tenant-a/`: without the slash, `tenant-a` would also own `tenant-ab/`. */

@@ -1,7 +1,7 @@
 import type winston from 'winston';
-import { BaseLogger } from '../base';
-import { type ILogger, type TLogLevel } from '../common';
-import { defaultWinstonLogger } from './define';
+import { BaseLogger } from '../base.ts';
+import { type ILogger, type TLogLevel } from '../common/index.ts';
+import { defaultWinstonLogger } from './define.ts';
 
 /** `ILogger` backed by winston, obtained with `get(scope)`; also exported as `Logger`. Lines below the winston logger level are skipped before formatting. */
 export class WinstonLogger extends BaseLogger {

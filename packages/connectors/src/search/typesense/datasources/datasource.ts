@@ -1,12 +1,15 @@
 import type { ISearchableDataSourceCapabilities } from '@venizia/ignis-kernel';
-import type { ISearchCollectionDefinition } from '@/search/core/models';
-import type { ISearchQueryDialect, TMultiSearchEntry } from '@/search/core/repositories/common';
+import type { ISearchCollectionDefinition } from '#src/search/core/models/index';
+import type {
+  ISearchQueryDialect,
+  TMultiSearchEntry,
+} from '#src/search/core/repositories/common/index';
 import type { CollectionCreateSchema } from 'typesense/lib/Typesense/Collections';
 import type { Client } from 'typesense';
-import { TypesenseCollectionCompiler } from '../compiler';
-import { TypesenseConnector } from '../connector';
-import type { ITypesenseTuning } from '../repositories/common';
-import { TypesenseQueryDialect } from '../repositories/dialect/query-dialect';
+import { TypesenseCollectionCompiler } from '../compiler/index.ts';
+import { TypesenseConnector } from '../connector/index.ts';
+import type { ITypesenseTuning } from '../repositories/common/index.ts';
+import { TypesenseQueryDialect } from '../repositories/dialect/query-dialect.ts';
 import type {
   IMultiSearchResult,
   ITypesenseDataSourceSettings,
@@ -14,8 +17,8 @@ import type {
   IUnionSearchResult,
   TDocumentSchema,
   TSearchOptions,
-} from '../common';
-import { BaseSearchDataSource } from '@/search/core/datasources';
+} from '../common/index.ts';
+import { BaseSearchDataSource } from '#src/search/core/datasources/index';
 
 /** Typesense-backed search datasource: builds/injects a connector, compiles the neutral DSL, and provisions discovered collections. */
 export class TypesenseDataSource extends BaseSearchDataSource<

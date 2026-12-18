@@ -1,5 +1,5 @@
-import type { AuthorizationPolicyBuilder } from '../../builders/policy.builder';
-import type { TAuthorizationAction } from '../constants';
+import type { AuthorizationPolicyBuilder } from '../../builders/policy.builder.ts';
+import type { TAuthorizationAction } from '../constants/index.ts';
 
 /** Shape of `PolicyDefinition.metadata` on a subset ("custom") grant. `ops` holds bare method names (e.g. `"find"`), not full permission codes. */
 export type TCustomGrantMetadata = { ops: string[] };

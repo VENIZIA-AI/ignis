@@ -1,13 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import { model } from '@venizia/ignis-kernel';
-import { BaseSearchEntity, field, SearchCollectionFactory } from '@/search/core/models';
-import { ReadableSearchRepository } from '@/search/core/repositories';
-import { MeilisearchDataSource } from '@/search/meilisearch';
-import { MeilisearchConnector } from '@/search/meilisearch/connector';
-import { MeilisearchQueryDialect } from '@/search/meilisearch/repositories/dialect/query-dialect';
-import { FakeMeilisearchClient } from '../../meilisearch/connector/fake-client';
-import { FakeSearchDataSource } from './fake-search-connector';
-import { PersistableSearchRepository } from '@/search/typesense/repositories';
+import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
+import { ReadableSearchRepository } from '#src/search/core/repositories/index';
+import { MeilisearchDataSource } from '#src/search/meilisearch/index';
+import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
+import { MeilisearchQueryDialect } from '#src/search/meilisearch/repositories/dialect/query-dialect';
+import { FakeMeilisearchClient } from '../../meilisearch/connector/fake-client.ts';
+import { FakeSearchDataSource } from './fake-search-connector.ts';
+import { PersistableSearchRepository } from '#src/search/typesense/repositories/index';
 
 /**
  * A highlight is built from the document's own fields, so it loses the hidden fields the document loses, on every engine. On

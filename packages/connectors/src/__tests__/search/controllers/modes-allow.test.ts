@@ -4,14 +4,14 @@ import '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import { repository, controller as controllerDecorator } from '@venizia/ignis-kernel';
-import { SearchControllerFactory } from '@/search/core/controllers/factory';
-import { SearchModes } from '@/search/core/repositories/common';
-import { DefaultSearchRepository } from '@/search/typesense/repositories';
+import { SearchControllerFactory } from '#src/search/core/controllers/factory';
+import { SearchModes } from '#src/search/core/repositories/common/index';
+import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
 import {
   FakeSearchDataSource,
   ProductDocument,
   type TProductDocument,
-} from '../repositories/fake-search-connector';
+} from '../repositories/fake-search-connector.ts';
 
 /**
  * `modes.allow` through the real router: the body schema is the one source, so the validator refuses a mode that is not

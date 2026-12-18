@@ -1,13 +1,13 @@
 import crypto from 'node:crypto';
 
-import { BaseHelper } from '@/modules/base';
-import { getError } from '@/modules/error';
+import { BaseHelper } from '#src/modules/base';
+import { getError } from '#src/modules/error/index';
 import {
   DEFAULT_HASH_OUTPUT_ENCODING,
   HashAlgorithms,
   type THashAlgorithm,
   type THashOutputEncoding,
-} from '../common';
+} from '../common/index.ts';
 
 interface IHashExtraOptions {
   outputEncoding?: THashOutputEncoding;

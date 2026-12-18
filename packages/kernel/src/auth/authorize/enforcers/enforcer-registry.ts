@@ -1,17 +1,17 @@
-import { SingletonRealm } from '@/helpers/singleton-realm';
-import type { Container } from '@/helpers/inversion/container';
+import { SingletonRealm } from '#src/helpers/singleton-realm';
+import type { Container } from '#src/helpers/inversion/container';
 import type { TClass, TNullable } from '@venizia/ignis-helpers/common';
 import { getError, ExecutionFrames } from '@venizia/ignis-helpers/core';
-import type { IAuthUser } from '../../authenticate/common/types';
-import { AbstractAuthRegistry } from '../../registry';
+import type { IAuthUser } from '../../authenticate/common/types/index.ts';
+import { AbstractAuthRegistry } from '../../registry.ts';
 import type {
   AuthorizationEnforcerTypes,
   IAuthorizationEnforcer,
   IAuthorizationUser,
   IAuthorizeOptions,
   ICasbinEnforcerOptions,
-} from '../common';
-import { Authorization, AuthorizeBindingKeys } from '../common';
+} from '../common/index.ts';
+import { Authorization, AuthorizeBindingKeys } from '../common/index.ts';
 
 /** Singleton registry of named authorization enforcers. An enforcer is configured once, on first resolve; concurrent first resolves share one `configure()` call. */
 export class AuthorizationEnforcerRegistry extends AbstractAuthRegistry<IAuthorizationEnforcer> {

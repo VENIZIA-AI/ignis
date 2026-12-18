@@ -6,8 +6,8 @@ import {
   POSTGRES_RETRYABLE_ERROR_CODES,
   PostgresErrorCodes,
   type TDatabaseErrorCode,
-} from './definition';
-import { PostgresErrors } from './postgres-errors';
+} from './definition.ts';
+import { PostgresErrors } from './postgres-errors.ts';
 
 /** The database errors the error handler answers as the caller's: 400 for a request-caused one, 409 for a retryable conflict. */
 export class DatabaseErrorHandler {

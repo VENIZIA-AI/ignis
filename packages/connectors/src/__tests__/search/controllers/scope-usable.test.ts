@@ -10,13 +10,13 @@ import {
   repository,
   ScopeFilters,
 } from '@venizia/ignis-kernel';
-import { SearchControllerFactory } from '@/search/core/controllers/factory';
-import { BaseSearchEntity, field, SearchCollectionFactory } from '@/search/core/models';
-import { DefaultSearchRepository } from '@/search/core/repositories';
-import { MeilisearchDataSource } from '@/search/meilisearch';
-import { MeilisearchConnector } from '@/search/meilisearch/connector';
-import { FakeMeilisearchClient } from '../../meilisearch/connector/fake-client';
-import { FakeSearchDataSource } from '../repositories/fake-search-connector';
+import { SearchControllerFactory } from '#src/search/core/controllers/factory';
+import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
+import { DefaultSearchRepository } from '#src/search/core/repositories/index';
+import { MeilisearchDataSource } from '#src/search/meilisearch/index';
+import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
+import { FakeMeilisearchClient } from '../../meilisearch/connector/fake-client.ts';
+import { FakeSearchDataSource } from '../repositories/fake-search-connector.ts';
 
 /** A search controller's `scope` is applied only when it is a usable `where`; any other value refuses the request. */
 @model({ type: 'entity', name: 'scope_usable_documents' })

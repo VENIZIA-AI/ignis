@@ -1,4 +1,4 @@
-import { Modular } from '@/modules/modular';
+import { Modular } from '#src/modules/modular/index';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

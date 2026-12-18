@@ -1,7 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import type { IExtraOptions } from '@venizia/ignis-kernel';
-import type { TSoftDeletableTableSchema, TTableInsert, TTableObject } from '@/relational/postgres';
-import { SoftDeletableRepository } from '@/relational/postgres';
+import type {
+  TSoftDeletableTableSchema,
+  TTableInsert,
+  TTableObject,
+} from '#src/relational/postgres/index';
+import { SoftDeletableRepository } from '#src/relational/postgres/index';
 
 /** The consumer shape: intersect the soft-deletable schema, then feed it to the barrel row types. */
 type TArchivableTableSchema = TSoftDeletableTableSchema & {

@@ -4,13 +4,13 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { APIReferenceBindingKeys } from '@/components/api-reference/common/keys';
-import { GRPCBindingKeys } from '@/components/controller/grpc/common/types';
-import { HealthCheckBindingKeys } from '@/components/health-check/common/keys';
-import { ServerInfoBindingKeys } from '@/components/server-info/common/keys';
-import { SocketIOBindingKeys } from '@/components/socket-io/common/keys';
-import { StaticAssetBindingKeys } from '@/components/static-asset/common/keys';
-import { WebSocketBindingKeys } from '@/components/websocket/common/keys';
+import { APIReferenceBindingKeys } from '#src/components/api-reference/common/keys';
+import { GRPCBindingKeys } from '#src/components/controller/grpc/common/types';
+import { HealthCheckBindingKeys } from '#src/components/health-check/common/keys';
+import { ServerInfoBindingKeys } from '#src/components/server-info/common/keys';
+import { SocketIOBindingKeys } from '#src/components/socket-io/common/keys';
+import { StaticAssetBindingKeys } from '#src/components/static-asset/common/keys';
+import { WebSocketBindingKeys } from '#src/components/websocket/common/keys';
 import { Container } from '@venizia/ignis-kernel';
 
 describe('the component binding keys keep their strings', () => {

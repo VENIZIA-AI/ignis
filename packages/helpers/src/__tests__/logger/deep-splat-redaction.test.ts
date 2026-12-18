@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { LogFormat } from '@/modules/logger';
+import { LogFormat } from '#src/modules/logger/index';
 
 /** A raw node-vault AxiosError logged via `%s` must never leak its live token / AppRole secret - {@link formatLogMessage}'s deep-inspect path redacts by key before inspecting, without collapsing the diagnosis it was opened for. */
 describe('formatLogMessage - secret redaction on the %s deep-inspect path', () => {

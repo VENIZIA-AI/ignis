@@ -1,4 +1,4 @@
-import { CommentRepository } from '@/repositories/comment.repository';
+import { CommentRepository } from '#src/repositories/comment.repository';
 import { controller, CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis-kernel';
 
 const BASE_PATH = '/comments';

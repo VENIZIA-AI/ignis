@@ -1,4 +1,4 @@
-import { MetadataRegistry } from '@/helpers/inversion';
+import { MetadataRegistry } from '#src/helpers/inversion/index';
 import { describe, expect, test } from 'bun:test';
 
 const NAMESPACES = ['artifacts', 'models', 'datasources', 'repositories', 'controllers'];

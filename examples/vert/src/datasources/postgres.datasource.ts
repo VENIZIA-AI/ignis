@@ -1,4 +1,4 @@
-import { EnvironmentKeys } from '@/common';
+import { EnvironmentKeys } from '#src/common/index';
 import { datasource, type TValueOrPromise } from '@venizia/ignis';
 import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
 import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-postgres';

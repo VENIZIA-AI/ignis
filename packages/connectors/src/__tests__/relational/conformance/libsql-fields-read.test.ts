@@ -2,8 +2,8 @@
 import { createClient, type Client } from '@libsql/client';
 import { datasource, model, RelationTypes, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, spyOn } from 'bun:test';
-import { defineFieldsReadCases } from './fields-read-cases';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
+import { defineFieldsReadCases } from './fields-read-cases.ts';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
 import { eq } from 'drizzle-orm';
 import {
   blob,
@@ -14,13 +14,13 @@ import {
   sqliteTable,
   text,
 } from 'drizzle-orm/sqlite-core';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
-import { BaseSqliteEntity } from '@/relational/sqlite/models';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
 import {
   DefaultSqliteRepository,
   SoftDeletableSqliteRepository,
-} from '@/relational/sqlite/repositories';
+} from '#src/relational/sqlite/repositories/index';
 
 const tagged = customType<{ data: { tag: string }; driverData: string }>({
   dataType: () => {

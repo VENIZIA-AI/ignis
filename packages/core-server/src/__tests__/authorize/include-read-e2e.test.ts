@@ -1,12 +1,12 @@
 // Import order guard: see route-registration.test.ts.
-import '@/applications';
+import '#src/applications/index';
 
-import { BaseApplication } from '@/applications';
-import type { IApplicationConfigs } from '@/applications';
-import { controller, model, repository } from '@/metadata';
-import { AppErrorMiddleware } from '@/middlewares';
-import { AuthorizeComponent } from '@/components/auth/authorize/component';
-import { CasbinAuthorizationEnforcer } from '@/components/auth/authorize/enforcers/casbin.enforcer';
+import { BaseApplication } from '#src/applications/index';
+import type { IApplicationConfigs } from '#src/applications/index';
+import { controller, model, repository } from '#src/metadata/index';
+import { AppErrorMiddleware } from '#src/middlewares/index';
+import { AuthorizeComponent } from '#src/components/auth/authorize/component/index';
+import { CasbinAuthorizationEnforcer } from '#src/components/auth/authorize/enforcers/casbin.enforcer';
 import { PGlite } from '@electric-sql/pglite';
 import {
   BasePostgresDataSource,
@@ -39,7 +39,7 @@ import {
   type IAuthorizeOptions,
   type TAnyDataSourceSchema,
 } from '@venizia/ignis-kernel';
-import { BaseGRPCController } from '@/controllers/grpc/base';
+import { BaseGRPCController } from '#src/controllers/grpc/base';
 import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
 import { GRPC } from '@venizia/ignis-helpers/common';
 import type { FilteredAdapter, Model } from 'casbin';

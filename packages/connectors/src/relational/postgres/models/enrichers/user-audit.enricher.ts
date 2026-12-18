@@ -1,12 +1,12 @@
 import { getError } from '@venizia/ignis-helpers/core';
 import type { PgIntegerBuilderInitial, PgTextBuilderInitial } from 'drizzle-orm/pg-core';
 import { integer, text } from 'drizzle-orm/pg-core';
-import { AuditUserResolver } from '@/relational/core/models/enrichers';
+import { AuditUserResolver } from '#src/relational/core/models/enrichers/index';
 import type {
   TColumnDefinitions,
   TUserAuditColumnOpts,
   TUserAuditEnricherOptions,
-} from '../common/types';
+} from '../common/types/index.ts';
 
 /** The column definitions with `createdBy` and `modifiedBy` user columns added. */
 export type TUserAuditEnricherResult<

@@ -9,7 +9,7 @@ import type {
 import type { UniversalServerRequest, UniversalServerResponse } from '@connectrpc/connect/protocol';
 import type { IConfigurable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { Env, Hono, Next, Schema } from 'hono';
-import type { IConnectNodeModule } from '../native/common/types';
+import type { IConnectNodeModule } from '../native/common/types.ts';
 
 /**
  * The ConnectRPC peer itself, handed over by an application that already holds it. A

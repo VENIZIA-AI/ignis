@@ -1,12 +1,16 @@
-import { type BaseApplication } from '@/applications';
-import { inject } from '@/metadata';
+import { type BaseApplication } from '#src/applications/index';
+import { inject } from '#src/metadata/index';
 import { getError } from '@venizia/ignis-helpers/core';
 import { BaseComponent, Binding, CoreBindings } from '@venizia/ignis-kernel';
 import type { Context, Next } from 'hono';
-import { Authentication } from '../auth';
+import { Authentication } from '../auth/index.ts';
 import { ServiceAssertion } from '@venizia/ignis-kernel';
-import { APIReferenceBindingKeys, DocumentUITypes, type IAPIReferenceOptions } from './common';
-import { UIProviderFactory } from './ui';
+import {
+  APIReferenceBindingKeys,
+  DocumentUITypes,
+  type IAPIReferenceOptions,
+} from './common/index.ts';
+import { UIProviderFactory } from './ui/index.ts';
 
 const DEFAULT_OPENAPI_VERSION = '3.0.0';
 

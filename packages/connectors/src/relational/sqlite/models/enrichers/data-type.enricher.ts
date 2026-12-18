@@ -1,6 +1,6 @@
 import { blob, integer, real, text } from 'drizzle-orm/sqlite-core';
 import type { TJSONValue } from '@venizia/ignis-helpers/common';
-import type { TColumnDefinitions, TDataTypeEnricherOptions } from '../common/types';
+import type { TColumnDefinitions, TDataTypeEnricherOptions } from '../common/types/index.ts';
 
 /** Adds the generic typed-value columns (`data_type`, `n_value`, `t_value`, `b_value`, `j_value`, `bo_value`) to a table's column definitions. */
 export class SqliteDataTypeEnricher {

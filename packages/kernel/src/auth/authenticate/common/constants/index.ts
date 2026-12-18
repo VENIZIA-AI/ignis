@@ -1,3 +1,3 @@
-export * from './authentication';
-export * from './jose';
-export * from './service-assertion';
+export * from './authentication.ts';
+export * from './jose.ts';
+export * from './service-assertion.ts';

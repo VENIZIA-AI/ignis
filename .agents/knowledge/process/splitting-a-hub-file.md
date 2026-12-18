@@ -28,10 +28,10 @@ criterion is topics. A file whose exports all serve one concept stays (the kept 
    through `export *`, or it reaches the package root (`scoped-casbin/index.ts` and
    `transport/shared/index.ts` show the shape).
 4. Repoint every importer: relative `./types` and `../types`, alias imports such as
-   `@/modules/<scope>/types` in tests, and inline `import('./types').X` type expressions. Grep, do not
+   `#src/modules/<scope>/types` in tests, and inline `import('./types').X` type expressions. Grep, do not
    trust a list: `grep -rnE "from '[./]*types'|import\('[./]*types'\)|<scope>/types" src`.
 5. Rebuild CLEAN with `make <package>`. An incremental build leaves the old `types.js` beside the new
-   `types/` folder and `tsc-alias` resolves the barrel to the stale file; `ls dist/esm/<scope>/common`
+   `types/` folder and the build resolves the barrel to the stale file; `ls dist/esm/<scope>/common`
    must show `types/` and no `types.js`.
 6. Gates: the package suite and every downstream suite (they load `dist/esm`), `make lint-<package>`,
    `devz check module-cycles packages/<package>/dist/esm --max 0`, `make api-gen` and a diff of the API pages that holds

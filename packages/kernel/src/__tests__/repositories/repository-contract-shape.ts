@@ -13,7 +13,7 @@
  * - `AbstractDataSource` declares `name`/`settings`/`schema` as fields with no constructor to set
  *   them; a subclass assigns them itself.
  */
-import { AbstractDataSource } from '@/repository';
+import { AbstractDataSource } from '#src/repository';
 import type {
   IReadableRepository,
   TByIdFilter,
@@ -21,7 +21,7 @@ import type {
   TDataWithRange,
   TFilter,
   TWhere,
-} from '@/repository';
+} from '#src/repository';
 
 /** The transport. `configure()` is the only required METHOD; `name`/`settings`/`schema` are declared fields a subclass assigns. */
 class HTTPDataSource extends AbstractDataSource<{ baseURL: string }> {

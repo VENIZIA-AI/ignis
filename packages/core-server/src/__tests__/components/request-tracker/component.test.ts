@@ -1,18 +1,18 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/applications';
+import { BaseApplication } from '#src/applications/index';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
-import type { TRouteContext } from '@/controllers';
-import { BaseRESTController } from '@/controllers';
+import type { TRouteContext } from '#src/controllers/index';
+import { BaseRESTController } from '#src/controllers/index';
 import { ControllerTransports } from '@venizia/ignis-kernel';
-import { controller } from '@/metadata';
+import { controller } from '#src/metadata/index';
 import { OpenAPIResponse } from '@venizia/ignis-kernel';
-import { RequestTrackerComponent } from '@/components/request-tracker';
+import { RequestTrackerComponent } from '#src/components/request-tracker/index';
 import { z } from '@hono/zod-openapi';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { Multipart } from '@venizia/ignis-helpers';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { readJSON } from '../../helpers/json-shape';
+import { readJSON } from '../../helpers/json-shape.ts';
 
 const TEST_CONFIGS: IApplicationConfigs = {
   host: '0.0.0.0',

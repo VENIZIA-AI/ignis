@@ -1,4 +1,4 @@
-import type { TConstValue } from '@/common/types';
+import type { TConstValue } from '#src/common/types';
 
 /** Categories an error definition can belong to, set in `TErrorDefinition.category`. */
 export class ErrorScopes {

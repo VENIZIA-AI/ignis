@@ -1,5 +1,5 @@
 import { getError } from '@venizia/ignis-inversion';
-import type { TParsedOrderEntry, TSortDirection } from './types';
+import type { TParsedOrderEntry, TSortDirection } from './types.ts';
 
 // Neutral filter vocabulary shared by every connector. Support differs per engine - unsupported operators throw at translation time rather than being removed from this list.
 

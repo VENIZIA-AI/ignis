@@ -1,10 +1,10 @@
-import type { TAuthMode, TAuthStrategy } from '@/auth/authenticate/common/constants';
-import type { IAuthorizationSpec } from '@/auth/authorize/common/types';
-import type { TIdSchemaType } from '@/models/common';
-import { OpenAPIResponse, OpenAPISchema } from '@/models/common';
-import { CountSchema } from '@/repositories/common';
-import { FilterQuerySchema, WhereSchema } from '@/repositories/query-schemas';
-import type { TAnyObjectSchema } from '@/controllers/common/schema-builders';
+import type { TAuthMode, TAuthStrategy } from '#src/auth/authenticate/common/constants/index';
+import type { IAuthorizationSpec } from '#src/auth/authorize/common/types/index';
+import type { TIdSchemaType } from '#src/models/common/index';
+import { OpenAPIResponse, OpenAPISchema } from '#src/models/common/index';
+import { CountSchema } from '#src/repositories/common/index';
+import { FilterQuerySchema, WhereSchema } from '#src/repositories/query-schemas/index';
+import type { TAnyObjectSchema } from '#src/controllers/common/schema-builders';
 import { z } from '@hono/zod-openapi';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
@@ -13,14 +13,14 @@ import type {
   TCRUDRoutes,
   TRouteAuthConfig,
   TRouteAuthenticateConfig,
-} from '../common';
+} from '../common/index.ts';
 import {
   commonResponseHeaders,
   DefaultRequestHeadersSchema,
   findResponseHeaders,
   RESTPaths,
   TrackableHeadersSchema,
-} from '../common';
+} from '../common/index.ts';
 
 /** Picks user-overridden response schema if present (and non-undefined), else the default. */
 type TResolvedResponseSchema<C, D extends z.ZodType> = C extends {

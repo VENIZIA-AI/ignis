@@ -1,6 +1,6 @@
-import { HTTP } from '@/common/constants/http';
-import { getError } from '@/modules/error';
-import type { ITemporalAdapter } from '../common/types';
+import { HTTP } from '#src/common/constants/http';
+import { getError } from '#src/modules/error/index';
+import type { ITemporalAdapter } from '../common/types.ts';
 
 /** One formatter per zone: building an `Intl.DateTimeFormat` costs far more than using one. */
 const MAX_CACHED_FORMATTERS = 256;

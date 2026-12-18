@@ -1,9 +1,9 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/applications';
-import type { IApplicationConfigs, IApplicationInfo } from '@/applications';
-import { PostgresUserAuditEnricher } from '@/connectors';
-import { RequestTrackerComponent } from '@/components';
+import { BaseApplication } from '#src/applications/index';
+import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/index';
+import { PostgresUserAuditEnricher } from '#src/connectors/index';
+import { RequestTrackerComponent } from '#src/components/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   Authentication,

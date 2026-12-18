@@ -1,8 +1,8 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/applications';
-import type { IApplicationConfigs, IApplicationInfo } from '@/applications';
-import { EnvironmentKeys } from '@/common/environments';
+import { BaseApplication } from '#src/applications/index';
+import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/index';
+import { EnvironmentKeys } from '#src/common/environments';
 import { ControllerTransports } from '@venizia/ignis-kernel';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterEach, describe, expect, test } from 'bun:test';

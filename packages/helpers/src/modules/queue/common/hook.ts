@@ -1,6 +1,6 @@
-import { type TValueOrPromise } from '@/common/types';
-import type { ILogger } from '@/modules/logger';
-import { Execution } from '@/modules/execution';
+import { type TValueOrPromise } from '#src/common/types/index';
+import type { ILogger } from '#src/modules/logger/index';
+import { Execution } from '#src/modules/execution/index';
 
 /** Runs user-supplied hooks so a throw or rejection is logged and never breaks the caller. */
 export class QueueHook {

@@ -1,3 +1,3 @@
-export * from './common';
-export * from './component';
-export * from './ui';
+export * from './common/index.ts';
+export * from './component.ts';
+export * from './ui/index.ts';

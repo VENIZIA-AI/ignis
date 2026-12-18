@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { timed } from '../helpers/timed';
+import { timed } from '../helpers/timed.ts';
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { Logger } from '@venizia/ignis-helpers/winston';
 import { Code, ConnectError, createClient } from '@connectrpc/connect';
@@ -32,14 +32,14 @@ import type { ClientHttp2Session } from 'node:http2';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { BaseApplication } from '@/applications';
-import { BaseGRPCController } from '@/controllers/grpc/base';
-import type { IGRPCNativeOptions } from '@/controllers/grpc/native/common/types';
-import { GRPCBindingKeys } from '@/components/controller/grpc';
-import { controller, useRequestContext } from '@/metadata';
-import { GRPCNativeCallStore } from '@/controllers/grpc/native/call.store';
-import { GRPCListenerHelper } from '@/controllers/grpc/native/listener.helper';
-import { createFreshRegistry, TestAuthorizationEnforcer } from '../authorize/helpers';
+import { BaseApplication } from '#src/applications/index';
+import { BaseGRPCController } from '#src/controllers/grpc/base';
+import type { IGRPCNativeOptions } from '#src/controllers/grpc/native/common/types';
+import { GRPCBindingKeys } from '#src/components/controller/grpc/index';
+import { controller, useRequestContext } from '#src/metadata/index';
+import { GRPCNativeCallStore } from '#src/controllers/grpc/native/call.store';
+import { GRPCListenerHelper } from '#src/controllers/grpc/native/listener.helper';
+import { createFreshRegistry, TestAuthorizationEnforcer } from '../authorize/helpers.ts';
 
 /** `greeter.v1.GreeterService`: unary `SayHello`, `ListHellos` (server), `Collect` (client), `Chat` (bidi). */
 const GreeterService = serviceDesc(

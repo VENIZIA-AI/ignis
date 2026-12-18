@@ -1,15 +1,15 @@
 import type { TRequestFilterClause } from '@venizia/ignis-kernel';
-import { SearchErrors } from '@/search/core/common';
+import { SearchErrors } from '#src/search/core/common/index';
 import type {
   ISearchCompileCapabilities,
   ISearchQuery,
   ISearchQueryDialect,
   TCompiledWhere,
   TTranslatableSearchInput,
-} from '@/search/core/repositories/common';
-import { SearchFilterOutcomes, SearchModes } from '@/search/core/repositories/common';
-import { SearchDialect } from '@/search/core/repositories/common/dialect';
-import type { ITypesenseSearchQuery } from '@/search/typesense/repositories/common';
+} from '#src/search/core/repositories/common/index';
+import { SearchFilterOutcomes, SearchModes } from '#src/search/core/repositories/common/index';
+import { SearchDialect } from '#src/search/core/repositories/common/dialect';
+import type { ITypesenseSearchQuery } from '#src/search/typesense/repositories/common/index';
 import { Sorts, QueryOperators, type TFilter, type TWhere } from '@venizia/ignis-filter';
 import { BaseHelper, getError, Parser } from '@venizia/ignis-helpers/core';
 

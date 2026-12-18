@@ -1,1 +1,1 @@
-export * from './not-found.middleware';
+export * from './not-found.middleware.ts';

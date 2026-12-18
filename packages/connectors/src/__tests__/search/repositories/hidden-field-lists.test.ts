@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
-import { ReadableSearchRepository, SearchModes } from '@/search/typesense/repositories';
-import { FakeSearchDataSource, ProductDocument } from './fake-search-connector';
+import { ReadableSearchRepository, SearchModes } from '#src/search/typesense/repositories/index';
+import { FakeSearchDataSource, ProductDocument } from './fake-search-connector.ts';
 
 /**
  * A field list reaches the engine as one comma-joined string, so a hidden field can ride inside an element that looks like

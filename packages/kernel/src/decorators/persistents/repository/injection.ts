@@ -1,14 +1,14 @@
 import 'reflect-metadata';
 
-import { BindingNamespaces } from '@/common/bindings';
-import type { TRepositoryMetadata } from '@/helpers/inversion';
-import { BindingKey, MetadataKeys } from '@/helpers/inversion';
-import type { MetadataRegistry } from '@/helpers/inversion';
+import { BindingNamespaces } from '#src/common/bindings';
+import type { TRepositoryMetadata } from '#src/helpers/inversion/index';
+import { BindingKey, MetadataKeys } from '#src/helpers/inversion/index';
+import type { MetadataRegistry } from '#src/helpers/inversion/index';
 import { Resolver } from '@venizia/ignis-helpers/common';
 import type { IInjectMetadata } from '@venizia/ignis-inversion';
 import { getError } from '@venizia/ignis-helpers/core';
-import { DataSourceRoot } from '../../../datasources';
-import { validateFirstConstructorParameter } from './validate';
+import { DataSourceRoot } from '../../../datasources/index.ts';
+import { validateFirstConstructorParameter } from './validate.ts';
 
 /**
  * Auto-injects dataSource at constructor param[0] unless explicit @inject exists. A class is injected

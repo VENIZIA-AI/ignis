@@ -1,7 +1,7 @@
 import { Parser } from '@venizia/ignis-helpers/core';
-import type { ISearchFacetCount, ISearchFacetStats, ISearchResult } from '@/search/core';
-import type { ISynonym } from '@/search/core/models';
-import { TypesensePayloadReader } from './guards';
+import type { ISearchFacetCount, ISearchFacetStats, ISearchResult } from '#src/search/core/index';
+import type { ISynonym } from '#src/search/core/models/index';
+import { TypesensePayloadReader } from './guards.ts';
 
 export class TypesenseMapper {
   /** Maps a raw Typesense search hit (snake_case `text_match`) onto the camelCase `ISearchResult` hit shape; read via bracket string access so no snake_case identifier is declared here. */

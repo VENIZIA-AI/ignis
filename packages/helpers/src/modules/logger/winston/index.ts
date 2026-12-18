@@ -1,9 +1,9 @@
-export * from './common';
+export * from './common/index.ts';
 export {
   applicationLogFormatter,
   // `defaultWinstonLogger` is module-internal - deliberately NOT re-exported.
-} from './define';
-export { WinstonFormatFactory } from './formats';
-export { WinstonLoggerFactory } from './logger-factory';
-export * from './transports';
-export * from './logger';
+} from './define.ts';
+export { WinstonFormatFactory } from './formats.ts';
+export { WinstonLoggerFactory } from './logger-factory.ts';
+export * from './transports/index.ts';
+export * from './logger.ts';

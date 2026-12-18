@@ -1,18 +1,18 @@
 import type { TWhere } from '@venizia/ignis-kernel';
 import { datasource, model } from '@venizia/ignis-kernel';
-import type { TTableInsert, TTableObject } from '@/relational/core/models';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
-import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
-import { PostgresFilterBuilder } from '@/relational/postgres/query/filter';
+import type { TTableInsert, TTableObject } from '#src/relational/core/models/index';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { DefaultCRUDRepository } from '#src/relational/postgres/repositories/index';
+import type { IDatabaseExtraOptions } from '#src/relational/postgres/repositories/common/index';
+import { PostgresFilterBuilder } from '#src/relational/postgres/query/filter';
 import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { integer, PgDialect, pgTable, serial, text } from 'drizzle-orm/pg-core';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /**
  * `inSql`/`ninSql` restrict a column by a caller-built subquery, in every repository read and inside

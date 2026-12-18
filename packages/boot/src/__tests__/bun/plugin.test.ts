@@ -1,5 +1,5 @@
-import './kernel-stub';
-import { IgnisArtifactsPlugin } from '@/bun';
+import './kernel-stub.ts';
+import { IgnisArtifactsPlugin } from '#src/bun/index';
 import { describe, expect, test } from 'bun:test';
 import { resolve } from 'node:path';
 

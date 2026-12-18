@@ -9,9 +9,9 @@ import {
 } from '@venizia/ignis-kernel';
 import { type Env } from 'hono';
 import type { createRemoteJWKSet, SignJWT } from 'jose';
-import { JoseLoader } from '../../jose-loader';
-import { JWKSURLPolicy } from '../../jwks-url-policy';
-import { AbstractJWKSTokenService } from './abstract.service';
+import { JoseLoader } from '../../jose-loader/index.ts';
+import { JWKSURLPolicy } from '../../jwks-url-policy/index.ts';
+import { AbstractJWKSTokenService } from './abstract.service.ts';
 
 /** Verifies tokens against a remote JWKS fetched from `jwksURL`. The key set is cached for `cacheTTLMs` (default 43_200_000 ms) with a `cooldownMs` refetch cooldown (default 30_000 ms). */
 export class JWKSVerifierTokenService<E extends Env = Env> extends AbstractJWKSTokenService<E> {

@@ -1,6 +1,6 @@
-import { type TValueOrPromise } from '@/common/types';
+import { type TValueOrPromise } from '#src/common/types/index';
 import type { Socket as IOSocket } from 'socket.io';
-import { type IHandshake } from './client';
+import { type IHandshake } from './client.ts';
 
 /** Handler for a Socket.IO event, receiving the event payload. */
 export type TSocketIOEventHandler<T = unknown> = (data: T) => TValueOrPromise<void>;

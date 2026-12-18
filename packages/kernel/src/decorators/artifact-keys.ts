@@ -1,4 +1,4 @@
-import { BindingKey, type TBindingKey } from '@/helpers/inversion';
+import { BindingKey, type TBindingKey } from '#src/helpers/inversion/index';
 import { getError } from '@venizia/ignis-helpers/core';
 
 /**

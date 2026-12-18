@@ -1,10 +1,10 @@
-import type { Container } from '@/helpers/inversion/container';
-import { SingletonRealm } from '@/helpers/singleton-realm';
+import type { Container } from '#src/helpers/inversion/container';
+import { SingletonRealm } from '#src/helpers/singleton-realm';
 import type { TClass } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import { AbstractAuthRegistry } from '../../registry';
-import type { IAuthenticationStrategy } from '../common';
-import { Authentication } from '../common';
+import { AbstractAuthRegistry } from '../../registry.ts';
+import type { IAuthenticationStrategy } from '../common/index.ts';
+import { Authentication } from '../common/index.ts';
 
 /** Registry of authentication strategies by name. Use `getInstance()` for the shared one; register application strategies before controllers are bound. */
 export class AuthenticationStrategyRegistry extends AbstractAuthRegistry<IAuthenticationStrategy> {

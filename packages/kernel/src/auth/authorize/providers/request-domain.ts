@@ -1,12 +1,15 @@
-import type { TContext } from '@/controllers/common/types';
+import type { TContext } from '#src/controllers/common/types/index';
 import type { TNullable } from '@venizia/ignis-helpers/common';
 import type { Env } from 'hono';
-import { AuthorizationDomainScopes, AuthorizationDomainSources } from '../common/constants';
+import {
+  AuthorizationDomainScopes,
+  AuthorizationDomainSources,
+} from '../common/constants/index.ts';
 import type {
   IAuthorizationDomainSource,
   IAuthorizationSpec,
   IAuthorizeOptions,
-} from '../common/types';
+} from '../common/types/index.ts';
 
 /** Reads the domain of an authorization check off the request. */
 export class RequestDomainResolver {

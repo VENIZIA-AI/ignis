@@ -5,8 +5,8 @@ import {
   BaseApplication,
   RESTApplication,
   ServerApplication,
-} from '@/applications';
-import type { IApplicationConfigs, IApplicationInfo } from '@/applications';
+} from '#src/applications/index';
+import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { describe, expect, test } from 'bun:test';

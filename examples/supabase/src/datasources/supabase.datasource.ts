@@ -1,4 +1,4 @@
-import { EnvironmentKeys } from '@/common/environments';
+import { EnvironmentKeys } from '#src/common/environments';
 import { datasource, type TAnyDataSourceSchema, type TValueOrPromise } from '@venizia/ignis';
 import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
 import { PostgresJsDriver } from '@venizia/ignis-connectors/postgres/postgres-js';

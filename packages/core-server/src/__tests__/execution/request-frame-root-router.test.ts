@@ -1,7 +1,7 @@
-import { RequestFrameMiddleware } from '@/execution';
-import { useRequestContext } from '@/metadata/request-context';
-import { BaseApplication, BaseRESTController, controller } from '@/index';
-import { ExecutionTestHarness } from '@/testing';
+import { RequestFrameMiddleware } from '#src/execution/index';
+import { useRequestContext } from '#src/metadata/request-context';
+import { BaseApplication, BaseRESTController, controller } from '#src/index';
+import { ExecutionTestHarness } from '#src/testing/index';
 import { Execution, ExecutionModes, type IExecutionFrame } from '@venizia/ignis-helpers/core';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';

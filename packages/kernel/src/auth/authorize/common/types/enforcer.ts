@@ -1,23 +1,23 @@
-import type { TContext } from '@/controllers/common/types';
+import type { TContext } from '#src/controllers/common/types/index';
 import { type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { type IRedisHelper, type TToggle } from '@venizia/ignis-helpers/core';
 import type { Adapter } from 'casbin';
 import type { Env } from 'hono';
 import { type MiddlewareHandler } from 'hono';
-import type { IAuthUser } from '../../../authenticate/common/types';
+import type { IAuthUser } from '../../../authenticate/common/types/index.ts';
 import type {
   CasbinEnforcerCachedDrivers,
   CasbinEnforcerModelDrivers,
   TAuthorizationDecision,
   TCasbinDomainMatchingFunction,
-} from '../constants';
+} from '../constants/index.ts';
 import type {
   IAuthorizationDomainSource,
   IAuthorizationRequest,
   IAuthorizationUser,
   TAuthorizationConditions,
   TAuthorizationDomainResolver,
-} from './request';
+} from './request.ts';
 
 /** What CasbinAuthorizationEnforcer.buildRules returns and evaluate consumes. */
 export interface ICasbinRules {

@@ -1,4 +1,4 @@
-import type { TValueOrPromise } from '@/common';
+import type { TValueOrPromise } from '#src/common/index';
 
 /** A node produced by walking or building a tree. `children` is always an array - empty for a leaf. */
 export interface ITreeNode<T> {

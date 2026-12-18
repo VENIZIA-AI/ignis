@@ -1,14 +1,14 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/applications';
-import { AppErrorMiddleware } from '@/middlewares';
-import { StaticAssetControllerFactory } from '@/components/static-asset/controller';
+import { BaseApplication } from '#src/applications/index';
+import { AppErrorMiddleware } from '#src/middlewares/index';
+import { StaticAssetControllerFactory } from '#src/components/static-asset/controller/index';
 import {
   StaticAssetValidation,
   type TMetaLinkConfig,
   type TStaticAssetAuth,
   type TStaticAssetEntry,
   type TStaticAssetRoutes,
-} from '@/components/static-asset/common';
+} from '#src/components/static-asset/common/index';
 import type { IAuthorizationSpec, IAuthorizeOptions } from '@venizia/ignis-kernel';
 import {
   Authentication,
@@ -22,9 +22,9 @@ import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 import { ControllerTransports, MetadataRegistry } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
-import { buildDirectUploadServices } from './direct-upload-services';
-import { createFreshRegistry, TestAuthorizationEnforcer } from '../../authorize/helpers';
-import { FakeStorageHelper } from './fake-storage.helper';
+import { buildDirectUploadServices } from './direct-upload-services.ts';
+import { createFreshRegistry, TestAuthorizationEnforcer } from '../../authorize/helpers.ts';
+import { FakeStorageHelper } from './fake-storage.helper.ts';
 
 const TEST_CONFIGS: IApplicationConfigs = {
   host: '0.0.0.0',

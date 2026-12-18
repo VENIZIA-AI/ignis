@@ -1,6 +1,6 @@
-import type { TContext } from '@/controllers/common/types';
+import type { TContext } from '#src/controllers/common/types/index';
 import type { Env } from 'hono';
-import type { IAuthUser } from './strategy';
+import type { IAuthUser } from './strategy.ts';
 
 /** Options of the `basic` strategy. */
 export type TBasicTokenServiceOptions<E extends Env = Env> = {

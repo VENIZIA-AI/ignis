@@ -1,7 +1,7 @@
-import { AuthorizeReadChecker } from '@/components/auth/authorize/read-permission';
-import { ExecutionRunner } from '@/execution/runner';
-import { CasbinAuthorizationEnforcer } from '@/components/auth/authorize/enforcers/casbin.enforcer';
-import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '@/components/auth/authorize/enforcers/models/rbac-domain.model';
+import { AuthorizeReadChecker } from '#src/components/auth/authorize/read-permission/index';
+import { ExecutionRunner } from '#src/execution/runner';
+import { CasbinAuthorizationEnforcer } from '#src/components/auth/authorize/enforcers/casbin.enforcer';
+import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '#src/components/auth/authorize/enforcers/models/rbac-domain.model';
 import type { FilteredAdapter, Model } from 'casbin';
 import {
   Authorization,
@@ -19,7 +19,7 @@ import type { IAuthorizeOptions } from '@venizia/ignis-kernel';
 import { Execution, ExecutionModes } from '@venizia/ignis-helpers/core';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { Context } from 'hono';
-import { createFreshRegistry, createMockContext, TestAuthorizationEnforcer } from './helpers';
+import { createFreshRegistry, createMockContext, TestAuthorizationEnforcer } from './helpers.ts';
 
 /**
  * The checker the component installs: a read that includes related models asks, once per distinct model, whether the

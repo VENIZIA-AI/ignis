@@ -1,6 +1,6 @@
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import type { IRedisHelper } from '@venizia/ignis-helpers';
-import type { TConstValue } from '@/helpers';
+import type { TConstValue } from '#src/helpers/index';
 import { BullMQHelper } from '@venizia/ignis-helpers/bullmq';
 import type {
   IBullMQMailExecutorOpts,
@@ -9,7 +9,7 @@ import type {
   IMailQueueOptions,
   IMailQueueResult,
   IQueueJobPayload,
-} from '../../common';
+} from '../../common/index.ts';
 import {
   BullMQExecutorModes,
   MailBackoffTypes,
@@ -17,7 +17,7 @@ import {
   MailErrorCodes,
   MailExecutorErrors,
   MailQueueJobNames,
-} from '../../common';
+} from '../../common/index.ts';
 import type { Job } from 'bullmq';
 
 /** Mail queue executor backed by BullMQ. The `mode` option decides whether this process holds the queue, the workers, or both; a processor returning `success: false` fails the job so BullMQ retries it. */

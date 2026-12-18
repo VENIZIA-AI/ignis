@@ -1,3 +1,3 @@
-export * from './swagger';
-export * from './scalar';
-export * from './factory';
+export * from './swagger.ts';
+export * from './scalar.ts';
+export * from './factory.ts';

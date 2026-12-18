@@ -1,6 +1,6 @@
-import type { TControllerMetadata } from '@/helpers/inversion';
-import { ArtifactTypes, MetadataRegistry } from '@/helpers/inversion';
-import { injectable, InjectableConfig } from '../injectable';
+import type { TControllerMetadata } from '#src/helpers/inversion/index';
+import { ArtifactTypes, MetadataRegistry } from '#src/helpers/inversion/index';
+import { injectable, InjectableConfig } from '../injectable.ts';
 
 /**
  * Class decorator that registers the class as a controller artifact and stores its tags, transport and, for REST and gRPC, its `path`.

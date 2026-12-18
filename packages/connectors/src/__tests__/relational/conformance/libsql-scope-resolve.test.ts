@@ -1,4 +1,4 @@
-import type { TScopeResolution } from './scope-resolution';
+import type { TScopeResolution } from './scope-resolution.ts';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
 import type { TClass, TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
@@ -13,13 +13,13 @@ import {
 } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
-import { BaseSqliteEntity } from '@/relational/sqlite/models';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
 import {
   DefaultSqliteRepository,
   SoftDeletableSqliteRepository,
-} from '@/relational/sqlite/repositories';
+} from '#src/relational/sqlite/repositories/index';
 
 /**
  * `access.resolve` on SQLite (libsql): the counterpart of the Postgres suites `pglite-scope-filter` and

@@ -8,10 +8,10 @@ import {
   getError,
   Parser,
 } from '@venizia/ignis-helpers/core';
-import { DuckTyping } from '@/common/internal';
-import { RelationalDialects } from '@/relational/core/drivers/driver';
+import { DuckTyping } from '#src/common/internal/index';
+import { RelationalDialects } from '#src/relational/core/drivers/driver';
 import { drizzle } from 'drizzle-orm/libsql';
-import type { TSqliteConnection, TSqliteConnector, TSqliteDriver } from './driver';
+import type { TSqliteConnection, TSqliteConnector, TSqliteDriver } from './driver.ts';
 
 /**
  * libsql's own name for a local database file, the

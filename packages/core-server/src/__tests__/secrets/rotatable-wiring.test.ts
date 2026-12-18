@@ -1,4 +1,4 @@
-import { BaseApplication } from '@/applications/base';
+import { BaseApplication } from '#src/applications/base';
 import { BaseComponent, BindingKey } from '@venizia/ignis-kernel';
 import { BindingNamespaces } from '@venizia/ignis-kernel';
 import { BindingScopes } from '@venizia/ignis-kernel';

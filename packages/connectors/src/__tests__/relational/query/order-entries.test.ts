@@ -21,10 +21,10 @@ import {
   sqliteTable,
   text as sqliteText,
 } from 'drizzle-orm/sqlite-core';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
-import { SqliteQueryDialect } from '@/relational/sqlite/query/dialect';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
+import { SqliteQueryDialect } from '#src/relational/sqlite/query/dialect';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /**
  * `toOrderBy` reads each entry through `Sorts.parseEntry` and resolves its key against an optional

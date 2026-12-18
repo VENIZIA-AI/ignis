@@ -1,9 +1,9 @@
-import { ArtifactTypes, MetadataRegistry } from '@/helpers/inversion';
-import type { IModelMetadata, IModelMigrationSettings } from '@/helpers/inversion';
+import { ArtifactTypes, MetadataRegistry } from '#src/helpers/inversion/index';
+import type { IModelMetadata, IModelMigrationSettings } from '#src/helpers/inversion/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError, Parser, Toggle } from '@venizia/ignis-helpers/core';
-import { injectable, InjectableConfig } from '../injectable';
-import { ModelTypes } from '../../models/common/constants';
+import { injectable, InjectableConfig } from '../injectable.ts';
+import { ModelTypes } from '../../models/common/constants.ts';
 
 /**
  * The one place the `@model` metadata outside `settings` is checked and normalised.

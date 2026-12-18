@@ -1,1 +1,1 @@
-export * from './request-spy.middleware';
+export * from './request-spy.middleware.ts';

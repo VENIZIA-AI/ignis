@@ -1,4 +1,4 @@
-import type { IServerTime } from './common';
+import type { IServerTime } from './common/index.ts';
 
 /** Assembles what `GET <path>/time` answers. Reads the clock and the process time zone, nothing else. */
 export class ServerInfoReporter {

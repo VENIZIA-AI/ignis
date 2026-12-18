@@ -10,10 +10,10 @@ import {
   type TAmazonSESClient,
   type TAmazonSESConfig,
   type TAmazonSESModule,
-} from '../../common';
-import { MailMessage } from '../../message/message';
-import { MailMIME } from '../../message/mime';
-import { MailAttachment } from '../../message/attachment';
+} from '../../common/index.ts';
+import { MailMessage } from '../../message/message.ts';
+import { MailMIME } from '../../message/mime.ts';
+import { MailAttachment } from '../../message/attachment.ts';
 
 /** Amazon SES transport over the HTTPS API (`@aws-sdk/client-sesv2`), sending each message as a raw MIME body. */
 export class AmazonSESTransportHelper extends BaseHelper implements IMailTransport {

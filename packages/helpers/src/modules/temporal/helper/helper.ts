@@ -1,27 +1,27 @@
-import { HTTP } from '@/common/constants/http';
-import { getError } from '@/modules/error';
-import { AbstractTemporalHelper } from '../abstract';
-import { TemporalCalendar } from '../calendar';
+import { HTTP } from '#src/common/constants/http';
+import { getError } from '#src/modules/error/index';
+import { AbstractTemporalHelper } from '../abstract/index.ts';
+import { TemporalCalendar } from '../calendar/index.ts';
 import {
   DEFAULT_TEMPORAL_PATTERN,
   TemporalInclusivities,
   TemporalUnits,
-} from '../common/constants';
+} from '../common/constants.ts';
 import type {
   TTemporalDurationStyle,
   TTemporalInclusivity,
   TTemporalUnit,
-} from '../common/constants';
+} from '../common/constants.ts';
 import type {
   ITemporalDurationParts,
   ITemporalParts,
   TRelativeUnit,
   TTemporalFields,
   TTemporalInput,
-} from '../common/types';
-import { TemporalDuration } from '../duration';
-import { TemporalPattern } from '../pattern';
-import type { TNullable } from '@/common/types';
+} from '../common/types.ts';
+import { TemporalDuration } from '../duration/index.ts';
+import { TemporalPattern } from '../pattern/index.ts';
+import type { TNullable } from '#src/common/types/index';
 
 /** `2026-09-19`, `2026-09-19T12:00`, `2026-09-19 12:00:00.021+07:00`, `...Z` - an offset only after a time. */
 const ISO_8601 =

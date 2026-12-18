@@ -1,6 +1,6 @@
-import { MeilisearchConnector } from '@/search/meilisearch/connector';
-import { runConnectorConformance } from '../../search/conformance/connector-conformance';
-import { FakeMeilisearchClient } from './fake-client';
+import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
+import { runConnectorConformance } from '../../search/conformance/connector-conformance.ts';
+import { FakeMeilisearchClient } from './fake-client.ts';
 
 runConnectorConformance({
   engine: 'meilisearch',

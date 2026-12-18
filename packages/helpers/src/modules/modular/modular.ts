@@ -1,9 +1,9 @@
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { LoggerFactory } from '@/modules/logger';
-import { getError } from '@/modules/error';
-import { ProjectRootRegistry } from '@/registries/project-root.registry';
+import { LoggerFactory } from '#src/modules/logger/index';
+import { getError } from '#src/modules/error/index';
+import { ProjectRootRegistry } from '#src/registries/project-root.registry';
 
 const logger = LoggerFactory.getLogger(['Modular']);
 

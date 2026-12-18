@@ -1,9 +1,9 @@
 import 'reflect-metadata';
 
-import { BaseApplication, type IApplicationConfigs } from '@/applications';
-import { ExecutionRunner } from '@/execution';
-import { useRequestContext } from '@/metadata';
-import { Execution, ExecutionModes } from '@/helpers';
+import { BaseApplication, type IApplicationConfigs } from '#src/applications/index';
+import { ExecutionRunner } from '#src/execution/index';
+import { useRequestContext } from '#src/metadata/index';
+import { Execution, ExecutionModes } from '#src/helpers/index';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
 import { Authentication, RequestContextRegistry } from '@venizia/ignis-kernel';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';

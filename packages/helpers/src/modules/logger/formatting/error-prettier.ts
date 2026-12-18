@@ -1,8 +1,8 @@
-import { Parser } from '@/modules/parser';
-import { Redact } from '@/common/redact';
-import { MessageCode } from '@/modules/error';
+import { Parser } from '#src/modules/parser/index';
+import { Redact } from '#src/common/redact';
+import { MessageCode } from '#src/modules/error/index';
 import util from 'node:util';
-import { LoggerFormats, type TLoggerFormat } from '../common';
+import { LoggerFormats, type TLoggerFormat } from '../common/index.ts';
 
 /** Useful-only projection of an error: a driver's `query`/`params` repeat the message and are dropped. */
 export interface IErrorSummary {

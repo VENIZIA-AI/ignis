@@ -1,1 +1,1 @@
-export * from './enforcer-registry';
+export * from './enforcer-registry.ts';

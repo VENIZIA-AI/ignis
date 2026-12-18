@@ -1,5 +1,5 @@
 import type { IdType } from '@venizia/ignis-kernel';
-import type { TRelationConfig } from '@/relational/core/models/common';
+import type { TRelationConfig } from '#src/relational/core/models/common/index';
 import type { TValueOrResolver } from '@venizia/ignis-helpers/common';
 import type { IsPrimaryKey, NotNull } from 'drizzle-orm';
 import type {

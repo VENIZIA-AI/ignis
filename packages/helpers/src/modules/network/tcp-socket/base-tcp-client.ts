@@ -1,7 +1,7 @@
 import { Value } from '@venizia/ignis-inversion';
-import { Redact } from '@/common/redact';
-import { BaseHelper } from '@/modules/base';
-import { type TValueOrPromise } from '@/common';
+import { Redact } from '#src/common/redact';
+import { BaseHelper } from '#src/modules/base';
+import { type TValueOrPromise } from '#src/common/index';
 import {
   type TcpSocketConnectOpts as PlainConnectionOptions,
   type Socket as PlainSocketClient,
@@ -10,7 +10,7 @@ import {
   type ConnectionOptions as TlsConnectionOptions,
   type TLSSocket as TLSSocketClient,
 } from 'node:tls';
-import { ExecutionFrames } from '@/modules/execution';
+import { ExecutionFrames } from '#src/modules/execution/index';
 
 const DEFAULT_MAX_RETRY = 5;
 

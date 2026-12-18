@@ -15,7 +15,7 @@ const DIST_ROOT = join(PACKAGE_ROOT, 'dist', 'esm');
 /** Under `node_modules` so that `@venizia/ignis-helpers` and friends still resolve by walking up, and so nothing here is ever linted, type-checked or committed. */
 const PROBE_ROOT = join(PACKAGE_ROOT, 'node_modules', '.singleton-realm-probe');
 
-type TKernelModule = typeof import('@/index');
+type TKernelModule = typeof import('#src/index');
 
 type TSingletonName =
   | 'MetadataRegistry'

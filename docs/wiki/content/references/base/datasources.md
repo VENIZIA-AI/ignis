@@ -99,7 +99,7 @@ Swapping drivers only changes which class `@datasource` names and how `configure
 import { PostgresJsDriver } from '@venizia/ignis-connectors/postgres/postgres-js';
 import postgres from 'postgres';
 import type { Sql } from 'postgres';
-import * as schema from '@/schemas';
+import * as schema from '#src/schemas';
 
 @datasource({ driver: PostgresJsDriver })
 export class PostgresDataSource extends BasePostgresDataSource<
@@ -122,7 +122,7 @@ See [Postgres Drivers & Supabase](/guides/core-concepts/persistent/postgres-driv
 
 ```typescript
 import { IsolationLevels } from '@venizia/ignis-connectors/postgres';
-import { userTable } from '@/schemas';
+import { userTable } from '#src/schemas';
 
 const transaction = await postgresDataSource.beginTransaction({
   isolationLevel: IsolationLevels.SERIALIZABLE,

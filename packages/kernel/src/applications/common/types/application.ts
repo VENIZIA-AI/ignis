@@ -1,15 +1,15 @@
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { Env, Hono, Schema } from 'hono';
-import type { TControllerTransport } from '../../../controllers/common/constants';
+import type { TControllerTransport } from '../../../controllers/common/constants.ts';
 import type {
   IComponentMixin,
   IControllerMixin,
   IRepositoryMixin,
   IServiceMixin,
   IStaticServeMixin,
-} from '../../../mixins/common';
-import type { IArtifactApplicationConfigs } from '../../artifact-application';
-import type { IMiddlewareConfigs } from './middlewares';
+} from '../../../mixins/common/index.ts';
+import type { IArtifactApplicationConfigs } from '../../artifact-application.ts';
+import type { IMiddlewareConfigs } from './middlewares.ts';
 
 /** No `host`/`port`: a browser Worker has neither, and carrying them here made one silently configured with `localhost:3000`. `@venizia/ignis` widens this shape with both - see its `IServerApplicationConfigs`. */
 export interface IApplicationConfigs extends IArtifactApplicationConfigs {

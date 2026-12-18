@@ -1,6 +1,6 @@
-import { HTTP } from '@/common/constants';
-import { BaseHelper } from '../base';
-import { getError } from '../error';
+import { HTTP } from '#src/common/constants/index';
+import { BaseHelper } from '../base.ts';
+import { getError } from '../error/index.ts';
 
 const BASE62_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 

@@ -1,16 +1,16 @@
-import { getError } from '@/modules/error';
-import { Parser } from '@/modules/parser';
+import { getError } from '#src/modules/error/index';
+import { Parser } from '#src/modules/parser/index';
 import {
   DEFAULT_CIPHER_BITS,
   DEFAULT_KDF_DIGEST,
   DEFAULT_KDF_ITERATIONS,
   DEFAULT_KDF_SALT,
   MINIMUM_KDF_SALT_BYTES,
-} from '../common';
-import { AbstractCryptoAlgorithm } from './abstract.algorithm';
-import { DerivedKeyCache } from './derived-key-cache';
+} from '../common/index.ts';
+import { AbstractCryptoAlgorithm } from './abstract.algorithm.ts';
+import { DerivedKeyCache } from './derived-key-cache.ts';
 
-export { AbstractCryptoAlgorithm } from './abstract.algorithm';
+export { AbstractCryptoAlgorithm } from './abstract.algorithm.ts';
 
 const MAXIMUM_KDF_ITERATIONS = 2 ** 31 - 1;
 

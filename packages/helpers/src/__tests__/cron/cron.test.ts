@@ -1,7 +1,7 @@
 /** CronHelper Test Suite */
 
-import { CronHelper, type ICronHelperOptions } from '@/modules/cron';
-import { ApplicationError } from '@/modules/error';
+import { CronHelper, type ICronHelperOptions } from '#src/modules/cron/index';
+import { ApplicationError } from '#src/modules/error/index';
 import { afterEach, describe, expect, mock, test } from 'bun:test';
 
 const EVERY_SECOND = '* * * * * *';

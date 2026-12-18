@@ -1,14 +1,14 @@
-import { CRUDRoutes } from '@/controllers/common';
-import { CRUDControllerFactory } from '@/controllers/factory/controller';
-import { controller, repository } from '@/decorators';
-import { AbstractEntity } from '@/models';
-import { BindingNamespaces } from '@/common/bindings';
-import { BindingKey, Container } from '@/helpers/inversion';
+import { CRUDRoutes } from '#src/controllers/common/index';
+import { CRUDControllerFactory } from '#src/controllers/factory/controller';
+import { controller, repository } from '#src/decorators/index';
+import { AbstractEntity } from '#src/models/index';
+import { BindingNamespaces } from '#src/common/bindings';
+import { BindingKey, Container } from '#src/helpers/inversion/index';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import { z } from '@hono/zod-openapi';
 import { describe, expect, test } from 'bun:test';
-import { untyped } from '../support/untyped';
-import { answer, RestorableStubRepository, StubRepository } from './stub-repository';
+import { untyped } from '../support/untyped.ts';
+import { answer, RestorableStubRepository, StubRepository } from './stub-repository.ts';
 
 const itemSchema = z.object({ id: z.string(), title: z.string() });
 const schemas = { item: itemSchema };

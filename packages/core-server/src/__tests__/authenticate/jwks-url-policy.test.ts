@@ -1,11 +1,11 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/applications';
-import { AuthenticateComponent } from '@/components/auth/authenticate/component';
-import { JWKSVerifierTokenService } from '@/components/auth/authenticate/services/bearer/jwks/verifier.service';
-import { JoseLoader } from '@/components/auth/authenticate/services/jose-loader';
-import { JWKSURLPolicy } from '@/components/auth/authenticate/services/jwks-url-policy';
-import { ServiceAssertionVerifierService } from '@/components/auth/authenticate/services/service/verifier.service';
+import { BaseApplication } from '#src/applications/index';
+import { AuthenticateComponent } from '#src/components/auth/authenticate/component/index';
+import { JWKSVerifierTokenService } from '#src/components/auth/authenticate/services/bearer/jwks/verifier.service';
+import { JoseLoader } from '#src/components/auth/authenticate/services/jose-loader/index';
+import { JWKSURLPolicy } from '#src/components/auth/authenticate/services/jwks-url-policy/index';
+import { ServiceAssertionVerifierService } from '#src/components/auth/authenticate/services/service/verifier.service';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   AuthenticateBindingKeys,

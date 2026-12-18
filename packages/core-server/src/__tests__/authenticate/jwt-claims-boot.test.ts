@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/applications';
-import { AuthenticateComponent } from '@/components/auth/authenticate/component';
+import { BaseApplication } from '#src/applications/index';
+import { AuthenticateComponent } from '#src/components/auth/authenticate/component/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   AuthenticateBindingKeys,

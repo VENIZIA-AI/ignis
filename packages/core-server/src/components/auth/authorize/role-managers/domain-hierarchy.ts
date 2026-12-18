@@ -1,5 +1,5 @@
 import type { RoleManager } from 'casbin';
-import { BaseRoleManager } from './base';
+import { BaseRoleManager } from './base.ts';
 
 /**
  * Serves the `g3` axis (`g3(r.dom, p.dom)`) and, with `reversed`, casbin's

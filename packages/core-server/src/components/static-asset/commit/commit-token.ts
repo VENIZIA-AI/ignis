@@ -1,12 +1,12 @@
 import { Hash, HashAlgorithms, HashOutputEncodings } from '@venizia/ignis-helpers';
 import { getError, Parser } from '@venizia/ignis-helpers/core';
-import { StaticAssetTokenStages } from '../common/constants';
-import { StaticAssetErrors } from '../common/errors';
+import { StaticAssetTokenStages } from '../common/constants.ts';
+import { StaticAssetErrors } from '../common/errors.ts';
 import type {
   IStaticAssetCommitTokenPayload,
   IStaticAssetPin,
   TStaticAssetTokenMetadata,
-} from '../common/types';
+} from '../common/types.ts';
 
 /** Signs and reads the token the commit route trusts instead of a key a caller names. */
 export class StaticAssetCommitToken {

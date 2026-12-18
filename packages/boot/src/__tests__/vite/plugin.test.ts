@@ -1,5 +1,5 @@
-import { IgnisArtifactsPlugin } from '@/bun';
-import { IgnisArtifactsVitePlugin } from '@/vite';
+import { IgnisArtifactsPlugin } from '#src/bun/index';
+import { IgnisArtifactsVitePlugin } from '#src/vite/index';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

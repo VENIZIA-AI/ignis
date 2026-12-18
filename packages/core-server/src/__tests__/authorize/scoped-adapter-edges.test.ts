@@ -1,9 +1,9 @@
 import { describe, expect, it, test } from 'bun:test';
 import { type SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
-import type { ICasbinPolicySource } from '@/components/auth/authorize/adapters/common';
-import { ScopedCasbinAdapter } from '@/components/auth/authorize/adapters/scoped-casbin';
-import type { IScopedCasbinEntities } from '@/components/auth/authorize/adapters/common';
+import type { ICasbinPolicySource } from '#src/components/auth/authorize/adapters/common/index';
+import { ScopedCasbinAdapter } from '#src/components/auth/authorize/adapters/scoped-casbin/index';
+import type { IScopedCasbinEntities } from '#src/components/auth/authorize/adapters/common/index';
 import { AuthorizationDomainScopes } from '@venizia/ignis-kernel';
 import type { ILogger } from '@venizia/ignis-helpers/core';
 

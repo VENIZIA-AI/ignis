@@ -1,9 +1,9 @@
 import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { getError } from '@venizia/ignis-helpers/core';
-import { RelationalDialects } from '@/relational/core/drivers';
+import { RelationalDialects } from '#src/relational/core/drivers/index';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import type { ISql, Sql } from 'postgres';
-import type { TRelationalConnection, TRelationalConnector, TRelationalDriver } from './driver';
+import type { TRelationalConnection, TRelationalConnector, TRelationalDriver } from './driver.ts';
 
 /** postgres 4 types a reserved connection as less than a `Sql`, which drizzle asks for; at runtime it is one once its `options` are set. */
 const isDrizzleClient = (value: ISql): value is Sql => {

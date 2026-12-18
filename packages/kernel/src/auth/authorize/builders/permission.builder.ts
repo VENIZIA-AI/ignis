@@ -1,7 +1,7 @@
-import type { IdType } from '@/models';
+import type { IdType } from '#src/models/index';
 import type { TNullable } from '@venizia/ignis-helpers/common';
-import type { TAuthorizationAction } from '../common/constants';
-import { AuthorizationActions } from '../common/constants';
+import type { TAuthorizationAction } from '../common/constants/index.ts';
+import { AuthorizationActions } from '../common/constants/index.ts';
 
 /** Builders for `Permission` catalog rows (the `obj` axis the scoped matcher resolves), generic over `TName` so i18n and plain-text apps both fit; only framework-owned columns (code/subject/method/action/scope/description/parentId) are produced - app columns are added by the caller. */
 export class AuthorizationPermissionBuilder {

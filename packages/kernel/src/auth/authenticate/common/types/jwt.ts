@@ -1,4 +1,4 @@
-import type { IdType } from '@/models/common';
+import type { IdType } from '#src/models/common/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { AESAlgorithmType, TTrustedOrigin } from '@venizia/ignis-helpers/core';
 import type { JWTPayload } from 'jose';
@@ -8,8 +8,8 @@ import type {
   TJWKSAlgorithm,
   TJWKSKeyDriver,
   TJWKSKeyFormat,
-} from '../constants';
-import type { IAuthUser } from './strategy';
+} from '../constants/index.ts';
+import type { IAuthUser } from './strategy.ts';
 
 /**
  * The `iss` and, optionally, the `aud` of a service: stamped on every token it signs and REQUIRED on every token it

@@ -8,8 +8,8 @@ import {
   SQLiteSyncDialect,
   text as liteText,
 } from 'drizzle-orm/sqlite-core';
-import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
-import { SqliteQueryDialect } from '@/relational/sqlite/query/dialect';
+import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
+import { SqliteQueryDialect } from '#src/relational/sqlite/query/dialect';
 
 const engines = [
   {

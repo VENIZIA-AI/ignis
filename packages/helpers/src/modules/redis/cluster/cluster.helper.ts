@@ -1,8 +1,8 @@
-import { Modular } from '@/modules/modular';
+import { Modular } from '#src/modules/modular/index';
 import type { Cluster, ClusterOptions } from 'ioredis';
-import { AbstractRedisHelper } from '../abstract.helper';
-import { RedisDefaults } from './../common';
-import type { IRedisClusterHelperOptions } from './types';
+import { AbstractRedisHelper } from '../abstract.helper.ts';
+import { RedisDefaults } from './../common/index.ts';
+import type { IRedisClusterHelperOptions } from './types.ts';
 
 /** Redis helper over an ioredis `Cluster`. `autoConnect: false` creates the client with `lazyConnect`; `clusterOptions` is applied last and overrides the defaults. */
 export class RedisClusterHelper extends AbstractRedisHelper<Cluster> {

@@ -1,17 +1,17 @@
 import type { TRequestFilterClause } from '@venizia/ignis-kernel';
-import { SearchErrors } from '@/search/core/common';
+import { SearchErrors } from '#src/search/core/common/index';
 import type {
   ISearchCompileCapabilities,
   ISearchQuery,
   ISearchQueryDialect,
   TCompiledWhere,
   TTranslatableSearchInput,
-} from '@/search/core/repositories/common';
-import { SearchFilterOutcomes, SearchModes } from '@/search/core/repositories/common';
-import { SearchDialect } from '@/search/core/repositories/common/dialect';
+} from '#src/search/core/repositories/common/index';
+import { SearchFilterOutcomes, SearchModes } from '#src/search/core/repositories/common/index';
+import { SearchDialect } from '#src/search/core/repositories/common/dialect';
 import { Sorts, QueryOperators, type TFilter, type TWhere } from '@venizia/ignis-filter';
 import { BaseHelper, getError, Parser } from '@venizia/ignis-helpers/core';
-import type { IMeilisearchSearchQuery } from '../common';
+import type { IMeilisearchSearchQuery } from '../common/index.ts';
 
 /** Names the engine in every rejection, so a caller reading the error knows it is the ENGINE CHOICE that decided it, not the operator. */
 const ENGINE = 'Meilisearch';

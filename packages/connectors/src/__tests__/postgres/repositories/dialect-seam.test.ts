@@ -3,10 +3,10 @@ import { sql } from 'drizzle-orm';
 import { jsonb, PgDialect, pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 import type { SQL } from 'drizzle-orm';
 import type { TQueryOperatorHandlers, TSortDirection, TWhere } from '@venizia/ignis-kernel';
-import type { TTableColumns } from '@/relational/core/models/common';
-import { PostgresFilterBuilder } from '@/relational/postgres/query/filter';
-import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
-import { FilterBuilder } from '@/relational/core/query/filter';
+import type { TTableColumns } from '#src/relational/core/models/common/index';
+import { PostgresFilterBuilder } from '#src/relational/postgres/query/filter';
+import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
+import { FilterBuilder } from '#src/relational/core/query/filter';
 
 /**
  * A second SQL engine reuses `FilterBuilder` by supplying an operator table and a JSON-path variant

@@ -1,3 +1,3 @@
-export * from './columns';
-export * from './permission.model';
-export * from './policy-definition.model';
+export * from './columns.ts';
+export * from './permission.model.ts';
+export * from './policy-definition.model.ts';

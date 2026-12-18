@@ -1,11 +1,11 @@
-import type { TTableSchemaWithId, TTableColumns } from '@/relational/core/models/common';
+import type { TTableSchemaWithId, TTableColumns } from '#src/relational/core/models/common/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { BaseHelper, Echo, getError } from '@venizia/ignis-helpers/core';
 import type { SQL } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
-import type { ITransformedUpdateData } from './common/update';
-import { TableColumnCache } from '@/relational/core/models/column-cache';
-import { JSONPath } from './json-path';
+import type { ITransformedUpdateData } from './common/update.ts';
+import { TableColumnCache } from '#src/relational/core/models/column-cache';
+import { JSONPath } from './json-path.ts';
 
 /**
  * Splits `data` into plain columns and JSON-path writes, validating every JSON key before any of it

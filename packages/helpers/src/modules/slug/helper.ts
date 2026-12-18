@@ -3,7 +3,7 @@ import {
   D_STROKE_REPLACEMENTS,
   LEADING_OR_TRAILING_HYPHENS_PATTERN,
   NON_SLUG_CHARACTERS_PATTERN,
-} from '@/modules/slug/common/constants';
+} from '#src/modules/slug/common/constants';
 
 /** Vietnamese-aware slugging. See `D_STROKE_REPLACEMENTS` for why `đ` maps to `d` and not `dj`. */
 export class SlugHelper {

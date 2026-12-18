@@ -1,7 +1,7 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TErrorDefinition, TRegisterErrors } from '@venizia/ignis-helpers/core';
 import { ErrorScopes, getError } from '@venizia/ignis-helpers/core';
-import type { IStatementResult } from './driver';
+import type { IStatementResult } from './driver.ts';
 
 /**
  * Codes a caller branches on when a transaction did not end the way it asked. A 500, not a 409: the client sent nothing it can

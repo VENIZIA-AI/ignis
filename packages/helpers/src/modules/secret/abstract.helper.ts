@@ -1,7 +1,7 @@
-import { BaseHelper } from '@/modules/base';
-import { getError } from '@/modules/error';
-import { RetryJitterModes } from '@/modules/retry/common/constants';
-import { Retry } from '@/modules/retry/retry';
+import { BaseHelper } from '#src/modules/base';
+import { getError } from '#src/modules/error/index';
+import { RetryJitterModes } from '#src/modules/retry/common/constants';
+import { Retry } from '#src/modules/retry/retry';
 import type {
   IClock,
   IGetSecretOptions,
@@ -13,8 +13,8 @@ import type {
   ITimerAdapter,
   TSecretRotationHandler,
   TTimerHandle,
-} from './common';
-import { ExecutionFrames } from '@/modules/execution';
+} from './common/index.ts';
+import { ExecutionFrames } from '#src/modules/execution/index';
 
 interface ICacheEntry {
   value: Record<string, string>;

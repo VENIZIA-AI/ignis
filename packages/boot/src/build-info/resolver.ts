@@ -4,7 +4,7 @@ import { execFile } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { promisify } from 'node:util';
-import { BuildInfoEnvironmentKeys, type TBuildStamp } from './common';
+import { BuildInfoEnvironmentKeys, type TBuildStamp } from './common/index.ts';
 
 const execFileAsync = promisify(execFile);
 

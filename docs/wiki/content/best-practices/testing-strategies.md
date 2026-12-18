@@ -49,8 +49,8 @@ afterAll(async () => {
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
-import { PostgresDataSource } from '@/datasources';
-import * as schema from '@/models';
+import { PostgresDataSource } from '#src/datasources';
+import * as schema from '#src/models';
 
 export class TestDatabase {
   private static pool: Pool;
@@ -145,7 +145,7 @@ Test business logic in isolation by mocking dependencies.
 ```typescript
 import { describe, it, expect, beforeEach, mock, type Mock } from 'bun:test';
 import { UserService } from '../user.service';
-import type { IUserRepository } from '@/repositories';
+import type { IUserRepository } from '#src/repositories';
 
 // UserService depends on this narrow port, so a double implements only these members - no cast needed
 export type TUserRepositoryPort = Pick<
@@ -250,7 +250,7 @@ Test repositories with a real (test) database.
 import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
 import { UserRepository } from '../user.repository';
 import { TestDatabase } from '@test/helpers/test-database';
-import { User } from '@/models';
+import { User } from '#src/models';
 
 describe('UserRepository', () => {
   let repository: UserRepository;
@@ -380,7 +380,7 @@ Test full request/response cycle using Hono's test client.
 ```typescript
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'bun:test';
 import { testClient } from 'hono/testing';
-import { Application, appConfigs } from '@/application';
+import { Application, appConfigs } from '#src/application';
 import { TestDatabase } from '@test/helpers/test-database';
 
 describe('UserController E2E', () => {

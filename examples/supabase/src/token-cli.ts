@@ -1,4 +1,4 @@
-import { mintToken } from '@/token';
+import { mintToken } from '#src/token';
 
 const subject = process.argv[2];
 

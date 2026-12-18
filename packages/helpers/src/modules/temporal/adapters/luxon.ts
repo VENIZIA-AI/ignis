@@ -1,6 +1,6 @@
-import { HTTP } from '@/common/constants/http';
-import { getError } from '@/modules/error';
-import type { ILuxonDateTimeFactory, ITemporalAdapter } from '../common/types';
+import { HTTP } from '#src/common/constants/http';
+import { getError } from '#src/modules/error/index';
+import type { ILuxonDateTimeFactory, ITemporalAdapter } from '../common/types.ts';
 
 const MILLISECONDS_PER_MINUTE = 60_000;
 

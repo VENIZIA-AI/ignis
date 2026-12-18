@@ -1,5 +1,5 @@
 import type { TBindingKey } from '@venizia/ignis-inversion';
-import type { TValueOrPromise } from './utility';
+import type { TValueOrPromise } from './utility.ts';
 
 /** Reads one value by binding `key` from the container; `T` comes from the key. */
 export type TInjectionGetter = <T>(opts: { key: TBindingKey<T> }) => T;

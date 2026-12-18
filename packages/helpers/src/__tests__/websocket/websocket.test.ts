@@ -10,9 +10,16 @@ import {
   WebSocketClientStates,
   WebSocketServerHelper,
   WebSocketEmitter,
-} from '@/modules/socket/websocket';
-import type { TWebSocketServerOptions, IRedisSocketMessage } from '@/modules/socket/websocket';
-import { AbstractRedisHelper, type IRedisHelper, type TRedisClient } from '@/modules/redis';
+} from '#src/modules/socket/websocket/index';
+import type {
+  TWebSocketServerOptions,
+  IRedisSocketMessage,
+} from '#src/modules/socket/websocket/index';
+import {
+  AbstractRedisHelper,
+  type IRedisHelper,
+  type TRedisClient,
+} from '#src/modules/redis/index';
 
 const wait = (ms: number) => {
   return new Promise((resolve) => {

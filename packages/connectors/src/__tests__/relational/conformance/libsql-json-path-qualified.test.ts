@@ -1,14 +1,18 @@
 import type { TFilter, TWhere } from '@venizia/ignis-kernel';
 import { datasource, model, RelationTypes } from '@venizia/ignis-kernel';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import type { TRelationConfig } from '@/relational/core/models/common';
-import type { TTableInsert, TTableObject, TTableSchemaWithId } from '@/relational/core/models';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
-import { BaseSqliteEntity } from '@/relational/sqlite/models';
-import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
-import type { ISqliteExtraOptions } from '@/relational/sqlite/repositories/common';
-import { SqliteFilterBuilder } from '@/relational/sqlite/query/filter';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import type { TRelationConfig } from '#src/relational/core/models/common/index';
+import type {
+  TTableInsert,
+  TTableObject,
+  TTableSchemaWithId,
+} from '#src/relational/core/models/index';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
+import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/index';
+import type { ISqliteExtraOptions } from '#src/relational/sqlite/repositories/common/index';
+import { SqliteFilterBuilder } from '#src/relational/sqlite/query/filter';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';

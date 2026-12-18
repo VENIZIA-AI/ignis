@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { SqliteDataSourceFixture } from './fixtures/sqlite-datasource.fixture';
+import { SqliteDataSourceFixture } from './fixtures/sqlite-datasource.fixture.ts';
 
 /** The datasource with settings as untyped configuration can carry them. */
 const withSettings = (settings: object): SqliteDataSourceFixture => {

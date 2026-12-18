@@ -11,7 +11,7 @@ import type {
   WebSocketServerHelper,
 } from '@venizia/ignis-helpers';
 import type { z } from '@hono/zod-openapi';
-import type { IServerOptions } from './types';
+import type { IServerOptions } from './types.ts';
 
 /** Container keys of the WebSocket component: the server instance, its options, the Redis connection and the handlers an application binds. */
 export class WebSocketBindingKeys {

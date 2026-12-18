@@ -1,2 +1,2 @@
-export * from './author.service';
-export * from './note.service';
+export * from './author.service.ts';
+export * from './note.service.ts';

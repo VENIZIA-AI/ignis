@@ -1,11 +1,11 @@
 // Import order guard: see route-registration.test.ts.
-import '@/applications';
+import '#src/applications/index';
 
 import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, text, varchar } from 'drizzle-orm/pg-core';
 
 import { CRUDRoutes, CRUDControllerFactory } from '@venizia/ignis-kernel';
-import { controller, model, repository } from '@/metadata';
+import { controller, model, repository } from '#src/metadata/index';
 import { SchemaTypes } from '@venizia/ignis-kernel';
 import {
   BasePostgresDataSource,
@@ -15,7 +15,7 @@ import {
 import type { TAnyObjectSchema, TCRUDRoutes } from '@venizia/ignis-kernel';
 import { z } from '@hono/zod-openapi';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { fakeCRUDRepository } from './fixtures';
+import { fakeCRUDRepository } from './fixtures.ts';
 
 class CRUDFactoryDataSource extends BasePostgresDataSource<{}> {
   configure(): void {

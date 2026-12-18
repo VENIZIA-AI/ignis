@@ -1,5 +1,5 @@
-import { HTTP } from '@/common/constants';
-import { getError } from '../../error';
+import { HTTP } from '#src/common/constants/index';
+import { getError } from '../../error/index.ts';
 
 /**
  * The one place the `uid` module draws randomness. Internal: not exported from the barrel, so it is

@@ -4,8 +4,8 @@ import { EventEmitter } from 'node:events';
 import { BindingKey } from '@venizia/ignis-inversion';
 import { REDIS_HELPER_BRAND } from '@venizia/ignis-helpers';
 import { SocketIOServerHelper } from '@venizia/ignis-helpers/socket-io';
-import { BaseApplication } from '../../applications';
-import { SocketIOBindingKeys, SocketIOComponent } from '../../components/socket-io';
+import { BaseApplication } from '../../applications/index.ts';
+import { SocketIOBindingKeys, SocketIOComponent } from '../../components/socket-io/index.ts';
 
 class Application extends BaseApplication {
   getAppInfo() {

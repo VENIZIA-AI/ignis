@@ -1,11 +1,11 @@
-import { RESTApplication } from '@/applications/rest';
-import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
-import { AbstractDataSource } from '@/datasources';
+import { RESTApplication } from '#src/applications/rest';
+import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/common/index';
+import { AbstractDataSource } from '#src/datasources/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { beforeEach, describe, expect, test } from 'bun:test';
-import { ProbeDataSource } from '../support/artifact-fixtures';
-import { RecordingLogger } from '../support/recording-logger';
+import { ProbeDataSource } from '../support/artifact-fixtures.ts';
+import { RecordingLogger } from '../support/recording-logger.ts';
 
 /** What each fixture did, in order, across the whole application. */
 class DataSourceJournal {

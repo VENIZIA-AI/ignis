@@ -2,11 +2,11 @@ import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { getTableColumns, getTableUniqueName } from 'drizzle-orm';
 import type { IModelRegistryEntry, TDrizzleQueryOptions } from '@venizia/ignis-kernel';
-import type { TTableSchemaWithId } from '@/relational/core/models/common';
-import { VirtualColumns } from './virtual-columns';
-import { ScopeThroughLink } from '../scope/through';
-import type { IRelationalQueryDialect } from './common';
-import type { IBuildIncludeOptions } from './include-statement';
+import type { TTableSchemaWithId } from '#src/relational/core/models/common/index';
+import { VirtualColumns } from './virtual-columns.ts';
+import { ScopeThroughLink } from '../scope/through.ts';
+import type { IRelationalQueryDialect } from './common/index.ts';
+import type { IBuildIncludeOptions } from './include-statement.ts';
 
 interface ILevel {
   query: TDrizzleQueryOptions;

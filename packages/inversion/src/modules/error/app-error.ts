@@ -1,8 +1,8 @@
-import { Value } from '@/common/value';
-import { CoreErrorCodes } from './core-error-codes';
-import { MessageCode } from './message-code';
-import { MessageTemplate } from './message-template';
-import type { TError, TErrorLogLevel, TErrorNormalized, TResponsedError } from './common';
+import { Value } from '#src/common/value';
+import { CoreErrorCodes } from './core-error-codes.ts';
+import { MessageCode } from './message-code.ts';
+import { MessageTemplate } from './message-template.ts';
+import type { TError, TErrorLogLevel, TErrorNormalized, TResponsedError } from './common/index.ts';
 
 /** Consumed keys. Everything else rides into `extra`. */
 const KNOWN_KEYS = [

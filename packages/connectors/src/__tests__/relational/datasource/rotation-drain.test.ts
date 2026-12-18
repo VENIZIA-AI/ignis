@@ -1,11 +1,11 @@
 import { datasource, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-import { BaseRelationalDataSource } from '@/relational/core/datasources';
-import type { TRelationalTransactionOptions } from '@/relational/core/datasources';
-import type { IRelationalConnection, IRelationalDriver } from '@/relational/core/drivers';
+import { BaseRelationalDataSource } from '#src/relational/core/datasources/index';
+import type { TRelationalTransactionOptions } from '#src/relational/core/datasources/index';
+import type { IRelationalConnection, IRelationalDriver } from '#src/relational/core/drivers/index';
 import type {
   IRelationalQueryDialect,
   IRelationalQueryExecutor,
-} from '@/relational/core/query/common';
+} from '#src/relational/core/query/common/index';
 import { getError } from '@venizia/ignis-helpers/core';
 import { describe, expect, test } from 'bun:test';
 

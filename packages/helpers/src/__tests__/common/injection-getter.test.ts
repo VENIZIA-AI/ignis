@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { BindingKey, Container } from '@venizia/ignis-inversion';
-import type { TInjectionGetter } from '@/common/types';
+import type { TInjectionGetter } from '#src/common/types/index';
 
 describe('TInjectionGetter - a getter over the container', () => {
   test('a getter built from Container.get is assignable, with no cast', () => {

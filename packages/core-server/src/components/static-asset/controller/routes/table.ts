@@ -1,15 +1,15 @@
-import type { BaseRESTController } from '@/controllers';
-import { StaticAssetRouteOptions } from './options';
+import type { BaseRESTController } from '#src/controllers/index';
+import { StaticAssetRouteOptions } from './options.ts';
 import {
   type IStaticAssetRoute,
   type IStaticAssetRouteEnv,
   StaticAssetFeatures,
   type TStaticAssetFeature,
-} from './context';
-import { directUploadRoutes } from './direct-upload';
-import { metaLinkRoutes, objectRoutes } from './objects';
-import { serveRoutes } from './serve';
-import { uploadRoute } from './upload';
+} from './context.ts';
+import { directUploadRoutes } from './direct-upload.ts';
+import { metaLinkRoutes, objectRoutes } from './objects.ts';
+import { serveRoutes } from './serve.ts';
+import { uploadRoute } from './upload.ts';
 
 /** Whether the entry has the feature a route belongs to. */
 const FEATURE_GATES: Record<TStaticAssetFeature, (env: IStaticAssetRouteEnv) => boolean> = {

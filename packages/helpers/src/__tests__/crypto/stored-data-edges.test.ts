@@ -1,6 +1,6 @@
 import { describe, expect, spyOn, test } from 'bun:test';
-import { AES } from '../../modules/crypto/algorithms/aes.algorithm';
-import { Rejection } from './rejection';
+import { AES } from '../../modules/crypto/algorithms/aes.algorithm.ts';
+import { Rejection } from './rejection.ts';
 
 describe('AES: an IV of the caller is refused when writing', () => {
   for (const algorithm of ['aes-256-cbc', 'aes-256-gcm'] as const) {

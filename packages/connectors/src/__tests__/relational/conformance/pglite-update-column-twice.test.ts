@@ -5,16 +5,16 @@ import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-ker
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { integer, jsonb, pgTable } from 'drizzle-orm/pg-core';
 import { integer as liteInteger, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { ModelFactory } from '@/relational/postgres/models';
-import { PGliteDefaultRepository } from './pglite-repositories';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
-import { ModelFactory as SqliteModelFactory } from '@/relational/sqlite/models';
-import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
-import { captureRejection } from '../../meilisearch/connector/test-helpers';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { ModelFactory } from '#src/relational/postgres/models/index';
+import { PGliteDefaultRepository } from './pglite-repositories.ts';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { ModelFactory as SqliteModelFactory } from '#src/relational/sqlite/models/index';
+import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/index';
+import { captureRejection } from '../../meilisearch/connector/test-helpers.ts';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /** An update that writes a JSON column and a path into it is refused before that row's write. */
 const TABLE = 'column_twice_item';

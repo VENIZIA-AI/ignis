@@ -1,10 +1,10 @@
-import { type BaseApplication } from '@/applications';
+import { type BaseApplication } from '#src/applications/index';
 import { BaseComponent } from '@venizia/ignis-kernel';
-import { controller, inject } from '@/metadata';
+import { controller, inject } from '#src/metadata/index';
 import { CoreBindings } from '@venizia/ignis-kernel';
-import { HealthCheckBindingKeys, type IHealthCheckOptions } from './common';
-import { HealthCheckController } from './controller';
-import { HealthCheckReporter } from './reporter';
+import { HealthCheckBindingKeys, type IHealthCheckOptions } from './common/index.ts';
+import { HealthCheckController } from './controller.ts';
+import { HealthCheckReporter } from './reporter.ts';
 import { Environment } from '@venizia/ignis-helpers';
 import { Binding } from '@venizia/ignis-kernel';
 

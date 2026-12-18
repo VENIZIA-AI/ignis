@@ -1,4 +1,4 @@
-import { HTTPReadShapes, type THTTPReadShape } from './common/constants';
+import { HTTPReadShapes, type THTTPReadShape } from './common/constants.ts';
 import { DataSourceRoot } from '@venizia/ignis-kernel/repository';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import {
@@ -20,8 +20,8 @@ import type {
   IHTTPRequestContext,
   IHTTPWriteResult,
   THTTPBody,
-} from './common/types';
-import { HTTPWire } from './common/wire';
+} from './common/types.ts';
+import { HTTPWire } from './common/wire.ts';
 
 /** The removed settings, each with where it went: a settings object spread into the constructor still carries them. */
 const RemovedSettings = {

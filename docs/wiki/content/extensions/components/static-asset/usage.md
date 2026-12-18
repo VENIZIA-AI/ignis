@@ -145,7 +145,7 @@ MetaLink persists an upload's bucket, object name, link, mimetype, size, etag, s
 ```ts
 import { repository } from '@venizia/ignis';
 import { BaseMetaLinkModel, BaseMetaLinkRepository } from '@venizia/ignis/static-asset';
-import { PostgresDataSource } from '@/datasources';
+import { PostgresDataSource } from '#src/datasources';
 
 @repository({ model: BaseMetaLinkModel, dataSource: PostgresDataSource })
 export class MetaLinkRepository extends BaseMetaLinkRepository {}
@@ -189,7 +189,7 @@ CREATE INDEX "IDX_MetaLink_principal_sequence" ON "MetaLink"(principal_type, pri
 import { BaseApplication, BindingKey } from '@venizia/ignis';
 import { BunS3Helper } from '@venizia/ignis-helpers/bun-s3';
 import { StaticAssetComponent, type TStaticAssetComponentOptions } from '@venizia/ignis/static-asset';
-import { MetaLinkRepository } from '@/repositories/meta-link.repository';
+import { MetaLinkRepository } from '#src/repositories/meta-link.repository';
 
 export abstract class Application extends BaseApplication {
   override preConfigure(): void {

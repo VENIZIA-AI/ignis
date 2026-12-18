@@ -1,4 +1,4 @@
-import { type TValueOf } from '../types';
+import { type TValueOf } from '../types/index.ts';
 
 /** gRPC constants: call kinds, protocol headers and header values, and the numeric status codes by name. */
 export class GRPC {

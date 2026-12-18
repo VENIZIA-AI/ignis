@@ -1,5 +1,5 @@
 import type { IQueryHandlerOptions } from '@venizia/ignis-kernel';
-import { SQLQueryOperator } from '@/relational/core/query/operators';
+import { SQLQueryOperator } from '#src/relational/core/query/operators';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { sql } from 'drizzle-orm';
 

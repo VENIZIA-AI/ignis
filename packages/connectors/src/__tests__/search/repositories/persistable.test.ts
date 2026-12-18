@@ -4,12 +4,12 @@ import { ApplicationError } from '@venizia/ignis-helpers/core';
 import {
   DefaultSearchRepository,
   PersistableSearchRepository,
-} from '@/search/typesense/repositories';
+} from '#src/search/typesense/repositories/index';
 import {
   FakeSearchDataSource,
   ProductDocument,
   ProductDocumentNoDefaultFilter,
-} from './fake-search-connector';
+} from './fake-search-connector.ts';
 
 describe('PersistableSearchRepository', () => {
   let dataSource: FakeSearchDataSource;

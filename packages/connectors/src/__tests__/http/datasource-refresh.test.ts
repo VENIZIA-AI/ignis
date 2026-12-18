@@ -1,6 +1,6 @@
 import { Rejection } from '@venizia/dev-configs/testing';
-import type { IHTTPRequestContext } from '@/http/common/types';
-import { HTTPDataSource } from '@/http/datasource';
+import type { IHTTPRequestContext } from '#src/http/common/types';
+import { HTTPDataSource } from '#src/http/datasource';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 const originalFetch = globalThis.fetch;

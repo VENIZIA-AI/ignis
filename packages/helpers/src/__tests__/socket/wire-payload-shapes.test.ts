@@ -1,6 +1,6 @@
 import { describe, expect, mock, test } from 'bun:test';
-import { SocketRoomPayload } from '@/modules/socket/room-payload';
-import { WebSocketServerHelper } from '@/modules/socket/websocket/server/helper';
+import { SocketRoomPayload } from '#src/modules/socket/room-payload';
+import { WebSocketServerHelper } from '#src/modules/socket/websocket/server/helper';
 
 describe('a room list off the wire', () => {
   test('keeps the strings of a rooms array only', () => {

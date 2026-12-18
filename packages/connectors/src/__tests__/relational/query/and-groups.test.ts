@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { TWhere } from '@venizia/ignis-kernel';
-import { SqliteFilterBuilder } from '@/relational/sqlite/query';
+import { SqliteFilterBuilder } from '#src/relational/sqlite/query/index';
 
 const merge = (defaultWhere: TWhere, userWhere: TWhere) => {
   return new SqliteFilterBuilder().mergeFilter({

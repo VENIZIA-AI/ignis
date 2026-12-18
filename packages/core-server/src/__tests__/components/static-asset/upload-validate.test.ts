@@ -1,20 +1,20 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/applications';
-import { AppErrorMiddleware } from '@/middlewares';
-import { StaticAssetControllerFactory } from '@/components/static-asset/controller';
+import { BaseApplication } from '#src/applications/index';
+import { AppErrorMiddleware } from '#src/middlewares/index';
+import { StaticAssetControllerFactory } from '#src/components/static-asset/controller/index';
 import {
   StaticAssetValidation,
   type TStaticAssetEntry,
   type TStaticAssetRoutes,
-} from '@/components/static-asset/common';
+} from '#src/components/static-asset/common/index';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import { z } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 import { ControllerTransports, MetadataRegistry } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
-import { buildDirectUploadServices, type TDirectUploadOptions } from './direct-upload-services';
-import { FakeStorageHelper } from './fake-storage.helper';
+import { buildDirectUploadServices, type TDirectUploadOptions } from './direct-upload-services.ts';
+import { FakeStorageHelper } from './fake-storage.helper.ts';
 
 const SECRET = 'a-secret-nobody-else-has';
 const TEST_CONFIGS: IApplicationConfigs = {

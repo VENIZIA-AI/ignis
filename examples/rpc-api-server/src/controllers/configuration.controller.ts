@@ -1,4 +1,4 @@
-import { ConfigurationRepository } from '@/repositories/configuration.repository';
+import { ConfigurationRepository } from '#src/repositories/configuration.repository';
 import { Authentication, controller, CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis';
 
 const BASE_PATH = '/configurations';

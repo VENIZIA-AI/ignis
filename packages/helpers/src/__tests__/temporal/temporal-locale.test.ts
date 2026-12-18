@@ -4,8 +4,8 @@ import {
   NativeTemporalAdapter,
   TemporalHelper,
   TemporalUnits,
-} from '@/modules/temporal';
-import type { TTemporalUnit } from '@/modules/temporal';
+} from '#src/modules/temporal/index';
+import type { TTemporalUnit } from '#src/modules/temporal/index';
 
 const SAIGON = 'Asia/Ho_Chi_Minh';
 const NEW_YORK = 'America/New_York';

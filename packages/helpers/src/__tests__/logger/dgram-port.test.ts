@@ -1,4 +1,4 @@
-import { WinstonLoggerFactory } from '@/modules/logger/winston';
+import { WinstonLoggerFactory } from '#src/modules/logger/winston/index';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 const KEY = 'APP_ENV_LOGGER_DGRAM_PORT';

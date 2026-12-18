@@ -13,14 +13,14 @@ import {
   BasePostgresEntity,
   PostgresTzEnricher,
   PostgresUserAuditEnricher,
-} from '@/relational/postgres/models';
-import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
-import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
+} from '#src/relational/postgres/models/index';
+import { DefaultCRUDRepository } from '#src/relational/postgres/repositories/index';
+import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/index';
 import {
   BaseSqliteEntity,
   SqliteTzEnricher,
   SqliteUserAuditEnricher,
-} from '@/relational/sqlite/models';
+} from '#src/relational/sqlite/models/index';
 
 const postgresTable = pgTable('stamped_keys_pg', {
   id: text('id').primaryKey(),

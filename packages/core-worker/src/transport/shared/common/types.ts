@@ -3,8 +3,8 @@ import type {
   IBFFErrorEnvelope,
   IBFFRequestEnvelope,
   IBFFResponseEnvelope,
-} from '@/envelope/common';
-import { type BFFRoles, type ChannelMessageTypes } from './constants';
+} from '#src/envelope/common/index';
+import { type BFFRoles, type ChannelMessageTypes } from './constants.ts';
 
 /** One of the `BFFRoles` values: `electing`, `leader` or `follower`. */
 export type TBFFRole = TConstValue<typeof BFFRoles>;

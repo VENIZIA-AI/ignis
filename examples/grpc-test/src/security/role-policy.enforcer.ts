@@ -1,4 +1,4 @@
-import { Permissions, Roles } from '@/common/roles';
+import { Permissions, Roles } from '#src/common/roles';
 import { z } from '@hono/zod-openapi';
 import {
   AuthorizationDecisions,

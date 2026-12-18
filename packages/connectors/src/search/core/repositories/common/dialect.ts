@@ -1,8 +1,8 @@
 import { QueryOperators, type TFields } from '@venizia/ignis-filter';
 import { Echo, getError } from '@venizia/ignis-helpers/core';
-import { SearchErrors } from '@/search/core/common/errors';
-import type { ISearchCompileCapabilities, TCompiledWhere } from './types';
-import { SearchFilterOutcomes } from './types';
+import { SearchErrors } from '#src/search/core/common/errors';
+import type { ISearchCompileCapabilities, TCompiledWhere } from './types.ts';
+import { SearchFilterOutcomes } from './types.ts';
 
 /** Dialect-shared pure helpers, shared once rather than byte-copied per dialect; not barrel-exported, not part of the connector's public surface. */
 

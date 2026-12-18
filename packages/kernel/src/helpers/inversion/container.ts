@@ -2,7 +2,7 @@ import type { ILogger } from '@venizia/ignis-helpers/core';
 import { BaseHelper } from '@venizia/ignis-helpers/core';
 import type { MetadataRegistry as _MetadataRegistry } from '@venizia/ignis-inversion';
 import { Container as DIContainer } from '@venizia/ignis-inversion';
-import { MetadataRegistry } from './registry';
+import { MetadataRegistry } from './registry.ts';
 
 /** Dependency injection container whose metadata registry is the IGNIS `MetadataRegistry`. */
 export class Container extends DIContainer {

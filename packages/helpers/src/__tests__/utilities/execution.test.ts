@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
-import { getError } from '@/modules/error';
-import { Execution } from '@/modules/execution';
+import { getError } from '#src/modules/error/index';
+import { Execution } from '#src/modules/execution/index';
 
 const defer = () => {
   return new Promise((resolve) => {

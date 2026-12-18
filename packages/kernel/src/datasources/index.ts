@@ -1,3 +1,3 @@
-export * from './abstract';
-export * from './root';
-export * from './common';
+export * from './abstract.ts';
+export * from './root.ts';
+export * from './common/index.ts';

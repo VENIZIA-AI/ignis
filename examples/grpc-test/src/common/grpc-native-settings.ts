@@ -1,4 +1,4 @@
-import { EnvKeys } from '@/common/env-keys';
+import { EnvKeys } from '#src/common/env-keys';
 import type { TToggle } from '@venizia/ignis-helpers/common';
 import type { IGRPCNativeOptions } from '@venizia/ignis/grpc';
 import { AppEnvs, getError, Parser } from '@venizia/ignis-helpers';

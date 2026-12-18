@@ -9,10 +9,14 @@ import {
   TransactionPostgresDataSource,
   TransactionSqliteDataSource,
   buildRealHandleProbe,
-} from './engine-fixtures';
-import { TransactionEndStatements, captureRejection, runTransactionParity } from './parity-suite';
-import { RecordingLogger } from './recording-logger';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+} from './engine-fixtures.ts';
+import {
+  TransactionEndStatements,
+  captureRejection,
+  runTransactionParity,
+} from './parity-suite.ts';
+import { RecordingLogger } from './recording-logger.ts';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /**
  * The real handle's end-of-transaction rules, pinned on both in-process engines. Green before the

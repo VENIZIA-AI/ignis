@@ -1,5 +1,5 @@
 import { z } from '@hono/zod-openapi';
-import { ConfigurationRepository } from '@/repositories';
+import { ConfigurationRepository } from '#src/repositories/index';
 import {
   Authentication,
   controller,

@@ -1,10 +1,10 @@
-import type { TContext } from '@/controllers/common/types';
+import type { TContext } from '#src/controllers/common/types/index';
 import type { TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { TTrustedOrigin } from '@venizia/ignis-helpers/core';
 import type { Env } from 'hono';
 import type { JWTPayload } from 'jose';
-import type { TJWKSKeyDriver, TJWKSKeyFormat } from '../constants';
-import type { IAuthUser } from './strategy';
+import type { TJWKSKeyDriver, TJWKSKeyFormat } from '../constants/index.ts';
+import type { IAuthUser } from './strategy.ts';
 
 /**
  * The request binding, following RFC 9449's `htm`/`htu`. A captured assertion cannot be replayed

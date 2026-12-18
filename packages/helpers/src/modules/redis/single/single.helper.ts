@@ -1,8 +1,8 @@
-import { Modular } from '@/modules/modular';
+import { Modular } from '#src/modules/modular/index';
 import type { Redis } from 'ioredis';
-import { AbstractRedisHelper } from '../abstract.helper';
-import { RedisDefaults } from './../common';
-import type { IRedisSingleHelperOptions } from './types';
+import { AbstractRedisHelper } from '../abstract.helper.ts';
+import { RedisDefaults } from './../common/index.ts';
+import type { IRedisSingleHelperOptions } from './types.ts';
 
 /** Redis helper over one ioredis `Redis` client connected to a single node. */
 export class RedisSingleHelper extends AbstractRedisHelper<Redis> {

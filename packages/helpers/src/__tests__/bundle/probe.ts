@@ -1,7 +1,7 @@
-import { Execution } from '../../modules/execution';
-import { ExecutionModes } from '../../modules/execution/common/constants';
-import { LoggerFactory } from '../../modules/logger/factory';
-import { Retry } from '../../modules/retry/retry';
+import { Execution } from '../../modules/execution/index.ts';
+import { ExecutionModes } from '../../modules/execution/common/constants.ts';
+import { LoggerFactory } from '../../modules/logger/factory/index.ts';
+import { Retry } from '../../modules/retry/retry.ts';
 
 const logger = LoggerFactory.getLogger(['probe']);
 

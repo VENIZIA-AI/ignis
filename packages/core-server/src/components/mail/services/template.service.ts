@@ -4,9 +4,9 @@ import type {
   ITemplate,
   TMailTemplateFormat,
   TMailTemplateMissing,
-} from '../common';
-import { MailErrors } from '../common';
-import { MailTemplateRenderer } from '../template/renderer';
+} from '../common/index.ts';
+import { MailErrors } from '../common/index.ts';
+import { MailTemplateRenderer } from '../template/renderer.ts';
 import { getError } from '@venizia/ignis-helpers/core';
 
 /** In-memory template store and renderer. Templates registered here are lost on restart. */

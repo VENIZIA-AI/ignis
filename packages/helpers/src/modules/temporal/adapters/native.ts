@@ -1,6 +1,6 @@
-import { HTTP } from '@/common/constants/http';
-import { getError } from '@/modules/error';
-import type { ITemporalAdapter, ITemporalNamespace } from '../common/types';
+import { HTTP } from '#src/common/constants/http';
+import { getError } from '#src/modules/error/index';
+import type { ITemporalAdapter, ITemporalNamespace } from '../common/types.ts';
 
 const NANOSECONDS_PER_MILLISECOND = 1_000_000;
 

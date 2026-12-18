@@ -7,8 +7,8 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
-import { type IUploadFile } from '@/modules/storage/common';
-import { DiskHelper } from '@/modules/storage/disk';
+import { type IUploadFile } from '#src/modules/storage/common/index';
+import { DiskHelper } from '#src/modules/storage/disk/index';
 
 /** Runs the upload and returns the thrown message - "" when it did NOT throw, which fails the match. */
 const captureError = async (opts: { task: Promise<unknown> }): Promise<string> => {

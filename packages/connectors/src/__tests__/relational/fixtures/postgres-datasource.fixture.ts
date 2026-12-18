@@ -1,5 +1,5 @@
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import type { IDatabaseTransactionOptions } from '@/relational/postgres/datasources';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import type { IDatabaseTransactionOptions } from '#src/relational/postgres/datasources/index';
 
 /** Never connected - only used to read `getQueryDialect()` / `getQueryExecutor()`. */
 export class PostgresDataSourceFixture extends BasePostgresDataSource<{}> {

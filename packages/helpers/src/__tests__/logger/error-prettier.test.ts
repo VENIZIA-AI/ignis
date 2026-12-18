@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { inspect } from 'node:util';
-import { ApplicationError, getError } from '@/modules/error';
-import { ErrorPrettier, LogFormat } from '@/modules/logger';
+import { ApplicationError, getError } from '#src/modules/error/index';
+import { ErrorPrettier, LogFormat } from '#src/modules/logger/index';
 
 /** A drizzle-shaped failure: a huge SQL `message` plus `query`/`params`/`stack` that each repeat it, wrapping a raw pg error as `cause` - the shape that floods the log. */
 const buildDrizzleError = () => {

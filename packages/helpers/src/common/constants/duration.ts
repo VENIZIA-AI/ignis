@@ -1,5 +1,5 @@
-import { type TConstValue } from '../types';
-import { ConstClass } from '@/common/const-class';
+import { type TConstValue } from '../types/index.ts';
+import { ConstClass } from '#src/common/const-class';
 
 /** The time units a duration can be expressed in, smallest first. */
 export class DurationUnits extends ConstClass {

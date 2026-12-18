@@ -1,8 +1,8 @@
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { Context, Env, TypedResponse } from 'hono';
 import type { ContentfulStatusCode, StatusCode } from 'hono/utils/http-status';
-import type { IRouteContext } from './context.internal';
-import type { IAuthRouteConfig } from './route';
+import type { IRouteContext } from './context.internal.ts';
+import type { IAuthRouteConfig } from './route.ts';
 
 /** A Hono JSON `Response` typed with its body and status code. */
 export type TJSONResponse<

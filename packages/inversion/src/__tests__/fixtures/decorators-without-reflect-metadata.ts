@@ -2,7 +2,7 @@
 // can evaluate these modules before the entry does.
 import { inject } from '../../modules/metadata/injectors';
 import { metadataRegistry } from '../../modules/registry';
-import { BindingKey } from '@/modules/binding/common/constants';
+import { BindingKey } from '#src/modules/binding/common/constants';
 
 class Consumer {
   constructor(

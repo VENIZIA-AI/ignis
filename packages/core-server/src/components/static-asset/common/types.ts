@@ -26,9 +26,9 @@ import type {
   TUploadNaming,
 } from '@venizia/ignis-helpers';
 import type { BunS3Helper } from '@venizia/ignis-helpers/bun-s3';
-import type { TMetaLink, TMetaLinkCompatibleSchema, TMetaLinkSchema } from '../models';
-import type { StaticAssetRouteKeys, TStaticAssetTokenStage } from './constants';
-import type { StaticAssetPinnedFile } from '../commit/pinned-file';
+import type { TMetaLink, TMetaLinkCompatibleSchema, TMetaLinkSchema } from '../models/index.ts';
+import type { StaticAssetRouteKeys, TStaticAssetTokenStage } from './constants.ts';
+import type { StaticAssetPinnedFile } from '../commit/pinned-file.ts';
 
 /** The toggle type, shared with the controllers: defined in the kernel. */
 export type { TToggle };

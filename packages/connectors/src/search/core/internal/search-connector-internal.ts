@@ -1,5 +1,5 @@
 import { SearchErrorCodes } from '@venizia/ignis-kernel/repository';
-import { SearchErrors } from '@/search/core/common';
+import { SearchErrors } from '#src/search/core/common/index';
 import type { ILogger } from '@venizia/ignis-helpers/core';
 import type { ApplicationError } from '@venizia/ignis-helpers/core';
 import { getError, Parser } from '@venizia/ignis-helpers/core';

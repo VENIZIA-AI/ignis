@@ -1,5 +1,5 @@
 import { BindingKey } from '@venizia/ignis-inversion';
-import type { IServerInfoOptions } from './types';
+import type { IServerInfoOptions } from './types.ts';
 
 /** Container keys of the server info component. */
 export class ServerInfoBindingKeys {

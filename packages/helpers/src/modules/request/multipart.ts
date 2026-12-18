@@ -1,11 +1,11 @@
-import type { TContentDispositionType } from '@/common/constants/content-disposition';
-import type { TConstValue } from '@/common/types';
-import { getError } from '@/modules/error';
-import { MIN_TOKEN_BYTES, TokenUIDHelper, UIDTokenEncodings } from '@/modules/uid';
-import { RequestBodyErrors, RequestReader } from './request-reader';
+import type { TContentDispositionType } from '#src/common/constants/content-disposition';
+import type { TConstValue } from '#src/common/types/index';
+import { getError } from '#src/modules/error/index';
+import { MIN_TOKEN_BYTES, TokenUIDHelper, UIDTokenEncodings } from '#src/modules/uid/index';
+import { RequestBodyErrors, RequestReader } from './request-reader.ts';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ConstClass } from '@/common/const-class';
+import { ConstClass } from '#src/common/const-class';
 
 /** A request remark: `id`, `url` and `method`, plus any extra keys. */
 export interface IRequestedRemark {

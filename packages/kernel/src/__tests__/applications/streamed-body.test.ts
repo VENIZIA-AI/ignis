@@ -1,4 +1,4 @@
-import { BodyLimits } from '@/applications';
+import { BodyLimits } from '#src/applications/index';
 import { Hono } from 'hono';
 import { describe, expect, test } from 'bun:test';
 

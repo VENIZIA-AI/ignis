@@ -1,7 +1,7 @@
 import { MessageCode, Parser } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { HTTPResponseError } from 'hono/types';
-import type { IZodIssueLike } from './common';
+import type { IZodIssueLike } from './common/index.ts';
 
 export class ZodErrorHandler {
   private static readonly DEFAULT_VALIDATION_MESSAGE = 'ValidationError';

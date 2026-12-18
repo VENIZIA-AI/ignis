@@ -1,7 +1,7 @@
-import { CurrentUser } from '@/common/current-user';
-import type { TNote } from '@/models/note.model';
-import { NoteRepository } from '@/repositories/note.repository';
-import { NoteWatcher } from '@/services/note-watcher';
+import { CurrentUser } from '#src/common/current-user';
+import type { TNote } from '#src/models/note.model';
+import { NoteRepository } from '#src/repositories/note.repository';
+import { NoteWatcher } from '#src/services/note-watcher';
 import { BaseService, BindingScopes, inject, service } from '@venizia/ignis';
 import { getError, HTTP } from '@venizia/ignis-helpers';
 

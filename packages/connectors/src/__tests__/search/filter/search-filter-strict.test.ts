@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { SearchInputSchema } from '@/search/core/repositories/common/constants';
+import { SearchInputSchema } from '#src/search/core/repositories/common/constants';
 
 describe('a search filter refuses a key it does not have', () => {
   for (const key of ['wher', 'include']) {

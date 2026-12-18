@@ -5,7 +5,7 @@ import { createSocket } from 'node:dgram';
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { PACKAGE_ROOT } from '../package/package-root';
+import { PACKAGE_ROOT } from '../package/package-root.ts';
 
 const FACTORY = path.resolve(PACKAGE_ROOT, 'src/modules/logger/winston/logger-factory.ts');
 const MARK = 'uncaught-exit-mark';

@@ -1,3 +1,3 @@
-export * from './abstract.service';
-export * from './jwks';
-export * from './jws.service';
+export * from './abstract.service.ts';
+export * from './jwks/index.ts';
+export * from './jws.service.ts';

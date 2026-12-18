@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import type { RedisHelperFactory } from '@venizia/ignis-helpers';
 import type { Container } from '@venizia/ignis-inversion';
-import { SocketIOBindingKeys } from '@/components/socket-io/common/keys';
-import { WebSocketBindingKeys } from '@/components/websocket/common/keys';
+import { SocketIOBindingKeys } from '#src/components/socket-io/common/keys';
+import { WebSocketBindingKeys } from '#src/components/websocket/common/keys';
 
 /** Never called (the helpers need ioredis, which core-server does not install): the typecheck is the test. */
 const bindEveryTopology = (opts: {

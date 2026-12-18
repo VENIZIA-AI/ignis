@@ -1,4 +1,4 @@
-import { HTTP } from '@/common';
+import { HTTP } from '#src/common/index';
 import { describe, expect, test } from 'bun:test';
 
 describe('HTTP.Headers client context', () => {

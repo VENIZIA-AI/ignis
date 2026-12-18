@@ -1,3 +1,3 @@
-export * from './authorization';
-export * from './binding-keys';
-export * from './enforcer';
+export * from './authorization.ts';
+export * from './binding-keys.ts';
+export * from './enforcer.ts';

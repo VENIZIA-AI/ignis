@@ -1,3 +1,3 @@
-export * from './constants';
-export * from './interfaces';
-export * from './types';
+export * from './constants.ts';
+export * from './interfaces.ts';
+export * from './types.ts';

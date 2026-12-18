@@ -1,7 +1,7 @@
 /** BunS3Helper against the providers IGNIS must work with, now that it is the only S3 client. */
 
 import { describe, expect, test } from 'bun:test';
-import { BunS3Helper } from '@/modules/storage/bun-s3';
+import { BunS3Helper } from '#src/modules/storage/bun-s3/index';
 
 const buildHelper = (opts: {
   endpoint: string;

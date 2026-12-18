@@ -1,4 +1,4 @@
-import { EnvironmentKeys } from '@/common/environments';
+import { EnvironmentKeys } from '#src/common/environments';
 import type { IJWTClaimsOptions } from '@venizia/ignis';
 import { AppEnvs } from '@venizia/ignis-helpers';
 

@@ -1,15 +1,15 @@
-import { AbstractDataSource } from '@/datasources';
-import { repository } from '@/decorators';
-import { AbstractEntity } from '@/models';
-import { RepositoryTypes } from '@/repositories';
-import { BindingNamespaces } from '@/common/bindings';
+import { AbstractDataSource } from '#src/datasources/index';
+import { repository } from '#src/decorators/index';
+import { AbstractEntity } from '#src/models/index';
+import { RepositoryTypes } from '#src/repositories/index';
+import { BindingNamespaces } from '#src/common/bindings';
 import {
   ArtifactTypes,
   BindingKey,
   Container,
   MetadataKeys,
   MetadataRegistry,
-} from '@/helpers/inversion';
+} from '#src/helpers/inversion/index';
 import type { IInjectMetadata } from '@venizia/ignis-inversion';
 import { describe, expect, test } from 'bun:test';
 

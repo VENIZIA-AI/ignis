@@ -5,9 +5,9 @@ import { readFileSync } from 'node:fs';
 import { EventEmitter } from 'node:events';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import { getError } from '@/modules/error';
-import { BullMQHelper } from '@/modules/queue/bullmq';
-import type { IRedisHelper } from '@/modules/redis';
+import { getError } from '#src/modules/error/index';
+import { BullMQHelper } from '#src/modules/queue/bullmq/index';
+import type { IRedisHelper } from '#src/modules/redis/index';
 
 /** The stamp, the prefix and `add` of `BullMQHelper`, on fakes: no Redis. */
 

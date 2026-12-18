@@ -1,9 +1,9 @@
-import type { TValueOrPromise } from '@/common';
-import { getError } from '@/modules/error';
-import type { ILogger } from '@/modules/logger';
-import { Execution } from '@/modules/execution';
-import { RetryBackoffStrategies, RetryJitterModes } from '@/modules/retry/common/constants';
-import type { IRetryBackoffOptions, IRetryContext } from '@/modules/retry/common/types';
+import type { TValueOrPromise } from '#src/common/index';
+import { getError } from '#src/modules/error/index';
+import type { ILogger } from '#src/modules/logger/index';
+import { Execution } from '#src/modules/execution/index';
+import { RetryBackoffStrategies, RetryJitterModes } from '#src/modules/retry/common/constants';
+import type { IRetryBackoffOptions, IRetryContext } from '#src/modules/retry/common/types';
 
 type TRetryAttemptOutcome<T> =
   | { isResolved: true; value: T }

@@ -1,6 +1,6 @@
-import { HTTPResponseReader } from '@/modules/network/http-request/fetcher/common/response-reader';
-import { NativeFetcher } from '@/modules/network/http-request/fetcher/native-fetcher';
-import { URLFetchError } from '@/modules/network/url/safety/common/errors';
+import { HTTPResponseReader } from '#src/modules/network/http-request/fetcher/common/response-reader';
+import { NativeFetcher } from '#src/modules/network/http-request/fetcher/native-fetcher';
+import { URLFetchError } from '#src/modules/network/url/safety/common/errors';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { afterAll, describe, expect, test } from 'bun:test';
 

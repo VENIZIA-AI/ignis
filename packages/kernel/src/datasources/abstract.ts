@@ -1,9 +1,9 @@
-import { MetadataRegistry } from '@/helpers/inversion';
+import { MetadataRegistry } from '#src/helpers/inversion/index';
 import type { TClass } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import type { IDataSource, TAnyDataSourceSchema, TDataSourceOpenMode } from './common';
-import { DataSourceOpenDefaults, DataSourceOpenModes } from './common';
-import { DataSourceRoot } from './root';
+import type { IDataSource, TAnyDataSourceSchema, TDataSourceOpenMode } from './common/index.ts';
+import { DataSourceOpenDefaults, DataSourceOpenModes } from './common/index.ts';
+import { DataSourceRoot } from './root.ts';
 
 /** Engine-neutral datasource root - NO SQL members. Every connector family extends this. */
 export abstract class AbstractDataSource<

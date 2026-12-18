@@ -1,4 +1,4 @@
-import type { ISearchQuery } from '@/search/core/repositories/common';
+import type { ISearchQuery } from '#src/search/core/repositories/common/index';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 
 /** The values of Typesense's `OperationMode`. */

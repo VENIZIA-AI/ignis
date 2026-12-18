@@ -1,5 +1,5 @@
 // Back-compat: apps importing from this path expect the neutral repository contracts here.
-export * from '@/search/core/repositories';
+export * from '#src/search/core/repositories/index';
 
-export * from './common';
-export * from './dialect';
+export * from './common/index.ts';
+export * from './dialect/index.ts';

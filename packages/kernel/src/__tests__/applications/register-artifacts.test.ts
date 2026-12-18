@@ -1,16 +1,16 @@
-import { RESTApplication } from '@/applications/rest';
-import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
-import { BaseComponent } from '@/components';
-import type { IDataSource } from '@/datasources';
-import { component, provide, service } from '@/decorators';
-import type { IBaseRepository } from '@/repositories';
-import type { IService } from '@/services';
-import { BindingNamespaces } from '@/common/bindings';
-import { BindingScopes } from '@/helpers/inversion';
+import { RESTApplication } from '#src/applications/rest';
+import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/common/index';
+import { BaseComponent } from '#src/components/index';
+import type { IDataSource } from '#src/datasources/index';
+import { component, provide, service } from '#src/decorators/index';
+import type { IBaseRepository } from '#src/repositories/index';
+import type { IService } from '#src/services/index';
+import { BindingNamespaces } from '#src/common/bindings';
+import { BindingScopes } from '#src/helpers/inversion/index';
 import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
-import { ProbeDataSource, ProbeRepository } from '../support/artifact-fixtures';
-import { BindingKey } from '@/helpers/inversion';
+import { ProbeDataSource, ProbeRepository } from '../support/artifact-fixtures.ts';
+import { BindingKey } from '#src/helpers/inversion/index';
 
 class RecordingApplication extends RESTApplication {
   readonly calls: string[] = [];

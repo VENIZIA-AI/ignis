@@ -1,7 +1,7 @@
 import { z } from '@hono/zod-openapi';
-import type { IVirtualColumn } from '@/helpers/inversion/common/types/model';
-import { VirtualColumnTypes } from '@/models/common/constants';
-import type { TAnyObjectSchema } from '@/controllers/common/schema-builders';
+import type { IVirtualColumn } from '#src/helpers/inversion/common/types/model';
+import { VirtualColumnTypes } from '#src/models/common/constants';
+import type { TAnyObjectSchema } from '#src/controllers/common/schema-builders';
 
 /** The documented shape of a virtual column's value, by its declared type; a client reads one only by naming it in `fields`. */
 const valueOf = (opts: { type: IVirtualColumn['type'] }) => {

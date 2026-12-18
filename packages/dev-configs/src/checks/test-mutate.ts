@@ -21,7 +21,7 @@ export type TCandidateExpectation = TConstValue<typeof CandidateExpectations>;
  * vacuous and a second mutant leaves it green as well.
  *
  * The mutant edits the file the test really loads: the package's own `src` for a test that imports
- * through the `@/` alias, or the `dist` of the dependency for a test that reaches another package
+ * through the `#src/` alias, or the `dist` of the dependency for a test that reaches another package
  * through its `exports`. A rebuild is never needed.
  */
 export interface IMutant {

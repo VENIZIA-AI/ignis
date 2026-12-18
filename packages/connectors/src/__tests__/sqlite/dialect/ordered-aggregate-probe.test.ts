@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { SqliteQueryExecutor } from '@/relational/sqlite/query/executor';
+import { SqliteQueryExecutor } from '#src/relational/sqlite/query/executor';
 
 const SYNTAX = new Error('SQLITE_ERROR: near "order": syntax error');
 

@@ -1,4 +1,4 @@
-import type { TConstValue } from '@/common/types';
+import type { TConstValue } from '#src/common/types/index';
 
 /** Role of the node a Sentinel-backed client connects to. */
 export class RedisSentinelRoles {

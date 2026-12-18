@@ -5,8 +5,8 @@ import { Hash, HashAlgorithms, HashOutputEncodings } from '@venizia/ignis-helper
 import {
   StaticAssetTokenStages,
   type IStaticAssetCommitTokenPayload,
-} from '@/components/static-asset/common';
-import { StaticAssetCommitToken } from '@/components/static-asset/commit/commit-token';
+} from '#src/components/static-asset/common/index';
+import { StaticAssetCommitToken } from '#src/components/static-asset/commit/commit-token';
 
 const SECRET = 'a-secret-nobody-else-has';
 const PAYLOAD: IStaticAssetCommitTokenPayload = {

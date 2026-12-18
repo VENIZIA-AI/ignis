@@ -2,9 +2,9 @@
 
 import { describe, test, expect } from 'bun:test';
 import C from 'node:crypto';
-import { Hash } from '@/modules/crypto/algorithms';
-import { HashAlgorithms, HashOutputEncodings } from '@/modules/crypto/common';
-import type { THashAlgorithm, THashOutputEncoding } from '@/modules/crypto/common';
+import { Hash } from '#src/modules/crypto/algorithms/index';
+import { HashAlgorithms, HashOutputEncodings } from '#src/modules/crypto/common/index';
+import type { THashAlgorithm, THashOutputEncoding } from '#src/modules/crypto/common/index';
 
 const MESSAGE = 'IGNIS hash test payload';
 const SECRET = 'super-secret-hmac-key';

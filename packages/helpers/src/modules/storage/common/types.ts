@@ -1,6 +1,6 @@
-import { type IDuration } from '@/common';
+import { type IDuration } from '#src/common/index';
 import { type Readable } from 'node:stream';
-import type { TStorageType } from './constants';
+import type { TStorageType } from './constants.ts';
 
 /** One file handed to `upload`. `buffer` is the whole body; `folderPath`, when set, nests the object under that folder and is depth-checked. */
 export interface IUploadFile {

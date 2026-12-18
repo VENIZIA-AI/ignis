@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { URLPolicy, URLSchemes } from '@/modules/network/url/safety/policy';
+import { URLPolicy, URLSchemes } from '#src/modules/network/url/safety/policy';
 
 const NON_PUBLIC = [
   '169.254.169.254',

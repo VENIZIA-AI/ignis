@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import { model, repository } from '@venizia/ignis-kernel';
-import { SearchCollectionFactory, field } from '@/search/core/models';
-import { BaseSearchEntity } from '@/search/core/models';
-import { ReadableSearchRepository } from '@/search/typesense/repositories';
-import { FakeSearchDataSource } from './fake-search-connector';
+import { SearchCollectionFactory, field } from '#src/search/core/models/index';
+import { BaseSearchEntity } from '#src/search/core/models/index';
+import { ReadableSearchRepository } from '#src/search/typesense/repositories/index';
+import { FakeSearchDataSource } from './fake-search-connector.ts';
 
 @model({
   type: 'entity',

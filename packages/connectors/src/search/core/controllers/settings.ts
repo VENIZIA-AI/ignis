@@ -5,14 +5,14 @@ import { Sorts } from '@venizia/ignis-filter';
 import { RequestFilterGuard } from '@venizia/ignis-kernel';
 import type { TInjected, TInjectMap, TRouteContext } from '@venizia/ignis-kernel';
 import type { Env } from 'hono';
-import { SearchFieldTypes } from '@/search/core/models';
-import { SearchEngineParams } from './engine-params';
+import { SearchFieldTypes } from '#src/search/core/models/index';
+import { SearchEngineParams } from './engine-params.ts';
 import type {
   ISearchQueryDialect,
   TSearchInput,
   TTranslatableSearchInput,
-} from '@/search/core/repositories/common';
-import { SearchInputSchema, SearchModes } from '@/search/core/repositories/common';
+} from '#src/search/core/repositories/common/index';
+import { SearchInputSchema, SearchModes } from '#src/search/core/repositories/common/index';
 
 /** `ISearchQuerySettings` with its names as plain strings: what the build-time and per-request checks read, whatever the document. */
 export interface ISearchLooseSettings {

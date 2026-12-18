@@ -1,5 +1,5 @@
-import { SqliteIdEnricher } from '@/relational/sqlite/models';
-import { SqliteQueryDialect } from '@/relational/sqlite/query/dialect';
+import { SqliteIdEnricher } from '#src/relational/sqlite/models/index';
+import { SqliteQueryDialect } from '#src/relational/sqlite/query/dialect';
 import type { Client, InValue } from '@libsql/client';
 import { createClient } from '@libsql/client';
 import type { TWhere } from '@venizia/ignis-kernel';

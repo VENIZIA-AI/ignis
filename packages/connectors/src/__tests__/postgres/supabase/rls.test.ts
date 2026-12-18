@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { DuckTyping } from '@/common/internal';
-import type { IDatabaseTransaction } from '@/relational/postgres/datasources/common';
-import { SupabaseRLS } from '@/relational/postgres/supabase';
+import { DuckTyping } from '#src/common/internal/index';
+import type { IDatabaseTransaction } from '#src/relational/postgres/datasources/common/index';
+import { SupabaseRLS } from '#src/relational/postgres/supabase/index';
 import type { SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 

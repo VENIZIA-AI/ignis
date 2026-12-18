@@ -1,6 +1,6 @@
 /** The return types are enforced by the type check, not by the runner. */
 
-import { Parser } from '@/modules/parser';
+import { Parser } from '#src/modules/parser/index';
 import { describe, expect, test } from 'bun:test';
 
 /** True only for identical types: `any` is not equal to `number`. */

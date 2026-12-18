@@ -1,7 +1,7 @@
 /** The include statement cases on libsql. */
 import { createClient } from '@libsql/client';
 import { drizzle } from 'drizzle-orm/libsql';
-import { defineIncludeStatementCases } from './include-statement-cases';
+import { defineIncludeStatementCases } from './include-statement-cases.ts';
 
 defineIncludeStatementCases({
   target: 'libsql',

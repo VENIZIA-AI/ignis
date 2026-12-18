@@ -1,5 +1,5 @@
 import { dirname, relative, sep } from 'node:path';
-import { ArtifactStereotypes, ArtifactTypes, type IScannedArtifact } from './common';
+import { ArtifactStereotypes, ArtifactTypes, type IScannedArtifact } from './common/index.ts';
 
 /** Renders the generated index: deterministic text, plain static imports, no IGNIS import - the object is type-checked where `registerArtifacts` receives it. */
 export class ArtifactIndexEmitter {

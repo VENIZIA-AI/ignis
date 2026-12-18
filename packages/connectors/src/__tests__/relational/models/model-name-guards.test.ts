@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { MetadataRegistry, model } from '@venizia/ignis-kernel';
 import { integer, pgTable } from 'drizzle-orm/pg-core';
-import { IncludeQuery } from '@/relational/core/query/include-query';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { ScopeThroughLink } from '@/relational/core/scope/through';
-import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
+import { IncludeQuery } from '#src/relational/core/query/include-query';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { ScopeThroughLink } from '#src/relational/core/scope/through';
+import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
 
 const registry = MetadataRegistry.getInstance();
 const first = pgTable('guard_first', { id: integer('id').primaryKey() });

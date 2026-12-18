@@ -12,24 +12,24 @@ import { MetadataRegistry } from '@venizia/ignis-kernel/metadata';
 import type { TClass } from '@venizia/ignis-helpers/common';
 import { getError, Toggle } from '@venizia/ignis-helpers/core';
 import { Resolver } from '@venizia/ignis-inversion';
-import { BaseSearchEntity } from '@/search/core/models';
-import type { ISearchFieldDefinition } from '@/search/core/models';
-import { SearchEngineParams } from './engine-params';
-import { SearchModeAllowlist } from './modes';
-import type { TSearchFriendlyMode } from './modes';
-import { SearchRawAccess } from './raw-access';
-import { SearchToggle } from './toggles';
-import type { ISearchRouteOptions } from './factory';
-import { SearchResponse } from './response';
-import type { ISearchLooseResponse } from './response';
-import { SearchConfig } from './settings';
+import { BaseSearchEntity } from '#src/search/core/models/index';
+import type { ISearchFieldDefinition } from '#src/search/core/models/index';
+import { SearchEngineParams } from './engine-params.ts';
+import { SearchModeAllowlist } from './modes.ts';
+import type { TSearchFriendlyMode } from './modes.ts';
+import { SearchRawAccess } from './raw-access.ts';
+import { SearchToggle } from './toggles.ts';
+import type { ISearchRouteOptions } from './factory.ts';
+import { SearchResponse } from './response.ts';
+import type { ISearchLooseResponse } from './response.ts';
+import { SearchConfig } from './settings.ts';
 import type {
   ISearchFieldCatalog,
   ISearchResolvedQuery,
   TSearchLooseFunction,
   TSearchLooseNormalize,
   TSearchLooseSource,
-} from './settings';
+} from './settings.ts';
 
 /** The options of `SearchControllerFactory.build`, with the types that depend on the model and the engine left open: what `resolve` reads and checks at runtime. */
 export interface ISearchOptionsInput {

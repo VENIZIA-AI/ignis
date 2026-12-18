@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'bun:test';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { Rejection } from '@venizia/dev-configs/testing';
-import { makeHelper } from './fake-client';
+import { makeHelper } from './fake-client.ts';
 
 const schema = { name: 'products', fields: [{ name: 'title', type: 'string' as const }] };
 

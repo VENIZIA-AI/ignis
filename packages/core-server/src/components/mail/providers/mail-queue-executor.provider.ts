@@ -1,13 +1,13 @@
 import { BaseProvider } from '@venizia/ignis-kernel';
-import type { Container } from '@/helpers';
+import type { Container } from '#src/helpers/index';
 import { getError } from '@venizia/ignis-helpers/core';
-import type { IMailQueueExecutor, TMailQueueExecutorConfig } from '../common';
-import { MailQueueExecutorTypes } from '../common';
+import type { IMailQueueExecutor, TMailQueueExecutorConfig } from '../common/index.ts';
+import { MailQueueExecutorTypes } from '../common/index.ts';
 import {
   BullMQMailExecutorHelper,
   DirectMailExecutorHelper,
   InternalQueueMailExecutorHelper,
-} from '../helpers';
+} from '../helpers/index.ts';
 
 /** Builds the queue executor for a config; throws when the config for its `type` is missing or the type is unknown. */
 export type TGetMailQueueExecutorFn = (config: TMailQueueExecutorConfig) => IMailQueueExecutor;

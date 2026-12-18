@@ -1,14 +1,18 @@
 /** WebSocketServerHelper user-hook safety suite, complementing websocket.test.ts (happy/async-rejection paths): covers hooks that throw SYNCHRONOUSLY, which would otherwise escape the Bun socket handlers and take the process down. */
 
-import { getError } from '@/modules/error';
-import { AbstractRedisHelper, type IRedisHelper, type TRedisClient } from '@/modules/redis';
+import { getError } from '#src/modules/error/index';
+import {
+  AbstractRedisHelper,
+  type IRedisHelper,
+  type TRedisClient,
+} from '#src/modules/redis/index';
 import {
   type IWebSocketClient,
   type TWebSocketServerOptions,
   WebSocketClientStates,
   WebSocketEvents,
   WebSocketServerHelper,
-} from '@/modules/socket/websocket';
+} from '#src/modules/socket/websocket/index';
 import { afterEach, describe, expect, mock, test } from 'bun:test';
 import { EventEmitter } from 'node:events';
 

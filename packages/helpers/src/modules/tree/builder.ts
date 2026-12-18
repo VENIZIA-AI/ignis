@@ -4,8 +4,8 @@ import type {
   INodeWithPath,
   IPrintOptions,
   ITreeNode,
-} from './common/types';
-import { BaseHelper } from '@/modules/base';
+} from './common/types.ts';
+import { BaseHelper } from '#src/modules/base';
 
 /**
  * Static members call each other through the class name (`TreeBuilder.xxx`), never `this` - a

@@ -1,12 +1,15 @@
-import { BaseRESTController } from '@/controllers';
-import { controller as controllerDecorator } from '@/metadata';
+import { BaseRESTController } from '#src/controllers/index';
+import { controller as controllerDecorator } from '#src/metadata/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import type { TStaticAssetEntry } from '../common';
-import type { TMetaLinkCompatibleSchema, TMetaLinkSchema } from '../models';
-import type { StaticAssetUploadCommitService, StaticAssetUploadPolicyService } from '../services';
-import { StaticAssetEntry } from '../component/entry';
-import { StaticAssetRouteTable } from './routes/table';
+import type { TStaticAssetEntry } from '../common/index.ts';
+import type { TMetaLinkCompatibleSchema, TMetaLinkSchema } from '../models/index.ts';
+import type {
+  StaticAssetUploadCommitService,
+  StaticAssetUploadPolicyService,
+} from '../services/index.ts';
+import { StaticAssetEntry } from '../component/entry.ts';
+import { StaticAssetRouteTable } from './routes/table.ts';
 
 /** Input of `StaticAssetControllerFactory.build`: one entry of `TStaticAssetComponentOptions` and its key. */
 export interface IStaticAssetControllerOptions<

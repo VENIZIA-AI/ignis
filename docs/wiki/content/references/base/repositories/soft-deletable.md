@@ -56,8 +56,8 @@ export class Category extends BaseEntity<typeof Category.schema> {
 
 ```typescript
 import { repository, SoftDeletableRepository } from '@venizia/ignis';
-import { Category } from '@/models/category.model';
-import { PostgresDataSource } from '@/datasources/postgres.datasource';
+import { Category } from '#src/models/category.model';
+import { PostgresDataSource } from '#src/datasources/postgres.datasource';
 
 @repository({ model: Category, dataSource: PostgresDataSource })
 export class CategoryRepository extends SoftDeletableRepository<typeof Category.schema> {}

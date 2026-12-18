@@ -1,5 +1,5 @@
-import { BaseHelper } from '@/modules/base';
-import { Execution } from '@/modules/execution';
+import { BaseHelper } from '#src/modules/base';
+import { Execution } from '#src/modules/execution/index';
 import {
   type IBunServer,
   type IWebSocketClient,
@@ -7,7 +7,7 @@ import {
   type TWebSocketOutboundTransformer,
   WebSocketClientStates,
   WebSocketDefaults,
-} from '../common';
+} from '../common/index.ts';
 
 export interface IWebSocketDeliveryHelperOptions<
   MetadataType extends Record<string, unknown> = Record<string, unknown>,

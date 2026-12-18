@@ -1,5 +1,5 @@
-import { Modular } from '@/modules/modular';
-import { SocketIOClientHelper as BrowserSocketIOClientHelper } from './browser-helper';
+import { Modular } from '#src/modules/modular/index';
+import { SocketIOClientHelper as BrowserSocketIOClientHelper } from './browser-helper.ts';
 
 /**
  * The socket.io client for a server or a CLI: the browser-pure helper, plus a `socket.io-client`

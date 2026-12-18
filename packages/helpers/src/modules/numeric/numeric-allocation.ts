@@ -1,8 +1,8 @@
-import { getError } from '../error';
-import { NumericAllocationTie, type TNumericAllocationTie } from './common/constants';
-import { NumericErrors } from './common/errors';
-import { NumericMath } from './common/math';
-import type { Numeric } from './numeric';
+import { getError } from '../error/index.ts';
+import { NumericAllocationTie, type TNumericAllocationTie } from './common/constants.ts';
+import { NumericErrors } from './common/errors.ts';
+import { NumericMath } from './common/math.ts';
+import type { Numeric } from './numeric.ts';
 
 /** Splits an amount into parts that add up to it exactly, unit for unit. */
 export class NumericAllocation {

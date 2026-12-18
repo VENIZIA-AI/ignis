@@ -1,4 +1,4 @@
-import type { IAuthorizationRole } from '../common';
+import type { IAuthorizationRole } from '../common/index.ts';
 
 /** Role with a numeric priority. `identifier` is the zero-padded (3 digits) priority joined to the name by `delimiter`, e.g. `010_user`. */
 export class AuthorizationRole implements IAuthorizationRole {

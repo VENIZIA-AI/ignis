@@ -1,9 +1,9 @@
-import type { TConstValue } from '@/common/types';
-import { type TValueOrPromise } from '@/common/types';
-import { BaseHelper } from '@/modules/base';
-import { getError } from '@/modules/error';
-import { UUIDHelper } from '@/modules/uid/uuid';
-import { Execution, ExecutionFrames } from '@/modules/execution';
+import type { TConstValue } from '#src/common/types/index';
+import { type TValueOrPromise } from '#src/common/types/index';
+import { BaseHelper } from '#src/modules/base';
+import { getError } from '#src/modules/error/index';
+import { UUIDHelper } from '#src/modules/uid/uuid/index';
+import { Execution, ExecutionFrames } from '#src/modules/execution/index';
 import {
   type ListenOptions,
   type ServerOpts,

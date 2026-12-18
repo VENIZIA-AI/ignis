@@ -1,4 +1,4 @@
-import type { TQueryStringNestedMode, TQueryStringNullishMode } from './query-string.constant';
+import type { TQueryStringNestedMode, TQueryStringNullishMode } from './query-string.constant.ts';
 
 /** The punctuation of a query string, named so a reader sees the role rather than the character. */
 export class QueryStringSeparators {

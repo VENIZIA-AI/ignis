@@ -1,4 +1,4 @@
-import { UUID_HEX_OCTETS } from './common/constants';
+import { UUID_HEX_OCTETS } from './common/constants.ts';
 
 /**
  * One sequence per realm, so the CJS and ESM copies - and two helpers versions - never interleave two

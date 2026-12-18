@@ -1,7 +1,7 @@
-import { getError } from '@/modules/error';
-import { Modular } from '@/modules/modular';
-import { AbstractSecretHelper } from '../abstract.helper';
-import type { IClock, ISecretLease, ITimerAdapter } from '../common';
+import { getError } from '#src/modules/error/index';
+import { Modular } from '#src/modules/modular/index';
+import { AbstractSecretHelper } from '../abstract.helper.ts';
+import type { IClock, ISecretLease, ITimerAdapter } from '../common/index.ts';
 
 /** The part of `@dotenvx/dotenvx` this helper calls: `config` loads and decrypts the vault file. */
 interface IDotenvxModule {

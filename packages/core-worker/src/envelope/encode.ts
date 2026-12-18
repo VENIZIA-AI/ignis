@@ -1,6 +1,10 @@
 import { fromError, getError, ApplicationError, Parser } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import type { IBFFErrorEnvelope, IBFFRequestEnvelope, IBFFResponseEnvelope } from './common';
+import type {
+  IBFFErrorEnvelope,
+  IBFFRequestEnvelope,
+  IBFFResponseEnvelope,
+} from './common/index.ts';
 
 /**
  * Every request built inside the Worker uses this origin. Never `self.location.href`: a `blob:`

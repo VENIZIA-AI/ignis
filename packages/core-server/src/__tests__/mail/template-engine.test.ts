@@ -3,8 +3,8 @@ import {
   MailTemplateFormats,
   type TMailTemplateFormat,
   type TMailTemplateMissing,
-} from '@/components/mail/common';
-import { TemplateEngineService } from '@/components/mail/services';
+} from '#src/components/mail/common/index';
+import { TemplateEngineService } from '#src/components/mail/services/index';
 
 const render = (opts: {
   template: string;

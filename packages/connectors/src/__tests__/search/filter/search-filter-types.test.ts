@@ -1,5 +1,5 @@
 // What `search()` takes as its filter. The typecheck is the test of the types.
-import type { DefaultSearchRepository, TSearchInput } from '@/search/core';
+import type { DefaultSearchRepository, TSearchInput } from '#src/search/core/index';
 import { describe, expect, test } from 'bun:test';
 
 declare const repository: Pick<DefaultSearchRepository, 'search'>;

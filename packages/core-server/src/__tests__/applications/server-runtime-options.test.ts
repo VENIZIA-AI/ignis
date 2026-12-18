@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 
-import { ServerApplication } from '@/applications';
-import type { IServerApplicationConfigs, IServerRuntimeConfigs } from '@/applications';
+import { ServerApplication } from '#src/applications/index';
+import type { IServerApplicationConfigs, IServerRuntimeConfigs } from '#src/applications/index';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';

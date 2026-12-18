@@ -1,9 +1,9 @@
 // Import order guard: see route-registration.test.ts.
-import '@/applications';
+import '#src/applications/index';
 
-import { BaseApplication } from '@/applications';
-import type { IApplicationConfigs } from '@/applications';
-import { repository } from '@/metadata';
+import { BaseApplication } from '#src/applications/index';
+import type { IApplicationConfigs } from '#src/applications/index';
+import { repository } from '#src/metadata/index';
 import { PGlite } from '@electric-sql/pglite';
 import {
   BasePostgresDataSource,

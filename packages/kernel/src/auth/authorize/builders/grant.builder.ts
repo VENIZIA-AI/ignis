@@ -1,5 +1,5 @@
-import { SingletonRealm } from '@/helpers/singleton-realm';
-import type { IdType } from '@/models';
+import { SingletonRealm } from '#src/helpers/singleton-realm';
+import type { IdType } from '#src/models/index';
 import { BaseHelper, getError, Parser } from '@venizia/ignis-helpers/core';
 import { type TNullable } from '@venizia/ignis-helpers/common';
 import {
@@ -9,8 +9,8 @@ import {
   type TAuthorizationDecision,
   type TGrantIntent,
   type TPlannedGrantRow,
-} from '../common';
-import { AuthorizationPolicyBuilder, type TPolicyDomainInput } from './policy.builder';
+} from '../common/index.ts';
+import { AuthorizationPolicyBuilder, type TPolicyDomainInput } from './policy.builder.ts';
 
 /** One closure pass over the action lattice: adds every child reachable from an already-covered parent, reporting whether the set grew. */
 const expandCoveredActions = (opts: { covered: Set<string> }): boolean => {

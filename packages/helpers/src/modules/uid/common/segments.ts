@@ -1,8 +1,8 @@
-import { HTTP } from '@/common/constants';
-import { getError } from '../../error';
-import { DEFAULT_UID_DELIMITER, UIDCaseForms } from './constants';
-import type { TUIDCaseForm } from './constants';
-import type { IUIDSegment } from './types';
+import { HTTP } from '#src/common/constants/index';
+import { getError } from '../../error/index.ts';
+import { DEFAULT_UID_DELIMITER, UIDCaseForms } from './constants.ts';
+import type { TUIDCaseForm } from './constants.ts';
+import type { IUIDSegment } from './types.ts';
 
 /**
  * The prefix and delimiter rules every prefixed id shares, so `OpaqueUIDHelper` and

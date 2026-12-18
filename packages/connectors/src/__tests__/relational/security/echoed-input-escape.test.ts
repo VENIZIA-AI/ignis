@@ -1,7 +1,7 @@
 import type { TWhere } from '@venizia/ignis-filter';
 import { Sorts } from '@venizia/ignis-filter';
-import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
-import { SearchDialect } from '@/search/core/repositories/common/dialect';
+import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
+import { SearchDialect } from '#src/search/core/repositories/common/dialect';
 import { describe, expect, test } from 'bun:test';
 import { jsonb, pgTable, serial, text } from 'drizzle-orm/pg-core';
 

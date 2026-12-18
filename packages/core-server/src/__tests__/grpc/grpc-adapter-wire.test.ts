@@ -9,8 +9,8 @@ import { Execution } from '@venizia/ignis-helpers/core';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { requestId } from 'hono/request-id';
-import { BaseGRPCController } from '@/controllers/grpc/base';
-import { GRPCRequestAdapter } from '@/controllers/grpc/adapter';
+import { BaseGRPCController } from '#src/controllers/grpc/base';
+import { GRPCRequestAdapter } from '#src/controllers/grpc/adapter';
 
 /** `greeter.v1.GreeterService` with one unary method, `SayHello`: the descriptor `protoc-gen-es` writes. */
 const GreeterService = serviceDesc(

@@ -1,7 +1,7 @@
-export * from './base.algorithm';
+export * from './base.algorithm.ts';
 
-export * from './aes.algorithm';
-export * from './ecdh.algorithm';
-export * from './hash.algorithm';
-export * from './credential-hash';
-export * from './rsa.algorithm';
+export * from './aes.algorithm.ts';
+export * from './ecdh.algorithm.ts';
+export * from './hash.algorithm.ts';
+export * from './credential-hash.ts';
+export * from './rsa.algorithm.ts';

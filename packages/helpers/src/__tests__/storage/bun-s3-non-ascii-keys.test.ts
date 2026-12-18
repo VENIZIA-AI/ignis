@@ -9,8 +9,8 @@
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { createHash, createHmac } from 'node:crypto';
-import { BunS3Helper } from '@/modules/storage/bun-s3';
-import { S3Signature } from '@/modules/storage/bun-s3/s3-signature';
+import { BunS3Helper } from '#src/modules/storage/bun-s3/index';
+import { S3Signature } from '#src/modules/storage/bun-s3/s3-signature';
 
 const CREDENTIALS = { accessKey: 'AKIAEXAMPLE', secretKey: 'test-secret', region: 'us-east-1' };
 const BUCKET = 'uploads';

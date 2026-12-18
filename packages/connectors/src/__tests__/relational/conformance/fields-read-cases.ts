@@ -1,8 +1,8 @@
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { describe, expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
-import { captureRejection } from '../../meilisearch/connector/test-helpers';
-import { expectRead, expectRefusal, refusalOf } from './fields-expect';
+import { captureRejection } from '../../meilisearch/connector/test-helpers.ts';
+import { expectRead, expectRefusal, refusalOf } from './fields-expect.ts';
 
 /**
  * Root reads with `fields` and no `include`: row shape, value types, key order, selection forms, hidden properties,

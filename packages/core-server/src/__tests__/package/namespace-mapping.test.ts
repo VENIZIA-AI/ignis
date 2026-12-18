@@ -28,16 +28,16 @@ const CORE_SERVER_MAPPINGS = mappingModule.CORE_SERVER_MAPPINGS as ReadonlyArray
 /** Each module specifier the table names, mapped to the source entry that `exports` points at. */
 const ENTRIES: Record<string, () => Promise<Record<string, unknown>>> = {
   '@venizia/ignis': () => {
-    return import('../../index');
+    return import('../../index.ts');
   },
   '@venizia/ignis/mail': () => {
-    return import('../../components/mail');
+    return import('../../components/mail/index.ts');
   },
   '@venizia/ignis/static-asset': () => {
-    return import('../../components/static-asset');
+    return import('../../components/static-asset/index.ts');
   },
   '@venizia/ignis/testing': () => {
-    return import('../../testing');
+    return import('../../testing/index.ts');
   },
 };
 

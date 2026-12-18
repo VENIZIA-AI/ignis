@@ -10,7 +10,7 @@ import {
   type IAuthenticationStrategy,
   JOSEStandards,
 } from '@venizia/ignis-kernel';
-import { JWSTokenService } from '../services';
+import { JWSTokenService } from '../services/index.ts';
 
 /** JWT authentication strategy that verifies the bearer token with `JWSTokenService` (JWS, HS256 by default). */
 export class JWSAuthenticationStrategy<E extends Env = Env>

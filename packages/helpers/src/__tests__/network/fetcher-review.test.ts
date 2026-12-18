@@ -9,13 +9,13 @@ import { z } from 'zod';
 import {
   AxiosFetcher,
   AxiosNetworkRequest,
-} from '@/modules/network/http-request/fetcher/axios-fetcher';
-import { NativeFetcher } from '@/modules/network/http-request/fetcher/native-fetcher';
-import { HTTPRetry } from '@/modules/network/http-request/fetcher/common/utilities';
-import type { IFetchGuard } from '@/modules/network/http-request/fetcher/common/guard';
-import { URLFetchError } from '@/modules/network/url/safety/common/errors';
-import { HTTP } from '@/common/constants/http';
-import { URLPolicy } from '@/modules/network/url/safety/policy';
+} from '#src/modules/network/http-request/fetcher/axios-fetcher';
+import { NativeFetcher } from '#src/modules/network/http-request/fetcher/native-fetcher';
+import { HTTPRetry } from '#src/modules/network/http-request/fetcher/common/utilities';
+import type { IFetchGuard } from '#src/modules/network/http-request/fetcher/common/guard';
+import { URLFetchError } from '#src/modules/network/url/safety/common/errors';
+import { HTTP } from '#src/common/constants/http';
+import { URLPolicy } from '#src/modules/network/url/safety/policy';
 
 const FAST = { initialDelayMs: 1, maxDelayMs: 2 };
 const hits: Array<{ path: string; method: string; body: string }> = [];

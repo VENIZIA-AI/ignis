@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'bun:test';
-import { SearchConnectorInternal } from '@/search/core/internal';
-import { TypesenseInternal } from '@/search/typesense/internal/connector-internal';
+import { SearchConnectorInternal } from '#src/search/core/internal/index';
+import { TypesenseInternal } from '#src/search/typesense/internal/connector-internal';
 import type { ILogger } from '@venizia/ignis-helpers/core';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { LoggerFactory } from '@venizia/ignis-helpers';

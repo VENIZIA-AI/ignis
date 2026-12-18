@@ -1,5 +1,5 @@
-import type { IMetaLinkRepository } from '@/components/static-asset/common';
-import type { TMetaLink, TMetaLinkSchema } from '@/components/static-asset/models';
+import type { IMetaLinkRepository } from '#src/components/static-asset/common/index';
+import type { TMetaLink, TMetaLinkSchema } from '#src/components/static-asset/models/index';
 import type { TTableInsert } from '@venizia/ignis-connectors/postgres';
 
 const SEEDED_AT = '2026-01-01T00:00:00.000Z';

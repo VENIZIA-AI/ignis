@@ -4,14 +4,14 @@ import '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 import { z } from '@hono/zod-openapi';
 import { repository } from '@venizia/ignis-kernel';
-import { SearchControllerFactory } from '@/search/core/controllers/factory';
-import { DefaultSearchRepository } from '@/search/core/repositories';
-import type { TRepositoryTuning } from '@/search/core/controllers';
-import type { TypesenseDataSource } from '@/search/typesense/datasources';
-import { MeilisearchDataSource } from '@/search/meilisearch/datasources';
-import { BaseSearchEntity, SearchCollectionFactory, field } from '@/search/core/models';
+import { SearchControllerFactory } from '#src/search/core/controllers/factory';
+import { DefaultSearchRepository } from '#src/search/core/repositories/index';
+import type { TRepositoryTuning } from '#src/search/core/controllers/index';
+import type { TypesenseDataSource } from '#src/search/typesense/datasources/index';
+import { MeilisearchDataSource } from '#src/search/meilisearch/datasources/index';
+import { BaseSearchEntity, SearchCollectionFactory, field } from '#src/search/core/models/index';
 import { model } from '@venizia/ignis-kernel';
-import { FakeSearchDataSource } from '../repositories/fake-search-connector';
+import { FakeSearchDataSource } from '../repositories/fake-search-connector.ts';
 
 /** The types of `query` and `response`, checked by `tsc` (`bun check` is more lenient): every `@ts-expect-error` below must fail to compile. */
 

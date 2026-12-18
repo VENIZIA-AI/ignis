@@ -3,8 +3,8 @@ import { getError } from '@venizia/ignis-helpers';
 import { existsSync, globSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import ts from 'typescript';
-import { ArtifactIndexEmitter, ArtifactScanner, ArtifactStereotypes } from '../generator';
-import { ArtifactSources } from './sources';
+import { ArtifactIndexEmitter, ArtifactScanner, ArtifactStereotypes } from '../generator/index.ts';
+import { ArtifactSources } from './sources.ts';
 
 /** Serves `ignis:artifacts` - the application's generated index, rendered in memory from the scanner. At run time it is a virtual module (`build.module`); in `Bun.build` it is resolved and loaded (`onResolve`/`onLoad`), so a binary carries the list and never scans. */
 export class IgnisArtifactsPlugin {

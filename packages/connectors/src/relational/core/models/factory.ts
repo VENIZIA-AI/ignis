@@ -1,7 +1,7 @@
 import type { TValueOrResolver } from '@venizia/ignis-helpers/common';
-import type { TRelationConfig, TRelationDefinitions, TTableSchemaWithId } from './common';
-import { BaseRelationalEntity } from './base';
-import { RelationDeclaration } from './relations';
+import type { TRelationConfig, TRelationDefinitions, TTableSchemaWithId } from './common/index.ts';
+import { BaseRelationalEntity } from './base.ts';
+import { RelationDeclaration } from './relations.ts';
 
 /**
  * The class `defineEntity` returns: every static and instance member of a hand-written

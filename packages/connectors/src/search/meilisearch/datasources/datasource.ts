@@ -1,13 +1,16 @@
 import type { ISearchableDataSourceCapabilities } from '@venizia/ignis-kernel';
-import { BaseSearchDataSource } from '@/search/core/datasources';
-import type { ISearchCollectionDefinition } from '@/search/core/models';
-import type { ISearchQueryDialect } from '@/search/core/repositories/common';
+import { BaseSearchDataSource } from '#src/search/core/datasources/index';
+import type { ISearchCollectionDefinition } from '#src/search/core/models/index';
+import type { ISearchQueryDialect } from '#src/search/core/repositories/common/index';
 import type { Meilisearch } from 'meilisearch';
-import type { IMeilisearchIndexPlan } from '../compiler';
-import { MeilisearchCollectionCompiler } from '../compiler';
-import { MeilisearchConnector } from '../connector';
-import { MeilisearchQueryDialect } from '../repositories/dialect/query-dialect';
-import type { IMeilisearchConnectorOptions, IMeilisearchDataSourceSettings } from '../common';
+import type { IMeilisearchIndexPlan } from '../compiler/index.ts';
+import { MeilisearchCollectionCompiler } from '../compiler/index.ts';
+import { MeilisearchConnector } from '../connector/index.ts';
+import { MeilisearchQueryDialect } from '../repositories/dialect/query-dialect.ts';
+import type {
+  IMeilisearchConnectorOptions,
+  IMeilisearchDataSourceSettings,
+} from '../common/index.ts';
 
 /** Meilisearch-backed search datasource: builds/injects a connector, compiles the neutral DSL, and provisions discovered collections. */
 export class MeilisearchDataSource extends BaseSearchDataSource<

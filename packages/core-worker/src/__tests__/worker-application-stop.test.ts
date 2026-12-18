@@ -2,8 +2,8 @@ import 'reflect-metadata';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { AbstractDataSource } from '@venizia/ignis-kernel';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
-import type { IWorkerMessageScope } from '@/applications/worker';
-import { WorkerApplication } from '@/applications/worker';
+import type { IWorkerMessageScope } from '#src/applications/worker';
+import { WorkerApplication } from '#src/applications/worker';
 
 /** What ran at stop, in order. */
 class StopJournal {

@@ -1,10 +1,10 @@
-import { getError } from '@/modules/error';
-import { Parser } from '@/modules/parser';
+import { getError } from '#src/modules/error/index';
+import { Parser } from '#src/modules/parser/index';
 import path from 'node:path';
 import winston from 'winston';
 import 'winston-daily-rotate-file';
-import { DgramTransport } from './transports';
-import { type ICustomLoggerOptions, type IDgramTransportOptions } from './common';
+import { DgramTransport } from './transports/index.ts';
+import { type ICustomLoggerOptions, type IDgramTransportOptions } from './common/index.ts';
 import {
   LOGGER_FILE_DATE_PATTERN,
   LOGGER_FILE_FREQUENCY,
@@ -12,9 +12,9 @@ import {
   LOGGER_FILE_MAX_SIZE,
   LOGGER_FORMAT,
   LOGGER_PREFIX,
-} from './common/constants';
-import { LoggerConfig } from '../common';
-import { WinstonFormatFactory } from './formats';
+} from './common/constants.ts';
+import { LoggerConfig } from '../common/index.ts';
+import { WinstonFormatFactory } from './formats.ts';
 
 /**
  * Static methods never reach a sibling through `this` - the exported names in `define.ts` are

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { HTTP } from '@/common/constants';
-import type { TErrorDefinition, TRegisterErrors } from '@/modules/error';
-import { ErrorScopes, getError } from '@/modules/error';
+import { HTTP } from '#src/common/constants/index';
+import type { TErrorDefinition, TRegisterErrors } from '#src/modules/error/index';
+import { ErrorScopes, getError } from '#src/modules/error/index';
 
 /** Consumer compatibility probe - every shape below is copied from a real application call site; this file stops compiling the moment the framework rejects one of them. */
 describe('consumer call shapes still compile and behave', () => {

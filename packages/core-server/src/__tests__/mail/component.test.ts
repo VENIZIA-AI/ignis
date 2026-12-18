@@ -1,6 +1,6 @@
 import { BindingKey } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
-import { MailComponent } from '@/components/mail/component';
+import { MailComponent } from '#src/components/mail/component/index';
 import {
   MailKeys,
   MailQueueExecutorTypes,
@@ -9,12 +9,12 @@ import {
   type IMailTransport,
   type TMailOptions,
   type TMailQueueExecutorConfig,
-} from '@/components/mail/common';
+} from '#src/components/mail/common/index';
 import {
   DirectMailExecutorHelper,
   InternalQueueMailExecutorHelper,
-} from '@/components/mail/helpers';
-import { catchError, FakeLogger, FakeMailTransport, MailTestApplication } from './fakes';
+} from '#src/components/mail/helpers/index';
+import { catchError, FakeLogger, FakeMailTransport, MailTestApplication } from './fakes.ts';
 
 /** The component only ever talks to the container (isBound/bind/get), so a bare application stands in for a full one; the transport is bound through the `custom` provider, so no SMTP peer is needed. */
 const buildComponent = (opts: {

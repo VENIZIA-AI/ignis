@@ -129,7 +129,7 @@ export declare abstract class AbstractCRUDController<TEntity extends AbstractEnt
     bulkWhereError(opts: {
         context: TRouteContext<RouteEnv>;
         where?: object;
-    }): import("../../index.js").TJSONResponse<unknown, 400> | undefined;
+    }): import("../../index.ts").TJSONResponse<unknown, 400> | undefined;
     /** Bulk `where` from the query or the JSON body (long id lists outgrow a URL). Both, or none, is a 400. */
     resolveBulkWhere<WhereType extends object>(opts: {
         context: TRouteContext<RouteEnv>;

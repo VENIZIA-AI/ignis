@@ -1,25 +1,25 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/applications';
+import { BaseApplication } from '#src/applications/index';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 import { ControllerTransports } from '@venizia/ignis-kernel';
-import { StaticAssetControllerFactory } from '@/components/static-asset/controller';
+import { StaticAssetControllerFactory } from '#src/components/static-asset/controller/index';
 import type {
   TMetaLinkConfig,
   TStaticAssetEntry,
   TStaticAssetObjectKeyResolver,
   TStaticAssetRoutes,
   TStaticAssetServerUploadOptions,
-} from '@/components/static-asset/common';
+} from '#src/components/static-asset/common/index';
 import { OpenAPIResponse } from '@venizia/ignis-kernel';
 import { z } from '@hono/zod-openapi';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { AppErrorMiddleware } from '@/middlewares';
+import { AppErrorMiddleware } from '#src/middlewares/index';
 import { MetadataRegistry } from '@venizia/ignis-kernel';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { beforeEach, describe, expect, test } from 'bun:test';
-import { FakeMetaLinkRepository } from './fake-meta-link.repository';
-import { FakeStorageHelper } from './fake-storage.helper';
+import { FakeMetaLinkRepository } from './fake-meta-link.repository.ts';
+import { FakeStorageHelper } from './fake-storage.helper.ts';
 
 const TEST_CONFIGS: IApplicationConfigs = {
   host: '0.0.0.0',

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { LogFormat } from '@/modules/logger';
+import { LogFormat } from '#src/modules/logger/index';
 
 /** `util.format` hard-codes `depth: 0` for `%s` and no inspect option overrides it, collapsing cause / driver payload / `extra` to `[Object]` - so the arg must be inspected into a string before it reaches `%s`. */
 const buildDeepError = () => {

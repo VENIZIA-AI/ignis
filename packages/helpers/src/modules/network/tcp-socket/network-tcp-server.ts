@@ -4,7 +4,7 @@ import {
   type Socket as SocketClient,
   type Server as SocketServer,
 } from 'node:net';
-import { BaseNetworkTCPServer, type ITCPSocketServerOptions } from './base-tcp-server';
+import { BaseNetworkTCPServer, type ITCPSocketServerOptions } from './base-tcp-server.ts';
 
 /** Plain TCP server (`node:net`) on top of the shared base server; adds no behavior of its own. */
 export class NetworkTCPServer extends BaseNetworkTCPServer<ServerOpts, SocketServer, SocketClient> {

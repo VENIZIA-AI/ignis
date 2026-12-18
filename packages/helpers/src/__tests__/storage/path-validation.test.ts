@@ -1,7 +1,7 @@
 /** Storage Path Validation Test Suite */
 
 import { describe, test, expect } from 'bun:test';
-import { BaseStorageHelper } from '@/modules/storage/base';
+import { BaseStorageHelper } from '#src/modules/storage/base';
 import {
   type IBucketInfo,
   type IBucketRef,
@@ -11,7 +11,7 @@ import {
   type IObjectLocation,
   type IObjectRef,
   type IUploadFile,
-} from '@/modules';
+} from '#src/modules/index';
 import { type Readable } from 'node:stream';
 
 // Concrete subclass to test abstract base methods

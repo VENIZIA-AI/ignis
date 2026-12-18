@@ -1,9 +1,9 @@
-import { CoreBindings } from '@/common/bindings';
+import { CoreBindings } from '#src/common/bindings';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { ArtifactApplication } from './artifact-application';
-import type { IApplicationConfigs, IApplicationInfo } from './common';
+import { ArtifactApplication } from './artifact-application.ts';
+import type { IApplicationConfigs, IApplicationInfo } from './common/index.ts';
 
 /** Runtime-neutral base of every application: a DI container that holds the configs, the post-start and post-stop hooks and the core bindings. Server hosting lives in the `@venizia/ignis` subclass. */
 export abstract class AbstractApplication extends ArtifactApplication {

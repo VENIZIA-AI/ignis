@@ -1,10 +1,10 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/applications';
-import type { TRouteContext } from '@/controllers';
-import { BaseRESTController } from '@/controllers';
-import { controller } from '@/metadata';
-import { StaticAssetControllerFactory } from '@/components/static-asset/controller';
-import { RequestTrackerComponent } from '@/components/request-tracker';
+import { BaseApplication } from '#src/applications/index';
+import type { TRouteContext } from '#src/controllers/index';
+import { BaseRESTController } from '#src/controllers/index';
+import { controller } from '#src/metadata/index';
+import { StaticAssetControllerFactory } from '#src/components/static-asset/controller/index';
+import { RequestTrackerComponent } from '#src/components/request-tracker/index';
 import { z } from '@hono/zod-openapi';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import { Multipart } from '@venizia/ignis-helpers';
@@ -12,7 +12,7 @@ import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 import { ControllerTransports, OpenAPIResponse, MetadataRegistry } from '@venizia/ignis-kernel';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { FakeStorageHelper } from '../components/static-asset/fake-storage.helper';
+import { FakeStorageHelper } from '../components/static-asset/fake-storage.helper.ts';
 
 /**
  * A malformed form body is the caller's fault in every environment. The request spy used to parse

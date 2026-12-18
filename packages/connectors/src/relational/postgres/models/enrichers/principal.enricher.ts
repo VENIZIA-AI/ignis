@@ -2,7 +2,7 @@ import type { TIdSchemaType } from '@venizia/ignis-kernel';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { PgIntegerBuilderInitial, PgTextBuilderInitial } from 'drizzle-orm/pg-core';
 import { integer, text } from 'drizzle-orm/pg-core';
-import type { TColumnDefinitions, TPrincipalEnricherOptions } from '../common/types';
+import type { TColumnDefinitions, TPrincipalEnricherOptions } from '../common/types/index.ts';
 import type { HasDefault, NotNull } from 'drizzle-orm';
 
 // A widened `boolean` flag takes the NOT NULL branch: the insert type then requires the value, which

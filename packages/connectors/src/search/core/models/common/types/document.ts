@@ -1,5 +1,5 @@
-import type { TSearchFieldType } from '../constants';
-import type { ISearchCollectionDefinition } from './collection';
+import type { TSearchFieldType } from '../constants.ts';
+import type { ISearchCollectionDefinition } from './collection.ts';
 
 /** Maps a DSL field-type literal to its TypeScript runtime type - the scalar/array counterpart of `TSearchFieldType`. */
 export type TSearchFieldTsType<T extends TSearchFieldType> = T extends 'string'

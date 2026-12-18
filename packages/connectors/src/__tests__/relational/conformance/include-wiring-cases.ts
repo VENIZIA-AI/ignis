@@ -2,8 +2,8 @@ import { RelationTypes, model, datasource } from '@venizia/ignis-kernel';
 import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import * as drizzle from 'drizzle-orm';
 import { SQLiteSyncDialect } from 'drizzle-orm/sqlite-core';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import { captureRejection } from '../../meilisearch/connector/test-helpers';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { captureRejection } from '../../meilisearch/connector/test-helpers.ts';
 
 /**
  * Reads with `include` through the repository: each level's conditions mean what they mean in a plain read, hidden columns

@@ -1,4 +1,4 @@
-import type { TBunServerInstance } from '@/applications';
+import type { TBunServerInstance } from '#src/applications/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { UUIDHelper } from '@venizia/ignis-helpers/core';
 import type { OpenAPIHono } from '@hono/zod-openapi';

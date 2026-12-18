@@ -1,4 +1,4 @@
-import type { BaseRESTController, TRouteContext, TRouteHandler } from '@/controllers';
+import type { BaseRESTController, TRouteContext, TRouteHandler } from '#src/controllers/index';
 import type { IAuthRouteConfig } from '@venizia/ignis-kernel';
 import type { IBucketRef, IObjectRef } from '@venizia/ignis-helpers';
 import { Resolver } from '@venizia/ignis-helpers/common';
@@ -8,15 +8,15 @@ import {
   StaticAssetErrors,
   type TStaticAssetObjectParams,
   type TStaticAssetRouteKey,
-} from '../../common';
+} from '../../common/index.ts';
 import type {
   StaticAssetUploadCommitService,
   StaticAssetUploadPolicyService,
-} from '../../services';
-import type { TMetaLinkCompatibleSchema } from '../../models';
-import type { IStaticAssetResolvedEntry } from '../../component/entry';
-import { StaticAssetKeyScope } from '../../objects/key-scope';
-import type { TStaticAssetRouteOverride } from './options';
+} from '../../services/index.ts';
+import type { TMetaLinkCompatibleSchema } from '../../models/index.ts';
+import type { IStaticAssetResolvedEntry } from '../../component/entry.ts';
+import { StaticAssetKeyScope } from '../../objects/key-scope.ts';
+import type { TStaticAssetRouteOverride } from './options.ts';
 
 /** The part of an entry a route belongs to: a route is registered only when its feature is on. */
 export class StaticAssetFeatures {

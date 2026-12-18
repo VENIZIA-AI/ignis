@@ -8,17 +8,21 @@ import {
   AuthorizationDomainScopes,
   AuthorizationPolicyVariants,
 } from '@venizia/ignis-kernel';
-import { BaseFilteredAdapter } from '../base-filtered';
-import { CustomGrantExpander, type TCustomGrantRow } from '../custom-grant-expander';
-import { ScopedCasbinSoftDelete } from '../scoped-casbin-soft-delete';
-import type { ICasbinPolicyFilter, ICasbinPolicySource, IScopedCasbinEntities } from '../common';
-import { PrincipalPolicyEdges, type TPrincipalPolicyRow } from './policy-edges';
+import { BaseFilteredAdapter } from '../base-filtered.ts';
+import { CustomGrantExpander, type TCustomGrantRow } from '../custom-grant-expander.ts';
+import { ScopedCasbinSoftDelete } from '../scoped-casbin-soft-delete.ts';
+import type {
+  ICasbinPolicyFilter,
+  ICasbinPolicySource,
+  IScopedCasbinEntities,
+} from '../common/index.ts';
+import { PrincipalPolicyEdges, type TPrincipalPolicyRow } from './policy-edges.ts';
 import {
   DEFAULT_SCHEMA,
   type TDomainHierarchyEdge,
   type TGrantRow,
   type TResolveDomainEdgesFn,
-} from './common';
+} from './common/index.ts';
 
 /**
  * Filtered casbin adapter for the scoped RBAC model: loads ONE principal's edges (role assignments,

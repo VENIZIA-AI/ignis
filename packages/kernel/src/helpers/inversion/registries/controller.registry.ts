@@ -1,14 +1,14 @@
 import 'reflect-metadata';
 
-import type { IAuthRouteConfig } from '@/controllers/common/types';
-import { ControllerTransports } from '@/controllers/common/constants';
-import { MetadataKeys } from '../common/keys';
+import type { IAuthRouteConfig } from '#src/controllers/common/types/index';
+import { ControllerTransports } from '#src/controllers/common/constants';
+import { MetadataKeys } from '../common/keys.ts';
 import type {
   IGRPCControllerMetadata,
   IRESTControllerMetadata,
   IRPCMetadata,
   TControllerMetadata,
-} from '../common/types';
+} from '../common/types/index.ts';
 
 /** The REST side of the controllers: what a REST controller declared and its routes. */
 export class RESTControllerRegistry {

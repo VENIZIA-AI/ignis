@@ -8,9 +8,9 @@ import {
   type IAuthUser,
   type IServiceAuthOptions,
 } from '@venizia/ignis-kernel';
-import { ServiceAssertionSignerService } from '@/components/auth/authenticate/services/service/signer.service';
-import { ServiceAssertionVerifierService } from '@/components/auth/authenticate/services/service/verifier.service';
-import { ServiceAuthenticationStrategy } from '@/components/auth/authenticate/strategies/service.strategy';
+import { ServiceAssertionSignerService } from '#src/components/auth/authenticate/services/service/signer.service';
+import { ServiceAssertionVerifierService } from '#src/components/auth/authenticate/services/service/verifier.service';
+import { ServiceAuthenticationStrategy } from '#src/components/auth/authenticate/strategies/service.strategy';
 import { Rejection } from '@venizia/dev-configs/testing';
 
 /**

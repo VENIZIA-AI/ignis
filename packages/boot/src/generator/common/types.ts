@@ -1,5 +1,5 @@
 import type { TClass } from '@venizia/ignis-helpers';
-import type { TArtifactIndexField, TScanSkipReason } from './constants';
+import type { TArtifactIndexField, TScanSkipReason } from './constants.ts';
 
 /** A decorated class the scanner put in the index. */
 export interface IScannedArtifact {

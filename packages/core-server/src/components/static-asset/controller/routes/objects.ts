@@ -1,4 +1,4 @@
-import type { TRouteContext } from '@/controllers';
+import type { TRouteContext } from '#src/controllers/index';
 import { z } from '@hono/zod-openapi';
 import { StorageResult } from '@venizia/ignis-helpers';
 import { HTTP, Resolver } from '@venizia/ignis-helpers/common';
@@ -6,16 +6,16 @@ import {
   MetaLinkRecreateActions,
   StaticAssetRouteKeys,
   type TMetaLinkRecreateAction,
-} from '../../common';
-import { StaticAssetKeyScope } from '../../objects/key-scope';
-import { StaticAssetMetaLink } from '../../objects/meta-link';
+} from '../../common/index.ts';
+import { StaticAssetKeyScope } from '../../objects/key-scope.ts';
+import { StaticAssetMetaLink } from '../../objects/meta-link.ts';
 import {
   type IStaticAssetRoute,
   type IStaticAssetRouteEnv,
   StaticAssetFeatures,
   StaticAssetRoute,
-} from './context';
-import { StaticAssetDefinition, StaticAssetPath } from './definition';
+} from './context.ts';
+import { StaticAssetDefinition, StaticAssetPath } from './definition.ts';
 
 /** A MetaLink row as a client sees it. The table is the application's, so the columns are not listed here. */
 export const MetaLinkRowSchema = z.record(z.string(), z.unknown());

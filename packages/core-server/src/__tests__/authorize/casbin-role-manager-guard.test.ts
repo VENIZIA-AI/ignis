@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { CasbinAuthorizationEnforcer } from '@/components/auth/authorize/enforcers/casbin.enforcer';
+import { CasbinAuthorizationEnforcer } from '#src/components/auth/authorize/enforcers/casbin.enforcer';
 import { CasbinRuleVariants } from '@venizia/ignis-kernel';
 
 /** `registerMatchers` run on a stand-in enforcer whose `g` role manager is `roleManager`. */

@@ -1,14 +1,14 @@
-import { Parser } from '@/modules/parser';
-import { HTTP } from '@/common/constants/http';
-import { getError } from '@/modules/error';
-import { ErrorPrettier } from '@/modules/logger';
-import { Echo } from '@/modules/parser/echo';
+import { Parser } from '#src/modules/parser/index';
+import { HTTP } from '#src/common/constants/http';
+import { getError } from '#src/modules/error/index';
+import { ErrorPrettier } from '#src/modules/logger/index';
+import { Echo } from '#src/modules/parser/echo';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import type { Stats } from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
-import { BaseStorageHelper } from '../base';
+import { BaseStorageHelper } from '../base.ts';
 import {
   type IBucketInfo,
   type IBucketRef,
@@ -22,7 +22,7 @@ import {
   type TObjectStreamOptions,
   StorageErrors,
   StorageTypes,
-} from '../common';
+} from '../common/index.ts';
 
 /** Options for `DiskHelper`; `basePath` is created when missing. */
 export interface IDiskHelperOptions extends IStorageHelperOptions {

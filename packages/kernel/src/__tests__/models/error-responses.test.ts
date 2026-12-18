@@ -1,4 +1,4 @@
-import { ErrorSchema, OpenAPIResponse, OpenAPISchema } from '@/models/common/schemas';
+import { ErrorSchema, OpenAPIResponse, OpenAPISchema } from '#src/models/common/schemas';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import { describe, expect, test } from 'bun:test';
 

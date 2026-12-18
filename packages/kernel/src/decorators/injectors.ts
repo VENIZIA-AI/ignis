@@ -1,4 +1,4 @@
-import { MetadataRegistry } from '@/helpers/inversion';
+import { MetadataRegistry } from '#src/helpers/inversion/index';
 import { inject as coreInject } from '@venizia/ignis-inversion';
 import type { TInjectOptions as TCoreInjectOptions } from '@venizia/ignis-inversion';
 

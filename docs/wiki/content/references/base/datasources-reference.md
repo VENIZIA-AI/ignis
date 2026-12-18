@@ -418,8 +418,8 @@ import { datasource, TValueOrPromise } from '@venizia/ignis';
 import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
 import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-postgres';
 import { Pool } from 'pg';
-import { User, userTable, userRelations } from '@/models/user.model';
-import { Configuration, configurationTable, configurationRelations } from '@/models/configuration.model';
+import { User, userTable, userRelations } from '#src/models/user.model';
+import { Configuration, configurationTable, configurationRelations } from '#src/models/configuration.model';
 import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 
 @datasource({ driver: NodePostgresDriver })
@@ -702,7 +702,7 @@ IsolationLevels.isValid('INVALID');        // false
 
 ```typescript
 import { IsolationLevels } from '@venizia/ignis-connectors/postgres';
-import { userTable, profileTable } from '@/schemas';
+import { userTable, profileTable } from '#src/schemas';
 
 const transaction = await postgresDataSource.beginTransaction({
   isolationLevel: IsolationLevels.SERIALIZABLE,

@@ -13,15 +13,15 @@ import { HTTP, Redact } from '@venizia/ignis-helpers/common';
 import type { IProvider } from '@venizia/ignis-inversion';
 import type { Context } from 'hono';
 import type { ErrorHandler, HTTPResponseError } from 'hono/types';
-import { REQUEST_ID_KEY } from '../common';
-import { DatabaseErrorHandler } from './database.handler';
+import { REQUEST_ID_KEY } from '../common/index.ts';
+import { DatabaseErrorHandler } from './database.handler.ts';
 import {
   ApplicationErrorTypes,
   DATABASE_RETRYABLE_ERROR_CODE,
   DATABASE_RETRYABLE_ERROR_MESSAGE,
-} from './definition';
-import type { IResolvedApplicationError, TApplicationErrorType } from './common';
-import { ZodErrorHandler } from './zod.handler';
+} from './definition.ts';
+import type { IResolvedApplicationError, TApplicationErrorType } from './common/index.ts';
+import { ZodErrorHandler } from './zod.handler.ts';
 
 const DEFAULT_INTERNAL_ERROR_MESSAGE = 'Internal Server Error';
 const MAX_ERROR_STATUS = 599;

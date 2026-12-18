@@ -1,15 +1,20 @@
-import type { TScopeResolution } from './scope-resolution';
+import type { TScopeResolution } from './scope-resolution.ts';
 import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { datasource, model, ScopeThrough, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll } from 'bun:test';
 import { integer, pgTable, serial, text } from 'drizzle-orm/pg-core';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { many, ModelFactory, one, RelationDeclaration } from '@/relational/postgres/models';
-import { PGliteDefaultRepository } from './pglite-repositories';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import {
+  many,
+  ModelFactory,
+  one,
+  RelationDeclaration,
+} from '#src/relational/postgres/models/index';
+import { PGliteDefaultRepository } from './pglite-repositories.ts';
 import {
   defineScopeCompositionCases,
   ROWS,
@@ -21,9 +26,9 @@ import {
   type IProductRecord,
   type IVariantInsert,
   type IVariantRecord,
-} from './scope-composition-cases';
-import type { TSameShape } from './table-shape';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+} from './scope-composition-cases.ts';
+import type { TSameShape } from './table-shape.ts';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /** The access scope is ANDed with the caller's where on PGlite; the cases are shared with libsql. */
 const PRODUCT_TABLE = 'comp_product';

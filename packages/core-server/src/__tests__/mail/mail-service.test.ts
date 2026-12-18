@@ -4,9 +4,9 @@ import {
   MailErrorCodes,
   MailErrors,
   type TMailOptions,
-} from '@/components/mail/common';
-import { MailService, TemplateEngineService } from '@/components/mail/services';
-import { catchApplicationError, FakeMailTransport } from './fakes';
+} from '#src/components/mail/common/index';
+import { MailService, TemplateEngineService } from '#src/components/mail/services/index';
+import { catchApplicationError, FakeMailTransport } from './fakes.ts';
 
 const buildService = (opts?: {
   transport?: FakeMailTransport;

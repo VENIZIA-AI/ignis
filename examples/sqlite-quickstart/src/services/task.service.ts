@@ -1,4 +1,4 @@
-import { type TaskRepository } from '@/repositories/task.repository';
+import { type TaskRepository } from '#src/repositories/task.repository';
 import {
   BaseService,
   BindingKey,

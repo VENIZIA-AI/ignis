@@ -49,7 +49,7 @@ The tools are `devz check` commands of `@venizia/dev-configs` (Bun-only), so a r
    ```
 
    The mutant is a textual edit (`find` occurs exactly once, `replace`). The file it edits depends on how the test reaches the code:
-   - a test that imports its package through the `@/` alias runs that package's `src`: edit the `src` file;
+   - a test that imports its package through the `#src/` alias runs that package's `src`: edit the `src` file;
    - a test in package B that reaches package A resolves A through its `exports`, which point at `dist/esm`: edit A's `dist` file. No rebuild: `make <pkg>` rebuilds every dependency first;
    - one break that two tests see through different files is an array of edits applied together.
 

@@ -6,15 +6,15 @@ import { describe, expect, test } from 'bun:test';
 import { repository, ScopeFilters, controller as controllerDecorator } from '@venizia/ignis-kernel';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { SearchControllerFactory, type ISearchRoutes } from '@/search/core/controllers/factory';
-import { SearchModes } from '@/search/core/repositories/common';
-import { DefaultSearchRepository } from '@/search/typesense/repositories';
+import { SearchControllerFactory, type ISearchRoutes } from '#src/search/core/controllers/factory';
+import { SearchModes } from '#src/search/core/repositories/common/index';
+import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
 
 import {
   FakeSearchDataSource,
   ProductDocument,
   type TProductDocument,
-} from '../repositories/fake-search-connector';
+} from '../repositories/fake-search-connector.ts';
 
 class SearchScopeDataSource extends FakeSearchDataSource {}
 

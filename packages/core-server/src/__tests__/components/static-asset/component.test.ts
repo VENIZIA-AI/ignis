@@ -1,18 +1,18 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/applications';
+import { BaseApplication } from '#src/applications/index';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 import { ControllerTransports } from '@venizia/ignis-kernel';
-import { AppErrorMiddleware } from '@/middlewares';
-import { StaticAssetComponent } from '@/components/static-asset';
+import { AppErrorMiddleware } from '#src/middlewares/index';
+import { StaticAssetComponent } from '#src/components/static-asset/index';
 import {
   StaticAssetBindingKeys,
   type TStaticAssetComponentOptions,
-} from '@/components/static-asset/common';
+} from '#src/components/static-asset/common/index';
 import { MetadataRegistry } from '@venizia/ignis-kernel';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
-import { FakeStorageHelper } from './fake-storage.helper';
+import { FakeStorageHelper } from './fake-storage.helper.ts';
 
 const TEST_CONFIGS: IApplicationConfigs = {
   host: '0.0.0.0',

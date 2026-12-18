@@ -1,4 +1,4 @@
-import type { TRouteContext } from '@/controllers';
+import type { TRouteContext } from '#src/controllers/index';
 import { z } from '@hono/zod-openapi';
 import {
   BaseStorageHelper,
@@ -15,19 +15,19 @@ import {
   StaticAssetRouteKeys,
   type TStaticAssetObjectKeyResolver,
   type TStaticAssetUploadLabels,
-} from '../../common';
-import { StaticAssetKeyScope } from '../../objects/key-scope';
-import { StaticAssetMetaLink } from '../../objects/meta-link';
-import { StaticAssetRouteOptions } from './options';
+} from '../../common/index.ts';
+import { StaticAssetKeyScope } from '../../objects/key-scope.ts';
+import { StaticAssetMetaLink } from '../../objects/meta-link.ts';
+import { StaticAssetRouteOptions } from './options.ts';
 import {
   type IStaticAssetRoute,
   type IStaticAssetRouteEnv,
   StaticAssetFeatures,
   StaticAssetRoute,
-} from './context';
-import { StaticAssetDefinition } from './definition';
-import { StaticAssetLabel, UploadLabelsSchema } from './labels';
-import { MetaLinkRowSchema } from './objects';
+} from './context.ts';
+import { StaticAssetDefinition } from './definition.ts';
+import { StaticAssetLabel, UploadLabelsSchema } from './labels.ts';
+import { MetaLinkRowSchema } from './objects.ts';
 
 const MultipartBodySchema = z.object({
   files: z.union([z.instanceof(File), z.array(z.instanceof(File))]).openapi({

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { DrizzleResult } from '@/components/auth/authorize/adapters/drizzle-result';
+import { DrizzleResult } from '#src/components/auth/authorize/adapters/drizzle-result';
 
 /** Drizzle's raw result shape differs per driver and the shared `PgDatabase` type cannot tell them apart - the reader is the only place that knows. An unrecognized shape THROWS: returning `[]` would be silently wrong. */
 describe('DrizzleResult.rows', () => {

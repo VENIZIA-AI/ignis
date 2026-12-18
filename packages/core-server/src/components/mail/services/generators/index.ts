@@ -1,3 +1,3 @@
-export * from './numeric-code';
-export * from './random-token';
-export * from './verification-data';
+export * from './numeric-code.ts';
+export * from './random-token.ts';
+export * from './verification-data.ts';

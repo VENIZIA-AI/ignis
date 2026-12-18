@@ -1,10 +1,10 @@
-import type { TTableSchemaWithId } from '@/relational/core/models/common';
-import type { ITransformedUpdateData } from '@/relational/core/query/common';
-import { TableColumnCache } from '@/relational/core/models/column-cache';
-import { RelationalUpdateBuilder } from '@/relational/core/query/update';
+import type { TTableSchemaWithId } from '#src/relational/core/models/common/index';
+import type { ITransformedUpdateData } from '#src/relational/core/query/common/index';
+import { TableColumnCache } from '#src/relational/core/models/column-cache';
+import { RelationalUpdateBuilder } from '#src/relational/core/query/update';
 import type { SQL } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
-import { SqliteJSONPath } from './json-path';
+import { SqliteJSONPath } from './json-path.ts';
 
 /**
  * Composes nested JSON path updates as chained `json_set` calls - SQLite's `jsonb_set`. The neutral

@@ -2,10 +2,10 @@ import { getError, ProjectRootRegistry } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { CoreBindings, RESTApplication } from '@venizia/ignis-kernel';
 import type { Env, Schema } from 'hono';
-import { BFFEnvelope } from '@/envelope/encode';
-import { BFFEnvelopeGuard } from '@/envelope/guard';
-import type { IBFFRequestEnvelope, IBFFResponseEnvelope } from '@/envelope/common';
-import type { IWorkerApplicationConfigs } from './common';
+import { BFFEnvelope } from '#src/envelope/encode';
+import { BFFEnvelopeGuard } from '#src/envelope/guard';
+import type { IBFFRequestEnvelope, IBFFResponseEnvelope } from '#src/envelope/common/index';
+import type { IWorkerApplicationConfigs } from './common/index.ts';
 
 /**
  * Structural shape of the two globals `listen()` can attach to. Never `DedicatedWorkerGlobalScope`:

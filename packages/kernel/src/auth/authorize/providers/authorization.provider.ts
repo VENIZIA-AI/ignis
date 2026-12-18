@@ -1,15 +1,15 @@
-import { TypedContext } from '@/controllers/context';
+import { TypedContext } from '#src/controllers/context/index';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import type { IProvider } from '@venizia/ignis-inversion';
 import { defineMiddleware } from 'hono/handler';
-import type { IAuthUser } from '../../authenticate/common/types';
+import type { IAuthUser } from '../../authenticate/common/types/index.ts';
 // Deep import (not the authenticate barrel): the barrel re-exports ./controllers, whose factory extends BaseRESTController - a value import here forms the base/controllers <-> auth init cycle.
-import { Authentication } from '../../authenticate/common/constants';
-import type { IAuthorizationSpec, TAuthorizeFn } from '../common';
-import { Authorization, AuthorizationDecisions, AuthorizationErrors } from '../common';
-import { AuthorizationEnforcerRegistry } from '../enforcers/enforcer-registry';
-import { RequestDomainResolver } from './request-domain';
-import { extractUserRoles } from './user-roles';
+import { Authentication } from '../../authenticate/common/constants/index.ts';
+import type { IAuthorizationSpec, TAuthorizeFn } from '../common/index.ts';
+import { Authorization, AuthorizationDecisions, AuthorizationErrors } from '../common/index.ts';
+import { AuthorizationEnforcerRegistry } from '../enforcers/enforcer-registry.ts';
+import { RequestDomainResolver } from './request-domain.ts';
+import { extractUserRoles } from './user-roles.ts';
 
 /** Provides the `TAuthorizeFn` that builds the per-route authorization middleware: skip flag, always-allow and allowed roles, voters, then the enforcer decision. */
 export class AuthorizationProvider extends BaseHelper implements IProvider<TAuthorizeFn> {

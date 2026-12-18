@@ -1,4 +1,4 @@
-import type { TRedisClient } from './types';
+import type { TRedisClient } from './types.ts';
 
 /** Client access and connection lifecycle of a Redis helper. `connect` and `disconnect` resolve `false` when the client status makes the call a no-op. */
 export interface IRedisConnection {

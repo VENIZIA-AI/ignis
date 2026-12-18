@@ -1,19 +1,19 @@
-import { HTTP } from '@/common/constants/http';
-import { BaseHelper } from '@/modules/base';
-import { getError, ApplicationError } from '@/modules/error';
-import { IntlTemporalAdapter } from '../adapters/intl';
-import { NativeTemporalAdapter } from '../adapters/native';
-import { TemporalCalendar } from '../calendar';
+import { HTTP } from '#src/common/constants/http';
+import { BaseHelper } from '#src/modules/base';
+import { getError, ApplicationError } from '#src/modules/error/index';
+import { IntlTemporalAdapter } from '../adapters/intl.ts';
+import { NativeTemporalAdapter } from '../adapters/native.ts';
+import { TemporalCalendar } from '../calendar/index.ts';
 import {
   DEFAULT_TEMPORAL_LOCALE,
   DEFAULT_TEMPORAL_TZ as DEFAULT_TEMPORAL_TZ,
   TemporalUnits,
-} from '../common/constants';
+} from '../common/constants.ts';
 import type {
   TTemporalDurationStyle,
   TTemporalInclusivity,
   TTemporalUnit,
-} from '../common/constants';
+} from '../common/constants.ts';
 import type {
   ITemporalAdapter,
   ITemporalDurationParts,
@@ -23,9 +23,9 @@ import type {
   IZonedTemporalParts,
   TTemporalInput,
   ITemporalHelper,
-} from '../common/types';
-import { TemporalLocale } from '../locale';
-import type { TNullable } from '@/common/types';
+} from '../common/types.ts';
+import { TemporalLocale } from '../locale/index.ts';
+import type { TNullable } from '#src/common/types/index';
 
 const DAY_MILLISECONDS = 86_400_000;
 

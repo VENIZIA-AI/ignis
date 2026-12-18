@@ -1,7 +1,7 @@
 import { SASLMechanisms } from '@platformatic/kafka';
 import { describe, expect, test } from 'bun:test';
-import { BaseKafkaHelper } from '@/modules/queue/kafka/base';
-import { KafkaDefaults } from '@/modules/queue/kafka/common/constants';
+import { BaseKafkaHelper } from '#src/modules/queue/kafka/base';
+import { KafkaDefaults } from '#src/modules/queue/kafka/common/constants';
 
 describe('BaseKafkaHelper.buildConnectionOptions', () => {
   const required = { clientId: 'orders', bootstrapBrokers: ['127.0.0.1:9092'] };

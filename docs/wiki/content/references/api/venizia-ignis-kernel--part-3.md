@@ -38,46 +38,46 @@ export declare class CRUDControllerFactory extends BaseHelper {
             /** Registers each listed CRUD route, after `binding()`: a custom static path is never taken by `/{id}`. */
             bindDefaultRoutes(): TValueOrPromise<void>;
             create(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
-            }): Promise<import("../index.js").TJSONResponse<unknown, 201>>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
+            }): Promise<import("../index.ts").TJSONResponse<unknown, 201>>;
             assertNonEmptyUpdate(opts: {
                 scope: string;
                 data: object;
             }): void;
             updateById(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
-            }): Promise<import("../index.js").TJSONResponse<unknown, 200>>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
+            }): Promise<import("../index.ts").TJSONResponse<unknown, 200>>;
             updateBy(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
             }): Promise<Response>;
             deleteById(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
-            }): Promise<import("../index.js").TJSONResponse<unknown, 200>>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
+            }): Promise<import("../index.ts").TJSONResponse<unknown, 200>>;
             deleteBy(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
             }): Promise<Response>;
             restoreById(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
-            }): Promise<import("../index.js").TJSONResponse<unknown, 200>>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
+            }): Promise<import("../index.ts").TJSONResponse<unknown, 200>>;
             restoreBy(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
             }): Promise<Response>;
             getBaseWhere(_opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
             }): Promise<import("@venizia/ignis-filter").TWhere<TDataObject> | undefined>;
             count(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
-            }): Promise<import("../index.js").TJSONResponse<unknown, 200>>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
+            }): Promise<import("../index.ts").TJSONResponse<unknown, 200>>;
             find(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
-            }): Promise<import("../index.js").TJSONResponse<unknown, 200>>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
+            }): Promise<import("../index.ts").TJSONResponse<unknown, 200>>;
             findById(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
-            }): Promise<import("../index.js").TJSONResponse<unknown, 200>>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
+            }): Promise<import("../index.ts").TJSONResponse<unknown, 200>>;
             findOne(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
-            }): Promise<import("../index.js").TJSONResponse<unknown, 200>>;
-            repository: AbstractRepository<TDataObject, TPersistObject, import("../../repositories/index.js").IExtraOptions>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
+            }): Promise<import("../index.ts").TJSONResponse<unknown, 200>>;
+            repository: AbstractRepository<TDataObject, TPersistObject, import("#src/repositories/index").IExtraOptions>;
             assertRequestFilter(opts: {
                 filter?: {
                     where?: unknown;
@@ -86,11 +86,11 @@ export declare class CRUDControllerFactory extends BaseHelper {
                 };
             }): void;
             bulkWhereError(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
                 where?: object;
-            }): import("../index.js").TJSONResponse<unknown, 400> | undefined;
+            }): import("../index.ts").TJSONResponse<unknown, 400> | undefined;
             resolveBulkWhere<WhereType extends object>(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
                 where?: {
                     fromQuery?: WhereType | undefined;
                     fromBody?: WhereType | undefined;
@@ -107,7 +107,7 @@ export declare class CRUDControllerFactory extends BaseHelper {
                 args: unknown;
                 task: () => Promise<R>;
             }): Promise<R>;
-            normalizeCountData<ResponseSchema, RequestContext extends import("../index.js").TRouteContext<RouteEnv> = import("../index.js").TRouteContext<RouteEnv>, ResponseData extends {
+            normalizeCountData<ResponseSchema, RequestContext extends import("../index.ts").TRouteContext<RouteEnv> = import("../index.ts").TRouteContext<RouteEnv>, ResponseData extends {
                 count: number;
                 data?: import("@venizia/ignis-inversion").TNullable<ResponseSchema>;
             } = {
@@ -118,29 +118,29 @@ export declare class CRUDControllerFactory extends BaseHelper {
                 payload: ResponseData;
             }): ResponseData | NonNullable<ResponseSchema> | null;
             getRequestedExtras(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
-            }): Array<import("../index.js").IRequestedExtra>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
+            }): Array<import("../index.ts").IRequestedExtra>;
             respond<R>(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
-                format: import("../index.js").TResponseFormat;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
+                format: import("../index.ts").TResponseFormat;
                 payload: {
                     count: number;
                     data?: import("@venizia/ignis-inversion").TNullable<R>;
                 };
-                range?: import("../../repositories/index.js").TDataRange;
+                range?: import("#src/repositories/index").TDataRange;
                 extra?: never;
             }): import("@venizia/ignis-inversion").TNullable<R | {
                 count: number;
                 data?: import("@venizia/ignis-inversion").TNullable<R>;
             }>;
-            respond<R, Extra extends Record<string, import("../index.js").TResponseExtra>>(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
-                format: import("../index.js").TResponseFormat;
+            respond<R, Extra extends Record<string, import("../index.ts").TResponseExtra>>(opts: {
+                context: import("../index.ts").TRouteContext<RouteEnv>;
+                format: import("../index.ts").TResponseFormat;
                 payload: {
                     count: number;
                     data?: import("@venizia/ignis-inversion").TNullable<R>;
                 };
-                range?: import("../../repositories/index.js").TDataRange;
+                range?: import("#src/repositories/index").TDataRange;
                 extra: Extra;
             }): Promise<import("@venizia/ignis-inversion").TNullable<R | {
                 count: number;
@@ -151,26 +151,26 @@ export declare class CRUDControllerFactory extends BaseHelper {
                 extra: Partial<Record<keyof Extra, unknown>>;
             }>>;
             respond<R>(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
-                format: import("../index.js").TResponseFormat;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
+                format: import("../index.ts").TResponseFormat;
                 payload: {
                     count: number;
                     data?: import("@venizia/ignis-inversion").TNullable<R>;
                 };
-                range?: import("../../repositories/index.js").TDataRange;
-                extra?: Record<string, import("../index.js").TResponseExtra>;
+                range?: import("#src/repositories/index").TDataRange;
+                extra?: Record<string, import("../index.ts").TResponseExtra>;
             }): TValueOrPromise<import("@venizia/ignis-inversion").TNullable<R | {
                 count?: number;
                 data?: import("@venizia/ignis-inversion").TNullable<R>;
                 extra?: Record<string, unknown>;
             }>>;
             respondWithExtra<R>(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
                 payload: {
                     count: number;
                     data?: import("@venizia/ignis-inversion").TNullable<R>;
                 };
-                extra: Record<string, import("../index.js").TResponseExtra>;
+                extra: Record<string, import("../index.ts").TResponseExtra>;
             }): Promise<{
                 count: number;
                 data?: import("@venizia/ignis-inversion").TNullable<R>;
@@ -184,52 +184,52 @@ export declare class CRUDControllerFactory extends BaseHelper {
                 count?: undefined;
             } | null>;
             setListHeaders(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
                 count: number;
             } & ({
-                range: import("../../repositories/index.js").TDataRange;
+                range: import("#src/repositories/index").TDataRange;
             } | {
                 offset: number;
                 total: number;
             })): void;
-            toHonoHandler<RouteConfig extends import("../index.js").IAuthRouteConfig = import("../index.js").IAuthRouteConfig>(opts: {
-                handler: (context: import("../index.js").TContextOf<RouteConfig, RouteEnv>) => TValueOrPromise<Response | import("hono").TypedResponse<unknown>>;
+            toHonoHandler<RouteConfig extends import("../index.ts").IAuthRouteConfig = import("../index.ts").IAuthRouteConfig>(opts: {
+                handler: (context: import("../index.ts").TContextOf<RouteConfig, RouteEnv>) => TValueOrPromise<Response | import("hono").TypedResponse<unknown>>;
             }): import("hono").Handler<RouteEnv, string, import("hono").Input, (Response | Promise<Response>) | (import("@hono/zod-openapi").RouteConfigToTypedResponse<import("@hono/zod-openapi").RouteConfig> | Promise<import("@hono/zod-openapi").RouteConfigToTypedResponse<import("@hono/zod-openapi").RouteConfig>>)>;
-            bindRoute<RouteConfig extends import("../index.js").IAuthRouteConfig>(opts: {
+            bindRoute<RouteConfig extends import("../index.ts").IAuthRouteConfig>(opts: {
                 configs: RouteConfig;
-            }): import("../index.js").IBindRouteOptions<RouteConfig, RouteEnv, RouteSchema, BasePath>;
-            defineRoute<RouteConfig extends import("../index.js").IAuthRouteConfig>(opts: {
+            }): import("../index.ts").IBindRouteOptions<RouteConfig, RouteEnv, RouteSchema, BasePath>;
+            defineRoute<RouteConfig extends import("../index.ts").IAuthRouteConfig>(opts: {
                 configs: RouteConfig;
-                handler: (context: import("../index.js").TContextOf<RouteConfig, RouteEnv>) => TValueOrPromise<Response | import("hono").TypedResponse<unknown>>;
+                handler: (context: import("../index.ts").TContextOf<RouteConfig, RouteEnv>) => TValueOrPromise<Response | import("hono").TypedResponse<unknown>>;
                 hook?: import("@hono/zod-openapi").Hook<any, RouteEnv, string, any> | undefined;
-            }): import("../index.js").IDefineRouteOptions<RouteConfig, RouteEnv, RouteSchema, BasePath>;
-            defineJSXRoute<RouteConfig extends import("../index.js").IAuthRouteConfig>(opts: {
+            }): import("../index.ts").IDefineRouteOptions<RouteConfig, RouteEnv, RouteSchema, BasePath>;
+            defineJSXRoute<RouteConfig extends import("../index.ts").IAuthRouteConfig>(opts: {
                 configs: RouteConfig;
-                handler: (context: import("../index.js").TContextOf<RouteConfig, RouteEnv>) => TValueOrPromise<Response | import("hono").TypedResponse<unknown>>;
+                handler: (context: import("../index.ts").TContextOf<RouteConfig, RouteEnv>) => TValueOrPromise<Response | import("hono").TypedResponse<unknown>>;
                 hook?: import("@hono/zod-openapi").Hook<any, RouteEnv, string, any> | undefined;
-            }): import("../index.js").IDefineRouteOptions<RouteConfig, RouteEnv, RouteSchema, BasePath>;
+            }): import("../index.ts").IDefineRouteOptions<RouteConfig, RouteEnv, RouteSchema, BasePath>;
             isConfigured: boolean;
             router: import("@hono/zod-openapi").OpenAPIHono<RouteEnv, RouteSchema, BasePath>;
             path: string;
-            definitions: Record<string, import("../index.js").IAuthRouteConfig>;
+            definitions: Record<string, import("../index.ts").IAuthRouteConfig>;
             getRouter(): import("@hono/zod-openapi").OpenAPIHono<RouteEnv, RouteSchema, BasePath>;
             registerRoutesFromRegistry(opts?: {
-                paths?: import("../index.js").TRoutePathScope;
+                paths?: import("../index.ts").TRoutePathScope;
             }): void;
             configure(opts?: ConfigurableOptions | undefined): Promise<import("@hono/zod-openapi").OpenAPIHono<RouteEnv, RouteSchema, BasePath>>;
-            buildRouteMiddlewares<RouteConfig extends import("../index.js").IAuthRouteConfig>(opts: {
+            buildRouteMiddlewares<RouteConfig extends import("../index.ts").IAuthRouteConfig>(opts: {
                 configs: RouteConfig;
             }): {
                 restConfig: Omit<RouteConfig, "authenticate" | "authorize">;
                 security: Record<string, string[]>[];
                 mws: import("hono").MiddlewareHandler<Env>[];
             };
-            getRouteConfigs<RouteConfig extends import("../index.js").IAuthRouteConfig>(opts: {
+            getRouteConfigs<RouteConfig extends import("../index.ts").IAuthRouteConfig>(opts: {
                 configs: RouteConfig;
             }): RouteConfig & import("@hono/zod-openapi").RouteConfig & {
                 getRoutingPath(): string;
             };
-            getJSXRouteConfigs<RouteConfig extends import("../index.js").IAuthRouteConfig>(opts: {
+            getJSXRouteConfigs<RouteConfig extends import("../index.ts").IAuthRouteConfig>(opts: {
                 configs: RouteConfig;
             }): RouteConfig & import("@hono/zod-openapi").RouteConfig & {
                 getRoutingPath(): string;

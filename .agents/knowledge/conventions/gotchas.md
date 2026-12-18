@@ -7,6 +7,7 @@ tags: [conventions, gotchas, debugging]
 ---
 
 <!-- okf:generated:contents start -->
+
 **Contents**
 
 - [Run `bun test` from the package root, never the repo root](#run-bun-test-from-the-package-root-never-the-repo-root)
@@ -42,7 +43,7 @@ tags: [conventions, gotchas, debugging]
 - [Do not name a schema `ErrorResponse`](#do-not-name-a-schema-errorresponse)
 - [The model says what the server stamps](#the-model-says-what-the-server-stamps)
 - [Only tsconfig.json stays at a project root](#only-tsconfigjson-stays-at-a-project-root)
-- [tsc-alias must read the root tsconfig.json](#tsc-alias-must-read-the-root-tsconfigjson)
+- [`#src` resolves in `dist` only through the marker file](#src-resolves-in-dist-only-through-the-marker-file)
 - [A stale .configs/builders/*.tsbuildinfo makes tsc emit nothing](#a-stale-configsbuilderstsbuildinfo-makes-tsc-emit-nothing)
 - [ignorePatterns in a .configs file resolve against .configs](#ignorepatterns-in-a-configs-file-resolve-against-configs)
 - [oxlint finds bugs ESLint missed](#oxlint-finds-bugs-eslint-missed)
@@ -51,6 +52,7 @@ tags: [conventions, gotchas, debugging]
 - [The ESLint config is .mjs: a TypeScript one needs jiti](#the-eslint-config-is-mjs-a-typescript-one-needs-jiti)
 - [oxlint exits 0 on warnings](#oxlint-exits-0-on-warnings)
 - [Related](#related)
+
 <!-- okf:generated:contents end -->
 
 Traps worth knowing before you hit them yourself. Look for yours here first.
@@ -65,7 +67,7 @@ Traps worth knowing before you hit them yourself. Look for yours here first.
 **Lint, format and config layout**
 
 - [Only `tsconfig.json` stays at a project root](#only-tsconfigjson-stays-at-a-project-root)
-- [`tsc-alias` must read the root `tsconfig.json`](#tsc-alias-must-read-the-root-tsconfigjson)
+- [`#src` resolves in `dist` only through the marker file](#src-resolves-in-dist-only-through-the-marker-file)
 - [A stale `.configs/builders/*.tsbuildinfo` makes `tsc` emit nothing](#a-stale-configstsbuildinfo-makes-tsc-emit-nothing)
 - [`ignorePatterns` in a `.configs/` file resolve against `.configs/`](#ignorepatterns-in-a-configs-file-resolve-against-configs)
 - [oxlint finds bugs ESLint missed](#oxlint-finds-bugs-eslint-missed)
@@ -238,10 +240,8 @@ Two traps come with the build. A `"sideEffects": false` package lets a bundler d
 `Reflect.defineMetadata is not a function` - in the PRODUCTION build only, since dev serves modules
 unbundled. The packages that import it therefore list their entry:
 `"sideEffects": ["./dist/esm/index.js"]`; the marker file `dist/esm/package.json` carries the same list
-re-rooted. And the ESM build needs
-`"tsc-alias": { "resolveFullPaths": true }`: without the `.js` extension `bun build` cannot resolve
-an extensionless FILE import (a directory with an `index.js` resolves either way, which is why this
-looks like it works until it doesn't).
+re-rooted. And the emitted files need their `.js` extension: without it `bun build` cannot resolve
+an extensionless FILE import. Sources write `.ts` and `rewriteRelativeImportExtensions` makes `tsc` emit `.js`.
 
 ## A purity verdict can change with the Bun version, and a waiver is exact both ways
 
@@ -608,15 +608,13 @@ TS server and oxlint's type-aware pass (`oxlint-tsgolint`) only look for `tsconf
 Proven: with the tsconfig only in `.configs/`, Bun ran TC39 decorators and `Reflect.getMetadata`
 threw. See [Bun silently drops `@inject`](#bun-can-silently-drop-inject-when-tsconfig-extends-isnt-resolved).
 
-## tsc-alias must read the root tsconfig.json
+## `#src` resolves in `dist` only through the marker file
 
-Build scripts run `tsc-alias -p tsconfig.json --outDir dist/esm --resolve-full-paths`. Do not point `-p` at a `.configs/` file.
-
-tsc-alias resolves `paths` against the directory of the file it reads. Pointed at `.configs/`, it
-resolves `@/...` against `.configs/` and leaves those imports unrewritten in `dist`. The build still
-reports success.
-
-Pinned exact `1.9.4`. 1.9.8 `--resolve-full-paths` also rewrites bare package subpaths: `'drizzle-orm/pg-core'` -> `'drizzle-orm/pg-core/index.js'`, rejected by the exports map. Build green, 66 core-server tests red. Check: `grep -rhoE "from '[a-z@][^'.]*/[^']*/index\.js'" packages/*/dist` finds 0.
+Sources import each other as `#src/...`; `tsc` leaves that specifier in the emitted `.js` and `.d.ts`. It
+resolves because `scripts/build/esm-marker.ts` writes `"imports": { "#src/*": "./*.js" }` into
+`dist/esm/package.json`, the nearest `package.json` of every emitted file. A build that skips the marker
+ships a package whose every import fails in the consumer, while the build itself reports success.
+Check: `grep -rn "from '@/" packages/*/dist` finds 0 and `cat packages/<pkg>/dist/esm/package.json` shows `imports`.
 
 ## A stale .configs/builders/*.tsbuildinfo makes tsc emit nothing
 

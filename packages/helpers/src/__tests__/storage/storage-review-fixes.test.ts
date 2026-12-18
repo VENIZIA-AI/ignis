@@ -4,10 +4,10 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DiskHelper } from '@/modules/storage/disk';
-import { MemoryStorageHelper } from '@/modules/storage/in-memory';
-import { StorageConcurrency } from '@/modules/storage/common';
-import type { IUploadFile } from '@/modules/storage/common';
+import { DiskHelper } from '#src/modules/storage/disk/index';
+import { MemoryStorageHelper } from '#src/modules/storage/in-memory/index';
+import { StorageConcurrency } from '#src/modules/storage/common/index';
+import type { IUploadFile } from '#src/modules/storage/common/index';
 
 const roots: string[] = [];
 

@@ -1,5 +1,5 @@
-import { BindingKey, type TBindingKey } from '@/helpers/inversion';
-import type { IAuthorizeOptions } from '../types';
+import { BindingKey, type TBindingKey } from '#src/helpers/inversion/index';
+import type { IAuthorizeOptions } from '../types/index.ts';
 
 /** Container binding keys for the authorize options, the always-allow roles, and (through `enforcerOptions`) the options of one named enforcer. */
 export class AuthorizeBindingKeys {

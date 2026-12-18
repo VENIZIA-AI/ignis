@@ -1,4 +1,8 @@
-import { RedisClusterHelper, RedisSentinelHelper, RedisSingleHelper } from '@/modules/redis';
+import {
+  RedisClusterHelper,
+  RedisSentinelHelper,
+  RedisSingleHelper,
+} from '#src/modules/redis/index';
 import { describe, expect, test } from 'bun:test';
 
 const HELPERS = [

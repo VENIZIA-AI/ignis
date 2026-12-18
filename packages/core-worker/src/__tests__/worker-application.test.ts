@@ -5,14 +5,14 @@ import { BaseRESTController, controller, OpenAPIResponse } from '@venizia/ignis-
 import { getError } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { z } from '@hono/zod-openapi';
-import type { IWorkerMessageScope } from '@/applications/worker';
-import { WorkerApplication } from '@/applications/worker';
-import { BFFEnvelope } from '@/envelope/encode';
+import type { IWorkerMessageScope } from '#src/applications/worker';
+import { WorkerApplication } from '#src/applications/worker';
+import { BFFEnvelope } from '#src/envelope/encode';
 import type {
   IBFFErrorEnvelope,
   IBFFRequestEnvelope,
   IBFFResponseEnvelope,
-} from '@/envelope/common';
+} from '#src/envelope/common/index';
 
 /** Counts how many times the route handler actually ran, which is what a duplicate listener costs: a POST inserting two rows. */
 let helloHandlerRunCount = 0;

@@ -1,4 +1,4 @@
-import { BaseApplication } from '@/applications/base';
+import { BaseApplication } from '#src/applications/base';
 import { CoreBindings } from '@venizia/ignis-kernel';
 import { AppEnvs, SecretProviders, type TSecretRegistration } from '@venizia/ignis-helpers';
 import { describe, expect, test } from 'bun:test';

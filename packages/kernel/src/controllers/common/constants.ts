@@ -1,6 +1,6 @@
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 import { HTTP, ConstClass } from '@venizia/ignis-helpers/common';
-import type { TCRUDRoutes, TResponseHeaders } from './types';
+import type { TCRUDRoutes, TResponseHeaders } from './types/index.ts';
 
 /**
  * Constants with NO zod import, deliberately. The container's controller mixin imports

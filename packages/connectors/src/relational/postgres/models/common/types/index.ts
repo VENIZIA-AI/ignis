@@ -1,2 +1,2 @@
-export * from './enrichers';
-export * from './table';
+export * from './enrichers.ts';
+export * from './table.ts';

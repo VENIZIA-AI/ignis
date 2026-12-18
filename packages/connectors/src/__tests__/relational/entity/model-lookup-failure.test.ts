@@ -1,8 +1,8 @@
 import { MetadataRegistry, model } from '@venizia/ignis-kernel';
 import { describe, expect, spyOn, test } from 'bun:test';
 import { integer, sqliteTable } from 'drizzle-orm/sqlite-core';
-import { many, ModelFactory, one } from '@/relational/sqlite/models';
-import { SqliteFilterBuilder } from '@/relational/sqlite/query';
+import { many, ModelFactory, one } from '#src/relational/sqlite/models/index';
+import { SqliteFilterBuilder } from '#src/relational/sqlite/query/index';
 
 /** A failed lookup is an error of the query, never a model with fewer settings or no relations. */
 const shops = sqliteTable('lookup_shops', { id: integer('id').primaryKey() });

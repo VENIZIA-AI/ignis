@@ -1,10 +1,10 @@
 import { Rejection } from '@venizia/dev-configs/testing';
-import type { IUniqueKey } from '@/relational/core/models';
-import type { IRelationalQueryExecutor } from '@/relational/core/query/common';
-import type { TTableObject } from '@/relational/core/models';
-import type { TSoftDeletableTableSchema } from '@/relational/core/repositories/soft-deletable';
-import type { TRepositoryPort, TSoftDeletablePort } from './repository-port';
-import type { TScopeResolution } from './scope-resolution';
+import type { IUniqueKey } from '#src/relational/core/models/index';
+import type { IRelationalQueryExecutor } from '#src/relational/core/query/common/index';
+import type { TTableObject } from '#src/relational/core/models/index';
+import type { TSoftDeletableTableSchema } from '#src/relational/core/repositories/soft-deletable';
+import type { TRepositoryPort, TSoftDeletablePort } from './repository-port.ts';
+import type { TScopeResolution } from './scope-resolution.ts';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { RepositoryErrorCodes, ScopeOperations } from '@venizia/ignis-kernel';
 import type { ITransaction, TScopeOperation } from '@venizia/ignis-kernel';

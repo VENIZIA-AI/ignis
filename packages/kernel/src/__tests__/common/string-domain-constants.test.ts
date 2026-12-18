@@ -10,7 +10,7 @@ import {
   JWKSAlgorithms,
   RoutePathScopes,
   type TIdSchemaType,
-} from '@/index';
+} from '#src/index';
 
 /**
  * Each string domain that used to be a raw literal union is a const class now. The values stay the

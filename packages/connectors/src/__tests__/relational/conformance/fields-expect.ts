@@ -1,5 +1,5 @@
 import { expect } from 'bun:test';
-import { captureRejection } from '../../meilisearch/connector/test-helpers';
+import { captureRejection } from '../../meilisearch/connector/test-helpers.ts';
 
 /** Awaits a read and compares what it answered, type for type. */
 export const expectRead = async (read: Promise<unknown>, expected: unknown) => {

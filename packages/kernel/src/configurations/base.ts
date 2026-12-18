@@ -1,6 +1,6 @@
 import type { IConfigurable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { BaseHelper } from '@venizia/ignis-helpers/core';
-import type { IConfiguration } from './common';
+import type { IConfiguration } from './common/index.ts';
 
 /** Base of every configuration artifact: `configure()` runs `setup()` once and ignores later calls. */
 export abstract class BaseConfiguration<ConfigurableOptions extends object = {}>

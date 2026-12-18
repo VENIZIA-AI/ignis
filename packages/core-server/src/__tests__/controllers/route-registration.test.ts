@@ -1,13 +1,23 @@
 // Must precede the controllers import below: avoids a circular-import TDZ error (BaseRESTController not yet defined when health-check's controller extends it).
-import '@/applications';
+import '#src/applications/index';
 
 import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 
-import type { TRouteContext } from '@/controllers';
-import { BaseRESTController } from '@/controllers';
+import type { TRouteContext } from '#src/controllers/index';
+import { BaseRESTController } from '#src/controllers/index';
 import { CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis-kernel';
-import { api, controller, del, get, model, patch, post, put, repository } from '@/metadata';
+import {
+  api,
+  controller,
+  del,
+  get,
+  model,
+  patch,
+  post,
+  put,
+  repository,
+} from '#src/metadata/index';
 import { OpenAPIResponse } from '@venizia/ignis-kernel';
 import {
   BasePostgresDataSource,
@@ -18,7 +28,7 @@ import { z } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getDroppedRouteDecorators } from '@venizia/ignis-kernel';
-import { applyMethodDecorator, fakeCRUDRepository } from './fixtures';
+import { applyMethodDecorator, fakeCRUDRepository } from './fixtures.ts';
 
 const okResponse = OpenAPIResponse.json({
   schema: z.object({ hit: z.string() }),

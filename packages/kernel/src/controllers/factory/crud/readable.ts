@@ -1,11 +1,11 @@
-import type { AbstractEntity, IdType } from '@/models';
+import type { AbstractEntity, IdType } from '#src/models/index';
 import type { TFilter, TWhere } from '@venizia/ignis-filter';
-import type { TAnyObjectSchema } from '@/controllers/common/schema-builders';
+import type { TAnyObjectSchema } from '#src/controllers/common/schema-builders';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { Env, Schema } from 'hono';
-import type { TEntityDataObject, TEntityPersistObject, TRouteContext } from '../../common';
-import { AbstractCRUDController } from './abstract';
-import { ResponseFormats } from '../../common';
+import type { TEntityDataObject, TEntityPersistObject, TRouteContext } from '../../common/index.ts';
+import { AbstractCRUDController } from './abstract.ts';
+import { ResponseFormats } from '../../common/index.ts';
 
 /** The one combination point of a base where and a request where; without a request side there is no `and` wrapper. */
 const withBaseWhere = <TDataObject extends object>(opts: {

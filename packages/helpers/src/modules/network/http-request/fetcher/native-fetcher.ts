@@ -1,25 +1,25 @@
-import { HTTP } from '@/common/constants/http';
-import { getError } from '@/modules/error';
-import type { IURLSafetyPolicy } from '@/modules/network/url/safety/common/types';
+import { HTTP } from '#src/common/constants/http';
+import { getError } from '#src/modules/error/index';
+import type { IURLSafetyPolicy } from '#src/modules/network/url/safety/common/types';
 import {
   type IQueryStringOptions,
   QueryStringSeparators,
   QueryString,
-} from '../../url/query-string';
+} from '../../url/query-string.ts';
 
-import { BaseNetworkRequest } from '../base-network-request';
+import { BaseNetworkRequest } from '../base-network-request.ts';
 import {
   AbstractNetworkFetchableHelper,
   type IFetchExchange,
   type IFetchExchangeRequest,
   type IRequestOptions,
   type TFetcherLogger,
-} from './base-fetcher';
-import { BodyLimit } from './common/body-limit';
-import { HTTPResponseReader } from './common/response-reader';
-import type { IFetchGuard } from './common/guard';
-import type { IFetcherDefaults, IFetcherHooks } from './common/types';
-import { HTTPBody, HTTPHeader } from './common/utilities';
+} from './base-fetcher.ts';
+import { BodyLimit } from './common/body-limit.ts';
+import { HTTPResponseReader } from './common/response-reader.ts';
+import type { IFetchGuard } from './common/guard.ts';
+import type { IFetcherDefaults, IFetcherHooks } from './common/types.ts';
+import { HTTPBody, HTTPHeader } from './common/utilities.ts';
 
 /** The fields of `RequestInit` a call or a fetcher cannot set because the pipeline owns them. */
 type TOwnedInitFields = 'body' | 'headers' | 'method' | 'signal' | 'redirect';

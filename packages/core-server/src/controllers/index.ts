@@ -2,4 +2,4 @@
 // server-only and never browser-pure.
 export * from '@venizia/ignis-kernel';
 
-export * from './grpc';
+export * from './grpc/index.ts';

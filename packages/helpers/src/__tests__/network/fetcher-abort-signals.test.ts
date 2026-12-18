@@ -2,9 +2,9 @@
 
 import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { Rejection } from '@venizia/dev-configs/testing';
-import { getError } from '@/modules/error';
-import { NativeFetcher } from '@/modules/network/http-request/fetcher/native-fetcher';
-import type { TNullable } from '@/common/types';
+import { getError } from '#src/modules/error/index';
+import { NativeFetcher } from '#src/modules/network/http-request/fetcher/native-fetcher';
+import type { TNullable } from '#src/common/types/index';
 
 let flakyVisits = 0;
 let okVisits = 0;

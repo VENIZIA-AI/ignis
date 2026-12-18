@@ -1,4 +1,4 @@
-import { BuildInfoRegistry } from '@/registries/build-info.registry';
+import { BuildInfoRegistry } from '#src/registries/build-info.registry';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 describe('BuildInfoRegistry', () => {

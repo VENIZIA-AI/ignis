@@ -4,9 +4,9 @@ import { getError } from '@venizia/ignis-helpers/core';
 import { ScopeFilters } from '@venizia/ignis-kernel';
 import type { TInjected, TInjectMap, TRouteContext, TWhere } from '@venizia/ignis-kernel';
 import type { Env } from 'hono';
-import type { TSearchInput } from '@/search/core/repositories/common';
-import { SearchModes } from '@/search/core/repositories/common';
-import { ResolvedScope } from '@/common/internal';
+import type { TSearchInput } from '#src/search/core/repositories/common/index';
+import { SearchModes } from '#src/search/core/repositories/common/index';
+import { ResolvedScope } from '#src/common/internal/index';
 import type { TNullable } from '@venizia/ignis-helpers/common';
 
 /**

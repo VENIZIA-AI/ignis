@@ -1,11 +1,11 @@
 import type { TWhere } from '@venizia/ignis-kernel';
-import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
+import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { jsonb, pgTable, serial } from 'drizzle-orm/pg-core';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /**
  * Postgres reads an unquoted `NULL` element of an array literal as SQL NULL, so a JSON path built as

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import * as coreBarrel from '@/core';
-import * as rootBarrel from '@/index';
+import * as coreBarrel from '#src/core';
+import * as rootBarrel from '#src/index';
 
 /** Consumers name the definition through the kernel's `RequestErrors`; a second public name for it would be two answers to one question. */
 describe('the malformed-body catalog', () => {

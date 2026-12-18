@@ -1,6 +1,6 @@
-import { LoggerFactory } from '@/modules/logger/factory';
-import { ExecutionModes } from './common/constants';
-import type { IExecutionFrame } from './common/types';
+import { LoggerFactory } from '#src/modules/logger/factory/index';
+import { ExecutionModes } from './common/constants.ts';
+import type { IExecutionFrame } from './common/types.ts';
 
 /** The most hand-off names remembered as already warned about; a later one is not logged. */
 const MAX_WARNED = 100;

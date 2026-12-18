@@ -1,16 +1,16 @@
-import { ArtifactApplication } from '@/applications/artifact-application';
-import { BindingNamespaces } from '@/common/bindings';
-import { BaseComponent } from '@/components/base';
-import { BaseConfiguration } from '@/configurations/base';
-import { configuration, provide, service } from '@/decorators';
-import type { Binding, TBindingScope } from '@/helpers/inversion';
-import { BindingKey, BindingScopes, MetadataRegistry } from '@/helpers/inversion';
-import type { TBindingNamespace } from '@/common/bindings';
-import type { TMixinOpts } from '@/mixins/common/options';
+import { ArtifactApplication } from '#src/applications/artifact-application';
+import { BindingNamespaces } from '#src/common/bindings';
+import { BaseComponent } from '#src/components/base';
+import { BaseConfiguration } from '#src/configurations/base';
+import { configuration, provide, service } from '#src/decorators/index';
+import type { Binding, TBindingScope } from '#src/helpers/inversion/index';
+import { BindingKey, BindingScopes, MetadataRegistry } from '#src/helpers/inversion/index';
+import type { TBindingNamespace } from '#src/common/bindings';
+import type { TMixinOpts } from '#src/mixins/common/options';
 import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
-import type { IDataSource, TAnyDataSourceSchema } from '@/datasources';
+import type { IDataSource, TAnyDataSourceSchema } from '#src/datasources/index';
 import { describe, expect, test } from 'bun:test';
-import { ProbeDataSource, ProbeRepository } from '../support/artifact-fixtures';
+import { ProbeDataSource, ProbeRepository } from '../support/artifact-fixtures.ts';
 
 /** A subclass with no Hono and no router: what a browser host extends. */
 class BrowserApplication extends ArtifactApplication {

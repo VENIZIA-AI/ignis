@@ -1,1 +1,1 @@
-export * from './search-connector-internal';
+export * from './search-connector-internal.ts';
