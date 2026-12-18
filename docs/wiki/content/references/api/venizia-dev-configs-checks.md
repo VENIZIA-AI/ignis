@@ -7,7 +7,9 @@ description: "Every export of @venizia/dev-configs/checks, from the built declar
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-43 exports, 43 with TSDoc.
+43 exports, 42 with TSDoc.
+
+Without TSDoc (1): `ITestWeightInput`.
 
 ## `CandidateExpectations`
 
@@ -491,13 +493,13 @@ Source: `packages/dev-configs/src/checks/purity/run.ts`
 
 *interface*
 
-Outcome of probing one entry: `ok` is the verdict, `builtins` and `globals` are what made it fail, `size` is the bundle size in bytes.
+Outcome of probing one entry: `ok` is the verdict, `builtins` and `globals` are what made it fail, `size` is the bundle size.
 
 ```ts
 export interface IPurityResult {
     entry: string;
     ok: boolean;
-    size: number;
+    size: ISize;
     builtins: string[];
     globals: string[];
     /** Node-global reads that cannot throw in a browser. Reported, never fatal. */
@@ -525,8 +527,8 @@ export interface IPurityRowVerdict {
     label: string;
     entry: string;
     verdict: TPurityVerdict;
-    /** Bundle size, in bytes. */
-    size?: number;
+    /** Bundle size. */
+    size?: ISize;
     builtins?: string[];
     globals?: string[];
     guardedGlobals?: string[];
@@ -547,13 +549,14 @@ Time and counts of one test file from a JUnit report.
 export interface ITestFileWeight {
     label: string;
     file: string;
-    milliseconds: number;
+    /** Time of the file. */
+    time: IDuration;
     cases: number;
     assertions: number;
     skipped: number;
     slowestCase: string;
-    /** Time of the slowest case, in milliseconds. */
-    slowestTime: number;
+    /** Time of the slowest case. */
+    slowestTime: IDuration;
 }
 ```
 
@@ -562,13 +565,6 @@ Source: `packages/dev-configs/src/checks/test-weight.ts`
 ## `ITestWeightInput`
 
 *interface*
-
-Reads the JUnit report of `bun test --reporter=junit` and says where the test time and the test
-count are: per file, per package, the heaviest files, duplicates by name, files that assert nothing,
-and skips. The first step of the trim-tests method (`.agents/knowledge/process/trimming-tests.md`).
-
-The numbers are only as good as the run that made them: a `--parallel` run times each file under
-contention, so a file that takes 7 s there can take 1 s alone. Re-time a suspect file alone.
 
 ```ts
 export interface ITestWeightInput {
@@ -589,8 +585,8 @@ Result of `TestWeightCheck.analyseJunit`: totals, per-package sums, the heaviest
 ```ts
 export interface ITestWeightReport {
     files: ITestFileWeight[];
-    /** Sum of the file times, in milliseconds. */
-    totalTime: number;
+    /** Sum of the file times. */
+    totalTime: IDuration;
     totalCases: number;
     totalAssertions: number;
     totalSkipped: number;
@@ -598,7 +594,7 @@ export interface ITestWeightReport {
         label: string;
         files: number;
         cases: number;
-        milliseconds: number;
+        time: IDuration;
     }>;
     /** Heaviest first. */
     heaviest: ITestFileWeight[];
@@ -607,7 +603,7 @@ export interface ITestWeightReport {
     /** Files that take under 100 ms, and what they cost together. */
     lightFiles: {
         count: number;
-        milliseconds: number;
+        time: IDuration;
     };
     /** The same suite and case name in more than one file. */
     sameNameAcrossFiles: Array<{

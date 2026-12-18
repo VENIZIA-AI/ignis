@@ -21,7 +21,8 @@ describe('PurityProbe.probeEntry', () => {
     expect(result.ok).toBe(true);
     expect(result.builtins).toEqual([]);
     expect(result.globals).toEqual([]);
-    expect(result.size).toBeGreaterThan(0);
+    expect(result.size.unit).toBe('byte');
+    expect(result.size.value).toBeGreaterThan(0);
   }, 60_000);
 
   // Asserts `builtins`, never `buildError` alone: a `buildError` of

@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import type { ISize } from '../../common/units';
 import { PurityManifest } from './manifest';
 import type { IPurityClaim, IPurityEntry, IPurityOptions } from './manifest';
 import { PurityProbe } from './probe';
@@ -34,8 +35,8 @@ export interface IPurityRowVerdict {
   label: string;
   entry: string;
   verdict: TPurityVerdict;
-  /** Bundle size, in bytes. */
-  size?: number;
+  /** Bundle size. */
+  size?: ISize;
   builtins?: string[];
   globals?: string[];
   guardedGlobals?: string[];
@@ -178,7 +179,7 @@ export class PurityCheck {
 
       if (result.ok) {
         print(
-          `  ✓ ${row.label.padEnd(labelWidth)} ${(result.size / 1024).toFixed(1)} KB${guarded}${external}`,
+          `  ✓ ${row.label.padEnd(labelWidth)} ${(result.size.value / 1024).toFixed(1)} KB${guarded}${external}`,
         );
         verdicts.push({ ...detail, verdict: PurityVerdicts.PASS });
         continue;
