@@ -181,7 +181,7 @@ export const CONNECTORS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
     modules: RELATIONAL_AND_DIALECT_MODULES,
     oldName: 'toRelationConfigs',
     className: 'RelationDeclaration',
-    method: 'toRelationConfigs',
+    method: 'toConfigs',
   }),
   passthrough({
     modules: [...RELATIONAL_MODULES, ...POSTGRES_MODULES],

@@ -343,7 +343,12 @@ export class ClassRenameTable {
       packages: CONNECTORS,
       members: { isResponse: 'is' },
     },
-    { oldName: 'GrpcStatusUtility', newName: 'GrpcStatus', packages: IGNIS },
+    {
+      oldName: 'GrpcStatusUtility',
+      newName: 'GrpcStatus',
+      packages: IGNIS,
+      members: { fromHttp: 'fromHTTP' },
+    },
     { oldName: 'GrpcHeaderUtility', newName: 'GrpcHeader', packages: IGNIS },
     {
       oldName: 'IRelationalDataSourceOpening',

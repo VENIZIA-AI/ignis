@@ -459,14 +459,14 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
     modules: [KAFKA],
     oldName: 'platformaticRequirePlugin',
     className: 'PlatformaticKafkaPlugin',
-    method: 'buildRequirePlugin',
+    method: 'buildRequire',
     params: [],
   },
   {
     modules: [KAFKA],
     oldName: 'platformaticWasmPlugin',
     className: 'PlatformaticKafkaPlugin',
-    method: 'buildWasmPlugin',
+    method: 'buildWasm',
     params: [],
   },
   {

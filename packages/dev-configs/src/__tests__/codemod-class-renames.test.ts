@@ -386,7 +386,23 @@ const UTILITY_RENAMES: ReadonlyArray<[string, string, string, string, string]> =
     'resolve',
   ],
   ['SearchResponseUtility', 'SearchResponse', '@venizia/ignis-connectors', 'isResponse', 'is'],
-  ['GrpcStatusUtility', 'GrpcStatus', '@venizia/ignis', 'fromHTTP', 'fromHTTP'],
+  ['GrpcStatusUtility', 'GrpcStatus', '@venizia/ignis', 'fromHttp', 'fromHTTP'],
+  ['OpenApiResponses', 'OpenApiResponse', '@venizia/ignis-kernel', 'htmlResponse', 'html'],
+  ['OpenApiResponses', 'OpenApiResponse', '@venizia/ignis-kernel', 'errorResponses', 'errors'],
+  [
+    'PlatformaticKafkaPlugins',
+    'PlatformaticKafkaPlugin',
+    '@venizia/ignis-helpers',
+    'buildWasmPlugin',
+    'buildWasm',
+  ],
+  [
+    'RelationDeclarations',
+    'RelationDeclaration',
+    '@venizia/ignis-connectors',
+    'toRelationConfigs',
+    'toConfigs',
+  ],
   ['GrpcHeaderUtility', 'GrpcHeader', '@venizia/ignis', 'fromNode', 'fromNode'],
   ['RejectionHelper', 'Rejection', '@venizia/dev-configs/testing', 'rejectionOf', 'of'],
   ['RejectionUtility', 'Rejection', '@venizia/dev-configs/testing', 'expectRejection', 'expect'],
@@ -444,6 +460,65 @@ describe('devz codemod class-renames: the classes that dropped the word Utility'
 
     expect(result.output).toBe(
       `import { ${oldName} } from '${from}';\n${oldName}.${oldMember}({ x: 1 });\n`,
+    );
+  });
+});
+
+describe('devz codemod class-renames: plural names and HTTP in capitals', () => {
+  test('a lint config that imports OxlintConfigs and the oxlint type gets BaseOxlintConfig, and the type stays', () => {
+    const result = rewrite(
+      [
+        `import type { OxlintConfig } from 'oxlint';`,
+        `import { OxlintConfigs } from '@venizia/dev-configs';`,
+        `const config: OxlintConfig = OxlintConfigs.create({ rules });`,
+        '',
+      ].join('\n'),
+    );
+
+    expect(result.output).toBe(
+      [
+        `import type { OxlintConfig } from 'oxlint';`,
+        `import { BaseOxlintConfig } from '@venizia/dev-configs';`,
+        `const config: OxlintConfig = BaseOxlintConfig.create({ rules });`,
+        '',
+      ].join('\n'),
+    );
+  });
+
+  test('an aliased import keeps its alias and a namespace member is renamed', () => {
+    const result = rewrite(
+      [
+        `import { HttpHeaders as Headers } from '@venizia/ignis-helpers';`,
+        `import * as kernel from '@venizia/ignis-kernel';`,
+        `Headers.merge({ headers });`,
+        `kernel.OpenApiResponses.htmlResponse({ x: 1 });`,
+        '',
+      ].join('\n'),
+    );
+
+    expect(result.output).toContain(
+      `import { HTTPHeader as Headers } from '@venizia/ignis-helpers';`,
+    );
+  });
+
+  test('--reverse gives the plural names and the 0.5.0 member names back', () => {
+    const result = rewrite(
+      [
+        `import { HTTPHeader, HTTPStatus } from '@venizia/ignis-helpers';`,
+        `import { OpenApiResponse } from '@venizia/ignis-kernel';`,
+        `OpenApiResponse.html({ x: 1 });`,
+        '',
+      ].join('\n'),
+      true,
+    );
+
+    expect(result.output).toBe(
+      [
+        `import { HttpHeaders, HttpStatus } from '@venizia/ignis-helpers';`,
+        `import { OpenApiResponses } from '@venizia/ignis-kernel';`,
+        `OpenApiResponses.htmlResponse({ x: 1 });`,
+        '',
+      ].join('\n'),
     );
   });
 });
