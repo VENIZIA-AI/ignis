@@ -824,7 +824,7 @@ Notes on the options:
 
 ## A limit that follows the request
 
-`maxSize` and `maxFiles` of `directUpload` take three forms: a value, a `Promise` of one, or a resolver. A resolver is called once per request, before the body is read, with `{ context }`. The context has `req` and `get(key)`, so the limit can follow the user, the tenant or the plan.
+`maxSize` and `maxFiles` of `directUpload` take three forms: a value, a `Promise` of one, or a resolver. A resolver is called once per request, in the handler after `authorize`, with `{ context }`. The context has `req` and `get(key)`, so the limit can follow the user, the tenant or the plan.
 
 ```ts
 import { SizeUnits, type ISize } from '@venizia/ignis-helpers/common';

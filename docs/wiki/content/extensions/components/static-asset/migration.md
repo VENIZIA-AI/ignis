@@ -306,7 +306,7 @@ Most apps never construct the two services: the component builds and binds them.
 
 ## A limit that follows the request
 
-`maxSize` and `maxFiles` are now an `ISize` or a number, a `Promise` of one, or a resolver called once per request before the body is read. A resolver that throws sends its own error to the client, and nothing is read or stored. See [Server upload](./server-upload#a-limit-that-follows-the-request). A policy request over `directUpload.maxFiles` answers `core.static_asset.upload_too_many_files` (`422`).
+`maxSize` and `maxFiles` are now an `ISize` or a number, a `Promise` of one, or a resolver called once per request (before the body is read when `serverUpload.maxSize` is set, else in the handler). A resolver that throws sends its own error to the client, and nothing is read or stored. See [Server upload](./server-upload#a-limit-that-follows-the-request). A policy request over `directUpload.maxFiles` answers `core.static_asset.upload_too_many_files` (`422`).
 
 ### StaticAssetUploadCommitService
 

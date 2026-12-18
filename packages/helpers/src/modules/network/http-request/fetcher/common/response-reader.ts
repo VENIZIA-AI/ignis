@@ -181,7 +181,11 @@ export class HTTPResponseReader {
   }
 
   /** The body as text: `''` for a 204, an empty body or no body; with `maxSize` the read stops and fails at the cap. */
-  static async readText(opts: { response: Response; maxSize?: ISize }): Promise<string> {
+  static async readText(opts: {
+    response: Response;
+    maxSize?: ISize;
+    maxBytes?: never;
+  }): Promise<string> {
     const { response, maxSize } = opts;
 
     if (response.status === HTTP.ResultCodes.RS_2.NoContent || response.body === null) {

@@ -49,6 +49,8 @@ export interface IFetcherDefaults {
   headers?: THTTPHeaders;
   retry?: IHTTPRetryOptions;
   maxSize?: ISize;
+  /** Renamed `maxSize`: the old key is refused instead of dropping the cap. */
+  maxBytes?: never;
   /** A call may replace this policy with its own; it cannot switch the guard off. */
   guard?: IURLSafetyPolicy;
 }

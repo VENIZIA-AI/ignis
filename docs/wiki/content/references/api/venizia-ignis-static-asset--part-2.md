@@ -354,54 +354,6 @@ export declare class StaticAssetIngest {
 
 Source: `packages/core-server/src/components/static-asset/objects/ingest.ts`
 
-## `StaticAssetLimit`
-
-*class*
-
-Reads an upload limit given as a value, a `Promise` or a resolver, and answers a plain number.
-
-```ts
-export declare class StaticAssetLimit {
-    /** One answer per request: the body limit that runs before the body and the handler that runs after it read the same one, so a resolver is called once. */
-    private static readonly SERVER_UPLOAD;
-    /** The limit itself. A resolver runs with the request; with none to give, it is refused, because a limit that cannot be read must never read as no limit. */
-    static resolve<Value extends ISize | number>(opts: {
-        limit: TStaticAssetLimit<Value>;
-        context?: TStaticAssetLimitContext;
-        name: string;
-    }): Promise<Value>;
-    static resolveBytes(opts: {
-        limit: TStaticAssetLimit<ISize>;
-        context?: TStaticAssetLimitContext;
-        name: string;
-    }): Promise<number>;
-    static resolveCount(opts: {
-        limit: TStaticAssetLimit<number>;
-        context?: TStaticAssetLimitContext;
-        name: string;
-    }): Promise<number>;
-    private static requireCount;
-    /** Startup check of a plain size: a resolver and a `Promise` cannot be read before a request, so they are checked when they answer. */
-    static assertPlainSize(opts: {
-        limit: TStaticAssetLimit<ISize>;
-        name: string;
-    }): void;
-    /** Startup check of a plain count, for the reason {@link assertPlainSize} gives. */
-    static assertPlainCount(opts: {
-        limit: TStaticAssetLimit<number>;
-        name: string;
-    }): void;
-    /** The limits of this request's server upload, resolved on the first read. */
-    static serverUpload(opts: {
-        context: TStaticAssetLimitContext;
-        serverUpload: Pick<TStaticAssetServerUploadOptions, 'maxSize' | 'maxFiles'>;
-    }): Promise<IStaticAssetServerUploadLimits>;
-    private static readServerUpload;
-}
-```
-
-Source: `packages/core-server/src/components/static-asset/common/limits.ts`
-
 ## `StaticAssetMetaLinkCodes`
 
 *class*

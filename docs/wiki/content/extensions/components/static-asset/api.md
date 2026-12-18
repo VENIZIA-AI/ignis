@@ -594,7 +594,7 @@ interface IBunS3HelperOptions {
   region?: string;               // Default: 'us-east-1'
   sessionToken?: string;
   virtualHostedStyle?: boolean;  // Default: false
-  partSize?: number;             // Multipart part size in bytes; Bun's default when omitted
+  partSize?: ISize;              // Multipart part size; Bun's default when omitted
   queueSize?: number;            // Parts in flight; Bun's default when omitted
   retry?: number;                // Retries per failed part; Bun's default when omitted
   scope?: string;
@@ -685,7 +685,7 @@ the handler and is the one that decides each file.
 
 ### A limit that follows the request
 
-`serverUpload.maxSize`, `serverUpload.maxFiles`, `directUpload.maxSize` and `directUpload.maxFiles` are a `TStaticAssetLimit`: a value, a `Promise` of one, or a resolver `({ context }) => ISize | Promise<ISize>` (a number for `maxFiles`). A resolver is called once per request, before the body is read. The context has `req` and `get(key)`. A resolver that throws sends its own error to the client, and nothing is read or stored. `StaticAssetRouteOptions.appendBodyLimit({ middleware, resolve })` builds the body limit from it, with the kernel `BodyLimits.resolved({ resolve })`. `StaticAssetLimit`, `TStaticAssetLimit`, `TStaticAssetLimitResolver` and `TStaticAssetLimitContext` are exported. See [Server upload](./server-upload#a-limit-that-follows-the-request) for an example.
+`serverUpload.maxSize`, `serverUpload.maxFiles`, `directUpload.maxSize` and `directUpload.maxFiles` are a `TStaticAssetLimit`: a value, a `Promise` of one, or a resolver `({ context }) => ISize | Promise<ISize>` (a number for `maxFiles`). A resolver is called once per request: before the body is read when `serverUpload.maxSize` is set, else in the handler. The context has `req` and `get(key)`. A resolver that throws sends its own error to the client, and nothing is read or stored. `StaticAssetRouteOptions.appendBodyLimit({ middleware, resolve })` builds the body limit from it, with the kernel `BodyLimits.route({ maxSize })` with a function. `TStaticAssetLimit` and `TStaticAssetLimitContext` are exported. See [Server upload](./server-upload#a-limit-that-follows-the-request) for an example.
 
 ### Upload validation order
 

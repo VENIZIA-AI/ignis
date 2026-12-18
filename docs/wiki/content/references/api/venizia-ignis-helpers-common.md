@@ -807,10 +807,12 @@ export declare class SizeMultipliers {
     /**
      * The bytes of a size an option must carry: a throw instead of `null`, because a limit that quietly
      * turns into "no limit" is worse than a refused start. `name` is the option's path, for the message.
+     * `statusCode` is for a size read while serving a request: the caller did not choose it, so it is the server's 500, not a 400.
      */
     static require(opts: {
         size: ISize;
         name: string;
+        statusCode?: number;
     }): number;
 }
 ```

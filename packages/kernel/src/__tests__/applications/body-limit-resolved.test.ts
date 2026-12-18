@@ -29,8 +29,8 @@ const buildServer = async (opts: { calls: { count: number } }) => {
   const server = application.getServer();
   server.post(
     '/tenant',
-    BodyLimits.resolved({
-      resolve: async (context) => {
+    BodyLimits.route({
+      maxSize: async (context) => {
         opts.calls.count += 1;
 
         return context.req.header('x-plan') === 'pro'
@@ -66,7 +66,7 @@ const post = (opts: {
   });
 };
 
-describe('BodyLimits.resolved - the limit follows the request', () => {
+describe('BodyLimits.route with a resolver - the limit follows the request', () => {
   test('a body within the limit of its own request passes, one over it is the 413', async () => {
     const calls = { count: 0 };
     const server = await buildServer({ calls });
@@ -111,8 +111,8 @@ describe('BodyLimits.resolved - the limit follows the request', () => {
     let read = false;
     server.post(
       '/tenant',
-      BodyLimits.resolved({
-        resolve: () => {
+      BodyLimits.route({
+        maxSize: () => {
           throw new Error('tenant lookup failed');
         },
       }),
@@ -129,5 +129,31 @@ describe('BodyLimits.resolved - the limit follows the request', () => {
 
     expect(response.status).toBe(500);
     expect(read).toBe(false);
+  });
+
+  test("a resolver that answers a size that is not one is the server's 500, not a 400 for the caller", async () => {
+    const application = new ResolvedLimitApplication({
+      scope: ResolvedLimitApplication.name,
+      config: { path: { base: '/', isStrict: true } },
+    });
+
+    await application['registerDefaultMiddlewares']();
+
+    const server = application.getServer();
+    server.post(
+      '/tenant',
+      BodyLimits.route({
+        maxSize: () => {
+          return JSON.parse('{"unit":"parsec","value":1}');
+        },
+      }),
+      (context) => {
+        return context.text('reached');
+      },
+    );
+
+    const response = await server.request('/tenant', { method: 'POST', body: 'abc' });
+
+    expect(response.status).toBe(500);
   });
 });

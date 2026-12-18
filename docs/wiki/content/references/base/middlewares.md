@@ -237,7 +237,7 @@ this.defineRoute({
 });
 ```
 
-A route whose limit depends on the request (the user, the tenant, the plan) puts `BodyLimits.resolved({ resolve })` in its `middleware`. `resolve` takes the Hono context and answers an `ISize`, or a `Promise` of one. It runs once per request, before the body is read, and the default limit stands aside for the route as it does for `BodyLimits.route`. A resolver that throws sends its own error to the client, and the body is not read.
+A route whose limit depends on the request (the user, the tenant, the plan) puts `BodyLimits.route({ maxSize })` in its `middleware`, with `maxSize` a function. It takes the Hono context and answers an `ISize`, or a `Promise` of one. It runs once per request, before the body is read, and the default limit stands aside for the route as it does for `BodyLimits.route`. A resolver that throws sends its own error to the client, and the body is not read.
 
 Raise `configs.server.maxRequestBodySize` to at least the largest route limit: Bun's own limit (default 128 MiB) answers first when it is lower. The static-asset upload route sets its own limit from `serverUpload.maxSize`, see [the upload route](/extensions/components/static-asset/api).
 

@@ -826,7 +826,9 @@ Source: `packages/core-server/src/components/static-asset/common/types.ts`
 An upload limit: a value, a `Promise` of one, or a resolver run once per request: before the body is read when the route sets a `maxSize` to cap it, else in the handler.
 
 ```ts
-export type TStaticAssetLimit<Value> = TValueOrPromise<Value> | TStaticAssetLimitResolver<Value>;
+export type TStaticAssetLimit<Value> = TValueOrPromise<Value> | ((opts: {
+    context: TStaticAssetLimitContext;
+}) => TValueOrPromise<Value>);
 ```
 
 Source: `packages/core-server/src/components/static-asset/common/types.ts`
@@ -843,22 +845,6 @@ export type TStaticAssetLimitContext = {
     /** A value an earlier middleware set, such as the authenticated user. */
     get: (key: string) => unknown;
 };
-```
-
-Source: `packages/core-server/src/components/static-asset/common/types.ts`
-
-## `TStaticAssetLimitResolver`
-
-*type*
-
-Decides one upload limit from the request: the user, the tenant, the plan. A typed resolver with an options
-object, like `TStaticAssetObjectKeyResolver` and `authorize`, because the shared `TValueOrAsyncResolver` of
-inversion takes no arguments and so cannot see the request.
-
-```ts
-export type TStaticAssetLimitResolver<Value> = (opts: {
-    context: TStaticAssetLimitContext;
-}) => TValueOrPromise<Value>;
 ```
 
 Source: `packages/core-server/src/components/static-asset/common/types.ts`

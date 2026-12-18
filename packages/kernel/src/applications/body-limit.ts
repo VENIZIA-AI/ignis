@@ -1,4 +1,5 @@
 import {
+  HTTP,
   type ISize,
   SizeMultipliers,
   SizeUnits,
@@ -52,37 +53,39 @@ export class BodyLimits {
   /**
    * The limit of one route, to put in the route's `middleware`. It replaces the default for this route, larger or smaller.
    * A body larger than the host accepts at all (`configs.server.maxRequestBodySize`, Bun's own cap) is still refused there.
+   *
+   * `maxSize` may be a function of the request (the user, the tenant, the plan). It runs once per request, before the
+   * body is read; what it throws reaches the client as its own error, and a size it answers that is not one is a 500.
    */
   static route(opts: {
-    maxSize: ISize;
+    maxSize: ISize | ((context: Context) => TValueOrPromise<ISize>);
     onError?: (context: Context) => Response | Promise<Response>;
   }): MiddlewareHandler {
-    const maxBytes = SizeMultipliers.require({
-      size: opts.maxSize,
-      name: 'BodyLimits.route maxSize',
+    const { maxSize, onError } = opts;
+
+    if (typeof maxSize === 'function') {
+      const resolving: MiddlewareHandler = async (context, next) => {
+        const size = await maxSize(context);
+        const bytes = SizeMultipliers.require({
+          size,
+          name: 'BodyLimits.route maxSize',
+          statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
+        });
+
+        return BodyLimits.limiter({ maxSize: { value: bytes, unit: SizeUnits.BYTE }, onError })(
+          context,
+          next,
+        );
+      };
+
+      return Object.assign(resolving, { [ROUTE_BODY_LIMIT]: Number.POSITIVE_INFINITY });
+    }
+
+    const maxBytes = SizeMultipliers.require({ size: maxSize, name: 'BodyLimits.route maxSize' });
+
+    return Object.assign(BodyLimits.limiter({ maxSize, onError }), {
+      [ROUTE_BODY_LIMIT]: maxBytes,
     });
-
-    return Object.assign(BodyLimits.limiter(opts), { [ROUTE_BODY_LIMIT]: maxBytes });
-  }
-
-  /**
-   * The limit of one route that depends on the request (the user, the tenant, the plan). `resolve` runs once per
-   * request, before the body is read; what it throws reaches the client as its own error. The default steps aside for this route
-   * the way it does for `BodyLimits.route`.
-   */
-  static resolved(opts: {
-    resolve: (context: Context) => TValueOrPromise<ISize>;
-    onError?: (context: Context) => Response | Promise<Response>;
-  }): MiddlewareHandler {
-    const { resolve, onError } = opts;
-
-    const middleware: MiddlewareHandler = async (context, next) => {
-      const maxSize = await resolve(context);
-
-      return BodyLimits.limiter({ maxSize, onError })(context, next);
-    };
-
-    return Object.assign(middleware, { [ROUTE_BODY_LIMIT]: Number.POSITIVE_INFINITY });
   }
 
   /**

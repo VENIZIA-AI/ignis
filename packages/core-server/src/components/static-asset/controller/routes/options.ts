@@ -106,7 +106,7 @@ export class StaticAssetRouteOptions {
     resolve: (context: Context) => TValueOrPromise<ISize>;
   }): NonNullable<TStaticAssetRouteConfig['middleware']> {
     const { middleware, resolve } = opts;
-    const limit = BodyLimits.resolved({ resolve });
+    const limit = BodyLimits.route({ maxSize: resolve });
 
     if (!middleware) {
       return [limit];

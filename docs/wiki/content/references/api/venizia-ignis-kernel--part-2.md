@@ -529,18 +529,12 @@ export declare class BodyLimits {
     /**
      * The limit of one route, to put in the route's `middleware`. It replaces the default for this route, larger or smaller.
      * A body larger than the host accepts at all (`configs.server.maxRequestBodySize`, Bun's own cap) is still refused there.
+     *
+     * `maxSize` may be a function of the request (the user, the tenant, the plan). It runs once per request, before the
+     * body is read; what it throws reaches the client as its own error, and a size it answers that is not one is a 500.
      */
     static route(opts: {
-        maxSize: ISize;
-        onError?: (context: Context) => Response | Promise<Response>;
-    }): MiddlewareHandler;
-    /**
-     * The limit of one route that depends on the request (the user, the tenant, the plan). `resolve` runs once per
-     * request, before the body is read; what it throws reaches the client as its own error. The default steps aside for this route
-     * the way it does for `BodyLimits.route`.
-     */
-    static resolved(opts: {
-        resolve: (context: Context) => TValueOrPromise<ISize>;
+        maxSize: ISize | ((context: Context) => TValueOrPromise<ISize>);
         onError?: (context: Context) => Response | Promise<Response>;
     }): MiddlewareHandler;
     /**

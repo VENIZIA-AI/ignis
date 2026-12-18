@@ -1,4 +1,5 @@
 import { HTTP, type THTTPMethod } from '#src/common/constants/http';
+import { SizeMultipliers, type ISize } from '#src/common/constants/size';
 import { getError } from '#src/modules/error/index';
 import { ErrorPrettier } from '#src/modules/logger/index';
 import { Echo } from '#src/modules/parser/echo';
@@ -59,7 +60,7 @@ export interface IBunS3HelperOptions extends IStorageHelperOptions {
    * @default false
    */
   virtualHostedStyle?: boolean;
-  partSize?: number;
+  partSize?: ISize;
   queueSize?: number;
 
   /** Retries Bun performs on a failed part before the write fails. */
@@ -103,7 +104,9 @@ export class BunS3Helper extends BaseStorageHelper {
     };
 
     this.transfer = {
-      partSize: options.partSize,
+      partSize: options.partSize
+        ? SizeMultipliers.require({ size: options.partSize, name: 'partSize' })
+        : undefined,
       queueSize: options.queueSize,
       retry: options.retry,
     };

@@ -185,6 +185,8 @@ export interface IFetcherDefaults {
     headers?: THTTPHeaders;
     retry?: IHTTPRetryOptions;
     maxSize?: ISize;
+    /** Renamed `maxSize`: the old key is refused instead of dropping the cap. */
+    maxBytes?: never;
     /** A call may replace this policy with its own; it cannot switch the guard off. */
     guard?: IURLSafetyPolicy;
 }
@@ -241,6 +243,7 @@ export interface IFetchExchange<RS> {
     /** The body as JSON; throws a `SyntaxError` when it is not. */
     readJSON(opts: {
         maxSize?: ISize;
+        maxBytes?: never;
     }): Promise<unknown>;
     /** The same answer with its body cut off at `maxSize`. */
     capped(opts: {

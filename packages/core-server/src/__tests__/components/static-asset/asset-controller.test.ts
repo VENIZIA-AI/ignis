@@ -1792,7 +1792,10 @@ describe('serverUpload limits that follow the request', () => {
       },
     });
 
-    const result8 = await send({ router, plan: 'free', files: [file(4)] });
-    expect(result8.status).toBeGreaterThanOrEqual(400);
+    const response = await send({ router, plan: 'free', files: [file(4)] });
+    const body = await response.json();
+
+    expect(response.status).toBe(500);
+    expect(JSON.stringify(body)).not.toContain('serverUpload.maxSize');
   });
 });

@@ -4006,7 +4006,7 @@ generated:
 - `IGRPCLimits` interface
 - `IGRPCNativeOptions` interface
 
-### `@venizia/ignis/static-asset` (63)
+### `@venizia/ignis/static-asset` (60)
 
 - `BaseMetaLinkModel` class
 - `BaseMetaLinkRepository` class
@@ -4017,7 +4017,6 @@ generated:
 - `IStaticAssetIngestFromURLOptions` interface
 - `IStaticAssetIngestFromURLResult` interface
 - `IStaticAssetPin` interface
-- `IStaticAssetServerUploadLimits` interface
 - `IStaticAssetUploadCommitServiceOptions` interface
 - `IStaticAssetUploadPolicyServiceOptions` interface
 - `IStaticAssetValidateResult` interface
@@ -4033,7 +4032,6 @@ generated:
 - `StaticAssetErrors` const
 - `StaticAssetHeaders` class
 - `StaticAssetIngest` class
-- `StaticAssetLimit` class
 - `StaticAssetMetaLinkCodes` class
 - `StaticAssetObjectLink` class
 - `StaticAssetPinnedFile` class
@@ -4056,7 +4054,6 @@ generated:
 - `TStaticAssetEntry` type
 - `TStaticAssetLimit` type
 - `TStaticAssetLimitContext` type
-- `TStaticAssetLimitResolver` type
 - `TStaticAssetObjectKeyResolver` type
 - `TStaticAssetObjectParams` type
 - `TStaticAssetRouteConfig` type

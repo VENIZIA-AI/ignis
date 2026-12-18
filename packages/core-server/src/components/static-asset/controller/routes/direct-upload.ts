@@ -1,3 +1,4 @@
+import { StaticAssetLimit } from '../../common/limits.ts';
 import type { TRouteContext } from '#src/controllers/index';
 import { z } from '@hono/zod-openapi';
 import { HTTP } from '@venizia/ignis-helpers/common';
@@ -5,7 +6,6 @@ import { getError } from '@venizia/ignis-helpers/core';
 import {
   StaticAssetDefaults,
   StaticAssetErrors,
-  StaticAssetLimit,
   StaticAssetRouteKeys,
   type TStaticAssetUploadPolicyFile,
   type TStaticAssetUploadPolicyRequest,

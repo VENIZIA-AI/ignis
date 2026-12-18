@@ -500,9 +500,11 @@ Bun WebSocket native configuration options
 ```ts
 export interface IBunWebSocketConfig {
     perMessageDeflate?: boolean;
-    maxPayloadLength?: number;
+    maxPayloadSize?: ISize;
+    /** Renamed `maxPayloadSize`: the old key is refused instead of dropping the setting. */
+    maxPayloadLength?: never;
     idleTimeout?: number;
-    backpressureLimit?: number;
+    backpressureLimit?: ISize;
     closeOnBackpressureLimit?: boolean;
     sendPings?: boolean;
     publishToSelf?: boolean;
@@ -518,7 +520,11 @@ Source: `packages/helpers/src/modules/socket/websocket/common/types/server.ts`
 Return type for getBunWebSocketHandler - handlers + config spread for server.reload()
 
 ```ts
-export interface IBunWebSocketHandler extends IBunWebSocketConfig {
+export interface IBunWebSocketHandler extends Omit<IBunWebSocketConfig, 'maxPayloadSize' | 'maxPayloadLength' | 'backpressureLimit'> {
+    /** Bytes, as Bun takes it. */
+    maxPayloadLength?: number;
+    /** Bytes, as Bun takes it. */
+    backpressureLimit?: number;
     open: (socket: IWebSocket<IWebSocketData>) => void;
     message: (socket: IWebSocket<IWebSocketData>, message: string | Buffer) => void;
     close: (socket: IWebSocket<IWebSocketData>, code: number, reason: string) => void;

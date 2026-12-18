@@ -207,7 +207,7 @@ export const buildReports = (): TStaticAssetComponentOptions => ({
 
 ## A limit that follows the request
 
-`maxSize` and `maxFiles` of `serverUpload` and `directUpload` take a value, a `Promise` of one, or a resolver `({ context }) => ...` that is called once per request before the body is read. A resolver that throws sends its own error to the client, and nothing is read or stored. See [Server upload](./server-upload#a-limit-that-follows-the-request) for the three forms.
+`maxSize` and `maxFiles` of `serverUpload` and `directUpload` take a value, a `Promise` of one, or a resolver `({ context }) => ...` that is called once per request (before the body is read when `serverUpload.maxSize` is set, else in the handler). A resolver that throws sends its own error to the client, and nothing is read or stored. See [Server upload](./server-upload#a-limit-that-follows-the-request) for the three forms.
 
 ## Next
 

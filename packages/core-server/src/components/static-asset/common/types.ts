@@ -45,17 +45,10 @@ export type TStaticAssetLimitContext = {
   get: (key: string) => unknown;
 };
 
-/**
- * Decides one upload limit from the request: the user, the tenant, the plan. A typed resolver with an options
- * object, like `TStaticAssetObjectKeyResolver` and `authorize`, because the shared `TValueOrAsyncResolver` of
- * inversion takes no arguments and so cannot see the request.
- */
-export type TStaticAssetLimitResolver<Value> = (opts: {
-  context: TStaticAssetLimitContext;
-}) => TValueOrPromise<Value>;
-
 /** An upload limit: a value, a `Promise` of one, or a resolver run once per request: before the body is read when the route sets a `maxSize` to cap it, else in the handler. */
-export type TStaticAssetLimit<Value> = TValueOrPromise<Value> | TStaticAssetLimitResolver<Value>;
+export type TStaticAssetLimit<Value> =
+  | TValueOrPromise<Value>
+  | ((opts: { context: TStaticAssetLimitContext }) => TValueOrPromise<Value>);
 
 /** Decides the key one uploaded file is stored under. `defaultKey` is what IGNIS would have written - the scope and the default naming - so the hook may keep it, extend it or ignore it. */
 export type TStaticAssetObjectKeyResolver = (opts: {

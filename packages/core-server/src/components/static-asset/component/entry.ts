@@ -1,8 +1,9 @@
+import { StaticAssetLimit } from '../common/limits.ts';
 import { BaseStorageHelper, StorageTypes } from '@venizia/ignis-helpers';
 import type { IObjectLocation, IStorageHelper } from '@venizia/ignis-helpers';
 import type { ISize, TValueOrAsyncResolver } from '@venizia/ignis-helpers/common';
 import { getError, Toggle } from '@venizia/ignis-helpers/core';
-import { StaticAssetDefaults, StaticAssetLimit, StaticAssetRouteKeys } from '../common/index.ts';
+import { StaticAssetDefaults, StaticAssetRouteKeys } from '../common/index.ts';
 import type {
   IStaticAssetValidation,
   TMetaLinkConfig,

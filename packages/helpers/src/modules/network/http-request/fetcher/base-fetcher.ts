@@ -72,7 +72,7 @@ export interface IFetchExchange<RS> {
   /** The same answer with at most `maxSize` of its body kept readable, the rest released: what a refused status hands back. */
   keepBody(opts: { maxSize: ISize }): Promise<RS>;
   /** The body as JSON; throws a `SyntaxError` when it is not. */
-  readJSON(opts: { maxSize?: ISize }): Promise<unknown>;
+  readJSON(opts: { maxSize?: ISize; maxBytes?: never }): Promise<unknown>;
   /** The same answer with its body cut off at `maxSize`. */
   capped(opts: { maxSize: ISize }): RS;
 }

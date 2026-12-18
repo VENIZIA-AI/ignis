@@ -315,9 +315,9 @@ Returns the Bun WebSocket handler object. Pass it to `server.reload({ websocket 
 |--------|------|-----------------|--------------|
 | `sendPings` | `boolean` | `true` | Bun transport-level pings |
 | `idleTimeout` | `number` | `60` (seconds) | Bun-level idle timeout (transport layer, separate from `heartbeatTimeout`) |
-| `maxPayloadLength` | `number` | `131072` (128KB) | Maximum incoming message size in bytes |
+| `maxPayloadSize` | `ISize` | `{ value: 128, unit: KILOBYTE }` | Maximum incoming message size |
 | `perMessageDeflate` | `boolean` | not set by the helper | Enable per-message compression |
-| `backpressureLimit` | `number` | not set by the helper | Backpressure threshold in bytes |
+| `backpressureLimit` | `ISize` | not set by the helper | Backpressure threshold |
 | `closeOnBackpressureLimit` | `boolean` | not set by the helper | Close socket when the backpressure limit is exceeded |
 | `publishToSelf` | `boolean` | not set by the helper | Whether `server.publish()` delivers to the publishing socket |
 
@@ -679,9 +679,9 @@ interface IBunServer {
 /** Bun native WebSocket configuration */
 interface IBunWebSocketConfig {
   perMessageDeflate?: boolean;
-  maxPayloadLength?: number;
+  maxPayloadSize?: ISize;
   idleTimeout?: number;
-  backpressureLimit?: number;
+  backpressureLimit?: ISize;
   closeOnBackpressureLimit?: boolean;
   sendPings?: boolean;
   publishToSelf?: boolean;
@@ -859,7 +859,7 @@ WebSocketEvents.values();                // all valid event strings
 | `ROOM` | `'ws-default'` | Default room |
 | `NOTIFICATION_ROOM` | `'ws-notification'` | Default notification room |
 | `BROADCAST_TOPIC` | `'ws:internal:broadcast'` | Bun pub/sub broadcast topic |
-| `MAX_PAYLOAD_LENGTH` | `131072` (128KB) | Maximum incoming payload size |
+| `MAX_PAYLOAD_SIZE` | `{ value: 128, unit: KILOBYTE }` | Maximum incoming payload size |
 | `IDLE_TIMEOUT` | `60` (seconds) | Bun transport idle timeout |
 | `BACKPRESSURE_LIMIT` | `1048576` (1MB) | Bun backpressure threshold (Bun's own default, not applied by the helper) |
 | `SEND_PINGS` | `true` | Bun transport pings enabled |

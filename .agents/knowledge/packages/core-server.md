@@ -225,7 +225,7 @@ defaultKey })`, which replaces `resolveObjectName` and `extra.normalizeNameFn`; 
 file is written, so spooling to disk saved nothing. `maxSize` answers `413` with
 `core.static_asset.upload_too_large` - one code for both upload paths. The route's body limit (`maxFiles` x
 `maxSize` plus framing, `BodyLimits.route`) is route middleware
-(`StaticAssetRouteOptions.appendBodyLimit({ middleware, resolve })`, built on `BodyLimits.resolved`), appended AFTER the application's own
+(`StaticAssetRouteOptions.appendBodyLimit({ middleware, resolve })`, built on `BodyLimits.route` with a resolver), appended AFTER the application's own
 `routes.upload` middleware: `@hono/zod-openapi`'s form validator reads the whole body before any handler runs,
 so a check in the handler saved no memory. The per-file `buffer.length` check - the authoritative one - stays
 in the handler. The handler does not check folders: `BaseStorageHelper.upload` does, and throws

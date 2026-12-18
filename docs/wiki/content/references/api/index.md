@@ -71,6 +71,6 @@ description: Every export of every package entry, from the built declarations (g
 | [`@venizia/ignis/grpc`](/references/api/venizia-ignis-grpc) | 6 | 6 |
 | [`@venizia/ignis/mail`](/references/api/venizia-ignis-mail) | 75 | 75 |
 | [`@venizia/ignis/socket-io`](/references/api/venizia-ignis-socket-io) | 3 | 3 |
-| [`@venizia/ignis/static-asset`](/references/api/venizia-ignis-static-asset) | 62 | 62 |
+| [`@venizia/ignis/static-asset`](/references/api/venizia-ignis-static-asset) | 59 | 59 |
 | [`@venizia/ignis/testing`](/references/api/venizia-ignis-testing) | 4 | 4 |
 | [`@venizia/ignis/websocket`](/references/api/venizia-ignis-websocket) | 2 | 2 |

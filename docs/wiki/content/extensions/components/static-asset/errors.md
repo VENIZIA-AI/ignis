@@ -260,7 +260,7 @@ The ordinary route checks twice. The route's body limit is `maxFiles` files of `
 
 ## A limit that follows the request
 
-`maxSize` and `maxFiles` may be a resolver that reads the request, see [Server upload](./server-upload#a-limit-that-follows-the-request). A resolver runs once, before the body is read. When it throws, the client gets that error as it is, and nothing is read or stored. A size that is not valid (not finite, negative, or an unknown unit) fails with an error that names the option. A policy request over `directUpload.maxFiles` answers `core.static_asset.upload_too_many_files`, `422`, the same status the count check had when it was a schema rule.
+`maxSize` and `maxFiles` may be a resolver that reads the request, see [Server upload](./server-upload#a-limit-that-follows-the-request). A resolver runs once per request: before the body is read when `serverUpload.maxSize` is set, else in the handler. When it throws, the client gets that error as it is, and nothing is read or stored. A size a resolver answers that is not valid (not finite, negative, too large or an unknown unit) is a `500` that does not show the option to the client; a plain one fails at start with an error that names the option. A policy request over `directUpload.maxFiles` answers `core.static_asset.upload_too_many_files`, `422`, the same status the count check had when it was a schema rule.
 
 ## See also
 

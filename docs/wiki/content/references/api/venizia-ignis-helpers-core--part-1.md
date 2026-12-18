@@ -359,6 +359,7 @@ export declare class BodyLimit {
     static capStream(opts: {
         source: ReadableStream<Uint8Array>;
         maxSize?: ISize;
+        maxBytes?: never;
     }): ReadableStream<Uint8Array>;
     /** The size a response declares, or `0` when it declares none or an unreadable one. */
     static readDeclaredLength(opts: {
@@ -373,6 +374,7 @@ export declare class BodyLimit {
     static readText(opts: {
         response: Response;
         maxSize?: ISize;
+        maxBytes?: never;
     }): Promise<string>;
     /**
      * Reads a body that must not exceed `maxSize`, cancelling the moment it does. `content-length` is checked first
@@ -381,6 +383,7 @@ export declare class BodyLimit {
     static readBytes(opts: {
         response: Response;
         maxSize?: ISize;
+        maxBytes?: never;
     }): Promise<Uint8Array>;
 }
 ```
@@ -1008,6 +1011,7 @@ export declare class HTTPResponseReader {
     static readText(opts: {
         response: Response;
         maxSize?: ISize;
+        maxBytes?: never;
     }): Promise<string>;
     /**
      * The body of a success answer, by what it says it is: `null` for a 204 or an empty body, the parsed

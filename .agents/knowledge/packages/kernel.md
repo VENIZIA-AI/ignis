@@ -147,7 +147,7 @@ message (`limits.maxMessageSize`, an `ISize`, default `BodyLimits.DEFAULT_MAX_SI
 config the framework installs by itself - every other key in `IMiddlewareConfigs` is a type only,
 for an application's own `setupMiddlewares()`. Set and `enable !== false` (a missing `enable` still
 applies it, fail-closed) installs `hono/body-limit` right after `requestId()`, ahead of every
-middleware a host adds afterward, the request spy included. `maxSize` is an `ISize`; a size that is not finite, is negative or has an unknown unit throws at boot. `BodyLimits.resolved({ resolve })` is a route limit read from the request, resolved once before the body is read. Over the limit answers `RequestErrors.BODY_TOO_LARGE`
+middleware a host adds afterward, the request spy included. `maxSize` is an `ISize`; a size that is not finite, is negative or has an unknown unit throws at boot. `BodyLimits.route({ maxSize })` also takes a function of the request, resolved once before the body is read; a size it answers that is not one is a 500. Over the limit answers `RequestErrors.BODY_TOO_LARGE`
 (`413 core.request.body_too_large`) unless `onError` is given.
 
 A route whose `request.body.content` declares `multipart/form-data` or

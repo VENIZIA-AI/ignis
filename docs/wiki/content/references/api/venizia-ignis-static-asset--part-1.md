@@ -778,21 +778,6 @@ export interface IStaticAssetPin {
 
 Source: `packages/core-server/src/components/static-asset/common/types.ts`
 
-## `IStaticAssetServerUploadLimits`
-
-*interface*
-
-The two limits of a server upload, resolved: `maxBytes` is absent when the route has no size limit of its own.
-
-```ts
-export interface IStaticAssetServerUploadLimits {
-    maxBytes?: number;
-    maxFiles: number;
-}
-```
-
-Source: `packages/core-server/src/components/static-asset/common/limits.ts`
-
 ## `IStaticAssetUploadCommitServiceOptions`
 
 *interface*

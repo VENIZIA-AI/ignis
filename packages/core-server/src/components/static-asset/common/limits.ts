@@ -1,14 +1,15 @@
-import { type ISize, SizeMultipliers } from '@venizia/ignis-helpers/common';
+import { HTTP, type ISize, SizeMultipliers } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import { StaticAssetDefaults } from './constants.ts';
-import type {
-  TStaticAssetLimit,
-  TStaticAssetLimitContext,
-  TStaticAssetServerUploadOptions,
-} from './types.ts';
+import type { TStaticAssetLimit, TStaticAssetLimitContext } from './types.ts';
+
+/** What `serverUpload` declares: the entry has already applied the default file count. */
+interface IServerUploadOptions {
+  maxSize?: TStaticAssetLimit<ISize>;
+  maxFiles: TStaticAssetLimit<number>;
+}
 
 /** The two limits of a server upload, resolved: `maxBytes` is absent when the route has no size limit of its own. */
-export interface IStaticAssetServerUploadLimits {
+interface IStaticAssetServerUploadLimits {
   maxBytes?: number;
   maxFiles: number;
 }
@@ -21,7 +22,7 @@ export class StaticAssetLimit {
     Promise<IStaticAssetServerUploadLimits>
   >();
 
-  /** The limit itself. A resolver runs with the request; with none to give, it is refused, because a limit that cannot be read must never read as no limit. */
+  /** The limit itself. A resolver runs with the request; with none to give (a policy issued from code, not a route), it is refused, because a limit that cannot be read must never read as no limit. */
   static async resolve<Value extends ISize | number>(opts: {
     limit: TStaticAssetLimit<Value>;
     context?: TStaticAssetLimitContext;
@@ -35,6 +36,7 @@ export class StaticAssetLimit {
 
     if (context === undefined) {
       throw getError({
+        statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
         message: `[StaticAssetLimit] ${name} is a resolver and needs the request to read | call it from a route, or pass a value`,
       });
     }
@@ -49,7 +51,11 @@ export class StaticAssetLimit {
   }): Promise<number> {
     const size = await StaticAssetLimit.resolve(opts);
 
-    return SizeMultipliers.require({ size, name: opts.name });
+    return SizeMultipliers.require({
+      size,
+      name: opts.name,
+      statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
+    });
   }
 
   static async resolveCount(opts: {
@@ -59,14 +65,19 @@ export class StaticAssetLimit {
   }): Promise<number> {
     const count = await StaticAssetLimit.resolve(opts);
 
-    return StaticAssetLimit.requireCount({ count, name: opts.name });
+    return StaticAssetLimit.requireCount({
+      count,
+      name: opts.name,
+      statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
+    });
   }
 
-  private static requireCount(opts: { count: number; name: string }): number {
-    const { count, name } = opts;
+  private static requireCount(opts: { count: number; name: string; statusCode?: number }): number {
+    const { count, name, statusCode } = opts;
 
     if (!Number.isSafeInteger(count) || count < 1) {
       throw getError({
+        statusCode,
         message: `[StaticAssetLimit] ${name} must be a positive integer | value: ${String(count)}`,
       });
     }
@@ -95,7 +106,7 @@ export class StaticAssetLimit {
   /** The limits of this request's server upload, resolved on the first read. */
   static serverUpload(opts: {
     context: TStaticAssetLimitContext;
-    serverUpload: Pick<TStaticAssetServerUploadOptions, 'maxSize' | 'maxFiles'>;
+    serverUpload: IServerUploadOptions;
   }): Promise<IStaticAssetServerUploadLimits> {
     const { context, serverUpload } = opts;
     const known = StaticAssetLimit.SERVER_UPLOAD.get(context);
@@ -113,7 +124,7 @@ export class StaticAssetLimit {
 
   private static async readServerUpload(opts: {
     context: TStaticAssetLimitContext;
-    serverUpload: Pick<TStaticAssetServerUploadOptions, 'maxSize' | 'maxFiles'>;
+    serverUpload: IServerUploadOptions;
   }): Promise<IStaticAssetServerUploadLimits> {
     const { context, serverUpload } = opts;
 
@@ -126,7 +137,7 @@ export class StaticAssetLimit {
             name: 'serverUpload.maxSize',
           }),
       StaticAssetLimit.resolveCount({
-        limit: serverUpload.maxFiles ?? StaticAssetDefaults.MAX_UPLOAD_FILES,
+        limit: serverUpload.maxFiles,
         context,
         name: 'serverUpload.maxFiles',
       }),

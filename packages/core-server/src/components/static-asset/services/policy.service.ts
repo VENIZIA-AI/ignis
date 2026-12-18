@@ -1,3 +1,4 @@
+import { StaticAssetLimit } from '../common/limits.ts';
 import { Echo, type IPostPolicy, type IStorageHelper } from '@venizia/ignis-helpers';
 import type { IDuration } from '@venizia/ignis-helpers/common';
 import { DurationMultipliers, Resolver, SizeUnits } from '@venizia/ignis-helpers/common';
@@ -5,12 +6,7 @@ import type { TValueOrAsyncResolver } from '@venizia/ignis-helpers/common';
 import { getError, UUIDHelper } from '@venizia/ignis-helpers/core';
 import { BaseService } from '@venizia/ignis-kernel';
 import type { TRouteContext } from '#src/controllers/index';
-import {
-  StaticAssetDefaults,
-  StaticAssetErrors,
-  StaticAssetLimit,
-  StaticAssetTokenStages,
-} from '../common/index.ts';
+import { StaticAssetDefaults, StaticAssetErrors, StaticAssetTokenStages } from '../common/index.ts';
 import { StaticAssetCommitToken } from '../commit/commit-token.ts';
 import type {
   TStaticAssetDirectUploadOptions,

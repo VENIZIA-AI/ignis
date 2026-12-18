@@ -22,6 +22,7 @@ export class BodyLimit {
   static capStream(opts: {
     source: ReadableStream<Uint8Array>;
     maxSize?: ISize;
+    maxBytes?: never;
   }): ReadableStream<Uint8Array> {
     const { source } = opts;
     const maxBytes = SizeMultipliers.require({
@@ -103,7 +104,11 @@ export class BodyLimit {
   }
 
   /** `readBytes`, decoded as UTF-8 text. */
-  static async readText(opts: { response: Response; maxSize?: ISize }): Promise<string> {
+  static async readText(opts: {
+    response: Response;
+    maxSize?: ISize;
+    maxBytes?: never;
+  }): Promise<string> {
     const bytes = await BodyLimit.readBytes(opts);
 
     return new TextDecoder().decode(bytes);
@@ -113,7 +118,11 @@ export class BodyLimit {
    * Reads a body that must not exceed `maxSize`, cancelling the moment it does. `content-length` is checked first
    * because it is free, and counted anyway because it may be absent or lie.
    */
-  static async readBytes(opts: { response: Response; maxSize?: ISize }): Promise<Uint8Array> {
+  static async readBytes(opts: {
+    response: Response;
+    maxSize?: ISize;
+    maxBytes?: never;
+  }): Promise<Uint8Array> {
     const { response } = opts;
     const maxBytes = SizeMultipliers.require({
       size: opts.maxSize ?? DEFAULT_MAX_SIZE,
