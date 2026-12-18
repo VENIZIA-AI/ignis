@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-122 exports, 122 with TSDoc. 1046 more are re-exported from other entries (listed at the end).
+122 exports, 122 with TSDoc. 1045 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
 
@@ -1171,7 +1171,6 @@ The declarations are on 4 pages; each export below links to its own.
 - `ServiceAssertion` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `SignInRequestSchema` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `SignUpRequestSchema` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
-- `SizeAliases` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `SizeMultipliers` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `SizeUnits` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `SkipSchema` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)

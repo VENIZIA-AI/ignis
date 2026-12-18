@@ -385,7 +385,7 @@ generated:
 
 ## helpers
 
-### `@venizia/ignis-helpers` (496)
+### `@venizia/ignis-helpers` (495)
 
 - `AbstractCryptoAlgorithm` class
 - `AbstractLogger` class
@@ -709,7 +709,6 @@ generated:
 - `SecretHelperFactory` class
 - `SecretProviders` class
 - `SequentialQueueHelper` class
-- `SizeAliases` class
 - `SizeMultipliers` class
 - `SizeUnits` class
 - `SlugHelper` class
@@ -884,7 +883,7 @@ generated:
 - `WebSocketServerHelper` class
 - `WorkerPoolHelper` class
 
-### `@venizia/ignis-helpers/common` (67)
+### `@venizia/ignis-helpers/common` (66)
 
 - `ClassResolver` class
 - `ConstClass` class
@@ -910,7 +909,6 @@ generated:
 - `REDACTED` const
 - `Resolver` class
 - `RuntimeModules` class
-- `SizeAliases` class
 - `SizeMultipliers` class
 - `SizeUnits` class
 - `TAbstractClass` type
@@ -2743,7 +2741,7 @@ generated:
 
 ## core-server
 
-### `@venizia/ignis` (1170)
+### `@venizia/ignis` (1169)
 
 - `AbstractApplication` class
 - `AbstractAuthRegistry` class
@@ -3517,7 +3515,6 @@ generated:
 - `ServiceCertsRouteConfigs` const
 - `SignInRequestSchema` const
 - `SignUpRequestSchema` const
-- `SizeAliases` class
 - `SizeMultipliers` class
 - `SizeUnits` class
 - `SkipSchema` const
