@@ -16,7 +16,7 @@ import {
   StaticAssetRoute,
 } from './context';
 import { StaticAssetDefinition } from './definition';
-import { StaticAssetLabels, UploadLabelsSchema } from './labels';
+import { StaticAssetLabel, UploadLabelsSchema } from './labels';
 import { MetaLinkOutcomeSchema } from './upload';
 
 class StaticAssetDirectUploadGuard {
@@ -146,7 +146,7 @@ const uploadCommit: IStaticAssetRoute = {
       handler: async (ctx) => {
         const owner = await StaticAssetDirectUploadGuard.guard({ ctx, direct });
         const { commitToken, ...fields } = ctx.req.valid<{ commitToken: string }>('json');
-        const labels = StaticAssetLabels.parse({ fields });
+        const labels = StaticAssetLabel.parse({ fields });
         const result = await direct.commitService.commit({
           token: commitToken,
           owner,

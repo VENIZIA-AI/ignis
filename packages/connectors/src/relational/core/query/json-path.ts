@@ -32,7 +32,7 @@ export class JsonPath {
    * @throws Error if the column is not a JSON column. Names no engine type: `jsonb` is unreachable
    * off Postgres.
    */
-  static validateJsonColumnType(opts: {
+  static validateColumnType(opts: {
     column: { dataType: string };
     columnName: string;
     tableName: string;

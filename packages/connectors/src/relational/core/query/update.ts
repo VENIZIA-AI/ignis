@@ -114,7 +114,7 @@ export abstract class RelationalUpdateBuilder extends BaseHelper {
 
     // `scope` is the concrete subclass name, so both message
     // forms keep naming the builder that actually ran.
-    JsonPath.validateJsonColumnType({
+    JsonPath.validateColumnType({
       column,
       columnName: parsed.columnName,
       tableName,

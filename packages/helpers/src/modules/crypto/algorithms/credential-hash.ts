@@ -109,7 +109,7 @@ export class CredentialHash {
       return false;
     }
 
-    const matched = await CredentialHash.verifyHash({ password, hash });
+    const matched = await CredentialHash.compare({ password, hash });
 
     if (matched || !BCRYPT_PREFIX.test(hash)) {
       return matched;
@@ -121,13 +121,13 @@ export class CredentialHash {
       return false;
     }
 
-    return CredentialHash.verifyHash({
+    return CredentialHash.compare({
       password: bytes.subarray(0, BCRYPT_MAX_PASSWORD_BYTES),
       hash,
     });
   }
 
-  private static async verifyHash(opts: {
+  private static async compare(opts: {
     password: string | Uint8Array;
     hash: string;
   }): Promise<boolean> {

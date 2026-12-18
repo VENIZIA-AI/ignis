@@ -1193,7 +1193,7 @@ export declare class CredentialHash {
         password: string;
         hash: string;
     }): Promise<boolean>;
-    private static verifyHash;
+    private static compare;
     private static assertBun;
 }
 ```

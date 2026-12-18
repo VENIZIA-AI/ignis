@@ -26,7 +26,7 @@ import {
   StaticAssetRoute,
 } from './context';
 import { StaticAssetDefinition } from './definition';
-import { StaticAssetLabels, UploadLabelsSchema } from './labels';
+import { StaticAssetLabel, UploadLabelsSchema } from './labels';
 import { MetaLinkRowSchema } from './objects';
 
 const MultipartBodySchema = z.object({
@@ -148,7 +148,7 @@ class StaticAssetUploadHandler {
       context: ctx,
       maxFiles: serverUpload.maxFiles,
     });
-    const labels = StaticAssetLabels.parse({ fields });
+    const labels = StaticAssetLabel.parse({ fields });
     const folderPath = fields.folderPath || undefined;
 
     const uploadFiles: IUploadFile[] = files.map((file) => {

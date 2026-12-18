@@ -193,7 +193,7 @@ export const CONNECTORS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
     isJsonPath: 'is',
     parseJsonPath: 'parse',
     validateJsonPathComponents: 'validateComponents',
-    validateJsonColumnType: 'validateJsonColumnType',
+    validateJsonColumnType: 'validateColumnType',
   }).map(([oldName, method]) => {
     return passthrough({
       modules: RELATIONAL_MODULES,

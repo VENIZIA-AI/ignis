@@ -250,6 +250,7 @@ export class ClassRenameTable {
         isJsonPath: 'is',
         parseJsonPath: 'parse',
         validateJsonPathComponents: 'validateComponents',
+        validateJsonColumnType: 'validateColumnType',
       },
     },
     { oldName: 'RelationalEntityUtility', newName: 'RelationalEntity', packages: CONNECTORS },

@@ -21,7 +21,7 @@ export class SqliteJsonPath {
    *
    * @throws Error if the column is declared as a blob.
    */
-  static assertNotBlobJsonColumn(opts: {
+  static assertNotBlob(opts: {
     column: TTableColumns[string];
     tableName: string;
     scope: string;

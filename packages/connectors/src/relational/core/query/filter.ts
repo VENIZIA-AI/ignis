@@ -1322,7 +1322,7 @@ export abstract class FilterBuilder extends BaseHelper {
       throw this.columnNotFoundMessage({ method: methodName, tableName, key: parsed.columnName });
     }
 
-    JsonPath.validateJsonColumnType({
+    JsonPath.validateColumnType({
       column,
       columnName: parsed.columnName,
       tableName,

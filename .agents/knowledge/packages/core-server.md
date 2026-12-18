@@ -235,7 +235,7 @@ the scope depth plus one for that uuid folder, so `maxFolderDepth` keeps meaning
 before the read (`StaticAssetServe.applyValidators({ ctx, stat })`, public); they set no `Cache-Control`.
 The upload labels - `principalType`, `principalId`, `variant`, `sequence` - travel in the BODY (form fields on
 `POST /objects`, beside the commit token on `upload-commit`) and are parsed by ONE schema
-(`StaticAssetLabels.parse`, type `TStaticAssetUploadLabels`; `folderPath` is not a label). A label in the
+(`StaticAssetLabel.parse`, type `TStaticAssetUploadLabels`; `folderPath` is not a label). A label in the
 URL is ignored, not refused. A bad one is the standard validation error (422) on both paths. `metaLink` is `{ use: true, repository, createMetaLink? }` (no `model`); the hook
 receives `labels`.
 Auth is entry-level: `auth: { authenticate?, authorize?, publicRead? }` applies to EVERY built-in route, a

@@ -36,7 +36,7 @@ export class SqliteFilterBuilder extends FilterBuilder {
 
     const validated = super.validateJsonColumn(opts);
 
-    SqliteJsonPath.assertNotBlobJsonColumn({
+    SqliteJsonPath.assertNotBlob({
       column: validated.column,
       tableName,
       scope: `[${SqliteFilterBuilder.name}][${methodName}]`,

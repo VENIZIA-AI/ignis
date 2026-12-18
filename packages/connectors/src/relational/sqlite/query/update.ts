@@ -29,7 +29,7 @@ export class SqliteUpdateBuilder extends RelationalUpdateBuilder {
     const columns = TableColumnCache.get(schema);
 
     for (const columnName in transformed.jsonExpressions) {
-      SqliteJsonPath.assertNotBlobJsonColumn({
+      SqliteJsonPath.assertNotBlob({
         column: columns[columnName],
         tableName,
         scope: `[${SqliteUpdateBuilder.name}][transform]`,
