@@ -9,7 +9,13 @@ REST controllers handle incoming HTTP requests and return JSON responses -- they
 Extend `BaseRESTController` and use decorators to define routes:
 
 ```typescript
-import { BaseRESTController, controller, get, OpenAPIResponse, TRouteContext } from '@venizia/ignis';
+import {
+  BaseRESTController,
+  controller,
+  get,
+  OpenAPIResponse,
+  TRouteContext,
+} from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 import { z } from '@hono/zod-openapi';
 
@@ -44,18 +50,18 @@ Notice that `binding()` stays empty when every route uses a decorator, because t
 
 Controllers have a simple and predictable lifecycle managed by the application.
 
-| Stage | Method | Description |
-| :--- | :--- | :--- |
+| Stage                | Method              | Description                                                          |
+| :------------------- | :------------------ | :------------------------------------------------------------------- |
 | **1. Instantiation** | `constructor(opts)` | The DI container creates the controller and injects its dependencies |
-| **2. Configuration**| `configure()` | The application calls `configure()`, which registers the routes |
+| **2. Configuration** | `configure()`       | The application calls `configure()`, which registers the routes      |
 
 `super()` initializes the internal `OpenAPIHono` router. The `path` is resolved from `@controller` decorator metadata, falling back to the constructor option.
 
 `configure()` invokes `binding()` (for manual routes) and `registerRoutesFromRegistry()` (for decorator routes). It is **idempotent**: calling it again has no effect after the first call.
 
-## Defining Routes with Decorators (Recommended)
+## Defining Routes with Decorators
 
-The recommended way to define routes is by using decorators directly on the controller methods that handle them. This approach is more declarative, keeps your code organized, and provides **full type safety** for your request parameters, query, body, and even the response.
+The preferred form is `bindRoute` in `binding()` (see [Manual Route Definition](#manual-route-definition-bindroute-preferred)); `defineRoute` and the decorators below are equally supported. A decorator sits directly on the method that handles the route. It is declarative, keeps the config next to the handler, and provides **full type safety** for your request parameters, query, body, and even the response.
 
 :::tip Type Safety without Boilerplate
 For decorator-based routes, you do not need to explicitly annotate the return type with `TRouteResponse`. TypeScript will automatically infer and validate the return type against the OpenAPI response schema you define in your `configs`. This gives you full type safety with less code.
@@ -65,12 +71,12 @@ For decorator-based routes, you do not need to explicitly annotate the return ty
 
 `IGNIS` provides a decorator for each common HTTP method:
 
--   `@get(opts)`
--   `@post(opts)`
--   `@put(opts)`
--   `@patch(opts)`
--   `@del(opts)`
--   `@api(opts)` (a generic decorator where you specify the method in the `configs`)
+- `@get(opts)`
+- `@post(opts)`
+- `@put(opts)`
+- `@patch(opts)`
+- `@del(opts)`
+- `@api(opts)` (a generic decorator where you specify the method in the `configs`)
 
 The `opts` object contains a `configs` property that defines the route's path, request validation, and OpenAPI response schemas.
 
@@ -79,7 +85,14 @@ The `opts` object contains a `configs` property that defines the route's path, r
 For optimal organization and type safety, define your route configurations in a constant with `as const`. This allows TypeScript to precisely infer the types for your request data and expected responses within your handler methods.
 
 ```typescript
-import { BaseRESTController, controller, get, post, OpenAPIResponse, TRouteContext } from '@venizia/ignis';
+import {
+  BaseRESTController,
+  controller,
+  get,
+  post,
+  OpenAPIResponse,
+  TRouteContext,
+} from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 import { z } from '@hono/zod-openapi';
 
@@ -116,7 +129,10 @@ export class MyItemsController extends BaseRESTController {
   @get({ configs: TestRoutes.GET_DATA })
   getData(context: TContextOf<typeof TestRoutes.GET_DATA>) {
     // The request is validated against the route's schemas; `context` is typed from the route config
-    return context.json({ message: 'Hello from decorator', method: 'GET' }, HTTP.ResultCodes.RS_2.Ok);
+    return context.json(
+      { message: 'Hello from decorator', method: 'GET' },
+      HTTP.ResultCodes.RS_2.Ok,
+    );
   }
 
   @post({ configs: TestRoutes.CREATE_ITEM })
@@ -137,31 +153,49 @@ export class MyItemsController extends BaseRESTController {
 }
 ```
 
-## Manual Route Definition: An Alternative Approach
+## Manual Route Definition: `bindRoute` (Preferred)
 
-While decorators are the recommended approach for most use cases, `IGNIS` also provides a manual way to define routes within the controller's `binding()` method.
+`bindRoute({ configs }).to({ handler })` in the controller's `binding()` method is the preferred way to define a route: the handler's context is inferred from `configs`, so it needs no annotation. `defineRoute` (one call, same inference) and the decorators stay supported and documented.
 
-### Decorator vs Manual: Quick Comparison
+### `bindRoute` vs `defineRoute` vs Decorators: Quick Comparison
 
-| Aspect | Decorators (`@get`, `@post`) | Manual (`defineRoute`, `bindRoute`) |
-| :--- | :--- | :--- |
-| **Syntax** | Clean, declarative | More verbose |
-| **Organization** | Route config near the handler | Can be in separate files |
-| **Use Case** | Most standard CRUD endpoints | Dynamic route generation |
-| **Type Safety** | Full inference with `TRouteContext` | Full inference with `TRouteContext` |
-| **Readability** | High - easy to scan | Medium - requires scrolling |
-| **Best For** | 90% of use cases | Advanced scenarios |
+| Aspect                   | `bindRoute` (preferred)                                 | `defineRoute`                                      | Decorators (`@get`, `@post`, `@api`)                  |
+| :----------------------- | :------------------------------------------------------ | :------------------------------------------------- | :---------------------------------------------------- |
+| **Syntax**               | `bindRoute({ configs }).to({ handler })` in `binding()` | `defineRoute({ configs, handler })` in `binding()` | A decorator on the handler method                     |
+| **Handler context type** | Inferred from `configs`                                 | Inferred from `configs`                            | Written by you: `TContextOf<typeof RouteConfigs.KEY>` |
+| **Organization**         | Config and handler registered in one place              | Same                                               | Route config next to the handler                      |
+| **Use Case**             | Any route, including dynamic or conditional ones        | A single inline route                              | Declarative controllers                               |
 
 ### When to Use Manual Route Definition
 
-Manual route definition is useful for:
+Manual route definition (`bindRoute` first) fits:
 
--   **Dynamically generating routes** based on configuration (e.g., loading routes from a database)
--   **Organizing all routes** for a controller within a single method if you prefer centralized route declarations
--   **Conditional route registration** (e.g., enabling/disabling routes based on feature flags)
--   **Developers who prefer non-decorator syntax**
+- **Dynamically generating routes** based on configuration (e.g., loading routes from a database)
+- **Organizing all routes** for a controller within a single method if you prefer centralized route declarations
+- **Conditional route registration** (e.g., enabling/disabling routes based on feature flags)
+- **Developers who prefer non-decorator syntax**
 
-When using this method, you will override the `binding()` method in your controller and use `this.defineRoute` or `this.bindRoute` to register your endpoints.
+You override the `binding()` method in your controller and use `this.bindRoute` or `this.defineRoute` to register your endpoints.
+
+### `bindRoute` vs `defineRoute` vs Decorators: Quick Comparison
+
+| Aspect                   | `bindRoute` (preferred)                                 | `defineRoute`                                      | Decorators (`@get`, `@post`, `@api`)                  |
+| :----------------------- | :------------------------------------------------------ | :------------------------------------------------- | :---------------------------------------------------- |
+| **Syntax**               | `bindRoute({ configs }).to({ handler })` in `binding()` | `defineRoute({ configs, handler })` in `binding()` | A decorator on the handler method                     |
+| **Handler context type** | Inferred from `configs`                                 | Inferred from `configs`                            | Written by you: `TContextOf<typeof RouteConfigs.KEY>` |
+| **Organization**         | Config and handler registered in one place              | Same                                               | Route config next to the handler                      |
+| **Use Case**             | Any route, including dynamic or conditional ones        | A single inline route                              | Declarative controllers                               |
+
+### When to Use Manual Route Definition
+
+Manual route definition (`bindRoute` first) fits:
+
+- **Dynamically generating routes** based on configuration (e.g., loading routes from a database)
+- **Organizing all routes** for a controller within a single method if you prefer centralized route declarations
+- **Conditional route registration** (e.g., enabling/disabling routes based on feature flags)
+- **Developers who prefer non-decorator syntax**
+
+You override the `binding()` method in your controller and use `this.bindRoute` or `this.defineRoute` to register your endpoints.
 
 ### `defineRoute`
 
@@ -194,7 +228,7 @@ this.defineRoute({
 
 ### `bindRoute`
 
-This method offers a fluent API for defining routes, similar to `defineRoute`, but structured for chaining. Its handler is typed from `configs` in the same way.
+The preferred form: `bindRoute({ configs }).to({ handler })` registers the route in two steps. Its handler is typed from `configs`, so the context parameter needs no annotation. `defineRoute` below takes the same pieces in one call.
 
 ```typescript
 import { OpenAPIResponse } from '@venizia/ignis';
@@ -252,21 +286,22 @@ const _Controller = CRUDControllerFactory.build({
 @controller({ path: BASE_PATH })
 export class ConfigurationController extends _Controller {}
 ```
+
 `CRUDControllerFactory.build` sets up the routes you list in `routes`, with schemas taken from the entity of the repository. A route that is not listed does not exist. `CRUDRoutes.READ` lists the first four:
 
-| Route Name | Method | Path | Description |
-| :--- | :--- | :--- | :--- |
-| `count` | `GET` | `/count` | Get the number of records matching a filter. |
-| `find` | `GET` | `/` | Retrieve all records matching a filter. |
-| `findById` | `GET` | `/{id}` | Retrieve a single record by its ID. |
-| `findOne` | `GET` | `/find-one` | Retrieve a single record matching a filter. |
-| `create` | `POST` | `/` | Create a new record. |
-| `updateById` | `PATCH` | `/{id}` | Update a single record by its ID. |
-| `updateBy` | `PATCH` | `/` | Update multiple records matching a `where` filter. |
-| `deleteById` | `DELETE` | `/{id}` | Delete a single record by its ID. |
-| `deleteBy` | `DELETE` | `/` | Delete multiple records matching a `where` filter. |
-| `restoreById` | `POST` | `/{id}/restore` | Restore a soft-deleted record (a repository with the restore methods). |
-| `restoreBy` | `POST` | `/restore` | Restore the soft-deleted records matching a `where` in the query. |
+| Route Name    | Method   | Path            | Description                                                            |
+| :------------ | :------- | :-------------- | :--------------------------------------------------------------------- |
+| `count`       | `GET`    | `/count`        | Get the number of records matching a filter.                           |
+| `find`        | `GET`    | `/`             | Retrieve all records matching a filter.                                |
+| `findById`    | `GET`    | `/{id}`         | Retrieve a single record by its ID.                                    |
+| `findOne`     | `GET`    | `/find-one`     | Retrieve a single record matching a filter.                            |
+| `create`      | `POST`   | `/`             | Create a new record.                                                   |
+| `updateById`  | `PATCH`  | `/{id}`         | Update a single record by its ID.                                      |
+| `updateBy`    | `PATCH`  | `/`             | Update multiple records matching a `where` filter.                     |
+| `deleteById`  | `DELETE` | `/{id}`         | Delete a single record by its ID.                                      |
+| `deleteBy`    | `DELETE` | `/`             | Delete multiple records matching a `where` filter.                     |
+| `restoreById` | `POST`   | `/{id}/restore` | Restore a soft-deleted record (a repository with the restore methods). |
+| `restoreBy`   | `POST`   | `/restore`      | Restore the soft-deleted records matching a `where` in the query.      |
 
 :::info Customization
 The `CRUDControllerFactory` is highly customizable. You can override the Zod schemas for any of the generated routes to add, remove, or modify fields for request validation and response shapes. You can also configure other behaviors, like making delete operations return the deleted records.
@@ -300,6 +335,7 @@ this.defineJSXRoute({
 ```
 
 **Key Points:**
+
 - The handler **must** return `context.html()` with a JSX component
 - JSX routes automatically include HTML content-type in OpenAPI documentation
 - Views are typically organized in `src/views/` directory
