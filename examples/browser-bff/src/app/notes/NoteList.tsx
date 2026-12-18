@@ -56,7 +56,7 @@ const NoteRows = () => {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-muted-foreground text-sm">
-        {total ?? notes.length} note(s), read through <code>DefaultRestDataProvider</code>
+        {total ?? notes.length} note(s), read through <code>fetch</code>
       </p>
       <Table>
         <TableHeader>
