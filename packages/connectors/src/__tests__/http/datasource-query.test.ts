@@ -1,4 +1,4 @@
-import { HTTPDataSource } from '@/http/datasource';
+import { HTTPDataSource } from '#src/http/datasource';
 import { describe, expect, test } from 'bun:test';
 
 const dataSource = new HTTPDataSource({ baseURL: 'https://api.example.com/v1' });

@@ -1,5 +1,5 @@
-import type { TValueOrPromise } from '@/common/types';
-import type { TUIDCaseForm, TUIDTokenEncoding } from './constants';
+import type { TValueOrPromise } from '#src/common/types/index';
+import type { TUIDCaseForm, TUIDTokenEncoding } from './constants.ts';
 
 /**
  * A segment an id may or may not carry. `enable` decides; `value` survives being turned off, so a

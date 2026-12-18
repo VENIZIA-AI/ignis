@@ -1,11 +1,15 @@
-import type { TTableInsert, TTableObject, TTableSchemaWithId } from '@/relational/core/models';
-import type { DefaultRelationalRepository } from '@/relational/core/repositories/default';
+import type {
+  TTableInsert,
+  TTableObject,
+  TTableSchemaWithId,
+} from '#src/relational/core/models/index';
+import type { DefaultRelationalRepository } from '#src/relational/core/repositories/default';
 import type {
   SoftDeletableRelationalRepository,
   TSoftDeletableTableSchema,
-} from '@/relational/core/repositories/soft-deletable';
+} from '#src/relational/core/repositories/soft-deletable';
 import type { ITransaction } from '@venizia/ignis-kernel';
-import type { IConformanceOptions } from './repository-conformance';
+import type { IConformanceOptions } from './repository-conformance.ts';
 
 /**
  * The verbs a shared case file calls, typed on the rows and inserts of the table the cases name and on the

@@ -221,7 +221,7 @@ export const HomePage: FC<HomePageProps> = ({ timestamp }) => (
 ```tsx
 import { BaseRESTController, controller, OpenAPIResponse, type IControllerOptions, type TValueOrPromise } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
-import { HomePage } from '@/views/pages/home.page';
+import { HomePage } from '#src/views/pages/home.page';
 
 @controller({ path: '/' })
 export class ViewController extends BaseRESTController {

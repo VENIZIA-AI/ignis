@@ -1,3 +1,3 @@
-export * from './generators';
-export * from './mail.service';
-export * from './template.service';
+export * from './generators/index.ts';
+export * from './mail.service.ts';
+export * from './template.service.ts';

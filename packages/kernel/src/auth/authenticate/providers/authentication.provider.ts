@@ -1,13 +1,13 @@
-import type { TContext } from '@/controllers/common/types';
-import { TypedContext } from '@/controllers/context';
+import type { TContext } from '#src/controllers/common/types/index';
+import { TypedContext } from '#src/controllers/context/index';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { IProvider } from '@venizia/ignis-inversion';
 import type { Env } from 'hono';
 import { defineMiddleware } from 'hono/handler';
-import type { IAuthUser, TAuthenticateFn, TAuthMode } from '../common';
-import { Authentication, AuthenticationErrors, AuthenticationModes } from '../common';
-import { AuthenticationStrategyRegistry } from '../strategies/strategy-registry';
+import type { IAuthUser, TAuthenticateFn, TAuthMode } from '../common/index.ts';
+import { Authentication, AuthenticationErrors, AuthenticationModes } from '../common/index.ts';
+import { AuthenticationStrategyRegistry } from '../strategies/strategy-registry.ts';
 
 /**
  * Provides the `authenticate` middleware factory. Strategies resolve from `AuthenticationStrategyRegistry`.

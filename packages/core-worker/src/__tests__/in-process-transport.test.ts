@@ -11,7 +11,7 @@ import {
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError, ApplicationError } from '@venizia/ignis-helpers/core';
 import { z } from '@hono/zod-openapi';
-import { InProcessBFFTransport } from '@/transport/in-process';
+import { InProcessBFFTransport } from '#src/transport/in-process';
 
 /**
  * Nothing in the repository calls `app.fetch()` directly before this test - grepped, zero hits. The

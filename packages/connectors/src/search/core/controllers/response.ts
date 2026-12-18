@@ -4,8 +4,8 @@ import { getError } from '@venizia/ignis-helpers/core';
 import type { TInjected, TInjectMap, TRouteContext } from '@venizia/ignis-kernel';
 import type { z } from '@hono/zod-openapi';
 import type { Env } from 'hono';
-import type { TSearchHit } from './types';
-import type { TTranslatableSearchInput } from '@/search/core/repositories/common';
+import type { TSearchHit } from './types.ts';
+import type { TTranslatableSearchInput } from '#src/search/core/repositories/common/index';
 
 /** A hit whose document is not typed yet: the transform's output is parsed against `response.document` before it is trusted. */
 export type TSearchLooseHit = Omit<TSearchHit<object>, 'document'> & { document: unknown };

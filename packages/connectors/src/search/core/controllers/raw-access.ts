@@ -1,8 +1,8 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import { SearchToggle } from './toggles';
-import type { TSearchInput } from '@/search/core/repositories/common';
-import { SearchModes } from '@/search/core/repositories/common';
+import { SearchToggle } from './toggles.ts';
+import type { TSearchInput } from '#src/search/core/repositories/common/index';
+import { SearchModes } from '#src/search/core/repositories/common/index';
 
 /** `mode: 'raw'` and multi-search bypass the model's filter and hidden fields, so a search controller refuses both (400) unless `modes.raw` is `{ use: true }`. */
 export class SearchRawAccess {

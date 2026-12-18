@@ -1,5 +1,5 @@
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
-import { WorkerApplication } from '@/applications';
+import { WorkerApplication } from '#src/applications/index';
 
 /**
  * The smallest worker: no controller, no validated route, no OpenAPI. Bundled by

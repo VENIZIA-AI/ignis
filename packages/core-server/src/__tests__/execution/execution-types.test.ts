@@ -1,4 +1,4 @@
-import { Execution, ExecutionModes, ExecutionRunner } from '@/index';
+import { Execution, ExecutionModes, ExecutionRunner } from '#src/index';
 import type {} from '@venizia/ignis';
 import { describe, expect, test } from 'bun:test';
 

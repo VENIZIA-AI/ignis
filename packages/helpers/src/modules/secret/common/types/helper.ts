@@ -1,6 +1,6 @@
-import type { IConfigurable } from '@/common/types';
-import type { ISecretLease, ISecretRotatable, TSecretRotationHandler } from './lease';
-import type { IClock, ITimerAdapter } from './timer';
+import type { IConfigurable } from '#src/common/types/index';
+import type { ISecretLease, ISecretRotatable, TSecretRotationHandler } from './lease.ts';
+import type { IClock, ITimerAdapter } from './timer.ts';
 
 /** Selects a secret: the `path` of a bundle and optionally one `key` in it. `defaultValue` is returned when the key is absent. */
 export interface IGetSecretOptions {

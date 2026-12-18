@@ -1,6 +1,6 @@
 // `HTTP` is a module namespace: its public surface is these groups, in the member order each group declares.
-import { HTTP } from '@/common';
-import * as common from '@/common';
+import { HTTP } from '#src/common/index';
+import * as common from '#src/common/index';
 import { describe, expect, test } from 'bun:test';
 
 describe('HTTP', () => {

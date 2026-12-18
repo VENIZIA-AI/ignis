@@ -1,3 +1,3 @@
-export * from './common';
-export * from './relational/core';
-export * from './search/core';
+export * from './common/index.ts';
+export * from './relational/core/index.ts';
+export * from './search/core/index.ts';

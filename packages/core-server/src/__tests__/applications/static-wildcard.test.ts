@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/applications';
+import { BaseApplication } from '#src/applications/index';
 import { mkdtemp, mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';

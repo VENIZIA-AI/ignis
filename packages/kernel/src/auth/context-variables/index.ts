@@ -1,1 +1,1 @@
-export * from './context-variables';
+export * from './context-variables.ts';

@@ -9,7 +9,7 @@ import {
 } from '@venizia/ignis-kernel';
 import { authorize } from '@venizia/ignis-kernel';
 import { RequestDomainResolver } from '@venizia/ignis-kernel';
-import { ScopedCasbinAdapter } from '@/components/auth/authorize/adapters/scoped-casbin';
+import { ScopedCasbinAdapter } from '#src/components/auth/authorize/adapters/scoped-casbin/index';
 import type {
   IAuthorizeOptions,
   IAuthorizationSpec,
@@ -19,7 +19,7 @@ import { Authentication } from '@venizia/ignis-kernel';
 import type { IAuthUser } from '@venizia/ignis-kernel';
 import { Container } from '@venizia/ignis-kernel';
 import type { TContext } from '@venizia/ignis-kernel';
-import { createFreshRegistry, TestAuthorizationEnforcer, type TTestRule } from './helpers';
+import { createFreshRegistry, TestAuthorizationEnforcer, type TTestRule } from './helpers.ts';
 
 /** Full-context stub exposing req.param/header/query (unlike helpers' createMockContext) so declarative domain sources can be read; also seeds user/rules and captures store writes. */
 const createFullContext = (overrides?: {

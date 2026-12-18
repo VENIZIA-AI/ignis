@@ -1,5 +1,5 @@
-import { Permissions } from '@/common/roles';
-import { NoteSchemas } from '@/controllers/note.schemas';
+import { Permissions } from '#src/common/roles';
+import { NoteSchemas } from '#src/controllers/note.schemas';
 import {
   GetNoteResponseSchema,
   ImportNotesResponseSchema,
@@ -13,10 +13,10 @@ import {
   type SignInRequest,
   type SyncNotesRequest,
   type WatchNotesRequest,
-} from '@/generated/notes/v1/notes_pb';
-import type { TNote } from '@/models/note.model';
-import { AuthService } from '@/services/auth.service';
-import { NoteService, type INoteDraft } from '@/services/note.service';
+} from '#src/generated/notes/v1/notes_pb';
+import type { TNote } from '#src/models/note.model';
+import { AuthService } from '#src/services/auth.service';
+import { NoteService, type INoteDraft } from '#src/services/note.service';
 import { create } from '@bufbuild/protobuf';
 import type { HandlerContext } from '@connectrpc/connect';
 import {

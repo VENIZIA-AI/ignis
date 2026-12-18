@@ -3,7 +3,7 @@ import {
   EmojiFaviconMiddleware,
   notFoundHandler,
   RequestSpyMiddleware,
-} from '@/middlewares';
+} from '#src/middlewares/index';
 import { getError } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { Logger } from '@venizia/ignis-helpers/winston';

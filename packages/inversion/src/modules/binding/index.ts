@@ -1,2 +1,2 @@
-export * from './binding';
-export * from './common';
+export * from './binding.ts';
+export * from './common/index.ts';

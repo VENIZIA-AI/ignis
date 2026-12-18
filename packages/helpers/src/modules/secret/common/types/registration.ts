@@ -1,6 +1,6 @@
-import type { IDotenvVaultHelperOptions } from '../../dotenv/dotenv.helper';
-import type { IHashiCorpVaultHelperOptions } from '../../hashicorp/hashicorp.helper';
-import type { SecretProviders } from '../constants';
+import type { IDotenvVaultHelperOptions } from '../../dotenv/dotenv.helper.ts';
+import type { IHashiCorpVaultHelperOptions } from '../../hashicorp/hashicorp.helper.ts';
+import type { SecretProviders } from '../constants.ts';
 
 /** A bundle at `path` to copy into environment variables; keys map by `prefix` or by explicit `keys`. */
 export interface ISecretHydrateEntry {

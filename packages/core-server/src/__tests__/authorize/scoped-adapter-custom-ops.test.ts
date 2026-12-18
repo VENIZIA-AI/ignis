@@ -2,11 +2,11 @@ import { describe, expect, it } from 'bun:test';
 import { type SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import type { IdType } from '@venizia/ignis-kernel';
-import { ScopedCasbinAdapter } from '@/components/auth/authorize/adapters/scoped-casbin';
+import { ScopedCasbinAdapter } from '#src/components/auth/authorize/adapters/scoped-casbin/index';
 import type {
   ICasbinPolicySource,
   IScopedCasbinEntities,
-} from '@/components/auth/authorize/adapters/common';
+} from '#src/components/auth/authorize/adapters/common/index';
 import { AuthorizationPermissionBuilder } from '@venizia/ignis-kernel';
 import { GrantBuilder } from '@venizia/ignis-kernel';
 import { AuthorizationDomainScopes } from '@venizia/ignis-kernel';

@@ -1,4 +1,4 @@
-import { type TConstValue } from '@/common/types';
+import { type TConstValue } from '#src/common/types/index';
 
 /** Log severities. `ORDER` runs from most to least severe, and `isEnabled` tests a level against a threshold. */
 export class LogLevels {

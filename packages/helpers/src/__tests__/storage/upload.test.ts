@@ -1,8 +1,8 @@
 /** Storage Upload Characterization Test Suite */
 
-import { BunS3Helper } from '@/modules/storage/bun-s3';
-import { type IUploadFile } from '@/modules/storage/common';
-import { DiskHelper } from '@/modules/storage/disk';
+import { BunS3Helper } from '#src/modules/storage/bun-s3/index';
+import { type IUploadFile } from '#src/modules/storage/common/index';
+import { DiskHelper } from '#src/modules/storage/disk/index';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';

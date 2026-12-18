@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { ReadableSearchRepository } from '@/search/core/repositories';
-import { FakeSearchDataSource, ProductDocument } from './fake-search-connector';
+import { ReadableSearchRepository } from '#src/search/core/repositories/index';
+import { FakeSearchDataSource, ProductDocument } from './fake-search-connector.ts';
 
 /** The engine is not the last line of defence for `hidden properties`: Meilisearch has NO per-query exclusion, so the READ path strips them in JS just like the WRITE path (`omitHiddenFields`) - a hidden field must never leave the repository, whatever the engine or index settings. */
 const buildRepository = (opts: {

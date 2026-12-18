@@ -1,6 +1,6 @@
 import type { ITransaction } from '@venizia/ignis-kernel';
-import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
-import { PostgresTransactionDouble, RepositoryDouble, TransactionStates } from '@/testing';
+import { DefaultCRUDRepository } from '#src/relational/postgres/repositories/index';
+import { PostgresTransactionDouble, RepositoryDouble, TransactionStates } from '#src/testing/index';
 import { getError } from '@venizia/ignis-helpers/core';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { describe, expect, mock, test } from 'bun:test';

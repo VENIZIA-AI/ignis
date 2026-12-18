@@ -5,9 +5,9 @@ import { BaseRESTController, controller, OpenAPIResponse } from '@venizia/ignis-
 import { getError } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { z } from '@hono/zod-openapi';
-import { WorkerApplication } from '@/applications/worker';
-import { BFFEnvelope } from '@/envelope/encode';
-import type { IBFFRequestEnvelope, IBFFResponseEnvelope } from '@/envelope/common';
+import { WorkerApplication } from '#src/applications/worker';
+import { BFFEnvelope } from '#src/envelope/encode';
+import type { IBFFRequestEnvelope, IBFFResponseEnvelope } from '#src/envelope/common/index';
 
 const ORIGIN = 'http://ignis.internal';
 const ORDER_NOT_FOUND_CODE = 'server.sale.order.not_found';

@@ -1,1 +1,1 @@
-export * from './inversion';
+export * from './inversion/index.ts';

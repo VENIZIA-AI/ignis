@@ -49,13 +49,13 @@ const CORE_SERVER_SPECIFIER = '@venizia/ignis';
 const loadModule = async (specifier: string): Promise<Record<string, unknown>> => {
   switch (specifier) {
     case '@venizia/ignis-kernel': {
-      return import('../../index');
+      return import('../../index.ts');
     }
     case '@venizia/ignis-kernel/metadata': {
-      return import('../../metadata');
+      return import('../../metadata.ts');
     }
     case '@venizia/ignis-kernel/repository': {
-      return import('../../repository');
+      return import('../../repository.ts');
     }
     // A class that moved to the helpers package.
     case '@venizia/ignis-helpers': {

@@ -8,14 +8,14 @@ import { repository, controller as controllerDecorator } from '@venizia/ignis-ke
 import {
   SearchControllerFactory,
   type ISearchControllerOptions,
-} from '@/search/core/controllers/factory';
-import { DefaultSearchRepository } from '@/search/typesense/repositories';
+} from '#src/search/core/controllers/factory';
+import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
 
 import {
   FakeSearchDataSource,
   ProductDocument,
   type TProductDocument,
-} from '../repositories/fake-search-connector';
+} from '../repositories/fake-search-connector.ts';
 
 /**
  * Raw mode and multi-search are closed by default, and they stay closed through the real router: the JSON validator, route

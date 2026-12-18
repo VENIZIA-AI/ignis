@@ -6,20 +6,20 @@ import {
   MailBackoffTypes,
   MailDefaults,
   MailExecutorErrors,
-} from '@/components/mail/common';
+} from '#src/components/mail/common/index';
 import type {
   IMailProcessorResult,
   IMailQueueOptions,
   IQueueJobPayload,
-} from '@/components/mail/common';
+} from '#src/components/mail/common/index';
 import {
   BullMQMailExecutorHelper,
   DirectMailExecutorHelper,
   InternalQueueMailExecutorHelper,
-} from '@/components/mail/helpers';
+} from '#src/components/mail/helpers/index';
 import { LoggerFactory, type IRedisHelper } from '@venizia/ignis-helpers';
 import { getError } from '@venizia/ignis-helpers/core';
-import { catchError, ProcessorCallTracker, successProcessorResult } from './fakes';
+import { catchError, ProcessorCallTracker, successProcessorResult } from './fakes.ts';
 
 const sleep = (ms: number) => {
   return new Promise<void>((resolve) => {

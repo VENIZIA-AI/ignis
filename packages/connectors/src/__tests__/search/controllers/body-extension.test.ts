@@ -5,14 +5,14 @@ import { describe, expect, spyOn, test } from 'bun:test';
 import { z } from '@hono/zod-openapi';
 
 import { repository, controller as controllerDecorator } from '@venizia/ignis-kernel';
-import { SearchControllerFactory } from '@/search/core/controllers/factory';
-import { DefaultSearchRepository } from '@/search/typesense/repositories';
+import { SearchControllerFactory } from '#src/search/core/controllers/factory';
+import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
 
 import {
   FakeSearchDataSource,
   ProductDocument,
   type TProductDocument,
-} from '../repositories/fake-search-connector';
+} from '../repositories/fake-search-connector.ts';
 
 class BodyExtensionDataSource extends FakeSearchDataSource {}
 

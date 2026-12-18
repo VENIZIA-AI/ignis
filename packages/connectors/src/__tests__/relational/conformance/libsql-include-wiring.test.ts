@@ -2,11 +2,11 @@
 import { createClient } from '@libsql/client';
 import { rm } from 'node:fs/promises';
 import { customType, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
-import { BaseSqliteEntity } from '@/relational/sqlite/models';
-import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
-import { defineIncludeWiringCases } from './include-wiring-cases';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
+import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/index';
+import { defineIncludeWiringCases } from './include-wiring-cases.ts';
 
 defineIncludeWiringCases({
   context: {

@@ -1,6 +1,6 @@
 /** BaseStorageHelper - presign/tagging methods refuse honestly when a backend has no transport for them (Task 3) */
 
-import { BaseStorageHelper } from '@/modules/storage/base';
+import { BaseStorageHelper } from '#src/modules/storage/base';
 import {
   type IBucketInfo,
   type IBucketRef,
@@ -10,8 +10,8 @@ import {
   type IObjectLocation,
   type IObjectRef,
   type IUploadFile,
-} from '@/modules/storage/common';
-import { DiskHelper } from '@/modules/storage/disk';
+} from '#src/modules/storage/common/index';
+import { DiskHelper } from '#src/modules/storage/disk/index';
 import { describe, expect, spyOn, test } from 'bun:test';
 import fs from 'node:fs';
 import { type Readable } from 'node:stream';

@@ -4,8 +4,11 @@ import {
   StaticAssetRouteKeys,
   type TStaticAssetRouteConfig,
   type TStaticAssetRouteKey,
-} from '../../common';
-import type { IStaticAssetResolvedEntry, IStaticAssetResolvedRoute } from '../../component/entry';
+} from '../../common/index.ts';
+import type {
+  IStaticAssetResolvedEntry,
+  IStaticAssetResolvedRoute,
+} from '../../component/entry.ts';
 
 /** What a route is registered with: the application's overrides, and the auth it ends up with. */
 export type TStaticAssetRouteOverride = Omit<

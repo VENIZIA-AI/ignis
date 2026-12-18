@@ -5,7 +5,7 @@ import {
   CasbinDomainMatchingFunctions,
   CasbinEnforcerModelDrivers,
   type ICasbinEnforcerOptions,
-} from '@/components/auth/authorize';
+} from '#src/components/auth/authorize/index';
 import type { FilteredAdapter, Model } from 'casbin';
 
 // Canonical "RBAC with domains" model: domain scoping lives on the 3-arg `g` membership, role permissions are domain-agnostic (`p.dom = "*"` via keyMatch), and `g` domains match via the registered domain matching function.

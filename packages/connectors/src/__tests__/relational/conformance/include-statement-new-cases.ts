@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import * as drizzle from 'drizzle-orm';
-import { IncludeStatement } from '@/relational/core/query/include-statement';
-import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
-import { SqliteQueryDialect } from '@/relational/sqlite/query/dialect';
+import { IncludeStatement } from '#src/relational/core/query/include-statement';
+import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
+import { SqliteQueryDialect } from '#src/relational/sqlite/query/dialect';
 import {
   expectExact,
   expectRefusedUnsent,
@@ -11,7 +11,7 @@ import {
   toolsOf,
   type IIncludeContext,
   type TConfig,
-} from './include-statement-harness';
+} from './include-statement-harness.ts';
 
 /** Output names through `connector.select`, missing rows, key lists, parsers, tags, the name check and the order. */
 export const defineIncludeStatementNewCases = (context: IIncludeContext) => {

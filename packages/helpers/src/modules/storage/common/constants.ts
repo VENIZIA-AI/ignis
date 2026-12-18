@@ -1,4 +1,4 @@
-import { DurationUnits, type IDuration, type TConstValue } from '@/common';
+import { DurationUnits, type IDuration, type TConstValue } from '#src/common/index';
 
 /** The backend a storage helper writes to. A helper declares its own, so a caller never tells one apart with `instanceof`. */
 export class StorageTypes {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { REDACTED, Redact } from '@/common/redact';
-import { LogFormat } from '@/modules/logger/formatting/deep-splat';
+import { REDACTED, Redact } from '#src/common/redact';
+import { LogFormat } from '#src/modules/logger/formatting/deep-splat';
 
 /** Secrets in a log line ship to an aggregator and outlive the process; pins the two shapes a secret arrives in - a KEY in an options object, and the authority section of a URL. */
 describe('Redact.urlCredentials', () => {

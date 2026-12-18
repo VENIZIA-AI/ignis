@@ -6,8 +6,12 @@ import type {
   IUploadResult,
 } from '@venizia/ignis-helpers';
 import { Resolver } from '@venizia/ignis-helpers/common';
-import type { TMetaLink, TMetaLinkCompatibleSchema } from '../models';
-import type { TMetaLinkConfig, TStaticAssetStorageType, TStaticAssetUploadLabels } from '../common';
+import type { TMetaLink, TMetaLinkCompatibleSchema } from '../models/index.ts';
+import type {
+  TMetaLinkConfig,
+  TStaticAssetStorageType,
+  TStaticAssetUploadLabels,
+} from '../common/index.ts';
 
 export class StaticAssetMetaLink {
   /** What a stat says about one stored object: the columns a refresh rewrites and a new row starts from. */

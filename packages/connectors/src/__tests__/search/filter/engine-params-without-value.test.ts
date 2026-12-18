@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { MeilisearchQueryDialect } from '@/search/meilisearch';
-import { TypesenseQueryDialect } from '@/search/typesense/repositories/dialect/query-dialect';
+import { MeilisearchQueryDialect } from '#src/search/meilisearch/index';
+import { TypesenseQueryDialect } from '#src/search/typesense/repositories/dialect/query-dialect';
 
 const typesense = new TypesenseQueryDialect();
 const meilisearch = new MeilisearchQueryDialect();

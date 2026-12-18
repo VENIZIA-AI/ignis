@@ -3,7 +3,7 @@
 // server).
 export * from '@venizia/ignis-kernel';
 
-export * from './base';
-export * from './boot-steps';
-export * from './common';
-export * from './server';
+export * from './base.ts';
+export * from './boot-steps.ts';
+export * from './common/index.ts';
+export * from './server.ts';

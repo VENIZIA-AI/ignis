@@ -7,12 +7,12 @@ import type {
   ISelectOptions,
   IUpdateOptions,
   IWriteResult,
-} from '@/relational/core/query/common';
-import type { TRelationalConnector } from '@/relational/postgres/drivers';
+} from '#src/relational/core/query/common/index';
+import type { TRelationalConnector } from '#src/relational/postgres/drivers/index';
 import type { TNullable } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import { IncludeStatement } from '@/relational/core/query/include-statement';
-import { VirtualColumns } from '@/relational/core/query/virtual-columns';
+import { IncludeStatement } from '#src/relational/core/query/include-statement';
+import { VirtualColumns } from '#src/relational/core/query/virtual-columns';
 import type { AnyColumn } from 'drizzle-orm';
 import { is, SQL } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';

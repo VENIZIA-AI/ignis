@@ -57,10 +57,12 @@ tags: [process, build]
    diagnostics as `tsc --noEmit`, about 10x faster), then
    the one build program: `tsc -p .configs/builders/tsconfig.build.json` (ESNext modules, `bundler`
    resolution, output in `dist/esm`, tests excluded: `__tests__`, `*.test.ts`, `*.spec.ts`), then
-   `tsc-alias -p tsconfig.json` (the ROOT tsconfig, never a `.configs/` one) with
-   `--resolve-full-paths` (so `dist/esm` imports carry `.js`), and then
-   `bun ../../scripts/build/esm-marker.ts`, which writes `dist/esm/package.json` with
-   `"type": "module"` and the package's `sideEffects` re-rooted - so a bundler and TypeScript (a
+   `bun ../../scripts/build/esm-marker.ts`. There is no alias step: sources import each other as
+   `#src/...` (the package `package.json` has `"imports": { "#src/*": "./src/*.js" }`, which Bun, `bun test`,
+   Vite and TypeScript read) and write relative imports with `.ts`; `rewriteRelativeImportExtensions` in
+   `tsconfig.common.json` makes `tsc` emit `.js`. The marker writes `dist/esm/package.json` with
+   `"type": "module"`, `"imports": { "#src/*": "./*.js" }` (the `#src` tsc leaves in the emitted `.js` and
+   `.d.ts` resolves inside `dist/esm`, for Bun, Node and TypeScript) and the package's `sideEffects` re-rooted - so a bundler and TypeScript (a
    `nodenext` consumer reading the `.d.ts` files) treat everything there as ES modules. Then `POST_BUILD`, then
    `DONE | Build completed successfully!`. Every tool is called by absolute path from the package's
    `node_modules/.bin`, so a recipe never depends on `PATH`. `clean` removes `dist`,

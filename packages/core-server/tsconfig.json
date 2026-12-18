@@ -8,9 +8,6 @@
     "jsxImportSource": "hono/jsx",
     "outDir": "dist/esm",
     "rootDir": "src",
-    "paths": {
-      "@/*": ["./src/*"]
-    },
     "useDefineForClassFields": false,
     "module": "ESNext",
     "moduleResolution": "bundler"

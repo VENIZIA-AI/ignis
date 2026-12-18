@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { HTTP, type THTTPMethod } from '@/common';
-import { NativeFetcher } from '@/modules/network';
+import { HTTP, type THTTPMethod } from '#src/common/index';
+import { NativeFetcher } from '#src/modules/network/index';
 // Module path, never the barrel: axios is an optional peer.
-import { AxiosFetcher } from '@/modules/network/http-request/fetcher/axios-fetcher';
+import { AxiosFetcher } from '#src/modules/network/http-request/fetcher/axios-fetcher';
 
 /** Pinned at the transport boundary, not via an end-to-end wire check: Bun's fetch and axios both uppercase every method themselves, so a fetcher that forgot would still pass e2e - the bug only surfaces on Node's undici, which normalizes just DELETE/GET/HEAD/OPTIONS/POST/PUT and sends PATCH/QUERY verbatim. */
 const METHODS = Object.values(HTTP.Methods);

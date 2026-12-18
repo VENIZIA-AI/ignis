@@ -1,12 +1,12 @@
-import type { IDatabaseTransaction } from '@/relational/postgres/datasources';
-import type { TRelationalConnector } from '@/relational/postgres/drivers';
-import type { TSqliteConnector } from '@/relational/sqlite/drivers';
+import type { IDatabaseTransaction } from '#src/relational/postgres/datasources/index';
+import type { TRelationalConnector } from '#src/relational/postgres/drivers/index';
+import type { TSqliteConnector } from '#src/relational/sqlite/drivers/index';
 import {
   PostgresTransactionDouble,
   SqliteTransactionDouble,
   TransactionDouble,
   TransactionStates,
-} from '@/testing';
+} from '#src/testing/index';
 import type { PGlite } from '@electric-sql/pglite';
 import { getError } from '@venizia/ignis-helpers/core';
 import { afterAll, beforeAll, describe, expect, expectTypeOf, test } from 'bun:test';
@@ -14,8 +14,8 @@ import { sql } from 'drizzle-orm';
 import { integer, pgTable } from 'drizzle-orm/pg-core';
 import { drizzle } from 'drizzle-orm/pglite';
 import type { PgliteDatabase } from 'drizzle-orm/pglite';
-import { captureRejection } from './parity-suite';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { captureRejection } from './parity-suite.ts';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 const messageOf = async (opts: { task: Promise<unknown> }): Promise<string | undefined> => {
   const caught = await captureRejection(opts);

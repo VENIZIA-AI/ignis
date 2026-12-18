@@ -3,8 +3,8 @@ import {
   NumericAllocation,
   NumericAllocationTie,
   NumericRounding,
-} from '@/modules/numeric';
-import { ApplicationError } from '@/modules/error';
+} from '#src/modules/numeric/index';
+import { ApplicationError } from '#src/modules/error/index';
 import { describe, expect, test } from 'bun:test';
 
 const Money = Numeric.define({ digit: 4, rounding: NumericRounding.HALF_AWAY_FROM_ZERO });

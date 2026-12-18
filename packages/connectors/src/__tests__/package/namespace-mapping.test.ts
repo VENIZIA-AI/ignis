@@ -49,34 +49,34 @@ const CORE_SERVER_SPECIFIER = '@venizia/ignis';
 /** Each package entry of the exports map, as the source module the entry is built from. */
 const SOURCE_ENTRIES: Record<string, () => Promise<Record<string, unknown>>> = {
   [PACKAGE_SPECIFIER]: () => {
-    return import('@/index');
+    return import('#src/index');
   },
   [`${PACKAGE_SPECIFIER}/relational`]: () => {
-    return import('@/relational/core');
+    return import('#src/relational/core/index');
   },
   [`${PACKAGE_SPECIFIER}/postgres`]: () => {
-    return import('@/relational/postgres');
+    return import('#src/relational/postgres/index');
   },
   [`${PACKAGE_SPECIFIER}/postgres/supabase`]: () => {
-    return import('@/relational/postgres/supabase');
+    return import('#src/relational/postgres/supabase/index');
   },
   [`${PACKAGE_SPECIFIER}/sqlite`]: () => {
-    return import('@/relational/sqlite');
+    return import('#src/relational/sqlite/index');
   },
   [`${PACKAGE_SPECIFIER}/search`]: () => {
-    return import('@/search/core');
+    return import('#src/search/core/index');
   },
   [`${PACKAGE_SPECIFIER}/search/controllers`]: () => {
-    return import('@/search/core/controllers');
+    return import('#src/search/core/controllers/index');
   },
   [`${PACKAGE_SPECIFIER}/typesense`]: () => {
-    return import('@/search/typesense');
+    return import('#src/search/typesense/index');
   },
   [`${PACKAGE_SPECIFIER}/typesense/controllers`]: () => {
-    return import('@/search/typesense/controllers');
+    return import('#src/search/typesense/controllers/index');
   },
   [`${PACKAGE_SPECIFIER}/meilisearch`]: () => {
-    return import('@/search/meilisearch');
+    return import('#src/search/meilisearch/index');
   },
 };
 

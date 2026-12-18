@@ -7,9 +7,9 @@ import type {
   PgTextBuilderInitial,
 } from 'drizzle-orm/pg-core';
 import { bigint, integer, text } from 'drizzle-orm/pg-core';
-import type { TColumnDefinitions, TIdEnricherOptions, TPrimaryKey } from '../common/types';
+import type { TColumnDefinitions, TIdEnricherOptions, TPrimaryKey } from '../common/types/index.ts';
 import { getError } from '@venizia/ignis-helpers/core';
-import { DefaultStringId } from '@/relational/core/models/enrichers/default-string-id';
+import { DefaultStringId } from '#src/relational/core/models/enrichers/default-string-id';
 
 type TStringIdCol = HasRuntimeDefault<
   HasDefault<IsPrimaryKey<NotNull<PgTextBuilderInitial<'id', [string, ...string[]]>>>>

@@ -1,6 +1,6 @@
 import { Parser } from '@venizia/ignis-helpers/core';
-import type { ISearchFacetCount, ISearchResult } from '@/search/core';
-import { SearchConnectorInternal } from '@/search/core/internal';
+import type { ISearchFacetCount, ISearchResult } from '#src/search/core/index';
+import { SearchConnectorInternal } from '#src/search/core/internal/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type {
   FederatedMultiSearchParams,
@@ -8,7 +8,7 @@ import type {
   Meilisearch,
   MultiSearchParams,
 } from 'meilisearch';
-import type { IMeilisearchClientLike } from '../common';
+import type { IMeilisearchClientLike } from '../common/index.ts';
 
 /** Meilisearch error bodies carry `{ message, code, type, link }`; classification keys off `code`. */
 export class MeilisearchInternal {

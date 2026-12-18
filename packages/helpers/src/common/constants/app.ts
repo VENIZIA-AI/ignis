@@ -1,4 +1,4 @@
-import { type TConstValue } from '../types';
+import { type TConstValue } from '../types/index.ts';
 
 /** Application-wide defaults: the application name and the paging values of a list query. */
 export class Defaults {

@@ -1,2 +1,2 @@
-export * from './types';
-export * from './logger-startup';
+export * from './types.ts';
+export * from './logger-startup.ts';

@@ -1,6 +1,6 @@
-import { AutoArtifactGroup } from './auto-group';
-import { AutoArtifactsLoader } from './auto-loader';
-import { GroupArtifactsResolver } from './group-resolver';
+import { AutoArtifactGroup } from './auto-group.ts';
+import { AutoArtifactsLoader } from './auto-loader.ts';
+import { GroupArtifactsResolver } from './group-resolver.ts';
 
 // Groups a shared package defined without content resolve from source through this resolver.
 GroupArtifactsResolver.install();

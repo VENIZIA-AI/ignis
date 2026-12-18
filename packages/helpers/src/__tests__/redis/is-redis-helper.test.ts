@@ -2,7 +2,11 @@
 
 import { describe, expect, it } from 'bun:test';
 import { EventEmitter } from 'node:events';
-import { AbstractRedisHelper, REDIS_HELPER_BRAND, type TRedisClient } from '@/modules/redis';
+import {
+  AbstractRedisHelper,
+  REDIS_HELPER_BRAND,
+  type TRedisClient,
+} from '#src/modules/redis/index';
 
 const isRedisClient = (value: unknown): value is TRedisClient => {
   return value instanceof EventEmitter;

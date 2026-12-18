@@ -1,9 +1,13 @@
 import type { IExtraOptions } from '@venizia/ignis-kernel';
-import type { IRelationalDataSource } from '@/relational/core/datasources/common';
-import type { TTableInsert, TTableObject, TTableSchemaWithId } from '@/relational/core/models';
-import { RelationalBaseRepository } from '@/relational/core/repositories/base';
-import type { ISqliteDataSource } from '@/relational/sqlite/datasources/common';
-import type { ISqliteExtraOptions } from '@/relational/sqlite/repositories/common';
+import type { IRelationalDataSource } from '#src/relational/core/datasources/common/index';
+import type {
+  TTableInsert,
+  TTableObject,
+  TTableSchemaWithId,
+} from '#src/relational/core/models/index';
+import { RelationalBaseRepository } from '#src/relational/core/repositories/base';
+import type { ISqliteDataSource } from '#src/relational/sqlite/datasources/common/index';
+import type { ISqliteExtraOptions } from '#src/relational/sqlite/repositories/common/index';
 
 /**
  * SQLite binding of `RelationalBaseRepository`: rebinds the two engine-facing

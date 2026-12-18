@@ -8,11 +8,11 @@ import {
   AxiosNetworkRequest,
   type IAxiosNetworkRequestOptions,
   type IAxiosRequestOptions,
-} from '@/modules/network/http-request/fetcher/axios-fetcher';
+} from '#src/modules/network/http-request/fetcher/axios-fetcher';
 import {
   NativeFetcher,
   NativeFetchNetworkRequest,
-} from '@/modules/network/http-request/fetcher/native-fetcher';
+} from '#src/modules/network/http-request/fetcher/native-fetcher';
 
 const server = Bun.serve({
   port: 0,

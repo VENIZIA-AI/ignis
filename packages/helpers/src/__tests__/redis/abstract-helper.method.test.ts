@@ -2,7 +2,7 @@
 
 import { describe, expect, it, mock, beforeEach } from 'bun:test';
 import { EventEmitter } from 'node:events';
-import { RedisSingleHelper } from '@/modules/redis';
+import { RedisSingleHelper } from '#src/modules/redis/index';
 
 // --- Minimal mock ioredis client ---
 

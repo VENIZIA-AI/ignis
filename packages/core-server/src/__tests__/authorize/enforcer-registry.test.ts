@@ -7,7 +7,7 @@ import {
 import { AuthorizationEnforcerRegistry } from '@venizia/ignis-kernel';
 import type { IAuthorizeOptions } from '@venizia/ignis-kernel';
 import { Container } from '@venizia/ignis-kernel';
-import { createFreshRegistry, TestAuthorizationEnforcer } from './helpers';
+import { createFreshRegistry, TestAuthorizationEnforcer } from './helpers.ts';
 
 describe('AuthorizationEnforcerRegistry', () => {
   test('should be a singleton', () => {

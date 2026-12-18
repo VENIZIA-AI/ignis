@@ -57,7 +57,7 @@ Abstract base class for all providers in IGNIS.
 ### Class Definition
 
 ```typescript
-import type { Container } from '@/helpers/inversion';
+import type { Container } from '#src/helpers/inversion';
 import { BaseHelper } from '@venizia/ignis-helpers/core';
 import type { IProvider } from '@venizia/ignis-inversion';
 

@@ -2,14 +2,14 @@ import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import type { PGlite } from '@electric-sql/pglite';
 import type { ILogger, IPoolControlOptions } from '@venizia/ignis-helpers/core';
 import { BaseHelper, BasePoolHelper, getError, Parser } from '@venizia/ignis-helpers/core';
-import { DuckTyping } from '@/common/internal';
-import { RelationalDialects } from '@/relational/core/drivers';
+import { DuckTyping } from '#src/common/internal/index';
+import { RelationalDialects } from '#src/relational/core/drivers/index';
 import { drizzle } from 'drizzle-orm/pglite';
-import type { TRelationalConnection, TRelationalConnector, TRelationalDriver } from './driver';
+import type { TRelationalConnection, TRelationalConnector, TRelationalDriver } from './driver.ts';
 
 // A type only, erased at build time: the constant lives with the repositories, so this entry loads no kernel.
 // A layer exception: this file is the published `./postgres/pglite` entry, and its type needs the datasource contract.
-export type { TPGliteDataSource } from '@/relational/postgres/datasources/common/pglite';
+export type { TPGliteDataSource } from '#src/relational/postgres/datasources/common/pglite';
 
 /** Pool knobs the driver forwards, minus `size`: one slot IS the mutual exclusion PGlite lacks. */
 export type TPGliteDriverOptions = Omit<IPoolControlOptions, 'size'> & { client: PGlite };

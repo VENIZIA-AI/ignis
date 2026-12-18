@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import { getError } from '@/modules/error';
-import type { ILogger, TLogLevel } from '@/modules/logger';
-import { RetryBackoffStrategies, Retry, RetryJitterModes } from '@/modules/retry';
-import type { IRetryBackoffOptions } from '@/modules/retry';
+import { getError } from '#src/modules/error/index';
+import type { ILogger, TLogLevel } from '#src/modules/logger/index';
+import { RetryBackoffStrategies, Retry, RetryJitterModes } from '#src/modules/retry/index';
+import type { IRetryBackoffOptions } from '#src/modules/retry/index';
 
 const NO_JITTER = { jitter: RetryJitterModes.NONE } as const;
 

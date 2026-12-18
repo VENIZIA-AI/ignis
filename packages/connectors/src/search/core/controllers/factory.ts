@@ -26,19 +26,19 @@ import {
   MultiSearchInputSchema,
   SearchInputSchema,
   SearchModes,
-} from '@/search/core/repositories/common';
-import type { ReadableSearchRepository } from '../repositories/core/readable';
-import { AbstractSearchController } from './abstract';
-import { SearchModeAllowlist } from './modes';
-import type { TSearchFriendlyMode } from './modes';
-import { SearchControllerConfig } from './options';
-import type { TSearchScopeResolver } from './scope';
+} from '#src/search/core/repositories/common/index';
+import type { ReadableSearchRepository } from '../repositories/core/readable.ts';
+import { AbstractSearchController } from './abstract.ts';
+import { SearchModeAllowlist } from './modes.ts';
+import type { TSearchFriendlyMode } from './modes.ts';
+import { SearchControllerConfig } from './options.ts';
+import type { TSearchScopeResolver } from './scope.ts';
 import type {
   ISearchQueryOptions,
   ISearchResponseTransform,
   TRepositoryTuning,
   TSearchExtra,
-} from './types';
+} from './types.ts';
 import type { TToggle } from '@venizia/ignis-helpers/core';
 
 /** What a search route takes beside `use`: the request headers its OpenAPI document shows, the same `request.headers` a CRUD route takes. */

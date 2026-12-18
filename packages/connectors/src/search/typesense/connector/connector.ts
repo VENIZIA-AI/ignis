@@ -1,4 +1,4 @@
-import { SearchErrors } from '@/search/core/common';
+import { SearchErrors } from '#src/search/core/common/index';
 import type {
   IAliasInfo,
   IImportResult,
@@ -7,10 +7,10 @@ import type {
   ISearchDocumentScoped,
   ISearchResult,
   ISearchSynonymSetScoped,
-} from '@/search/core';
-import { BaseSearchConnector } from '@/search/core';
-import { SearchConnectorInternal } from '@/search/core/internal';
-import type { ISynonym } from '@/search/core/models';
+} from '#src/search/core/index';
+import { BaseSearchConnector } from '#src/search/core/index';
+import { SearchConnectorInternal } from '#src/search/core/internal/index';
+import type { ISynonym } from '#src/search/core/models/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError, ApplicationError, Parser } from '@venizia/ignis-helpers/core';
 import { Client } from 'typesense';
@@ -19,13 +19,13 @@ import {
   TypesenseInternal,
   TypesenseMapper,
   TypesensePayloadReader,
-} from '../internal';
+} from '../internal/index.ts';
 import {
   MAX_HITS_PER_PAGE,
   MAX_MULTI_SEARCH_ENTRIES,
   TypesenseSearchWindow,
   type ISearchWindow,
-} from '../internal/pagination-windows';
+} from '../internal/pagination-windows.ts';
 import type {
   IMultiSearchResult,
   ITypesenseClientLike,
@@ -42,11 +42,11 @@ import type {
   TSearchParams,
   TTypesenseDirtyValue,
   TTypesenseImportAction,
-} from '../common';
-import { TypesenseDirtyValues, TypesenseImportActions } from '../common';
+} from '../common/index.ts';
+import { TypesenseDirtyValues, TypesenseImportActions } from '../common/index.ts';
 
 // Re-exported for back-compat: callers and test fakes historically imported the client-shape type from this module rather than from `./common`, its new home.
-export type { ITypesenseClientLike } from '../common';
+export type { ITypesenseClientLike } from '../common/index.ts';
 
 /** Typesense engine connector - built/injected by TypesenseDataSource, which exposes the raw client via getClient(). */
 export class TypesenseConnector extends BaseSearchConnector {

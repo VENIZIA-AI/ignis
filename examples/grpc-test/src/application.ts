@@ -1,9 +1,9 @@
-import { EnvKeys } from '@/common/env-keys';
-import { GRPCNativeSetting } from '@/common/grpc-native-settings';
-import { RPCLogInterceptor } from '@/interceptors/rpc-log.interceptor';
-import { RolePolicyEnforcer } from '@/security/role-policy.enforcer';
-import { SeedService } from '@/services/seed.service';
-import { WebDemo } from '@/web/web-demo';
+import { EnvKeys } from '#src/common/env-keys';
+import { GRPCNativeSetting } from '#src/common/grpc-native-settings';
+import { RPCLogInterceptor } from '#src/interceptors/rpc-log.interceptor';
+import { RolePolicyEnforcer } from '#src/security/role-policy.enforcer';
+import { SeedService } from '#src/services/seed.service';
+import { WebDemo } from '#src/web/web-demo';
 import {
   AuthenticateBindingKeys,
   AuthenticateComponent,

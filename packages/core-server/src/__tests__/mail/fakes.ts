@@ -3,8 +3,8 @@ import type {
   IMailSendResult,
   IMailTransport,
   IMailProcessorResult,
-} from '@/components/mail/common';
-import { BaseApplication } from '@/applications';
+} from '#src/components/mail/common/index';
+import { BaseApplication } from '#src/applications/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';

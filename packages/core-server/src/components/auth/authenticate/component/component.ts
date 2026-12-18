@@ -1,4 +1,4 @@
-import type { BaseApplication } from '@/applications/base';
+import type { BaseApplication } from '#src/applications/base';
 import { type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { Binding } from '@venizia/ignis-inversion';
@@ -20,20 +20,20 @@ import {
   type TBasicTokenServiceOptions,
   type TJWKSTokenServiceOptions,
 } from '@venizia/ignis-kernel';
-import { AuthControllerFactory, JWKSController } from '../controllers';
-import { ServiceCertsController } from '../controllers/service-certs';
+import { AuthControllerFactory, JWKSController } from '../controllers/index.ts';
+import { ServiceCertsController } from '../controllers/service-certs/index.ts';
 import {
   AbstractBearerTokenService,
   BasicTokenService,
   JWKSIssuerTokenService,
   JWKSVerifierTokenService,
   JWSTokenService,
-} from '../services';
-import { JoseLoader } from '../services/jose-loader';
-import { JWKSURLPolicy } from '../services/jwks-url-policy';
-import { ServiceAssertionSignerService } from '../services/service/signer.service';
-import { ServiceAssertionVerifierService } from '../services/service/verifier.service';
-import { ServiceAuthenticationStrategy } from '../strategies/service.strategy';
+} from '../services/index.ts';
+import { JoseLoader } from '../services/jose-loader/index.ts';
+import { JWKSURLPolicy } from '../services/jwks-url-policy/index.ts';
+import { ServiceAssertionSignerService } from '../services/service/signer.service.ts';
+import { ServiceAssertionVerifierService } from '../services/service/verifier.service.ts';
+import { ServiceAuthenticationStrategy } from '../strategies/service.strategy.ts';
 
 const DEFAULT_SECRET = 'unknown_secret';
 

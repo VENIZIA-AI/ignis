@@ -1,6 +1,6 @@
-import { AbstractApplication, RESTApplication } from '@/applications';
-import type { IApplicationConfigs, IApplicationInfo } from '@/applications';
-import { CoreBindings } from '@/common/bindings';
+import { AbstractApplication, RESTApplication } from '#src/applications/index';
+import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/index';
+import { CoreBindings } from '#src/common/bindings';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 

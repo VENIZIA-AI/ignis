@@ -1,7 +1,7 @@
-import { RelationalUpdateBuilder } from '@/relational/core/query/update';
+import { RelationalUpdateBuilder } from '#src/relational/core/query/update';
 import type { SQL } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
-import { PostgresJSONPath } from './json-path';
+import { PostgresJSONPath } from './json-path.ts';
 
 /**
  * Composes nested JSON path updates as chained `jsonb_set` calls.

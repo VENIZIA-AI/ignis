@@ -1,12 +1,12 @@
-import { HTTP } from '@/common/constants/http';
-import { getError } from '@/modules/error';
+import { HTTP } from '#src/common/constants/http';
+import { getError } from '#src/modules/error/index';
 import {
   TemporalWrittenDateStyles,
   type TTemporalMonthNameWidth,
   type TTemporalNameWidth,
   type TTemporalWrittenDateStyle,
-} from '../common/constants';
-import type { ITemporalParts } from '../common/types';
+} from '../common/constants.ts';
+import type { ITemporalParts } from '../common/types.ts';
 
 /** A service writes a handful of locales; capped so caller-fed locales cannot grow it. */
 const MAX_CACHED_LOCALES = 32;

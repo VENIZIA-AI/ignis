@@ -1,3 +1,3 @@
-export * from './abstract.service';
-export * from './issuer.service';
-export * from './verifier.service';
+export * from './abstract.service.ts';
+export * from './issuer.service.ts';
+export * from './verifier.service.ts';

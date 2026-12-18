@@ -1,6 +1,6 @@
 import { BuildInfoRegistry } from '@venizia/ignis-helpers/core';
-import type { TBuildStamp } from './common';
-import { BuildInfoResolver } from './resolver';
+import type { TBuildStamp } from './common/index.ts';
+import { BuildInfoResolver } from './resolver.ts';
 
 // A compile bakes the stamp in under this name (`define`); a run from source has no such name.
 // The identifier below must spell the same as `BuildInfoStamp.GLOBAL_NAME`.

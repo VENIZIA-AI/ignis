@@ -1,3 +1,3 @@
-export * from './enforcer';
-export * from './grant';
-export * from './request';
+export * from './enforcer.ts';
+export * from './grant.ts';
+export * from './request.ts';

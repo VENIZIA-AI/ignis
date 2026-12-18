@@ -19,8 +19,8 @@ import {
   StaticAssetErrors,
   StaticAssetMetaLinkCodes,
   StaticAssetTokenStages,
-} from '../common';
-import { StaticAssetCommitToken } from '../commit/commit-token';
+} from '../common/index.ts';
+import { StaticAssetCommitToken } from '../commit/commit-token.ts';
 import type {
   IStaticAssetValidation,
   IStaticAssetCommitTokenPayload,
@@ -32,11 +32,11 @@ import type {
   TStaticAssetStorageType,
   TStaticAssetTokenMetadata,
   TStaticAssetUploadLabels,
-} from '../common';
-import { StaticAssetKeyScope } from '../objects/key-scope';
-import { StaticAssetMetaLink } from '../objects/meta-link';
-import { StaticAssetPinnedFile } from '../commit/pinned-file';
-import type { TMetaLinkCompatibleSchema, TMetaLinkSchema } from '../models';
+} from '../common/index.ts';
+import { StaticAssetKeyScope } from '../objects/key-scope.ts';
+import { StaticAssetMetaLink } from '../objects/meta-link.ts';
+import { StaticAssetPinnedFile } from '../commit/pinned-file.ts';
+import type { TMetaLinkCompatibleSchema, TMetaLinkSchema } from '../models/index.ts';
 
 /** What a commit answers. `metaLink` is absent when the entry keeps no MetaLink table. */
 export interface IStaticAssetCommitResult {

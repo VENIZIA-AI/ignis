@@ -1,9 +1,9 @@
 import 'reflect-metadata';
 
 import { beforeEach, describe, expect, test } from 'bun:test';
-import { Container } from '../modules/container/container';
-import { inject } from '../modules/metadata/injectors';
-import { BindingKey } from '@/modules/binding/common/constants';
+import { Container } from '../modules/container/container.ts';
+import { inject } from '../modules/metadata/injectors.ts';
+import { BindingKey } from '#src/modules/binding/common/constants';
 
 /** `@inject({ isOptional: true })` on a PROPERTY must yield `undefined` for a missing binding, the same as on a constructor parameter - the index signature on `IPropertyMetadata` keeps a key typo from being a compile error, so only this test catches it. */
 describe('optional property injection', () => {

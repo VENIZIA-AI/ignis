@@ -3,10 +3,10 @@ import { PgDialect, pgTable, serial, text } from 'drizzle-orm/pg-core';
 import type { TClass, TNullable } from '@venizia/ignis-helpers/common';
 import { model, ScopeFilterMissingBehaviors } from '@venizia/ignis-kernel';
 import type { TFilter, TWhere } from '@venizia/ignis-kernel';
-import { BaseRelationalEntity } from '@/relational/core/models';
-import { DefaultRelationalRepository } from '@/relational/core/repositories/default';
-import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
-import { StubDataSource } from './stub-data-source';
+import { BaseRelationalEntity } from '#src/relational/core/models/index';
+import { DefaultRelationalRepository } from '#src/relational/core/repositories/default';
+import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
+import { StubDataSource } from './stub-data-source.ts';
 
 /**
  * `applyScopeFilter`/`applyDefaultFilter` never touch the executor or connector, so a dataSource

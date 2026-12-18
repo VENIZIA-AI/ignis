@@ -1,7 +1,7 @@
 import type { CompressionAlgorithmValue, SchemaRegistry, Serializers } from '@platformatic/kafka';
-import { type TKafkaAcks } from '../constants';
-import { type TKafkaBrokerEventCallback } from './callbacks';
-import { type IKafkaConnectionOptions } from './connection';
+import { type TKafkaAcks } from '../constants.ts';
+import { type TKafkaBrokerEventCallback } from './callbacks.ts';
+import { type IKafkaConnectionOptions } from './connection.ts';
 
 /** Options for the Kafka producer helper. `acks` takes a {@link KafkaAcks} value; `shutdownTimeout` is in milliseconds. */
 export interface IKafkaProducerOptions<

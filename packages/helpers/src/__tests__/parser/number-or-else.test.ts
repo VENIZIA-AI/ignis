@@ -1,6 +1,6 @@
-import { ApplicationError, getError, Parser as CoreParser } from '@/core';
-import { Parser as RootParser } from '@/index';
-import { Parser } from '@/modules/parser';
+import { ApplicationError, getError, Parser as CoreParser } from '#src/core';
+import { Parser as RootParser } from '#src/index';
+import { Parser } from '#src/modules/parser/index';
 import { describe, expect, mock, test } from 'bun:test';
 
 const CALLS = [

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import type { DefaultSearchRepository } from '@/search/core';
-import type { DefaultCRUDRepository } from '@/relational/postgres';
+import type { DefaultSearchRepository } from '#src/search/core/index';
+import type { DefaultCRUDRepository } from '#src/relational/postgres/index';
 
 declare const searchRepository: DefaultSearchRepository;
 declare const postgresRepository: DefaultCRUDRepository;

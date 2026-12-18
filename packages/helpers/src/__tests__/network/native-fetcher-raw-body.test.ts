@@ -1,4 +1,4 @@
-import { NativeFetcher } from '@/modules/network/http-request/fetcher/native-fetcher';
+import { NativeFetcher } from '#src/modules/network/http-request/fetcher/native-fetcher';
 import { describe, expect, test } from 'bun:test';
 
 describe('NativeFetcher.isRawBody', () => {

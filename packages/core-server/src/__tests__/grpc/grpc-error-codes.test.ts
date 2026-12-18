@@ -5,8 +5,8 @@ import type { ConnectRouter } from '@connectrpc/connect';
 import type { UniversalHandler, UniversalServerRequest } from '@connectrpc/connect/protocol';
 import { GRPC, HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import { BaseGRPCController } from '@/controllers/grpc/base';
-import type { IConnectRPCModule } from '@/controllers/grpc/common/types';
+import { BaseGRPCController } from '#src/controllers/grpc/base';
+import type { IConnectRPCModule } from '#src/controllers/grpc/common/types';
 
 /**
  * Runs one unary call through the controller's adapter and answers what the RPC handler ConnectRPC holds threw:

@@ -1,5 +1,5 @@
-import { ExecutionRunner } from '@/execution';
-import { Execution, ExecutionModes } from '@/helpers';
+import { ExecutionRunner } from '#src/execution/index';
+import { Execution, ExecutionModes } from '#src/helpers/index';
 import { beforeAll, describe, expect, test } from 'bun:test';
 
 declare module '@venizia/ignis' {

@@ -1,20 +1,20 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/applications';
+import { BaseApplication } from '#src/applications/index';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 import { ControllerTransports } from '@venizia/ignis-kernel';
-import { APIReferenceComponent } from '@/components/api-reference';
+import { APIReferenceComponent } from '#src/components/api-reference/index';
 import {
   APIReferenceBindingKeys,
   DocumentUITypes,
   type IAPIReferenceOptions,
   type IUIConfig,
   type IUIProvider,
-} from '@/components/api-reference/common';
-import { UIProviderFactory } from '@/components/api-reference/ui';
+} from '#src/components/api-reference/common/index';
+import { UIProviderFactory } from '#src/components/api-reference/ui/index';
 import type { Context } from 'hono';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
-import { readJSON, wrongShape } from '../../helpers/json-shape';
+import { readJSON, wrongShape } from '../../helpers/json-shape.ts';
 
 const buildConfigs = (opts?: { port?: number }): IApplicationConfigs => {
   return {

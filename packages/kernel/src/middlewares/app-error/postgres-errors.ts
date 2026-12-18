@@ -1,4 +1,4 @@
-import type { IPostgresError } from './common';
+import type { IPostgresError } from './common/index.ts';
 
 /** A SQLSTATE is five characters of digits and upper-case letters (Postgres appendix A); `ECONNRESET`, a gRPC number or a lower-case word is not one. */
 const SQLSTATE_PATTERN = /^[0-9A-Z]{5}$/;

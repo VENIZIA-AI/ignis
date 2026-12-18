@@ -1,4 +1,4 @@
-import { BaseAppErrorMiddleware } from '@/middlewares';
+import { BaseAppErrorMiddleware } from '#src/middlewares/index';
 import { getError } from '@venizia/ignis-helpers/core';
 import { Hono } from 'hono';
 import { requestId } from 'hono/request-id';

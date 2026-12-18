@@ -4,7 +4,7 @@ import type {
   MessagesStreamModeValue,
   SchemaRegistry,
 } from '@platformatic/kafka';
-import { type TKafkaGroupProtocol } from '../constants';
+import { type TKafkaGroupProtocol } from '../constants.ts';
 import {
   type TKafkaBrokerEventCallback,
   type TKafkaGroupJoinCallback,
@@ -18,8 +18,8 @@ import {
   type TKafkaMessageErrorCallback,
   type TKafkaReconnectErrorCallback,
   type TKafkaStreamErrorCallback,
-} from './callbacks';
-import { type IKafkaConnectionOptions } from './connection';
+} from './callbacks.ts';
+import { type IKafkaConnectionOptions } from './connection.ts';
 
 /** Options for the Kafka consumer helper. `groupId` is required; timeouts and intervals are in milliseconds and `maxBytes` is in bytes. */
 export interface IKafkaConsumerOptions<

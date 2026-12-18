@@ -1,4 +1,4 @@
-import { HTTPDataSource } from '@/http/datasource';
+import { HTTPDataSource } from '#src/http/datasource';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 

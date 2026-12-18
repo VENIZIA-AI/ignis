@@ -1,14 +1,14 @@
 // The server half of the url guard: resolving a hostname needs `node:dns`, so nothing here may be re-exported from the
 // `./core` subpath. A fetcher (browser-pure) is handed `URLGuard` as its `guardEngine`.
 
-import { DurationMultipliers } from '@/common/constants/duration';
-import { getError } from '@/modules/error';
+import { DurationMultipliers } from '#src/common/constants/duration';
+import { getError } from '#src/modules/error/index';
 import { lookup } from 'node:dns/promises';
-import type { IFetchGuardHop, IFetchGuardRoute } from '../../http-request/fetcher/common/guard';
-import { URLSafetyDefaults } from './common/constants';
-import { URLSafetyErrors } from './common/errors';
-import type { IURLSafetyPolicy } from './common/types';
-import { URLPolicy } from './policy';
+import type { IFetchGuardHop, IFetchGuardRoute } from '../../http-request/fetcher/common/guard.ts';
+import { URLSafetyDefaults } from './common/constants.ts';
+import { URLSafetyErrors } from './common/errors.ts';
+import type { IURLSafetyPolicy } from './common/types.ts';
+import { URLPolicy } from './policy.ts';
 
 /** One guarded call: it carries the trust of the redirect chain so far, so a hop after an untrusted one never enters a trusted private origin. */
 class URLGuardRoute implements IFetchGuardRoute {

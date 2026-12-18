@@ -1,8 +1,8 @@
 import { Toggle } from '@venizia/ignis-helpers/core';
 import type { HasDefault, NotNull } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
-import { ISO_TIMESTAMP_NOW, isoTimestamp } from '../columns';
-import type { TColumnDefinitions, TTzEnricherOptions } from '../common/types';
+import { ISO_TIMESTAMP_NOW, isoTimestamp } from '../columns.ts';
+import type { TColumnDefinitions, TTzEnricherOptions } from '../common/types/index.ts';
 
 type TIsoTimestampColumn = ReturnType<typeof isoTimestamp>;
 

@@ -1,9 +1,9 @@
-import type { IdType } from '@/models';
-import type { TContext } from '@/controllers/common/types';
+import type { IdType } from '#src/models/index';
+import type { TContext } from '#src/controllers/common/types/index';
 import { type TNullable, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { Env } from 'hono';
-import type { IAuthUser } from '../../../authenticate/common/types';
-import type { TAuthorizationDomainSource } from '../constants';
+import type { IAuthUser } from '../../../authenticate/common/types/index.ts';
+import type { TAuthorizationDomainSource } from '../constants/index.ts';
 
 /** A role with a numeric `priority` (higher outranks lower) and a string `identifier`. */
 export interface IAuthorizationRole {

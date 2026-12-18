@@ -14,8 +14,8 @@ import {
 import { type Env } from 'hono';
 import type { CryptoKey, JWK } from 'jose';
 import { readFile } from 'node:fs/promises';
-import { JoseLoader } from '../../jose-loader';
-import { AbstractJWKSTokenService } from './abstract.service';
+import { JoseLoader } from '../../jose-loader/index.ts';
+import { AbstractJWKSTokenService } from './abstract.service.ts';
 
 /** Signs tokens with a private key loaded from `IJWKSIssuerOptions` and exposes the matching public keys as a JWKS via `getJWKSAsync()`. */
 export class JWKSIssuerTokenService<E extends Env = Env> extends AbstractJWKSTokenService<E> {

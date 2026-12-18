@@ -98,6 +98,9 @@
   "sideEffects": [
     "./dist/esm/index.js"
   ],
+  "imports": {
+    "#src/*": "./src/*.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/esm/index.d.ts",
@@ -210,7 +213,6 @@
     "pino-roll": "^4.0.0",
     "socket.io": "catalog:",
     "socket.io-client": "catalog:",
-    "tsc-alias": "catalog:",
     "typescript": "catalog:",
     "winston": "^3.19.0",
     "winston-daily-rotate-file": "^5.0.0",

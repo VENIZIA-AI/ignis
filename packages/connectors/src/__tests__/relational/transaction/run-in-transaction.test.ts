@@ -1,11 +1,11 @@
 import type { ITransaction } from '@venizia/ignis-kernel';
-import { IsolationLevels } from '@/relational/postgres/datasources';
-import { PostgresTransactionDouble, TransactionStates } from '@/testing';
+import { IsolationLevels } from '#src/relational/postgres/datasources/index';
+import { PostgresTransactionDouble, TransactionStates } from '#src/testing/index';
 import { getError, ApplicationError } from '@venizia/ignis-helpers/core';
 import { describe, expect, mock, spyOn, test } from 'bun:test';
-import { PostgresTransactionRepository } from './engine-fixtures';
-import { captureRejection } from './parity-suite';
-import { RecordingLogger } from './recording-logger';
+import { PostgresTransactionRepository } from './engine-fixtures.ts';
+import { captureRejection } from './parity-suite.ts';
+import { RecordingLogger } from './recording-logger.ts';
 
 /**
  * `runInTransaction` against the double, so every branch is reached without a database: the owned

@@ -1,5 +1,5 @@
-import type { TErrorScope } from '../definition';
-import type { TErrorLogLevel } from './constants';
+import type { TErrorScope } from '../definition.ts';
+import type { TErrorLogLevel } from './constants.ts';
 
 /** Resolved message a client renders. All fields always present - no null-checks downstream. */
 export type TErrorNormalized = {

@@ -1,7 +1,7 @@
 import { getError } from '@venizia/ignis-helpers/core';
 import type { Env, Hono, Schema } from 'hono';
 import { cors } from 'hono/cors';
-import type { ICORSOptions, TOrigin } from './common';
+import type { ICORSOptions, TOrigin } from './common/index.ts';
 
 /**
  * A parsed origin pattern: `scheme://*.suffix[:port]` (`subdomain` true) or `scheme://host:*` (an exact

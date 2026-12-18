@@ -1,5 +1,5 @@
-import './kernel-stub';
-import { ArtifactSources, GroupArtifactsResolver, IgnisArtifactsPlugin } from '@/bun';
+import './kernel-stub.ts';
+import { ArtifactSources, GroupArtifactsResolver, IgnisArtifactsPlugin } from '#src/bun/index';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

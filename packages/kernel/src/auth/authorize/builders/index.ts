@@ -1,3 +1,3 @@
-export * from './grant.builder';
-export * from './permission.builder';
-export * from './policy.builder';
+export * from './grant.builder.ts';
+export * from './permission.builder.ts';
+export * from './policy.builder.ts';

@@ -1,6 +1,6 @@
 // The inversion package, not the helpers barrel: a browser bundle reaches this module, and the barrel loads node builtins.
 import { getError } from '@venizia/ignis-inversion';
-import type { TGeneratedArtifactIndex, TGeneratedArtifactIndexInput } from '../generator';
+import type { TGeneratedArtifactIndex, TGeneratedArtifactIndexInput } from '../generator/index.ts';
 
 /** The application's own artifacts as the kernel's group protocol (`isArtifactGroup`), built without depending on the kernel: inlined `content` in a binary, `resolve()` from source. Reading a kind throws, so a function that walks `configs.artifacts` cannot drop it as an empty index. `TIndex` is the index type the content carries: it is inferred from what the application passes, and defaults to the bottom `TGeneratedArtifactIndex` when boot builds the group itself. */
 export class AutoArtifactGroup<

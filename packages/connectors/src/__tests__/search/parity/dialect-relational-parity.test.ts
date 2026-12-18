@@ -2,14 +2,14 @@ import { describe, expect, test } from 'bun:test';
 import type { SQL } from 'drizzle-orm';
 import { PgDialect, boolean, integer, pgTable, text, varchar } from 'drizzle-orm/pg-core';
 import { QueryOperators, type TWhere } from '@venizia/ignis-filter';
-import { MeilisearchQueryDialect } from '@/search/meilisearch/repositories/dialect/query-dialect';
-import { PostgresFilterBuilder } from '@/relational/postgres/query/filter';
-import { TypesenseQueryDialect } from '@/search/typesense/repositories/dialect/query-dialect';
+import { MeilisearchQueryDialect } from '#src/search/meilisearch/repositories/dialect/query-dialect';
+import { PostgresFilterBuilder } from '#src/relational/postgres/query/filter';
+import { TypesenseQueryDialect } from '#src/search/typesense/repositories/dialect/query-dialect';
 import type {
   ISearchCompileCapabilities,
   ISearchQueryDialect,
-} from '@/search/core/repositories/common';
-import { SearchFilterOutcomes } from '@/search/core/repositories/common';
+} from '#src/search/core/repositories/common/index';
+import { SearchFilterOutcomes } from '#src/search/core/repositories/common/index';
 
 /**
  * `dialect-parity.test.ts` pins the two SEARCH dialects against each other. This file pins the

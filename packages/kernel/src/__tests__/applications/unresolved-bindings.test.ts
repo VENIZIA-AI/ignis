@@ -1,9 +1,9 @@
-import { RESTApplication } from '@/applications/rest';
-import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
-import { service } from '@/decorators';
+import { RESTApplication } from '#src/applications/rest';
+import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/common/index';
+import { service } from '#src/decorators/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { beforeEach, describe, expect, test } from 'bun:test';
-import { BindingKey } from '@/helpers/inversion';
+import { BindingKey } from '#src/helpers/inversion/index';
 
 class ReportingApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {

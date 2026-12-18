@@ -1,2 +1,2 @@
-export * from './types';
-export * from './cluster.helper';
+export * from './types.ts';
+export * from './cluster.helper.ts';

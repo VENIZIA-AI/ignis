@@ -553,7 +553,7 @@ Default filters are automatically applied to all repository queries for a model.
 
 ```typescript
 import { model, BaseEntity } from '@venizia/ignis';
-import { postTable } from '@/schemas';
+import { postTable } from '#src/schemas';
 
 @model({
   settings: {

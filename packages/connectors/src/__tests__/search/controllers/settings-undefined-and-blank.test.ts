@@ -3,11 +3,11 @@ import '@venizia/ignis-kernel';
 
 import { describe, expect, test } from 'bun:test';
 import { model, repository } from '@venizia/ignis-kernel';
-import { SearchControllerFactory } from '@/search/core/controllers/factory';
-import { SearchConfig } from '@/search/core/controllers/settings';
-import { BaseSearchEntity, field, SearchCollectionFactory } from '@/search/core/models';
-import { DefaultSearchRepository } from '@/search/typesense/repositories';
-import { FakeSearchDataSource } from '../repositories/fake-search-connector';
+import { SearchControllerFactory } from '#src/search/core/controllers/factory';
+import { SearchConfig } from '#src/search/core/controllers/settings';
+import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
+import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
+import { FakeSearchDataSource } from '../repositories/fake-search-connector.ts';
 
 @model({ type: 'entity', name: 'settings_value_documents' })
 class SettingsDocument extends BaseSearchEntity {

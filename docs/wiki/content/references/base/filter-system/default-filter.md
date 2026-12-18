@@ -11,7 +11,7 @@ A model's `settings.query.filter` merges into every `find`/`findOne`/`findById`/
 
 ```typescript
 import { model, BaseEntity } from '@venizia/ignis';
-import { userTable } from '@/schemas';
+import { userTable } from '#src/schemas';
 
 @model({
   settings: { query: { filter: { where: { isDeleted: false }, limit: 100 } } },
@@ -32,7 +32,7 @@ export class User extends BaseEntity<typeof User.schema> {
 `settings.query.filter` takes `where`, `limit`, `offset`, `order`, `fields` and `include`. For how `settings.query.limit.default` resolves, see [Fields, Order & Pagination -> Default limit resolution](./fields-order-pagination#default-limit-resolution).
 
 ```typescript
-import { userRepository } from '@/repositories';
+import { userRepository } from '#src/repositories';
 
 await userRepository.find({ filter: { where: { status: 'active' } } });
 // WHERE "isDeleted" = false AND "status" = 'active' LIMIT 100

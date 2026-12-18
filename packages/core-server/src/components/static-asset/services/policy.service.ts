@@ -4,10 +4,13 @@ import { DurationMultipliers, Resolver } from '@venizia/ignis-helpers/common';
 import type { TValueOrAsyncResolver } from '@venizia/ignis-helpers/common';
 import { getError, UUIDHelper } from '@venizia/ignis-helpers/core';
 import { BaseService } from '@venizia/ignis-kernel';
-import { StaticAssetDefaults, StaticAssetErrors, StaticAssetTokenStages } from '../common';
-import { StaticAssetCommitToken } from '../commit/commit-token';
-import type { TStaticAssetDirectUploadOptions, TStaticAssetUploadPolicyRequest } from '../common';
-import { StaticAssetKeyScope } from '../objects/key-scope';
+import { StaticAssetDefaults, StaticAssetErrors, StaticAssetTokenStages } from '../common/index.ts';
+import { StaticAssetCommitToken } from '../commit/commit-token.ts';
+import type {
+  TStaticAssetDirectUploadOptions,
+  TStaticAssetUploadPolicyRequest,
+} from '../common/index.ts';
+import { StaticAssetKeyScope } from '../objects/key-scope.ts';
 
 /** What the client posts to the storage, plus the key it lands under and the token that commits it. */
 export type TStaticAssetUploadPolicy = IPostPolicy & { objectName: string; commitToken: string };

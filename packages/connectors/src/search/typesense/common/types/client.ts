@@ -1,7 +1,7 @@
 import type { CollectionSchema } from 'typesense/lib/Typesense/Collection';
 import type { CollectionCreateSchema } from 'typesense/lib/Typesense/Collections';
 
-import type { TImportResponse } from './search';
+import type { TImportResponse } from './search.ts';
 
 /** One Typesense server node; `protocol` falls back to `http` when omitted. */
 export interface ITypesenseNode {

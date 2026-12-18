@@ -1,6 +1,6 @@
-import { getError, type ApplicationError } from '@/modules/error';
-import { toRejectedEcho } from './echo';
-import { round } from './round';
+import { getError, type ApplicationError } from '#src/modules/error/index';
+import { toRejectedEcho } from './echo.ts';
+import { round } from './round.ts';
 
 /** A decimal number as text: optional sign, digits with an optional fraction (`5.`, `.5`), an optional exponent. The fraction is one optional group, so a long run of digits that ends in a letter fails in linear time. Hex, octal, separators, `Infinity` and `NaN` are not numbers here. */
 const DECIMAL_NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;

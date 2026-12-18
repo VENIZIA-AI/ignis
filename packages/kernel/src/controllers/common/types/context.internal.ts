@@ -3,7 +3,7 @@
 import { ConstClass, type TConstValue } from '@venizia/ignis-helpers/common';
 import type { Context, Env } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
-import type { TJSONResponse } from './context';
+import type { TJSONResponse } from './context.ts';
 
 /** The targets `req.valid()` can be asked for: the ones Hono validates. */
 export class ValidTargets extends ConstClass {

@@ -7,9 +7,9 @@
 import { AbstractEntity, MetadataRegistry } from '@venizia/ignis-kernel';
 import { afterEach, describe, expect, test, beforeEach, afterAll } from 'bun:test';
 import { pgTable, serial, text } from 'drizzle-orm/pg-core';
-import { ScopeFilter } from '@/common';
-import { BaseSearchEntity } from '@/search/core/models';
-import { useExecutionRunner } from '../testing/execution-runner';
+import { ScopeFilter } from '#src/common/index';
+import { BaseSearchEntity } from '#src/search/core/models/index';
+import { useExecutionRunner } from '../testing/execution-runner.ts';
 
 class RelationalOrder extends AbstractEntity {
   getSchema<T = unknown>(): T {

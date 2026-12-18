@@ -1,4 +1,4 @@
-import { SingletonRealm } from '../../singleton-realm';
+import { SingletonRealm } from '../../singleton-realm.ts';
 
 /** Engine-neutral: the registry is shared across connectors, so each connector narrows at its own call site. */
 export type TRelationBuilder = (opts: {

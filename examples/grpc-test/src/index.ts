@@ -1,6 +1,6 @@
-import { Application } from '@/application';
-import { ApplicationConfig } from '@/common/application-configs';
-import { EnvKeys } from '@/common/env-keys';
+import { Application } from '#src/application';
+import { ApplicationConfig } from '#src/common/application-configs';
+import { EnvKeys } from '#src/common/env-keys';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
 import { BuildInfoStamp } from '@venizia/ignis-boot/build-info';
 import { AppEnvs, LoggerFactory, Parser } from '@venizia/ignis-helpers';

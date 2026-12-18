@@ -1,7 +1,7 @@
 /** The include statement cases on a real Postgres engine (PGlite). */
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
-import { defineIncludeStatementCases } from './include-statement-cases';
+import { defineIncludeStatementCases } from './include-statement-cases.ts';
 
 // The `json` and `jsonb` type ids.
 const JSON_TYPES = [114, 3802];

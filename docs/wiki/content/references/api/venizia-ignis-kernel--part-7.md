@@ -55,7 +55,7 @@ export declare class RouteConfigResolver {
             schema: TResolvedResponseSchema<C, z.ZodObject<{
                 count: z.ZodDefault<z.ZodNumber>;
             }, z.core.$strip>>;
-            headers: import("../index.js").TResponseHeaders;
+            headers: import("../index.ts").TResponseHeaders;
         };
     };
     static resolveFindConfig<C extends ICustomizableRoutes['find'], FindSchema extends TAnyObjectSchema>(opts: {
@@ -101,7 +101,7 @@ export declare class RouteConfigResolver {
                 count: z.ZodDefault<z.ZodNumber>;
                 data: z.ZodArray<FindSchema>;
             }, z.core.$strip>, z.ZodArray<FindSchema>]>>;
-            headers: import("../index.js").TResponseHeaders;
+            headers: import("../index.ts").TResponseHeaders;
         };
     };
     static resolveFindByIdConfig<C extends ICustomizableRoutes['findById'], FindByIdSchema extends TAnyObjectSchema>(opts: {
@@ -153,7 +153,7 @@ export declare class RouteConfigResolver {
                 count: z.ZodDefault<z.ZodNumber>;
                 data: FindByIdSchema;
             }, z.core.$strip>, FindByIdSchema]>>;
-            headers: import("../index.js").TResponseHeaders;
+            headers: import("../index.ts").TResponseHeaders;
         };
     };
     static resolveFindOneConfig<C extends ICustomizableRoutes['findOne'], FindOneSchema extends TAnyObjectSchema>(opts: {
@@ -199,7 +199,7 @@ export declare class RouteConfigResolver {
                 count: z.ZodDefault<z.ZodNumber>;
                 data: FindOneSchema;
             }, z.core.$strip>, FindOneSchema]>>;
-            headers: import("../index.js").TResponseHeaders;
+            headers: import("../index.ts").TResponseHeaders;
         };
     };
     /** `serverStampedKeys` - the keys the default body leaves out. */
@@ -224,7 +224,7 @@ export declare class RouteConfigResolver {
                 count: z.ZodDefault<z.ZodNumber>;
                 data: SelectSchema;
             }, z.core.$strip>, SelectSchema]>>;
-            headers: import("../index.js").TResponseHeaders;
+            headers: import("../index.ts").TResponseHeaders;
         };
     };
     private static resolveUpdateByIdConfig;
@@ -346,7 +346,7 @@ export declare class RouteConfigResolver {
                     };
                     required: boolean | undefined;
                 } | {
-                    headers: import("../index.js").TResponseHeaders;
+                    headers: import("../index.ts").TResponseHeaders;
                     description: string;
                     content: {
                         "application/json": {
@@ -435,7 +435,7 @@ export declare class RouteConfigResolver {
                     };
                     required: boolean | undefined;
                 } | {
-                    headers: import("../index.js").TResponseHeaders;
+                    headers: import("../index.ts").TResponseHeaders;
                     description: string;
                     content: {
                         "application/json": {
@@ -531,7 +531,7 @@ export declare class RouteConfigResolver {
                     };
                     required: boolean | undefined;
                 } | {
-                    headers: import("../index.js").TResponseHeaders;
+                    headers: import("../index.ts").TResponseHeaders;
                     description: string;
                     content: {
                         "application/json": {
@@ -620,7 +620,7 @@ export declare class RouteConfigResolver {
                     };
                     required: boolean | undefined;
                 } | {
-                    headers: import("../index.js").TResponseHeaders;
+                    headers: import("../index.ts").TResponseHeaders;
                     description: string;
                     content: {
                         "application/json": {

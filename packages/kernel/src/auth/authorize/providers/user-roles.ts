@@ -1,4 +1,4 @@
-import type { IAuthUser } from '../../authenticate/common/types';
+import type { IAuthUser } from '../../authenticate/common/types/index.ts';
 
 /** The role names of a user, whether its roles are strings or objects with an identifier, a name or an id. */
 export const extractUserRoles = (opts: { user: IAuthUser }): string[] => {

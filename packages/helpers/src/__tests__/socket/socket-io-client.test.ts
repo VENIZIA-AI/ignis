@@ -4,7 +4,7 @@ import {
   SocketIOClientHelper,
   SocketIOClientStates,
   SocketIOConstants,
-} from '@/modules/socket/socket-io';
+} from '#src/modules/socket/socket-io/index';
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import { createServer, type Server as HTTPServer } from 'node:http';
 import type { AddressInfo } from 'node:net';

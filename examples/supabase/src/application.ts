@@ -1,5 +1,5 @@
 // The application class. `src/index.ts` starts it; the smoke test boots the same class.
-import { EnvironmentKeys } from '@/common/environments';
+import { EnvironmentKeys } from '#src/common/environments';
 import {
   APIReferenceComponent,
   AuthenticateBindingKeys,
@@ -13,7 +13,7 @@ import {
   JWSAuthenticationStrategy,
 } from '@venizia/ignis';
 import { AppEnvs, Parser } from '@venizia/ignis-helpers';
-import { getJWTClaims } from '@/common/jwt-claims';
+import { getJWTClaims } from '#src/common/jwt-claims';
 import appInfo from '../package.json';
 
 export class Application extends BaseApplication {

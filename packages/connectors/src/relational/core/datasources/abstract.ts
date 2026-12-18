@@ -1,6 +1,6 @@
-import { DuckTyping } from '@/common/internal';
-import type { IRelationalTransaction } from '@/relational/core/datasources/common';
-import type { IConnectorDriver } from '@/relational/core/drivers';
+import { DuckTyping } from '#src/common/internal/index';
+import type { IRelationalTransaction } from '#src/relational/core/datasources/common/index';
+import type { IConnectorDriver } from '#src/relational/core/drivers/index';
 import type { TClass } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { IDataSourceOpening, ITransaction, TAnyDataSourceSchema } from '@venizia/ignis-kernel';

@@ -6,11 +6,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Modular } from '@venizia/ignis-helpers';
 import { BodyLimits, ControllerTransports, MetadataRegistry } from '@venizia/ignis-kernel';
-import { BaseGRPCController } from '@/controllers/grpc/base';
-import type { IConnectRPCModule } from '@/controllers/grpc/common/types';
+import { BaseGRPCController } from '#src/controllers/grpc/base';
+import type { IConnectRPCModule } from '#src/controllers/grpc/common/types';
 import { GRPC } from '@venizia/ignis-helpers/common';
 import type { ConnectRouter, Interceptor } from '@connectrpc/connect';
-import type { IGRPCComponentConfig } from '@/components/controller/grpc';
+import type { IGRPCComponentConfig } from '#src/components/controller/grpc/index';
 import type { UniversalHandler } from '@connectrpc/connect/protocol';
 
 /** A router that only records that a service was registered on it. */

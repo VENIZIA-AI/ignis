@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { MeilisearchConnector } from '@/search/meilisearch/connector';
-import { FakeMeilisearchClient } from './fake-client';
-import { captureRejection } from './test-helpers';
+import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
+import { FakeMeilisearchClient } from './fake-client.ts';
+import { captureRejection } from './test-helpers.ts';
 
 describe('MeilisearchConnector create - a null primary key', () => {
   test('is refused and nothing is written', async () => {

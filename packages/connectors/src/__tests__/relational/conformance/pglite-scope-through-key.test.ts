@@ -9,12 +9,17 @@ import {
 } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { pgTable, serial, text } from 'drizzle-orm/pg-core';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { many, ModelFactory, one, RelationDeclaration } from '@/relational/postgres/models';
-import { PGliteDefaultRepository } from './pglite-repositories';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import {
+  many,
+  ModelFactory,
+  one,
+  RelationDeclaration,
+} from '#src/relational/postgres/models/index';
+import { PGliteDefaultRepository } from './pglite-repositories.ts';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /**
  * A child that points at a parent column which is NOT unique (`code` repeats across merchants): the write check

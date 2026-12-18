@@ -1,13 +1,13 @@
 import 'reflect-metadata';
 
 import { beforeEach, describe, expect, test } from 'bun:test';
-import { Binding } from '../modules/binding/binding';
-import { BindingScopes, BindingValueTypes } from '../modules/binding/common/constants';
-import type { IProvider } from '../modules/binding/common/types';
-import type { IContainer } from '../modules/container/common/types';
-import { Container } from '../modules/container/container';
-import { inject } from '../modules/metadata/injectors';
-import { BindingKey } from '@/modules/binding/common/constants';
+import { Binding } from '../modules/binding/binding.ts';
+import { BindingScopes, BindingValueTypes } from '../modules/binding/common/constants.ts';
+import type { IProvider } from '../modules/binding/common/types.ts';
+import type { IContainer } from '../modules/container/common/types.ts';
+import { Container } from '../modules/container/container.ts';
+import { inject } from '../modules/metadata/injectors.ts';
+import { BindingKey } from '#src/modules/binding/common/constants';
 
 class Greeter {
   greet(): string {

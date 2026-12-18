@@ -4,19 +4,19 @@ import { RequestFilterParts } from '@venizia/ignis-kernel/repository';
 import type { TFields, TFilter, TLockOptions, TWhere } from '@venizia/ignis-kernel';
 import { AbstractRepository } from '@venizia/ignis-kernel/repository';
 import { DEFAULT_MAX_LIMIT } from '@venizia/ignis-kernel/repository';
-import { SearchErrors } from '@/search/core/common';
+import { SearchErrors } from '#src/search/core/common/index';
 import { ApplicationError, getError } from '@venizia/ignis-helpers/core';
-import type { AbstractSearchDataSource } from '@/search/core/datasources';
-import type { BaseSearchEntity } from '@/search/core/models';
+import type { AbstractSearchDataSource } from '#src/search/core/datasources/index';
+import type { BaseSearchEntity } from '#src/search/core/models/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TClass } from '@venizia/ignis-helpers/common';
 import type {
   ISearchQuery,
   ISearchQueryDialect,
   TCompiledWhere,
-} from '@/search/core/repositories/common';
-import { SearchFilterOutcomes } from '@/search/core/repositories/common';
-import { SearchDialect } from '@/search/core/repositories/common/dialect';
+} from '#src/search/core/repositories/common/index';
+import { SearchFilterOutcomes } from '#src/search/core/repositories/common/index';
+import { SearchDialect } from '#src/search/core/repositories/common/dialect';
 
 /** The order a search query reads a filter in: `build` reads the order entries, then the caller's where is compiled. */
 const SEARCH_READ_ORDER: ReadonlyArray<TRequestFilterPart> = [

@@ -1,6 +1,6 @@
 import 'reflect-metadata';
-import type { IAuthorizationSpec } from '@/auth/authorize/common/types';
-import { RouteConfigResolver } from '@/controllers/factory/definition';
+import type { IAuthorizationSpec } from '#src/auth/authorize/common/types/index';
+import { RouteConfigResolver } from '#src/controllers/factory/definition';
 import { describe, expect, test } from 'bun:test';
 
 const READ_SPEC: IAuthorizationSpec = { action: 'read', resource: 'asset' };

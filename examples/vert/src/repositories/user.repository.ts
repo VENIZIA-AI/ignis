@@ -1,5 +1,5 @@
-import { PostgresDataSource } from '@/datasources/postgres.datasource';
-import { User, type userTable } from '@/models/entities';
+import { PostgresDataSource } from '#src/datasources/postgres.datasource';
+import { User, type userTable } from '#src/models/entities/index';
 import { repository } from '@venizia/ignis';
 import { PersistableRepository } from '@venizia/ignis-connectors/postgres';
 

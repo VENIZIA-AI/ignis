@@ -1,17 +1,22 @@
 import { BaseHelper, getError, RequestIdGenerator, Parser } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { BFFEnvelope } from '@/envelope/encode';
-import { BFFEnvelopeGuard } from '@/envelope/guard';
-import type { IBFFRequestEnvelope } from '@/envelope/common';
-import type { IBFFTransport } from '../common/types';
-import { WorkerBFFTransport } from '../worker';
-import { BFFRoles, ChannelMessageTypes, DEFAULT_CHANNEL_NAME, DEFAULT_TIMEOUT_MS } from './common';
+import { BFFEnvelope } from '#src/envelope/encode';
+import { BFFEnvelopeGuard } from '#src/envelope/guard';
+import type { IBFFRequestEnvelope } from '#src/envelope/common/index';
+import type { IBFFTransport } from '../common/types.ts';
+import { WorkerBFFTransport } from '../worker.ts';
+import {
+  BFFRoles,
+  ChannelMessageTypes,
+  DEFAULT_CHANNEL_NAME,
+  DEFAULT_TIMEOUT_MS,
+} from './common/index.ts';
 import type {
   IPendingRequest,
   ISharedBFFTransportOptions,
   TBFFRole,
   TChannelMessage,
-} from './common';
+} from './common/index.ts';
 
 /**
  * One BFF for every tab of an origin, instead of one per tab.

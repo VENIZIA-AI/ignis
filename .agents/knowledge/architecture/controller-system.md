@@ -41,7 +41,7 @@ application does unless `configs.transports` says otherwise. Do not model it as 
 core, at `packages/core-server/src/controllers/grpc`, where a parallel `AbstractGRPCController` /
 `BaseGRPCController` pair sits: its peers are loaded through `node:module`, so it can never
 be browser-pure. `packages/core-server/src/controllers/index.ts` re-exports the kernel
-barrel, so `@/base/controllers` and the `@venizia/ignis` root entrypoint still resolve every moved
+barrel, so `#src/base/controllers` and the `@venizia/ignis` root entrypoint still resolve every moved
 symbol.
 
 How an RPC runs: [gRPC request path](/architecture/grpc-request-path.md).

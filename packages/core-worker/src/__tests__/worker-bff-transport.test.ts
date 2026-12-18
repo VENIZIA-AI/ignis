@@ -2,12 +2,12 @@ import { describe, expect, spyOn, test } from 'bun:test';
 import assert from 'node:assert';
 import path from 'node:path';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { WorkerBFFTransport } from '@/transport/worker';
+import { WorkerBFFTransport } from '#src/transport/worker';
 import type {
   IBFFErrorEnvelope,
   IBFFRequestEnvelope,
   IBFFResponseEnvelope,
-} from '@/envelope/common';
+} from '#src/envelope/common/index';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { Spawn } from '@venizia/dev-configs/testing';
 

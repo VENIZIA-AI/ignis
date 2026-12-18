@@ -6,7 +6,7 @@ import {
   PersistableRepository,
   ReadableRepository,
   SoftDeletableRepository,
-} from '@/relational/postgres';
+} from '#src/relational/postgres/index';
 
 const usersTable = pgTable('users', {
   id: serial('id').primaryKey(),

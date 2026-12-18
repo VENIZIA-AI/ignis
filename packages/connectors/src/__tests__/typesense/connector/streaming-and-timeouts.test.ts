@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { TypesenseImportActions } from '@/search/typesense/common';
-import { TypesenseConnector } from '@/search/typesense/connector';
-import { createFakeClient, makeHelper } from './fake-client';
+import { TypesenseImportActions } from '#src/search/typesense/common/index';
+import { TypesenseConnector } from '#src/search/typesense/connector/index';
+import { createFakeClient, makeHelper } from './fake-client.ts';
 
 const collect = async (opts: { lines: AsyncIterable<string> }): Promise<string[]> => {
   const lines: string[] = [];

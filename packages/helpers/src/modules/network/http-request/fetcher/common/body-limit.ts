@@ -1,8 +1,8 @@
-import { HTTP } from '@/common/constants/http';
-import { getError } from '@/modules/error';
+import { HTTP } from '#src/common/constants/http';
+import { getError } from '#src/modules/error/index';
 import type { ApplicationError } from '@venizia/ignis-inversion';
-import { URLSafetyErrors } from '@/modules/network/url/safety/common/errors';
-import { URLSafetyDefaults } from '@/modules/network/url/safety/common/constants';
+import { URLSafetyErrors } from '#src/modules/network/url/safety/common/errors';
+import { URLSafetyDefaults } from '#src/modules/network/url/safety/common/constants';
 
 /** The largest body a call accepts when it names no `maxBytes` of its own. */
 const DEFAULT_MAX_BYTES = URLSafetyDefaults.MAX_BYTES;

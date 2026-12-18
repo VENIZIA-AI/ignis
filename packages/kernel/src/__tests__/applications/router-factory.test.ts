@@ -1,7 +1,7 @@
-import { RESTApplication } from '@/applications';
-import type { IApplicationConfigs, IApplicationInfo } from '@/applications';
-import { RouterFactories } from '@/applications/router-factory';
-import { AbstractRESTController } from '@/controllers/rest/abstract';
+import { RESTApplication } from '#src/applications/index';
+import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/index';
+import { RouterFactories } from '#src/applications/router-factory';
+import { AbstractRESTController } from '#src/controllers/rest/abstract';
 import { OpenAPIHono } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';

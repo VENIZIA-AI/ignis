@@ -12,12 +12,12 @@ import {
 } from '@venizia/ignis-kernel';
 import type { TRepositoryDataObject, TRepositoryPersistObject } from '@venizia/ignis-kernel';
 import { integer, pgTable, text } from 'drizzle-orm/pg-core';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
-import { BaseSearchEntity, SearchCollectionFactory, field } from '@/search/core/models';
-import { SearchControllerFactory } from '@/search/core/controllers/factory';
-import { DefaultSearchRepository } from '@/search/typesense/repositories';
-import { FakeSearchDataSource } from '../search/repositories/fake-search-connector';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { DefaultCRUDRepository } from '#src/relational/postgres/repositories/index';
+import { BaseSearchEntity, SearchCollectionFactory, field } from '#src/search/core/models/index';
+import { SearchControllerFactory } from '#src/search/core/controllers/factory';
+import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
+import { FakeSearchDataSource } from '../search/repositories/fake-search-connector.ts';
 
 type TEqual<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;

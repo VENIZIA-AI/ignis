@@ -1,4 +1,4 @@
-import type { TRouteContext } from '@/controllers';
+import type { TRouteContext } from '#src/controllers/index';
 import { z } from '@hono/zod-openapi';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
@@ -8,16 +8,16 @@ import {
   StaticAssetRouteKeys,
   type TStaticAssetUploadPolicyFile,
   type TStaticAssetUploadPolicyRequest,
-} from '../../common';
+} from '../../common/index.ts';
 import {
   type IStaticAssetRoute,
   type IStaticAssetRouteEnv,
   StaticAssetFeatures,
   StaticAssetRoute,
-} from './context';
-import { StaticAssetDefinition } from './definition';
-import { StaticAssetLabel, UploadLabelsSchema } from './labels';
-import { MetaLinkOutcomeSchema } from './upload';
+} from './context.ts';
+import { StaticAssetDefinition } from './definition.ts';
+import { StaticAssetLabel, UploadLabelsSchema } from './labels.ts';
+import { MetaLinkOutcomeSchema } from './upload.ts';
 
 class StaticAssetDirectUploadGuard {
   static require(opts: { env: IStaticAssetRouteEnv }) {

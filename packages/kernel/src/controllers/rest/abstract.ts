@@ -1,20 +1,20 @@
-import { AuthenticationModes } from '@/auth/authenticate/common/constants';
-import { authenticate as authenticateFn } from '@/auth/authenticate/middlewares/authenticate.middleware';
-import type { IAuthorizationSpec } from '@/auth/authorize/common/types';
-import { authorize as authorizeFn } from '@/auth/authorize/middlewares/authorize.middleware';
-import { FormBodyMiddleware } from '@/middlewares/form-body/form-body.middleware';
-import { AuthenticationStrategyRegistry } from '@/auth/authenticate/strategies/strategy-registry';
-import { DroppedRouteDecorators } from '@/decorators/routes/common';
-import { MetadataRegistry } from '@/helpers/inversion/registry';
-import { RoutePathScopes, type TRoutePathScope } from '@/controllers/common/constants';
-import { OpenAPIResponse } from '@/models/common';
+import { AuthenticationModes } from '#src/auth/authenticate/common/constants/index';
+import { authenticate as authenticateFn } from '#src/auth/authenticate/middlewares/authenticate.middleware';
+import type { IAuthorizationSpec } from '#src/auth/authorize/common/types/index';
+import { authorize as authorizeFn } from '#src/auth/authorize/middlewares/authorize.middleware';
+import { FormBodyMiddleware } from '#src/middlewares/form-body/form-body.middleware';
+import { AuthenticationStrategyRegistry } from '#src/auth/authenticate/strategies/strategy-registry';
+import { DroppedRouteDecorators } from '#src/decorators/routes/common';
+import { MetadataRegistry } from '#src/helpers/inversion/registry';
+import { RoutePathScopes, type TRoutePathScope } from '#src/controllers/common/constants';
+import { OpenAPIResponse } from '#src/models/common/index';
 import type { Hook } from '@hono/zod-openapi';
 import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
 import type { RouteConfig as HonoRouteConfig } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import type { Env, Schema, TypedResponse } from 'hono';
-import { RouterFactories } from '@/applications/router-factory';
+import { RouterFactories } from '#src/applications/router-factory';
 import type {
   IAuthRouteConfig,
   IBindRouteOptions,
@@ -23,7 +23,7 @@ import type {
   IDefineRouteOptions,
   TRouteHandler,
   TContextOf,
-} from '../common/types';
+} from '../common/types/index.ts';
 
 // Loading this module makes the application's routers `OpenAPIHono` (see `RouterFactories`).
 RouterFactories.registerOpenAPI({

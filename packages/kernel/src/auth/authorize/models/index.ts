@@ -1,1 +1,1 @@
-export * from './authorization-role.model';
+export * from './authorization-role.model.ts';

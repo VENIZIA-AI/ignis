@@ -1,8 +1,8 @@
 import { afterAll, describe, expect, test } from 'bun:test';
 import { Rejection } from '@venizia/dev-configs/testing';
-import { TypesenseConnector } from '@/search/typesense/connector';
-import { TypesenseImportActions } from '@/search/typesense/common';
-import { makeHelper } from './fake-client';
+import { TypesenseConnector } from '#src/search/typesense/connector/index';
+import { TypesenseImportActions } from '#src/search/typesense/common/index';
+import { makeHelper } from './fake-client.ts';
 
 const importParamsOf = (fake: { calls: Array<{ op: string; args: unknown[] }> }) => {
   return fake.calls.find((call) => {

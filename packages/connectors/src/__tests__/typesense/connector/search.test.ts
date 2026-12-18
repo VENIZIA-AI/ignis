@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'bun:test';
-import { makeHelper } from './fake-client';
+import { makeHelper } from './fake-client.ts';
 
 describe('TypesenseConnector search', () => {
   test('search returns the raw engine result', async () => {

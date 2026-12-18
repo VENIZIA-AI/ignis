@@ -1,11 +1,11 @@
-import type { IApplicationInfo } from '@/applications/common';
-import { RESTApplication } from '@/applications/rest';
-import { BaseComponent } from '@/components';
-import { BaseConfiguration } from '@/configurations';
-import { configuration, provide } from '@/decorators';
+import type { IApplicationInfo } from '#src/applications/common/index';
+import { RESTApplication } from '#src/applications/rest';
+import { BaseComponent } from '#src/components/index';
+import { BaseConfiguration } from '#src/configurations/index';
+import { configuration, provide } from '#src/decorators/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
-import { BindingKey } from '@/helpers/inversion';
+import { BindingKey } from '#src/helpers/inversion/index';
 
 class TestApplication extends RESTApplication {
   readonly executionLog: string[] = [];

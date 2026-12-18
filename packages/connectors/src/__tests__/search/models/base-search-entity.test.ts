@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'bun:test';
 import { z } from '@hono/zod-openapi';
 
-import { BaseSearchEntity, SearchCollectionFactory, field } from '@/search/core/models';
+import { BaseSearchEntity, SearchCollectionFactory, field } from '#src/search/core/models/index';
 import { SchemaTypes } from '@venizia/ignis-kernel';
 
 class ProductDocument extends BaseSearchEntity {

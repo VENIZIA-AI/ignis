@@ -1,5 +1,5 @@
 import type { TConstValue } from '@venizia/ignis-helpers/common';
-import type { ApplicationErrorTypes } from '../definition';
+import type { ApplicationErrorTypes } from '../definition.ts';
 
 /** A Postgres error as every driver reports it, under one set of names. Only `code` is always there; the rest is what the server sent for that error. */
 export interface IPostgresError {

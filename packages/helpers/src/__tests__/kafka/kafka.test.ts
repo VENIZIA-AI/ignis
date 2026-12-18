@@ -7,7 +7,7 @@ import {
   KafkaDefaults,
   KafkaGroupProtocol,
   KafkaProducerHelper,
-} from '@/modules/queue/kafka';
+} from '#src/modules/queue/kafka/index';
 import { Admin, Consumer, Producer } from '@platformatic/kafka';
 import { describe, expect, test } from 'bun:test';
 

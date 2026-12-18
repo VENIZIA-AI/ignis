@@ -9,7 +9,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import util from 'node:util';
-import { BaseLogger, type ILogger, type TLogLevel } from '@/modules/logger';
+import { BaseLogger, type ILogger, type TLogLevel } from '#src/modules/logger/index';
 import {
   type IBucketInfo,
   type IBucketRef,
@@ -19,10 +19,10 @@ import {
   type IObjectLocation,
   type IObjectRef,
   type IUploadFile,
-} from '@/modules';
-import { BaseStorageHelper } from '@/modules/storage/base';
-import { BunS3Helper } from '@/modules/storage/bun-s3';
-import { DiskHelper } from '@/modules/storage/disk';
+} from '#src/modules/index';
+import { BaseStorageHelper } from '#src/modules/storage/base';
+import { BunS3Helper } from '#src/modules/storage/bun-s3/index';
+import { DiskHelper } from '#src/modules/storage/disk/index';
 import { type Readable } from 'node:stream';
 
 /** Every line the helper wrote, formatted the way a provider formats it (`util.format`). */

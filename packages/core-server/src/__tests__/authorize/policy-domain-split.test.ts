@@ -7,7 +7,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { AuthorizationDomainScopes, AuthorizationPolicyBuilder } from '@venizia/ignis-kernel';
 import { beforeAll, afterAll, describe, expect, test } from 'bun:test';
-import { AuthModelColumn } from '@/components/auth/models/entities/columns';
+import { AuthModelColumn } from '#src/components/auth/models/entities/columns';
 
 const SUBJECT = { type: 'User', id: 'u1' };
 const PERMISSION = { type: 'Permission', id: 'p1' };

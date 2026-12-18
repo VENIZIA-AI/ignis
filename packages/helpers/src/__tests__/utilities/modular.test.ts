@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import { ApplicationError } from '@/modules/error';
-import type { ILogger } from '@/modules/logger';
-import { LoggerFactory } from '@/modules/logger';
-import { Modular } from '@/modules/modular';
+import { ApplicationError } from '#src/modules/error/index';
+import type { ILogger } from '#src/modules/logger/index';
+import { LoggerFactory } from '#src/modules/logger/index';
+import { Modular } from '#src/modules/modular/index';
 
 describe('Modular.load', () => {
   test('resolves a really-installed module through the function boundary', async () => {

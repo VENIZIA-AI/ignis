@@ -1,6 +1,10 @@
 /** LIVE Kafka integration tests, gated on APP_ENV_KAFKA_BROKERS (+ SASL vars) so they auto-skip when unconfigured; a per-test timeout makes a hung path fail loudly instead of stalling the runner. */
 
-import { KafkaAdminHelper, KafkaConsumerHelper, KafkaProducerHelper } from '@/modules/queue/kafka';
+import {
+  KafkaAdminHelper,
+  KafkaConsumerHelper,
+  KafkaProducerHelper,
+} from '#src/modules/queue/kafka/index';
 import type { SASLOptions } from '@platformatic/kafka';
 import { stringDeserializer, stringSerializer } from '@platformatic/kafka';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';

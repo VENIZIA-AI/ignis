@@ -1,5 +1,5 @@
 import { getError } from '@venizia/ignis-helpers/core';
-import type { IBFFTransport } from './common/types';
+import type { IBFFTransport } from './common/types.ts';
 
 type TFetch = typeof globalThis.fetch;
 

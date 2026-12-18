@@ -1,7 +1,7 @@
-import { EnvKeys } from '@/common/env-keys';
-import { Roles } from '@/common/roles';
-import { NoteRepository } from '@/repositories/note.repository';
-import { UserRepository } from '@/repositories/user.repository';
+import { EnvKeys } from '#src/common/env-keys';
+import { Roles } from '#src/common/roles';
+import { NoteRepository } from '#src/repositories/note.repository';
+import { UserRepository } from '#src/repositories/user.repository';
 import { BaseService, inject, service } from '@venizia/ignis';
 import { AppEnvs } from '@venizia/ignis-helpers';
 

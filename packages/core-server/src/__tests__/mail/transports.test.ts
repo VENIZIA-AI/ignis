@@ -6,13 +6,13 @@ import {
   type INodemailerTransporter,
   type TAmazonSESClient,
   type TAmazonSESConfig,
-} from '@/components/mail/common';
+} from '#src/components/mail/common/index';
 import {
   AmazonSESTransportHelper,
   MailgunTransportHelper,
   NodemailerTransportHelper,
-} from '@/components/mail/helpers/transporters';
-import { catchApplicationError, catchError, wrongShape } from './fakes';
+} from '#src/components/mail/helpers/transporters/index';
+import { catchApplicationError, catchError, wrongShape } from './fakes.ts';
 
 /** `nodemailer` and `mailgun.js` are OPTIONAL peers not installed here, so both helpers are exercised through their client-factory seam - no SMTP socket or Mailgun HTTP call is ever made. */
 

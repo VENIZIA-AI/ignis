@@ -1,12 +1,12 @@
-import type { TContext } from '@/controllers/common/types';
-import type { IdType } from '@/models/common';
+import type { TContext } from '#src/controllers/common/types/index';
+import type { IdType } from '#src/models/common/index';
 import type { Env, MiddlewareHandler } from 'hono';
 import type {
   TChangePasswordRequest,
   TSignInRequest,
   TSignUpRequest,
-} from '../../../models/requests';
-import type { TAuthMode } from '../constants';
+} from '../../../models/requests/index.ts';
+import type { TAuthMode } from '../constants/index.ts';
 
 /** The authenticated identity a strategy returns and the request context stores. Carries at least `userId`. */
 export interface IAuthUser {

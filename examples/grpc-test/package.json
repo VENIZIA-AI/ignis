@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "description": "IGNIS gRPC reference: all four call kinds on Connect, gRPC-Web and native gRPC, with JWT, role policy and a row scope",
+  "imports": {
+    "#src/*": "./src/*.js"
+  },
   "scripts": {
     "server:dev": "bun run web:build && NODE_ENV=development APP_ENV_LOGGER_FOLDER_PATH=./app_data/logs bun run src/index.ts",
     "web:build": "bun scripts/web-build.ts",
@@ -43,7 +46,6 @@
     "eslint": "catalog:",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
-    "tsc-alias": "catalog:",
     "typescript": "catalog:"
   },
   "engines": {

@@ -1,8 +1,12 @@
 import type { IExtraOptions } from '@venizia/ignis-kernel';
-import type { IRelationalDataSource } from '@/relational/core/datasources/common';
-import type { TTableInsert, TTableObject, TTableSchemaWithId } from '@/relational/core/models';
-import type { IRelationalExtraOptions } from './common';
-import { PersistableRelationalRepository } from './persistable';
+import type { IRelationalDataSource } from '#src/relational/core/datasources/common/index';
+import type {
+  TTableInsert,
+  TTableObject,
+  TTableSchemaWithId,
+} from '#src/relational/core/models/index';
+import type { IRelationalExtraOptions } from './common/index.ts';
+import { PersistableRelationalRepository } from './persistable.ts';
 
 /** Recommended base class for most repositories - full CRUD. Engine-neutral: an engine binds `ExtraOptions` and `TDataSource` by subclassing, the way `DefaultCRUDRepository` does for Postgres. */
 export class DefaultRelationalRepository<

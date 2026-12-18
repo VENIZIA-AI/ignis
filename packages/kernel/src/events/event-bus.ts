@@ -1,5 +1,5 @@
 import { Value } from '@venizia/ignis-helpers/common';
-import type { Container } from '@/helpers/inversion/container';
+import type { Container } from '#src/helpers/inversion/container';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   BaseHelper,
@@ -9,12 +9,12 @@ import {
   RetryJitterModes,
   ExecutionFrames,
 } from '@venizia/ignis-helpers/core';
-import { EventDispatchRetry, EventHandlerTypes } from './common/constants';
+import { EventDispatchRetry, EventHandlerTypes } from './common/constants.ts';
 import type {
   IDomainEvent,
   IEventHandlerRetryOptions,
   TEventHandlerReference,
-} from './common/types';
+} from './common/types.ts';
 
 /** One `register`ed handler, resolved to concrete retry numbers and a ready-to-call invoker -
  * `EventDispatchRetry`'s defaults already applied and `handler`'s shape already resolved, so

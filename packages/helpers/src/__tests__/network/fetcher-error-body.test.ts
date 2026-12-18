@@ -2,9 +2,9 @@
 
 import { afterAll, describe, expect, test } from 'bun:test';
 import { Rejection } from '@venizia/dev-configs/testing';
-import { HTTP } from '@/common/constants/http';
-import { NativeFetcher } from '@/modules/network/http-request/fetcher/native-fetcher';
-import { URLFetchError } from '@/modules/network/url/safety/common/errors';
+import { HTTP } from '#src/common/constants/http';
+import { NativeFetcher } from '#src/modules/network/http-request/fetcher/native-fetcher';
+import { URLFetchError } from '#src/modules/network/url/safety/common/errors';
 
 const server = Bun.serve({
   port: 0,

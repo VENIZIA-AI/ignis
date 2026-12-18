@@ -1,4 +1,4 @@
-import { BindingKey } from '@/helpers/inversion';
+import { BindingKey } from '#src/helpers/inversion/index';
 
 /** Options of the REST component. Currently has no keys. */
 export interface IRESTComponentConfig {}

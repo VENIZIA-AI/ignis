@@ -1,7 +1,7 @@
 import { TokenUIDHelper, UIDTokenEncodings } from '@venizia/ignis-helpers/core';
-import type { IMailAttachment, IMailMessage } from '../common';
-import { MailMessage } from './message';
-import { MailAttachment } from './attachment';
+import type { IMailAttachment, IMailMessage } from '../common/index.ts';
+import { MailMessage } from './message.ts';
+import { MailAttachment } from './attachment.ts';
 
 const CRLF = '\r\n';
 const BASE64_LINE_LENGTH = 76;

@@ -1,5 +1,5 @@
-import { ConstClass } from '@/common/const-class';
-import type { TConstValue } from '@/common';
+import { ConstClass } from '#src/common/const-class';
+import type { TConstValue } from '#src/common/index';
 
 /** Consumer group protocol: `classic` or `consumer`. */
 export class KafkaGroupProtocol extends ConstClass {

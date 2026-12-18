@@ -1,10 +1,10 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/applications';
+import { BaseApplication } from '#src/applications/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { Execution, ExecutionModes, getError } from '@venizia/ignis-helpers/core';
 import { CoreBindings, inject, type IApplicationInfo } from '@venizia/ignis-kernel';
-import { timed } from '../helpers/timed';
+import { timed } from '../helpers/timed.ts';
 import { heapStats } from 'bun:jsc';
 import { describe, expect, test } from 'bun:test';
 import { setTimeout as delay } from 'node:timers/promises';

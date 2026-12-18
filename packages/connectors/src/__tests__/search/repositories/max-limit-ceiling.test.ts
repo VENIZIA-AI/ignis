@@ -2,11 +2,11 @@ import { describe, expect, test } from 'bun:test';
 import type { TClass } from '@venizia/ignis-helpers/common';
 import { model } from '@venizia/ignis-kernel';
 import { DEFAULT_MAX_LIMIT } from '@venizia/ignis-kernel';
-import { BaseSearchEntity, SearchCollectionFactory, field } from '@/search/core/models';
-import { DefaultSearchRepository } from '@/search/core/repositories';
-import { SearchModes } from '@/search/core/repositories/common';
+import { BaseSearchEntity, SearchCollectionFactory, field } from '#src/search/core/models/index';
+import { DefaultSearchRepository } from '#src/search/core/repositories/index';
+import { SearchModes } from '#src/search/core/repositories/common/index';
 import { Rejection } from '@venizia/dev-configs/testing';
-import { FakeSearchDataSource } from './fake-search-connector';
+import { FakeSearchDataSource } from './fake-search-connector.ts';
 
 /**
  * TWO CEILINGS, TWO LAYERS, TWO REASONS.

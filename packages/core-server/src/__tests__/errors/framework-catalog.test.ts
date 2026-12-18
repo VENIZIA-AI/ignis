@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import { getError, MessageCode } from '@venizia/ignis-helpers/core';
-import { RequestErrors } from '@/middlewares';
+import { RequestErrors } from '#src/middlewares/index';
 import { RepositoryErrors } from '@venizia/ignis-kernel';
 import { AuthenticationErrors } from '@venizia/ignis-kernel';
 import { AuthorizationErrors } from '@venizia/ignis-kernel';
-import { MailErrors } from '@/components/mail/common';
-import { StaticAssetErrors } from '@/components/static-asset/common';
+import { MailErrors } from '#src/components/mail/common/index';
+import { StaticAssetErrors } from '#src/components/static-asset/common/index';
 import { SearchErrors } from '@venizia/ignis-connectors/search';
 
 const CATALOGS = {

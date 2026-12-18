@@ -1,2 +1,2 @@
-export * from './driver';
-export * from './errors';
+export * from './driver.ts';
+export * from './errors.ts';

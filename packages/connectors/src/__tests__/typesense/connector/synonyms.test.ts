@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'bun:test';
-import { makeHelper } from './fake-client';
+import { makeHelper } from './fake-client.ts';
 
 describe('TypesenseConnector synonym sets', () => {
   test('upsertSynonymSet upserts items (multi-way, no root) via synonymSets(name).upsert', async () => {

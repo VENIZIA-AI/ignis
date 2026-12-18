@@ -1,8 +1,8 @@
-import type { TAuthMode, TAuthStrategy } from '@/auth/authenticate/common';
-import type { IAuthorizationSpec } from '@/auth/authorize/common/types';
-import type { ControllerTransports } from '@/controllers/common/constants';
+import type { TAuthMode, TAuthStrategy } from '#src/auth/authenticate/common/index';
+import type { IAuthorizationSpec } from '#src/auth/authorize/common/types/index';
+import type { ControllerTransports } from '#src/controllers/common/constants';
 import type { TGRPCMethod } from '@venizia/ignis-helpers/common';
-import type { IArtifactRegistrationOptions } from './artifact';
+import type { IArtifactRegistrationOptions } from './artifact.ts';
 
 interface IBaseControllerMetadata extends IArtifactRegistrationOptions {
   tags?: string[];

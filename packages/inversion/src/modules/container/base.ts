@@ -1,9 +1,14 @@
-import { type TBindingKey, type TClass, type TInjectTarget, type TNullable } from '@/common/types';
-import { Resolver } from '@/common/resolver';
-import { Binding } from '../binding/binding';
-import { getError } from '../error';
-import { metadataRegistry } from '../registry/registry';
-import { AbstractContainer } from './abstract';
+import {
+  type TBindingKey,
+  type TClass,
+  type TInjectTarget,
+  type TNullable,
+} from '#src/common/types';
+import { Resolver } from '#src/common/resolver';
+import { Binding } from '../binding/binding.ts';
+import { getError } from '../error/index.ts';
+import { metadataRegistry } from '../registry/registry.ts';
+import { AbstractContainer } from './abstract.ts';
 
 /** A dependency graph nests far less than this; deeper is all but certainly a cycle, and is checked. */
 const CYCLE_CHECK_DEPTH = 64;

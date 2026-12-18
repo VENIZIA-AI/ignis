@@ -32,9 +32,9 @@
     "lib": ["ES2025", "DOM", "DOM.Iterable"],
     "types": ["vite/client"],
 
-    /* `@` addresses `src/worker`, mirrored by `resolve.alias` in `vite.config.ts`. */
+    /* `~` addresses `src`, mirrored by `resolve.alias` in `vite.config.ts`. The Worker's `#src` is the
+       `imports` field of `package.json`, which Vite and `tsc` both read. */
     "paths": {
-      "@/*": ["../../src/worker/*"],
       "~/*": ["../../src/*"]
     },
 

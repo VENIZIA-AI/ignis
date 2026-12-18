@@ -1,20 +1,20 @@
-import type { TScopeResolution } from './scope-resolution';
+import type { TScopeResolution } from './scope-resolution.ts';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll } from 'bun:test';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
-import { BaseSqliteEntity } from '@/relational/sqlite/models';
-import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
+import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/index';
 import {
   defineScopeWriteJSONCases,
   type IJSONRow,
   type IJSONScopeContext,
   type TJSONScopeMode,
-} from './scope-write-json-cases';
+} from './scope-write-json-cases.ts';
 
 /** The write side of an access scope on a JSON member, on SQLite (libsql); the cases are shared with PGlite. */
 const TABLE_NAME = 'lite_json_scope_items';

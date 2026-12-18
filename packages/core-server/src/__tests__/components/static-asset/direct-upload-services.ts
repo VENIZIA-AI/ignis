@@ -1,9 +1,9 @@
 import type {
   TStaticAssetDirectUploadOptions,
   TStaticAssetEntry,
-} from '@/components/static-asset/common';
-import type { TMetaLinkCompatibleSchema } from '@/components/static-asset/models';
-import { StaticAssetEntry } from '@/components/static-asset/component/entry';
+} from '#src/components/static-asset/common/index';
+import type { TMetaLinkCompatibleSchema } from '#src/components/static-asset/models/index';
+import { StaticAssetEntry } from '#src/components/static-asset/component/entry';
 
 /** What the component does for an entry: builds the pair the controller runs. A test that calls `StaticAssetControllerFactory.build` directly passes the result in. */
 export const buildDirectUploadServices = <Schema extends TMetaLinkCompatibleSchema>(opts: {

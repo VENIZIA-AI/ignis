@@ -10,16 +10,16 @@ import {
   model,
 } from '@venizia/ignis-kernel';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { SearchControllerFactory } from '@/search/core/controllers/factory';
-import { SearchModes } from '@/search/core/repositories/common';
-import { BaseSearchEntity, SearchCollectionFactory, field } from '@/search/core/models';
-import { DefaultSearchRepository } from '@/search/typesense/repositories';
+import { SearchControllerFactory } from '#src/search/core/controllers/factory';
+import { SearchModes } from '#src/search/core/repositories/common/index';
+import { BaseSearchEntity, SearchCollectionFactory, field } from '#src/search/core/models/index';
+import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
 
 import {
   FakeSearchDataSource,
   ProductDocument,
   type TProductDocument,
-} from '../repositories/fake-search-connector';
+} from '../repositories/fake-search-connector.ts';
 
 /**
  * A search request's own filter cannot name a field the model hides: its `where` and `order` answer 400 and the engine is not

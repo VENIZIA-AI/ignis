@@ -1,15 +1,19 @@
 /** SocketIOServerHelper Test Suite */
 
-import { RuntimeModules } from '@/common/constants';
-import { getError } from '@/modules/error';
-import { AbstractRedisHelper, type IRedisHelper, type TRedisClient } from '@/modules/redis';
+import { RuntimeModules } from '#src/common/constants/index';
+import { getError } from '#src/modules/error/index';
+import {
+  AbstractRedisHelper,
+  type IRedisHelper,
+  type TRedisClient,
+} from '#src/modules/redis/index';
 import {
   type ISocketIOClient,
   SocketIOClientStates,
   SocketIOConstants,
   SocketIOServerHelper,
   type TSocketIOServerOptions,
-} from '@/modules/socket/socket-io';
+} from '#src/modules/socket/socket-io/index';
 import { afterEach, describe, expect, mock, test } from 'bun:test';
 import { EventEmitter } from 'node:events';
 import { createServer } from 'node:http';

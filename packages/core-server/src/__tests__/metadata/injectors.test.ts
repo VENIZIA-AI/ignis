@@ -1,10 +1,10 @@
 // Import order guard: see controllers/route-registration.test.ts.
-import '@/applications';
+import '#src/applications/index';
 
 import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 
-import { inject, model, repository } from '@/metadata';
+import { inject, model, repository } from '#src/metadata/index';
 import { BasePostgresDataSource, BasePostgresEntity } from '@venizia/ignis-connectors/postgres';
 import { MetadataRegistry, BindingKey, type TBindingKey } from '@venizia/ignis-kernel';
 

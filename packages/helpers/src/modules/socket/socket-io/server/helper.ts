@@ -1,11 +1,11 @@
 import { Value } from '@venizia/ignis-inversion';
-import { HTTP } from '@/common';
-import { RuntimeModules, type TRuntimeModule } from '@/common/constants';
-import { type TValueOrPromise } from '@/common/types';
-import { BaseHelper } from '@/modules/base';
-import { getError } from '@/modules/error';
-import { RedisConnection, type TRedisClient } from '@/modules/redis';
-import { Execution, ExecutionFrames } from '@/modules/execution';
+import { HTTP } from '#src/common/index';
+import { RuntimeModules, type TRuntimeModule } from '#src/common/constants/index';
+import { type TValueOrPromise } from '#src/common/types/index';
+import { BaseHelper } from '#src/modules/base';
+import { getError } from '#src/modules/error/index';
+import { RedisConnection, type TRedisClient } from '#src/modules/redis/index';
+import { Execution, ExecutionFrames } from '#src/modules/execution/index';
 import { createAdapter } from '@socket.io/redis-adapter';
 import { Emitter } from '@socket.io/redis-emitter';
 import { Server as IOServer, type Socket as IOSocket, type ServerOptions } from 'socket.io';
@@ -19,8 +19,8 @@ import {
   type TSocketIOBunEngine,
   type TSocketIOServerOptions,
   type TSocketIOValidateRoomFn,
-} from '../common';
-import { SocketRoomPayload } from '../../room-payload';
+} from '../common/index.ts';
+import { SocketRoomPayload } from '../../room-payload.ts';
 
 const CLIENT_AUTHENTICATE_TIMEOUT = 10_000;
 const CLIENT_PING_INTERVAL = 30_000;

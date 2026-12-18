@@ -2,18 +2,18 @@ import { describe, expect, test } from 'bun:test';
 import { type SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { TypedContext } from '@venizia/ignis-kernel';
-import { CasbinAuthorizationEnforcer } from '@/components/auth/authorize/enforcers/casbin.enforcer';
-import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '@/components/auth/authorize/enforcers/models/rbac-domain.model';
+import { CasbinAuthorizationEnforcer } from '#src/components/auth/authorize/enforcers/casbin.enforcer';
+import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '#src/components/auth/authorize/enforcers/models/rbac-domain.model';
 import { AuthorizationDomainScopes, CasbinEnforcerModelDrivers } from '@venizia/ignis-kernel';
 import type {
   TPrincipalPolicyRow,
   ScopedCasbinAdapter as TScopedCasbinAdapter,
-} from '@/components/auth/authorize/adapters/scoped-casbin';
-import { ScopedCasbinAdapter } from '@/components/auth/authorize/adapters/scoped-casbin';
+} from '#src/components/auth/authorize/adapters/scoped-casbin/index';
+import { ScopedCasbinAdapter } from '#src/components/auth/authorize/adapters/scoped-casbin/index';
 import type {
   ICasbinPolicySource,
   IScopedCasbinEntities,
-} from '@/components/auth/authorize/adapters/common';
+} from '#src/components/auth/authorize/adapters/common/index';
 
 const dialect = new PgDialect();
 

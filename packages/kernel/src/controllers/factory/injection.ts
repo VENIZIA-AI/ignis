@@ -1,4 +1,4 @@
-import { MetadataRegistry } from '@/helpers/inversion';
+import { MetadataRegistry } from '#src/helpers/inversion/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TClass } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';

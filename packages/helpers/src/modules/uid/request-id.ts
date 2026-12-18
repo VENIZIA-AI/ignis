@@ -1,5 +1,5 @@
-import { BaseHelper } from '../base';
-import { UUIDHelper } from './uuid';
+import { BaseHelper } from '../base.ts';
+import { UUIDHelper } from './uuid/index.ts';
 
 /**
  * The correlation id every IGNIS host stamps on a request, so a server, a browser Worker and the

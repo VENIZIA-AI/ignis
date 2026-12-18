@@ -17,9 +17,9 @@ import {
   unique as liteUnique,
   uniqueIndex as liteUniqueIndex,
 } from 'drizzle-orm/sqlite-core';
-import { UniqueKey } from '@/relational/core/models';
-import type { IUniqueKey } from '@/relational/core/models';
-import type { DefaultCRUDRepository } from '@/relational/postgres/repositories';
+import { UniqueKey } from '#src/relational/core/models/index';
+import type { IUniqueKey } from '#src/relational/core/models/index';
+import type { DefaultCRUDRepository } from '#src/relational/postgres/repositories/index';
 
 /**
  * `UniqueKey.of` reads a key off the Drizzle declaration of a table, and refuses at declaration (module load, so boot)

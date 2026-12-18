@@ -1,7 +1,7 @@
 /** WorkerPoolHelper Test Suite */
 
-import { getError } from '@/modules/error';
-import { type IWorker, WorkerPoolHelper } from '@/modules/worker-thread';
+import { getError } from '#src/modules/error/index';
+import { type IWorker, WorkerPoolHelper } from '#src/modules/worker-thread/index';
 import { afterEach, describe, expect, mock, test } from 'bun:test';
 
 type TFakeWorker = IWorker<unknown> & { terminate: ReturnType<typeof mock> };

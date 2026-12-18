@@ -20,12 +20,12 @@ import type {
   SQLWrapper,
   TablesRelationalConfig,
 } from 'drizzle-orm';
-import { OrderRecords } from './order-records';
-import type { IOrderRecord } from './order-records';
-import { refuse as refusal, RESERVED_PREFIX } from './refusal';
-import type { TRelationalDialect } from '../drivers';
-import { VirtualColumns } from './virtual-columns';
-import type { IVirtualMark } from './virtual-columns';
+import { OrderRecords } from './order-records.ts';
+import type { IOrderRecord } from './order-records.ts';
+import { refuse as refusal, RESERVED_PREFIX } from './refusal.ts';
+import type { TRelationalDialect } from '../drivers/index.ts';
+import { VirtualColumns } from './virtual-columns.ts';
+import type { IVirtualMark } from './virtual-columns.ts';
 
 export interface IBuildIncludeOptions {
   engine: TRelationalDialect;

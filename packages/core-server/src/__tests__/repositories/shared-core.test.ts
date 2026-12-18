@@ -7,7 +7,7 @@ import { DataRange, RepositoryErrorCodes } from '@venizia/ignis-kernel';
 import { ReadableRelationalRepository } from '@venizia/ignis-connectors/relational';
 import { ReadableSearchRepository } from '@venizia/ignis-connectors/search';
 
-import { FakeSearchDataSource, ProductDocument } from './fake-search-connector';
+import { FakeSearchDataSource, ProductDocument } from './fake-search-connector.ts';
 
 /**
  * Every engine-touching seam of `find()` is stubbed out, so the real range-building tail runs

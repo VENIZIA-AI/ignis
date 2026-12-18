@@ -1,8 +1,8 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/applications';
-import { AppErrorMiddleware } from '@/middlewares';
-import { AuthControllerFactory } from '@/components/auth/authenticate/controllers';
+import { BaseApplication } from '#src/applications/index';
+import { AppErrorMiddleware } from '#src/middlewares/index';
+import { AuthControllerFactory } from '#src/components/auth/authenticate/controllers/index';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { Env } from 'hono';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';

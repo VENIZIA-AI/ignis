@@ -10,9 +10,9 @@ import {
   LoggerFactory,
   LogLevels,
   type TLogLevel,
-} from '@/modules/logger';
-import { PINO_CUSTOM_LEVELS, PinoBackingLogger, PinoLogger } from '@/modules/logger/pino';
-import { WinstonLogger, WinstonLoggerFactory } from '@/modules/logger/winston';
+} from '#src/modules/logger/index';
+import { PINO_CUSTOM_LEVELS, PinoBackingLogger, PinoLogger } from '#src/modules/logger/pino/index';
+import { WinstonLogger, WinstonLoggerFactory } from '#src/modules/logger/winston/index';
 
 /** From the most to the least severe, the order every call below writes in. */
 const LEVELS: Array<TLogLevel> = [

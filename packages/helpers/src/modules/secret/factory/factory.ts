@@ -1,9 +1,9 @@
-import { getError } from '@/modules/error';
-import { Modular } from '@/modules/modular';
-import { SecretProviders, type ISecretHelper, type TSecretRegistration } from '../common';
-import { DotenvVaultHelper } from '../dotenv';
-import { HashiCorpVaultHelper } from '../hashicorp';
-import { SystemEnvHelper } from '../system-env';
+import { getError } from '#src/modules/error/index';
+import { Modular } from '#src/modules/modular/index';
+import { SecretProviders, type ISecretHelper, type TSecretRegistration } from '../common/index.ts';
+import { DotenvVaultHelper } from '../dotenv/index.ts';
+import { HashiCorpVaultHelper } from '../hashicorp/index.ts';
+import { SystemEnvHelper } from '../system-env/index.ts';
 
 // node-vault / @dotenvx/dotenvx are optional peers reached only via `Modular.load`: never eagerly loaded, invisible to bundlers. Compiled apps that use a provider must ship the peer in node_modules, inject the client via options, or register it with `Modular.register`.
 // The providers are imported statically on purpose: a dynamic `import('../x')` of our own module makes bun wrap every module it reaches in a lazy initializer, and the root barrel then exports `undefined` for them.

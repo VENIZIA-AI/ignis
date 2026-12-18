@@ -1,1 +1,1 @@
-export * from '@/search/core/controllers';
+export * from '#src/search/core/controllers/index';

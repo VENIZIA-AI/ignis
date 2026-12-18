@@ -1,4 +1,4 @@
-import { BaseApplication } from '@/applications/base';
+import { BaseApplication } from '#src/applications/base';
 import { SecretProviders, type TSecretRegistration } from '@venizia/ignis-helpers';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { Rejection } from '@venizia/dev-configs/testing';

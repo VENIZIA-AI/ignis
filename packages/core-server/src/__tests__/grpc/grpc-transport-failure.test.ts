@@ -6,9 +6,9 @@ import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
 import { GRPC } from '@venizia/ignis-helpers/common';
 import { Hono } from 'hono';
 import { requestId } from 'hono/request-id';
-import { AppErrorMiddleware } from '@/middlewares/app-error/app-error.middleware';
-import { BaseGRPCController } from '@/controllers/grpc/base';
-import { GRPCRequestAdapter } from '@/controllers/grpc/adapter';
+import { AppErrorMiddleware } from '#src/middlewares/app-error/app-error.middleware';
+import { BaseGRPCController } from '#src/controllers/grpc/base';
+import { GRPCRequestAdapter } from '#src/controllers/grpc/adapter';
 
 /** `greeter.v1.GreeterService` with one unary method, `SayHello`: the descriptor `protoc-gen-es` writes. */
 const GreeterService = serviceDesc(

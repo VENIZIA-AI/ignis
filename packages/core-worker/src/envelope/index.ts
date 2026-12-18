@@ -1,2 +1,2 @@
-export * from './common';
-export * from './encode';
+export * from './common/index.ts';
+export * from './encode.ts';

@@ -2,8 +2,8 @@
 // `enforcer-registry.ts` moved out of `enforcers` too (see `./enforcers/index.ts`).
 export * from '@venizia/ignis-kernel';
 
-export * from './adapters';
-export * from './component';
-export * from './read-permission';
-export * from './enforcers';
-export * from './role-managers';
+export * from './adapters/index.ts';
+export * from './component/index.ts';
+export * from './read-permission/index.ts';
+export * from './enforcers/index.ts';
+export * from './role-managers/index.ts';

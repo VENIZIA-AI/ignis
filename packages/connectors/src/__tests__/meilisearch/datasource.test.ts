@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { MeilisearchDataSource } from '@/search/meilisearch';
+import { MeilisearchDataSource } from '#src/search/meilisearch/index';
 
 const buildDataSource = () => {
   return new MeilisearchDataSource({

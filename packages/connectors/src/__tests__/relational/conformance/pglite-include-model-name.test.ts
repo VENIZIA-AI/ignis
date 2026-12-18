@@ -1,17 +1,21 @@
 import { datasource, model, RelationTypes } from '@venizia/ignis-kernel';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import type { TRelationConfig } from '@/relational/core/models/common';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
-import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
-import type { TTableInsert, TTableObject, TTableSchemaWithId } from '@/relational/core/models';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import type { TRelationConfig } from '#src/relational/core/models/common/index';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { DefaultCRUDRepository } from '#src/relational/postgres/repositories/index';
+import type { IDatabaseExtraOptions } from '#src/relational/postgres/repositories/common/index';
+import type {
+  TTableInsert,
+  TTableObject,
+  TTableSchemaWithId,
+} from '#src/relational/core/models/index';
 import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { integer, pgTable, serial, text } from 'drizzle-orm/pg-core';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 // A model's settings were looked up by SQL table name, but `@model` registers the class name
 // unless TABLE_NAME says otherwise - so a differently named table lost them inside `include`.

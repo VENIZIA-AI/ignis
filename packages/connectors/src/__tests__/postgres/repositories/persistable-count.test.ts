@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { PersistableRepository } from '@/relational/postgres/repositories';
-import { buildFakeConnector } from './fake-connector';
-import { StubDataSource } from './stub-data-source';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { PersistableRepository } from '#src/relational/postgres/repositories/index';
+import { buildFakeConnector } from './fake-connector.ts';
+import { StubDataSource } from './stub-data-source.ts';
 
 /**
  * The `shouldReturn: false` branches never call `.returning()`, so `{ count }` comes entirely from

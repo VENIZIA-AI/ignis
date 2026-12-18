@@ -8,8 +8,8 @@ The simplest approach - everything is auto-resolved:
 
 ```typescript
 // src/repositories/configuration.repository.ts
-import { Configuration } from '@/models/entities';
-import { PostgresDataSource } from '@/datasources/postgres.datasource';
+import { Configuration } from '#src/models/entities';
+import { PostgresDataSource } from '#src/datasources/postgres.datasource';
 import { DefaultCRUDRepository, repository } from '@venizia/ignis';
 
 @repository({
@@ -35,10 +35,10 @@ When you need constructor control (e.g., read-only repository or additional depe
 
 ```typescript
 // src/repositories/user.repository.ts
-import { User } from '@/models/entities';
-import { PostgresDataSource } from '@/datasources/postgres.datasource';
+import { User } from '#src/models/entities';
+import { PostgresDataSource } from '#src/datasources/postgres.datasource';
 import { inject, ReadableRepository, repository, BindingKey } from '@venizia/ignis';
-import { CacheService } from '@/services/cache.service';
+import { CacheService } from '#src/services/cache.service';
 
 @repository({ model: User, dataSource: PostgresDataSource })
 export class UserRepository extends ReadableRepository<typeof User.schema> {
@@ -345,8 +345,8 @@ Delete operations accept `shouldHardDelete: true` in options to physically remov
 
 ```typescript
 import { DefaultCRUDRepository, repository } from '@venizia/ignis';
-import { MyModel } from '@/models/entities';
-import { PostgresDataSource } from '@/datasources/postgres.datasource';
+import { MyModel } from '#src/models/entities';
+import { PostgresDataSource } from '#src/datasources/postgres.datasource';
 
 @repository({ model: MyModel, dataSource: PostgresDataSource })
 export class MyModelRepository extends DefaultCRUDRepository<typeof MyModel.schema> {}

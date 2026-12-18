@@ -6,8 +6,8 @@ import { getTableColumns, getTableName, is } from 'drizzle-orm';
 import type { AnyColumn, Table } from 'drizzle-orm';
 import { getTableConfig as getPgTableConfig, PgTable } from 'drizzle-orm/pg-core';
 import { getTableConfig as getSqliteTableConfig, SQLiteTable } from 'drizzle-orm/sqlite-core';
-import type { TTableSchemaWithId, TRelationConfig } from '@/relational/core/models/common';
-import { OneRelation } from '@/relational/core/models/one-relation';
+import type { TTableSchemaWithId, TRelationConfig } from '#src/relational/core/models/common/index';
+import { OneRelation } from '#src/relational/core/models/one-relation';
 
 export class ScopeThroughLink {
   /** Hops a `through` chain may have. The boot check refuses a longer one, and a resolution that reaches it throws. */

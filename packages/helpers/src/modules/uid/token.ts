@@ -1,18 +1,18 @@
-import { HTTP } from '@/common/constants';
-import { BaseHelper } from '../base';
-import { getError } from '../error';
+import { HTTP } from '#src/common/constants/index';
+import { BaseHelper } from '../base.ts';
+import { getError } from '../error/index.ts';
 import {
   DEFAULT_TOKEN_BYTES,
   MIN_TOKEN_BYTES,
   UIDAlphabets,
   UIDCaseForms,
   UIDTokenEncodings,
-} from './common/constants';
-import type { TUIDTokenEncoding } from './common/constants';
-import { Crc32 } from './common/crc32';
-import { UIDRandom } from './common/random';
-import { UIDSegment } from './common/segments';
-import type { INextTokenUIDOptions, ITokenUIDOptions } from './common/types';
+} from './common/constants.ts';
+import type { TUIDTokenEncoding } from './common/constants.ts';
+import { Crc32 } from './common/crc32.ts';
+import { UIDRandom } from './common/random.ts';
+import { UIDSegment } from './common/segments.ts';
+import type { INextTokenUIDOptions, ITokenUIDOptions } from './common/types.ts';
 
 const BASE64URL_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const HEX_ALPHABET = '0123456789abcdef';

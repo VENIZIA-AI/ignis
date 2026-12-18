@@ -6,8 +6,8 @@ import {
   ArtifactTypes,
   type IScannedArtifact,
   type TGeneratedArtifactIndex,
-} from '../generator/common';
-import { ArtifactSources } from './sources';
+} from '../generator/common/index.ts';
+import { ArtifactSources } from './sources.ts';
 
 /** Loads the application's index for `@venizia/ignis-boot/auto` from source: registers the run-time plugin, then imports the virtual module. A binary never runs this - the build replaces the module. */
 export class AutoArtifactsLoader {

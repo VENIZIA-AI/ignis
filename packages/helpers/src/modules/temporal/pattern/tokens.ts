@@ -1,6 +1,6 @@
-import type { ITemporalParts } from '../common/types';
-import { PatternTokens, type TPatternToken, type TWriteOnlyToken } from './common/constants';
-import type { ITokenWriterInput, TNumericToken } from './common/types';
+import type { ITemporalParts } from '../common/types.ts';
+import { PatternTokens, type TPatternToken, type TWriteOnlyToken } from './common/constants.ts';
+import type { ITokenWriterInput, TNumericToken } from './common/types.ts';
 
 /** The pattern dialect's tokens: what each one writes, and how a parse reads digits and offsets. */
 export class TemporalTokens {

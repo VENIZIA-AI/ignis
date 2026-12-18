@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { applicationEnvironment, AppEnvs } from '../../modules/env/app-env';
+import { applicationEnvironment, AppEnvs } from '../../modules/env/app-env.ts';
 
 /** Loading the module twice through the CommonJS cache is the in-process shape of an ESM import beside a CommonJS require: two module copies, two class identities. */
 const loadTwice = () => {

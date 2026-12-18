@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
-import { TypesenseCollectionCompiler } from '@/search/typesense/compiler';
-import { SearchCollectionFactory, field } from '@/search/core/models';
+import { TypesenseCollectionCompiler } from '#src/search/typesense/compiler/index';
+import { SearchCollectionFactory, field } from '#src/search/core/models/index';
 
 describe('TypesenseCollectionCompiler.compile - nullable', () => {
   test('a nullable field compiles like an optional one: nullable is never sent', () => {

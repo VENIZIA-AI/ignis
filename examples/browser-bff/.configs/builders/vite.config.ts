@@ -13,8 +13,6 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
-      // `@` is the Worker half, so its files import each other as the server examples do.
-      '@': fromHere('../../src/worker'),
       // `~` is the application root, which is what `components.json` points shadcn at.
       '~': fromHere('../../src'),
     },

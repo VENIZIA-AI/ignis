@@ -1,4 +1,4 @@
-import { BuildInfoEnvironmentKeys, BuildInfoStamp } from '@/build-info';
+import { BuildInfoEnvironmentKeys, BuildInfoStamp } from '#src/build-info/index';
 import { BuildInfoRegistry } from '@venizia/ignis-helpers/core';
 import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';

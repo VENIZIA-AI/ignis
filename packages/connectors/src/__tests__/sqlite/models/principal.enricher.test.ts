@@ -1,4 +1,4 @@
-import { SqlitePrincipalEnricher } from '@/relational/sqlite/models';
+import { SqlitePrincipalEnricher } from '#src/relational/sqlite/models/index';
 import { Database } from 'bun:sqlite';
 import { describe, expect, test } from 'bun:test';
 import { getTableConfig, sqliteTable } from 'drizzle-orm/sqlite-core';

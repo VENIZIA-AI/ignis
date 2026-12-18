@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'bun:test';
-import { BaseSearchConnector } from '@/search/core';
-import type { ISearchResult } from '@/search/core';
+import { BaseSearchConnector } from '#src/search/core/index';
+import type { ISearchResult } from '#src/search/core/index';
 
 const nyi = (): never => {
   throw new Error('nyi');

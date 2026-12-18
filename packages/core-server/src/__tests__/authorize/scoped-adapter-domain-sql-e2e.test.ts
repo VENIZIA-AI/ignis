@@ -13,13 +13,13 @@ import { AuthorizationDomainScopes } from '@venizia/ignis-kernel';
 import { beforeAll, afterAll, describe, expect, test } from 'bun:test';
 import type { SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
-import { CustomGrantExpander } from '@/components/auth/authorize/adapters/custom-grant-expander';
-import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '@/components/auth/authorize/enforcers/models';
-import { ScopedCasbinAdapter } from '@/components/auth/authorize/adapters/scoped-casbin';
+import { CustomGrantExpander } from '#src/components/auth/authorize/adapters/custom-grant-expander';
+import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '#src/components/auth/authorize/enforcers/models/index';
+import { ScopedCasbinAdapter } from '#src/components/auth/authorize/adapters/scoped-casbin/index';
 import type {
   ICasbinPolicySource,
   IScopedCasbinEntities,
-} from '@/components/auth/authorize/adapters/common';
+} from '#src/components/auth/authorize/adapters/common/index';
 
 const dialect = new PgDialect();
 

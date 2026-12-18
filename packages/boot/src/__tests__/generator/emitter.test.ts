@@ -1,5 +1,5 @@
-import type { IScannedArtifact } from '@/generator/common';
-import { ArtifactIndexEmitter } from '@/generator/emitter';
+import type { IScannedArtifact } from '#src/generator/common/index';
+import { ArtifactIndexEmitter } from '#src/generator/emitter';
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 

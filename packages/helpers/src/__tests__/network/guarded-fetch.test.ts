@@ -1,11 +1,11 @@
 /** The half `url-safety.test.ts` cannot reach: redirects, the timeout, and the body cap. */
 
 import { afterEach, describe, expect, test } from 'bun:test';
-import { URLFetchError } from '@/modules/network/url/safety/common/errors';
-import { URLGuard } from '@/modules/network/url/safety/guard';
-import { createFetchGuarded } from './fixtures/guarded';
-import { URLSchemes } from '@/modules/network/url/safety/common/constants';
-import { URLPolicy } from '@/modules/network/url/safety/policy';
+import { URLFetchError } from '#src/modules/network/url/safety/common/errors';
+import { URLGuard } from '#src/modules/network/url/safety/guard';
+import { createFetchGuarded } from './fixtures/guarded.ts';
+import { URLSchemes } from '#src/modules/network/url/safety/common/constants';
+import { URLPolicy } from '#src/modules/network/url/safety/policy';
 
 const originalFetch = globalThis.fetch;
 const fetchGuarded = createFetchGuarded({ engine: URLGuard });

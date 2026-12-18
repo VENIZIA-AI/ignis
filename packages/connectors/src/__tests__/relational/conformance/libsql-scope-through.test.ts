@@ -13,12 +13,12 @@ import { Rejection } from '@venizia/dev-configs/testing';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
-import { many, ModelFactory, one, RelationDeclaration } from '@/relational/sqlite/models';
-import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
-import { relatedOf } from './related-rows';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { many, ModelFactory, one, RelationDeclaration } from '#src/relational/sqlite/models/index';
+import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/index';
+import { relatedOf } from './related-rows.ts';
 
 /**
  * `access.through` on SQLite: the same chain as the Postgres suite (Option through Variant through Product), run

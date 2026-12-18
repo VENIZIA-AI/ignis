@@ -1,2 +1,2 @@
-export * from './issuer';
-export * from './verifier';
+export * from './issuer.ts';
+export * from './verifier.ts';

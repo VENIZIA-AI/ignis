@@ -15,7 +15,7 @@ import {
   type SignInResponse,
   type SyncNotesResponse,
   type WatchNotesResponse,
-} from '@/generated/notes/v1/notes_pb';
+} from '#src/generated/notes/v1/notes_pb';
 import {
   create,
   fromBinary,

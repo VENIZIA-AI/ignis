@@ -3,16 +3,16 @@ import type {
   IResolvedRepositoryMetadata,
   MetadataRegistry,
   TRepositoryMetadata,
-} from '@/helpers/inversion';
-import { ArtifactTypes } from '@/helpers/inversion';
+} from '#src/helpers/inversion/index';
+import { ArtifactTypes } from '#src/helpers/inversion/index';
 import { ClassResolver, Resolver } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import type { IDataSource } from '../../../datasources';
-import type { AbstractEntity } from '../../../models';
-import { RepositoryTypes } from '../../../repositories/common/constants';
-import { injectable, InjectableConfig } from '../../injectable';
-import { registerDataSourceInjection } from './injection';
-import { validateRepositoryMetadata } from './validate';
+import type { IDataSource } from '../../../datasources/index.ts';
+import type { AbstractEntity } from '../../../models/index.ts';
+import { RepositoryTypes } from '../../../repositories/common/constants.ts';
+import { injectable, InjectableConfig } from '../../injectable.ts';
+import { registerDataSourceInjection } from './injection.ts';
+import { validateRepositoryMetadata } from './validate.ts';
 
 /** Resolves repository metadata and registers bindings for schema auto-discovery. */
 const resolveRepositoryMetadata = <

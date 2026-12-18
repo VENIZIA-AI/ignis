@@ -4,16 +4,16 @@ import '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 
 import { repository, controller as controllerDecorator } from '@venizia/ignis-kernel';
-import { SearchControllerFactory } from '@/search/core/controllers/factory';
-import { DefaultSearchRepository } from '@/search/typesense/repositories';
-import { SearchModes } from '@/search/core/repositories/common';
+import { SearchControllerFactory } from '#src/search/core/controllers/factory';
+import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
+import { SearchModes } from '#src/search/core/repositories/common/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
 
 import {
   FakeSearchDataSource,
   ProductDocument,
   type TProductDocument,
-} from '../repositories/fake-search-connector';
+} from '../repositories/fake-search-connector.ts';
 
 // Own datasource class: the model registry is a process-wide singleton keyed by class name.
 // `FakeSearchEngineHelper.multiSearch()` returns `Promise<never>`, which no subclass override can widen, so it is patched onto the fake instance directly.

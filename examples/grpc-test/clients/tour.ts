@@ -1,4 +1,4 @@
-import { NotesService } from '@/generated/notes/v1/notes_pb';
+import { NotesService } from '#src/generated/notes/v1/notes_pb';
 import { Code, ConnectError, createClient, type Transport } from '@connectrpc/connect';
 
 /** What the tour needs: a way to build a transport, since only the caller knows the protocol and the address. */

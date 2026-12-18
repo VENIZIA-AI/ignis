@@ -7,7 +7,7 @@
 #   POST_BUILD   a shell step only this package has, run after the emit
 #
 # Every tool comes from the package's node_modules/.bin, by absolute path: a recipe never depends on
-# PATH (`sh ./scripts/build.sh` once died at `tsc-alias: not found` with CJS emitted and ESM stale).
+# PATH (`sh ./scripts/build.sh` once died at a missing tool with CJS emitted and ESM stale).
 # The one exception is bun itself, which runs every recipe. Type checking is `bun check` (same
 # diagnostics as `tsc --noEmit`, a fraction of the time); tsc still emits the JS and the .d.ts.
 
@@ -17,7 +17,6 @@ BIN := $(CURDIR)/node_modules/.bin
 # source line through them, and no bundler loads them.
 TSC := $(BIN)/tsc --inlineSources
 TYPECHECK := bun check --no-pretty
-TSC_ALIAS := $(BIN)/tsc-alias
 ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
 
 FORMATS ?= esm
@@ -46,8 +45,9 @@ typecheck:
 	@$(TYPECHECK) -p tsconfig.json
 	@for config in $(filter-out tsconfig.json,$(EMIT_TSCONFIGS)); do $(TYPECHECK) -p $$config || exit 1; done
 
-# tsc-alias reads the ROOT tsconfig: pointed at a .configs/ file it resolves `paths` against
-# .configs/ and leaves every `@/` import unrewritten.
+# Sources import each other as `#src/...` (package.json `imports`) and with their `.ts` extension;
+# `rewriteRelativeImportExtensions` makes tsc emit `.js`, and esm-marker writes the `imports` that
+# resolve `#src/...` inside dist/esm. No post-emit rewrite step.
 build:
 	@echo "START | Building $(notdir $(CURDIR))..."
 	@$(TYPECHECK) -p tsconfig.json
@@ -57,7 +57,6 @@ endif
 ifneq ($(filter esm,$(FORMATS)),)
 	@echo ">>> Building ESM..."
 	@$(TSC) -p $(ESM_TSCONFIG) --extendedDiagnostics
-	@$(TSC_ALIAS) -p tsconfig.json --outDir dist/esm --resolve-full-paths
 	@bun $(ROOT)/scripts/build/esm-marker.ts
 endif
 	$(if $(POST_BUILD),@$(POST_BUILD))

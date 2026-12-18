@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import type { ITreeNode } from '@/modules/tree';
-import { TreeBuilder } from '@/modules/tree';
+import type { ITreeNode } from '#src/modules/tree/index';
+import { TreeBuilder } from '#src/modules/tree/index';
 
 interface ISourceNode {
   id: string;

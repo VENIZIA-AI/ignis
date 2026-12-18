@@ -1,4 +1,4 @@
-import type { TNote } from '@/models/note.model';
+import type { TNote } from '#src/models/note.model';
 import { getError, HTTP } from '@venizia/ignis-helpers';
 
 /** The notes a watcher has not read yet; past this, a reader that stopped reading is dropped. */

@@ -1,4 +1,4 @@
-import { type RelationTypes } from './constants';
+import { type RelationTypes } from './constants.ts';
 
 /** An entity class that declares its relations by name, as `ModelFactory.defineEntity` builds one. */
 interface IEntityWithRelations {

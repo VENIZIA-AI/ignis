@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import type { ILogger } from '@/modules/logger';
-import { Execution } from '@/modules/execution';
+import type { ILogger } from '#src/modules/logger/index';
+import { Execution } from '#src/modules/execution/index';
 
 /** A logger whose scoped `error` records every call; the other levels are never reached. */
 class RecordingLogger implements ILogger {

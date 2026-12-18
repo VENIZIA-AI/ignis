@@ -1,5 +1,5 @@
 import { BindingKey } from '@venizia/ignis-inversion';
-import type { IAPIReferenceOptions } from './types';
+import type { IAPIReferenceOptions } from './types.ts';
 
 /** Container keys of the API reference component. */
 export class APIReferenceBindingKeys {

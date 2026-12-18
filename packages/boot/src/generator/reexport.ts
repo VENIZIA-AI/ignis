@@ -2,7 +2,7 @@ import { BaseHelper } from '@venizia/ignis-helpers';
 import { readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import ts from 'typescript';
-import { ArtifactStereotypes } from './common';
+import { ArtifactStereotypes } from './common/index.ts';
 
 /** What `ArtifactTypes.define` stands for in a scan: its type, or why the scanner cannot read it. */
 export type TDefinedType = { type: string } | { unreadable: string };

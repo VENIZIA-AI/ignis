@@ -12,9 +12,9 @@ import type {
   TFieldFlags,
   TSearchFieldType,
   TVectorDistance,
-} from './common';
-import { SearchFieldTypes } from './common';
-import { buildShape } from './zod-derivation';
+} from './common/index.ts';
+import { SearchFieldTypes } from './common/index.ts';
+import { buildShape } from './zod-derivation.ts';
 
 /** `<const N, const O>` preserve the field's name/flag literals - a widened `ISearchFieldDefinition` return would break `TSearchDocument`, which needs literal types. */
 const buildField = <

@@ -11,9 +11,9 @@ import {
   NativeTemporalAdapter,
   TemporalHelper,
   TemporalUnits,
-} from '@/modules/temporal';
-import type { ITemporalAdapter, TTemporalUnit } from '@/modules/temporal';
-import { PACKAGE_ROOT } from '../package/package-root';
+} from '#src/modules/temporal/index';
+import type { ITemporalAdapter, TTemporalUnit } from '#src/modules/temporal/index';
+import { PACKAGE_ROOT } from '../package/package-root.ts';
 import { Spawn } from '@venizia/dev-configs/testing';
 
 dayjs.extend(utc);

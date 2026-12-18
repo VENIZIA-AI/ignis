@@ -28,7 +28,7 @@ For a standard `GET`/`POST`/`PATCH`/`DELETE` resource, generate the controller i
 
 ```typescript
 // src/controllers/product.controller.ts
-import { ProductRepository } from '@/repositories';
+import { ProductRepository } from '#src/repositories';
 import { controller, CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis';
 
 const BASE_PATH = '/products';

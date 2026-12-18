@@ -13,8 +13,13 @@ import type {
   IInternalQueueMailExecutorOpts,
   IMailQueueResult,
   IQueueJobPayload,
-} from '../../common';
-import { MailBackoffTypes, MailDefaults, MailErrorCodes, MailExecutorErrors } from '../../common';
+} from '../../common/index.ts';
+import {
+  MailBackoffTypes,
+  MailDefaults,
+  MailErrorCodes,
+  MailExecutorErrors,
+} from '../../common/index.ts';
 
 /** In-process mail queue executor: jobs are lost on restart. Supports `delay`, `attempts` and `backoff`; call `close` to clear pending timers. */
 export class InternalQueueMailExecutorHelper extends BaseHelper implements IMailQueueExecutor {

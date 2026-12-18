@@ -1,5 +1,5 @@
-import { ExecutionRunner } from '@/execution';
-import { Execution, ExecutionModes } from '@/helpers';
+import { ExecutionRunner } from '#src/execution/index';
+import { Execution, ExecutionModes } from '#src/helpers/index';
 import { Container, EventBus, EventHandlerTypes } from '@venizia/ignis-kernel';
 import { NetworkTCPServer, SequentialQueueHelper } from '@venizia/ignis-helpers';
 import { CronHelper } from '@venizia/ignis-helpers/cron';

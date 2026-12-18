@@ -1,3 +1,3 @@
-export * from './factory';
-export * from './jwks';
-export * from './service-certs';
+export * from './factory.ts';
+export * from './jwks/index.ts';
+export * from './service-certs/index.ts';

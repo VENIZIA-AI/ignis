@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { ApplicationError, getError } from '@/modules/error';
+import { ApplicationError, getError } from '#src/modules/error/index';
 
 const GENERIC_MESSAGE = 'An unknown value was thrown';
 

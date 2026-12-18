@@ -1,5 +1,5 @@
 import { getError } from '@venizia/ignis-helpers/core';
-import type { TEntityId } from './types';
+import type { TEntityId } from './types/index.ts';
 
 /** Conversions into the model types. */
 export class EntityId {

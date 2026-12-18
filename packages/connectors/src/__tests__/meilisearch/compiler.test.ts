@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { MeilisearchCollectionCompiler } from '@/search/meilisearch/compiler';
-import { SearchCollectionFactory, field } from '@/search/core/models';
+import { MeilisearchCollectionCompiler } from '#src/search/meilisearch/compiler/index';
+import { SearchCollectionFactory, field } from '#src/search/core/models/index';
 
 describe('MeilisearchCollectionCompiler.compile - nullable', () => {
   test('a nullable field changes nothing in the plan', () => {

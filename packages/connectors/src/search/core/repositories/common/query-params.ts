@@ -1,4 +1,4 @@
-import type { ISearchQuery } from './types';
+import type { ISearchQuery } from './types.ts';
 
 /** List-shaped friendly fields that are comma-joined into their single `ISearchQuery` wire form. */
 const MULTI_SEARCH_LIST_FIELDS = new Set([

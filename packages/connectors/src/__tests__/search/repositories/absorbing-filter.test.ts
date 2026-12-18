@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { DefaultSearchRepository } from '@/search/core/repositories';
-import { FakeSearchDataSource, ProductDocumentNoDefaultFilter } from './fake-search-connector';
+import { DefaultSearchRepository } from '#src/search/core/repositories/index';
+import { FakeSearchDataSource, ProductDocumentNoDefaultFilter } from './fake-search-connector.ts';
 
 /**
  * An ABSORBING where - `or: []`, `inq: []`, a bare `[]` - selects no document. It is the exact

@@ -8,8 +8,8 @@ import type {
 } from '@venizia/ignis-kernel';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { Env } from 'hono';
-import type { ISearchResult } from '@/search/core/connector';
-import type { TTranslatableSearchInput } from '@/search/core/repositories/common';
+import type { ISearchResult } from '#src/search/core/connector/index';
+import type { TTranslatableSearchInput } from '#src/search/core/repositories/common/index';
 
 /** A field name of the search document. */
 export type TSearchField<Document> = keyof Document & string;

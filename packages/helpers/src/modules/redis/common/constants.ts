@@ -2,7 +2,7 @@ import {
   RetryBackoffStrategies,
   RetryJitterModes,
   type IRetryBackoffOptions,
-} from '@/modules/retry';
+} from '#src/modules/retry/index';
 
 /** Reconnect defaults of a Redis helper. */
 export class RedisDefaults {

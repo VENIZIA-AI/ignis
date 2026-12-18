@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import vm from 'node:vm';
-import { PACKAGE_ROOT } from './package-root';
+import { PACKAGE_ROOT } from './package-root.ts';
 
 /**
  * The browser entries must run where Node's globals do not exist - a Worker, a page. A bundle that

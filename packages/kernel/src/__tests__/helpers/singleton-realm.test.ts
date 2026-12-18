@@ -5,8 +5,8 @@ import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
 /**
- * The built package, not `src`: `tsc-alias` rewrites the `@/` aliases into relative paths, so a copy
- * of `dist` is self-contained, whereas a copy of `src` would resolve every alias back to the
+ * The built package, not `src`: the `#src` imports of a copy of `dist` resolve through the copied
+ * `dist/esm/package.json`, so it is self-contained, whereas a copy of `src` would resolve every alias back to the
  * original tree - one module graph wearing two hats.
  */
 const PACKAGE_ROOT = dirname(dirname(dirname(import.meta.dir)));
@@ -15,7 +15,7 @@ const DIST_ROOT = join(PACKAGE_ROOT, 'dist', 'esm');
 /** Under `node_modules` so that `@venizia/ignis-helpers` and friends still resolve by walking up, and so nothing here is ever linted, type-checked or committed. */
 const PROBE_ROOT = join(PACKAGE_ROOT, 'node_modules', '.singleton-realm-probe');
 
-type TKernelModule = typeof import('@/index');
+type TKernelModule = typeof import('#src/index');
 
 type TSingletonName =
   | 'MetadataRegistry'

@@ -1,7 +1,7 @@
 import { BaseHelper, RequestIdGenerator } from '@venizia/ignis-helpers/core';
-import { BFFEnvelope } from '@/envelope/encode';
-import type { IBFFResponseEnvelope } from '@/envelope/common';
-import type { IBFFTransport } from './common/types';
+import { BFFEnvelope } from '#src/envelope/encode';
+import type { IBFFResponseEnvelope } from '#src/envelope/common/index';
+import type { IBFFTransport } from './common/types.ts';
 
 /**
  * No worker, no browser - the seam that makes a BFF testable in-process. It still runs the full

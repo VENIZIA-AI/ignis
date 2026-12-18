@@ -1,11 +1,11 @@
-import { BindingNamespaces } from '@/common/bindings';
+import { BindingNamespaces } from '#src/common/bindings';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 import { ConstClass } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { TBindingScope } from '@venizia/ignis-inversion';
-import type { IArtifactRegistrationOptions } from './types/artifact';
-import { injectable } from '@/decorators/injectable';
-import { SingletonRealm } from '@/helpers/singleton-realm';
+import type { IArtifactRegistrationOptions } from './types/artifact.ts';
+import { injectable } from '#src/decorators/injectable';
+import { SingletonRealm } from '#src/helpers/singleton-realm';
 
 /** What an application declares about an artifact type of its own: the binding namespace its classes get and the scope they bind with unless a class says otherwise. */
 export interface IArtifactTypeDefinition {

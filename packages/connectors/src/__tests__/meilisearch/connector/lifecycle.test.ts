@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { MeilisearchConnector } from '@/search/meilisearch/connector';
-import { FakeMeilisearchClient } from './fake-client';
+import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
+import { FakeMeilisearchClient } from './fake-client.ts';
 
 const buildConnector = (opts?: {
   client?: FakeMeilisearchClient;

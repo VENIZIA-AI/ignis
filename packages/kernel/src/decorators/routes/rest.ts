@@ -1,7 +1,7 @@
-import { MetadataRegistry } from '@/helpers/inversion';
+import { MetadataRegistry } from '#src/helpers/inversion/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import type { IAuthRouteConfig } from '../../controllers';
-import { DroppedRouteDecorators } from './common';
+import type { IAuthRouteConfig } from '../../controllers/index.ts';
+import { DroppedRouteDecorators } from './common.ts';
 
 /** Generic route decorator. Registers route config in metadata registry. */
 export const api = <RESTRouteConfigType extends IAuthRouteConfig>(opts: {

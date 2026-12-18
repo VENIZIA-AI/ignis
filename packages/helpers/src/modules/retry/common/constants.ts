@@ -1,5 +1,5 @@
-import { ConstClass } from '@/common/const-class';
-import type { TConstValue } from '@/common';
+import { ConstClass } from '#src/common/const-class';
+import type { TConstValue } from '#src/common/index';
 
 /** How the retry delay grows between attempts. */
 export class RetryBackoffStrategies extends ConstClass {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { SocketIOClientHelper as NodeSocketIOClientHelper } from '@/modules/socket/socket-io';
-import { SocketIOClientHelper } from '@/modules/socket/socket-io/browser';
+import { SocketIOClientHelper as NodeSocketIOClientHelper } from '#src/modules/socket/socket-io/index';
+import { SocketIOClientHelper } from '#src/modules/socket/socket-io/browser';
 
 type TSocketIOModule = typeof import('socket.io-client');
 

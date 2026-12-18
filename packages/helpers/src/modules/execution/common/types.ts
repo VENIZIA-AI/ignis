@@ -1,4 +1,4 @@
-import type { ExecutionModes, TExecutionMode } from './constants';
+import type { ExecutionModes, TExecutionMode } from './constants.ts';
 
 /** The values a frame carries. An application declares its keys by module augmentation. */
 export interface IExecutionValues {}

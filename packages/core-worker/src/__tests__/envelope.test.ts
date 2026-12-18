@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { BFFEnvelope } from '@/envelope/encode';
+import { BFFEnvelope } from '#src/envelope/encode';
 
 describe('envelope round-trip', () => {
   test('a Request survives encode then decode', async () => {

@@ -1,4 +1,4 @@
-import { BindingNamespaces } from '@/common/bindings';
+import { BindingNamespaces } from '#src/common/bindings';
 import { describe, expect, test } from 'bun:test';
 
 describe('BindingNamespaces.createNamespace', () => {

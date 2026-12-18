@@ -1,5 +1,5 @@
 // The `parentId` column of `AuthModelColumn.buildUser`. The typecheck is the test of the types.
-import { AuthModelColumn } from '@/components/auth/models/entities/columns';
+import { AuthModelColumn } from '#src/components/auth/models/entities/columns';
 import type { TIdSchemaType } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 import { getTableColumns } from 'drizzle-orm';

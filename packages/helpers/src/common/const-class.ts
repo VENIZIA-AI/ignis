@@ -1,6 +1,6 @@
 import { getError } from '@venizia/ignis-inversion';
 
-import type { TConstValue } from './types';
+import type { TConstValue } from './types/index.ts';
 
 /**
  * Base of a const class: a class whose `static readonly` string members are its values. Extend it and the

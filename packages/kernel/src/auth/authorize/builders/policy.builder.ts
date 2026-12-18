@@ -1,11 +1,11 @@
-import type { IdType } from '@/models';
+import type { IdType } from '#src/models/index';
 import type { TNullable } from '@venizia/ignis-helpers/common';
-import type { TAuthorizationAction, TAuthorizationDecision } from '../common/constants';
+import type { TAuthorizationAction, TAuthorizationDecision } from '../common/constants/index.ts';
 import {
   AuthorizationActions,
   AuthorizationDomainScopes,
   AuthorizationPolicyVariants,
-} from '../common/constants';
+} from '../common/constants/index.ts';
 
 /** A grant/assignment domain: a scope literal (`SYSTEM_WIDE`/`ANY_MEMBER`) or a typed domain entity. */
 export type TPolicyDomainInput = string | { type: string; id: IdType };

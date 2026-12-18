@@ -1,4 +1,4 @@
-import { S3Signature } from '@/modules/storage/bun-s3/s3-signature';
+import { S3Signature } from '#src/modules/storage/bun-s3/s3-signature';
 import { describe, expect, test } from 'bun:test';
 
 /** The credentials AWS publishes its signature examples with. They unlock nothing. */

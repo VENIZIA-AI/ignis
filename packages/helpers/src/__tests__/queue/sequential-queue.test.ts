@@ -1,9 +1,9 @@
-import { getError } from '@/modules/error';
+import { getError } from '#src/modules/error/index';
 import {
   QueueStatuses,
   SequentialQueueHelper,
   type TQueueStatus,
-} from '@/modules/queue/internal/sequential';
+} from '#src/modules/queue/internal/sequential/index';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
 interface IDeferred<T> {

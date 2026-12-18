@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { DurationAliases, DurationMultipliers, DurationUnits } from '@/common/constants/duration';
+import {
+  DurationAliases,
+  DurationMultipliers,
+  DurationUnits,
+} from '#src/common/constants/duration';
 
 describe('DurationUnits - the unit vocabulary', () => {
   test('every declared unit is in SCHEME_SET, so isValid cannot drift from the constants', () => {

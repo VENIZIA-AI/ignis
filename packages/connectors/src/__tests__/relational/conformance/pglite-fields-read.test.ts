@@ -2,8 +2,8 @@
 import type { PGlite } from '@electric-sql/pglite';
 import { datasource, model, RelationTypes, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, spyOn } from 'bun:test';
-import { defineFieldsReadCases } from './fields-read-cases';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
+import { defineFieldsReadCases } from './fields-read-cases.ts';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
 import { eq } from 'drizzle-orm';
 import {
   bigint,
@@ -23,11 +23,11 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { PGliteDefaultRepository, PGliteSoftDeletableRepository } from './pglite-repositories';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { PGliteDefaultRepository, PGliteSoftDeletableRepository } from './pglite-repositories.ts';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 const bytes = customType<{ data: Uint8Array }>({
   dataType: () => {

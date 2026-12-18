@@ -1,6 +1,6 @@
-import { type SupabaseDataSource } from '@/datasources/supabase.datasource';
-import type { TNote } from '@/models/note.model';
-import { type NoteRepository } from '@/repositories/note.repository';
+import { type SupabaseDataSource } from '#src/datasources/supabase.datasource';
+import type { TNote } from '#src/models/note.model';
+import { type NoteRepository } from '#src/repositories/note.repository';
 import { BaseService, inject, service, BindingKey } from '@venizia/ignis';
 import type { IDatabaseTransaction } from '@venizia/ignis-connectors/postgres';
 import { SupabaseRLS } from '@venizia/ignis-connectors/postgres/supabase';

@@ -1,10 +1,10 @@
-import type { TAuthMode, TAuthStrategy } from '@/auth/authenticate/common/constants';
-import type { IAuthorizationSpec } from '@/auth/authorize/common/types';
-import type { TAnyObjectSchema } from '@/controllers/common/schema-builders';
+import type { TAuthMode, TAuthStrategy } from '#src/auth/authenticate/common/constants/index';
+import type { IAuthorizationSpec } from '#src/auth/authorize/common/types/index';
+import type { TAnyObjectSchema } from '#src/controllers/common/schema-builders';
 import type { OpenAPIHono, z } from '@hono/zod-openapi';
 import type { HTTP, TValueOf, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { Env, MiddlewareHandler, Schema, TypedResponse } from 'hono';
-import type { TContextOf } from './context';
+import type { TContextOf } from './context.ts';
 
 /** Registered route with its configuration and router instance. */
 export interface IDefineRouteOptions<

@@ -1,14 +1,14 @@
 import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { ApplicationError, getError } from '@venizia/ignis-helpers/core';
-import { AbstractSqliteDataSource } from './abstract';
+import { AbstractSqliteDataSource } from './abstract.ts';
 import type {
   ISqliteDataSourceSettings,
   ISqliteTransaction,
   ISqliteTransactionOptions,
   TSqliteBeginMode,
-} from './common';
-import { SqliteBeginModes } from './common';
+} from './common/index.ts';
+import { SqliteBeginModes } from './common/index.ts';
 
 /**
  * SQLite's half of the transaction seam: supplies the BEGIN statement the inherited

@@ -1,1 +1,1 @@
-export * from './emoji-favicon.middleware';
+export * from './emoji-favicon.middleware.ts';

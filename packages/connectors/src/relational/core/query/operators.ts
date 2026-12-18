@@ -16,7 +16,7 @@ import {
   notInArray,
   sql,
 } from 'drizzle-orm';
-import { Subquery } from './subquery';
+import { Subquery } from './subquery.ts';
 
 /** The Drizzle handlers every SQL engine shares; an engine adds or replaces the few it differs on. */
 export class SQLQueryOperator extends QueryOperators {

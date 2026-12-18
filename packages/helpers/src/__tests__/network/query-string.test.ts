@@ -1,4 +1,4 @@
-import { QueryString } from '@/modules/network/url/query-string';
+import { QueryString } from '#src/modules/network/url/query-string';
 import { describe, expect, test } from 'bun:test';
 
 /**

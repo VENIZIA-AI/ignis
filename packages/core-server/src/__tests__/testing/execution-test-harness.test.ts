@@ -1,5 +1,5 @@
-import { useRequestContext } from '@/metadata/request-context';
-import { ExecutionTestHarness } from '@/testing';
+import { useRequestContext } from '#src/metadata/request-context';
+import { ExecutionTestHarness } from '#src/testing/index';
 import { createClient } from '@libsql/client';
 import {
   BaseSqliteDataSource,

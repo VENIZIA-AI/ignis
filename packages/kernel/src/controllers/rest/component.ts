@@ -1,14 +1,14 @@
-import type { RESTApplication } from '@/applications/rest';
-import { ControllerTransports } from '@/controllers/common/constants';
-import type { AbstractRESTController } from '@/controllers/rest/abstract';
-import { BindingNamespaces } from '@/common/bindings';
-import { Binding, BindingValueTypes, MetadataRegistry } from '@/helpers/inversion';
-import { BaseComponent } from '@/components/base';
+import type { RESTApplication } from '#src/applications/rest';
+import { ControllerTransports } from '#src/controllers/common/constants';
+import type { AbstractRESTController } from '#src/controllers/rest/abstract';
+import { BindingNamespaces } from '#src/common/bindings';
+import { Binding, BindingValueTypes, MetadataRegistry } from '#src/helpers/inversion/index';
+import { BaseComponent } from '#src/components/base';
 import type { Env, Schema } from 'hono';
 import { getError } from '@venizia/ignis-helpers/core';
 import { HTTP, Value } from '@venizia/ignis-helpers/common';
-import type { IRESTComponentConfig } from './component-types';
-import { RESTBindingKeys } from './component-types';
+import type { IRESTComponentConfig } from './component-types.ts';
+import { RESTBindingKeys } from './component-types.ts';
 
 const DEFAULT_OPTIONS: IRESTComponentConfig = {};
 

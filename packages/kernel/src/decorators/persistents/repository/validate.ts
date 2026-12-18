@@ -1,9 +1,9 @@
-import type { TRepositoryMetadata } from '@/helpers/inversion';
+import type { TRepositoryMetadata } from '#src/helpers/inversion/index';
 import { getError } from '@venizia/ignis-helpers/core';
-import type { IDataSource } from '../../../datasources';
-import { DataSourceRoot } from '../../../datasources';
-import type { AbstractEntity } from '../../../models';
-import { RepositoryTypes } from '../../../repositories/common/constants';
+import type { IDataSource } from '../../../datasources/index.ts';
+import { DataSourceRoot } from '../../../datasources/index.ts';
+import type { AbstractEntity } from '../../../models/index.ts';
+import { RepositoryTypes } from '../../../repositories/common/constants.ts';
 
 /** Mirrors the `TRepositoryMetadata` union for JavaScript callers: a known type, a dataSource always, a model exactly when the type is RepositoryTypes.MODEL. */
 export const validateRepositoryMetadata = <

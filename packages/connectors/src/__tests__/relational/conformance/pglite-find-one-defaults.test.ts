@@ -2,13 +2,18 @@ import type { PGlite } from '@electric-sql/pglite';
 import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { integer, pgTable, text } from 'drizzle-orm/pg-core';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { many, ModelFactory, one, RelationDeclaration } from '@/relational/postgres/models';
-import { PGliteDefaultRepository } from './pglite-repositories';
-import { captureRejection } from '../../meilisearch/connector/test-helpers';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import {
+  many,
+  ModelFactory,
+  one,
+  RelationDeclaration,
+} from '#src/relational/postgres/models/index';
+import { PGliteDefaultRepository } from './pglite-repositories.ts';
+import { captureRejection } from '../../meilisearch/connector/test-helpers.ts';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /** `findOne` and `findById` read the default `fields` and `include` as `find` does. A locked read does not. */
 const ownerTable = pgTable('one_defaults_owner', {

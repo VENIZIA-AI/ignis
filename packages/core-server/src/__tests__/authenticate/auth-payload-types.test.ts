@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 
-import { AuthControllerFactory } from '@/components/auth/authenticate/controllers';
+import { AuthControllerFactory } from '#src/components/auth/authenticate/controllers/index';
 import { z } from '@hono/zod-openapi';
 import {
   AnyObjectSchema,

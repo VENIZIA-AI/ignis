@@ -1,6 +1,6 @@
-import { getError } from '@/modules/error';
-import { type TBindingKey, type TInjectTarget } from '@/common/types';
-import { type MetadataRegistry, metadataRegistry } from '@/modules/registry';
+import { getError } from '#src/modules/error/index';
+import { type TBindingKey, type TInjectTarget } from '#src/common/types';
+import { type MetadataRegistry, metadataRegistry } from '#src/modules/registry/index';
 
 /** Either a key, or the class bound under it - never both. The class may be named directly or through a function, which defers the reference past an import cycle. */
 export type TInjectOptions = {

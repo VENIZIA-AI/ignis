@@ -1,9 +1,9 @@
-import { BaseHelper } from '../../base';
-import { UUID_PATTERN } from './common/constants';
-import type { IUUIDInspection } from './common/types';
-import { UUIDV4Generator } from './v4';
-import { UUIDV5Generator } from './v5';
-import { UUIDV7Generator } from './v7';
+import { BaseHelper } from '../../base.ts';
+import { UUID_PATTERN } from './common/constants.ts';
+import type { IUUIDInspection } from './common/types.ts';
+import { UUIDV4Generator } from './v4.ts';
+import { UUIDV5Generator } from './v5.ts';
+import { UUIDV7Generator } from './v7.ts';
 
 /**
  * One door for every UUID IGNIS mints: `v7()` for a database key, `v5()` for a deterministic key,

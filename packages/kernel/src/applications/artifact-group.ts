@@ -1,6 +1,6 @@
-import { SingletonRealm } from '@/helpers/singleton-realm';
+import { SingletonRealm } from '#src/helpers/singleton-realm';
 import { getError } from '@venizia/ignis-helpers/core';
-import type { IArtifactGroup, IArtifactIndex } from './common/types/artifacts';
+import type { IArtifactGroup, IArtifactIndex } from './common/types/artifacts.ts';
 
 type TGroupResolver = (opts: { group: IArtifactGroup }) => Promise<IArtifactIndex>;
 

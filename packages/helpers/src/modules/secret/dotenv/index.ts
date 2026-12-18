@@ -1,1 +1,1 @@
-export * from './dotenv.helper';
+export * from './dotenv.helper.ts';

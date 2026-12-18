@@ -158,7 +158,7 @@ Reads take an extra `query` (`THTTPExtraQuery`) beside `filter`/`where`, and eve
 five runtime names: `TransactionStates`, `TransactionDouble`, `PostgresTransactionDouble`,
 `SqliteTransactionDouble`, and `RepositoryDouble`. None of the five is exported from the root barrel, `/relational`,
 `/postgres`, `/sqlite`, or core-server's root - a test scans every `src/**` file outside `testing/`
-and `__tests__/` for an import of `@/testing` or the published specifier and fails the connectors
+and `__tests__/` for an import of `#src/testing` or the published specifier and fails the connectors
 test suite if one exists.
 
 `TransactionDouble` extends the same `TransactionLifecycle` state machine the real transaction handle
@@ -214,7 +214,7 @@ the published specifier drops the `core` segment. `./typesense/controllers` and
 `./search/controllers` resolve to the SAME file: the search controllers are engine-neutral and
 Typesense keeps its historical specifier.
 
-`src/search/typesense/index.ts` re-exports `@/search/core` so the Typesense sub-path still resolves
+`src/search/typesense/index.ts` re-exports `#src/search/core` so the Typesense sub-path still resolves
 every symbol it carried before the lift. `src/search/meilisearch/index.ts` does not - reach the
 neutral search symbols through `/search` there.
 

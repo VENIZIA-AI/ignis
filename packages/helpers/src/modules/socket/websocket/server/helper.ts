@@ -1,11 +1,11 @@
-import { Parser } from '@/modules/parser';
-import { HTTP } from '@/common';
-import { type TValueOrPromise } from '@/common/types';
-import { BaseHelper } from '@/modules/base';
-import { getError } from '@/modules/error';
-import { RedisConnection, type TRedisClient } from '@/modules/redis';
-import { UUIDHelper } from '@/modules/uid';
-import { Execution, ExecutionFrames } from '@/modules/execution';
+import { Parser } from '#src/modules/parser/index';
+import { HTTP } from '#src/common/index';
+import { type TValueOrPromise } from '#src/common/types/index';
+import { BaseHelper } from '#src/modules/base';
+import { getError } from '#src/modules/error/index';
+import { RedisConnection, type TRedisClient } from '#src/modules/redis/index';
+import { UUIDHelper } from '#src/modules/uid/index';
+import { Execution, ExecutionFrames } from '#src/modules/execution/index';
 import {
   type IBunWebSocketConfig,
   type IBunWebSocketHandler,
@@ -30,9 +30,9 @@ import {
   WebSocketDefaults,
   WebSocketEvents,
   WebSocketMessageTypes,
-} from '../common';
-import { WebSocketDeliveryHelper } from './delivery';
-import { SocketRoomPayload } from '../../room-payload';
+} from '../common/index.ts';
+import { WebSocketDeliveryHelper } from './delivery.ts';
+import { SocketRoomPayload } from '../../room-payload.ts';
 
 /** The hooks of one authentication, bound to its data. */
 interface IAuthSession<MetadataType extends Record<string, unknown>> {

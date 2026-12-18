@@ -3,7 +3,7 @@ import { Rejection } from '@venizia/dev-configs/testing';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
-import type { TConformanceRepository } from './repository-conformance';
+import type { TConformanceRepository } from './repository-conformance.ts';
 
 type TFindEveryRepository<TTransaction extends ITransaction> = Pick<
   TConformanceRepository<TTransaction>,

@@ -1,6 +1,6 @@
-import { type TValueOrPromise } from '@/common';
-import { BaseHelper } from '@/modules/base';
-import { Execution, ExecutionFrames } from '@/modules/execution';
+import { type TValueOrPromise } from '#src/common/index';
+import { BaseHelper } from '#src/modules/base';
+import { Execution, ExecutionFrames } from '#src/modules/execution/index';
 import dgram from 'node:dgram';
 
 interface INetworkUdpClientProps {

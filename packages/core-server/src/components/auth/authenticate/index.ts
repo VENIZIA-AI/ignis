@@ -2,7 +2,7 @@
 // moved out of `strategies` too (see `./strategies/index.ts`).
 export * from '@venizia/ignis-kernel';
 
-export * from './component';
-export * from './controllers';
-export * from './services';
-export * from './strategies';
+export * from './component/index.ts';
+export * from './controllers/index.ts';
+export * from './services/index.ts';
+export * from './strategies/index.ts';

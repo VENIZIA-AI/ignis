@@ -1,14 +1,14 @@
 import 'reflect-metadata';
 
 import { beforeEach, describe, expect, test } from 'bun:test';
-import { Container } from '../modules/container/container';
-import { inject } from '../modules/metadata/injectors';
-import { metadataRegistry } from '../modules/registry/registry';
+import { Container } from '../modules/container/container.ts';
+import { inject } from '../modules/metadata/injectors.ts';
+import { metadataRegistry } from '../modules/registry/registry.ts';
 import {
   AuthorService as CycleAuthorService,
   NoteService as CycleNoteService,
-} from './cycle-barrel/index';
-import { BindingKey } from '@/modules/binding/common/constants';
+} from './cycle-barrel/index.ts';
+import { BindingKey } from '#src/modules/binding/common/constants';
 
 /** `@inject({ target })` names the class; the key it resolves to is the one registration recorded on that class. */
 class NoteService {

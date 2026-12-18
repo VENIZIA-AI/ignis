@@ -15,7 +15,7 @@ import type {
   IServiceAuthOptions,
   TContext,
 } from '@venizia/ignis-kernel';
-import { ServiceAssertionVerifierService } from '../services/service/verifier.service';
+import { ServiceAssertionVerifierService } from '../services/service/verifier.service.ts';
 
 /**
  * Proves the CALLING SERVICE, from a per-request Ed25519 assertion verified against that caller's

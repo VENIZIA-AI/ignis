@@ -10,17 +10,17 @@ import type { TNullable } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { alias, integer, pgSchema, pgTable, text } from 'drizzle-orm/pg-core';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { PGliteDefaultRepository, PGliteSoftDeletableRepository } from './pglite-repositories';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { PGliteDefaultRepository, PGliteSoftDeletableRepository } from './pglite-repositories.ts';
 import {
   defineFieldsSubqueryCases,
   FIELDS_SUBQUERY_SEED,
   subqueryWhere,
   type TSubqueryForm,
-} from './fields-subquery-cases';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+} from './fields-subquery-cases.ts';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 const columnsOf = () => {
   return {

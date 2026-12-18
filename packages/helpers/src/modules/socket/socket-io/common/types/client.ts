@@ -1,9 +1,9 @@
-import { type TConstValue, type TValueOrPromise } from '@/common/types';
+import { type TConstValue, type TValueOrPromise } from '#src/common/types/index';
 import { type IncomingHttpHeaders } from 'node:http';
 import { type ParsedUrlQuery } from 'node:querystring';
 import type { Socket as IOSocket } from 'socket.io';
 import type { SocketOptions } from 'socket.io-client';
-import { type SocketIOClientStates } from '../constants';
+import { type SocketIOClientStates } from '../constants.ts';
 
 /** Handshake data of a connecting Socket.IO client; passed to the authenticate hook. */
 export interface IHandshake {

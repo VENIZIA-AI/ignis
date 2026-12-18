@@ -1,7 +1,11 @@
 import 'reflect-metadata';
 
-import { BaseApplication, BunRuntimeGuard } from '@/applications';
-import type { IApplicationConfigs, IApplicationInfo, IRuntimeSnapshot } from '@/applications';
+import { BaseApplication, BunRuntimeGuard } from '#src/applications/index';
+import type {
+  IApplicationConfigs,
+  IApplicationInfo,
+  IRuntimeSnapshot,
+} from '#src/applications/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 

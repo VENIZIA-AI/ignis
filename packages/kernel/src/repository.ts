@@ -13,9 +13,9 @@
  * Weight is a contract, checked by `src/__tests__/bundle/browser-weight.test.ts`.
  */
 
-export { AbstractRepository } from '@/repositories/core/abstract';
-export { AbstractDataSource } from '@/datasources/abstract';
-export { DataSourceRoot } from '@/datasources/root';
+export { AbstractRepository } from '#src/repositories/core/abstract';
+export { AbstractDataSource } from '#src/datasources/abstract';
+export { DataSourceRoot } from '#src/datasources/root';
 
 export type {
   ICreatableRepository,
@@ -25,15 +25,15 @@ export type {
   IReadableRepository,
   IRepository,
   IUpdatableRepository,
-} from '@/repositories/common/types/contracts';
+} from '#src/repositories/common/types/contracts';
 
-export type { IBaseRepository } from '@/repositories/common/types/base-repository';
-export { DataRange } from '@/repositories/common/types/results';
+export type { IBaseRepository } from '#src/repositories/common/types/base-repository';
+export { DataRange } from '#src/repositories/common/types/results';
 
 // How a client reads what an IGNIS server answers - shared by the http connector and any client
 // that reads the same server without it.
-export { HTTPExtraRequest } from '@/repositories/common/extra-request';
-export type { TExtraRequest, TExtraResult } from '@/repositories/common/extra-request';
+export { HTTPExtraRequest } from '#src/repositories/common/extra-request';
+export type { TExtraRequest, TExtraResult } from '#src/repositories/common/extra-request';
 
 // What a repository on any transport raises and bounds itself by - the constants and the search error codes.
 export {
@@ -41,18 +41,18 @@ export {
   DEFAULT_MAX_LIMIT,
   RepositoryOperationScopes,
   RepositoryTypes,
-} from '@/repositories/common/constants';
-export type { TRepositoryType } from '@/repositories/common/constants';
-export { SearchErrorCodes } from '@/common/error-codes';
-export type { TCount, TDataRange, TDataWithRange } from '@/repositories/common/types/results';
+} from '#src/repositories/common/constants';
+export type { TRepositoryType } from '#src/repositories/common/constants';
+export { SearchErrorCodes } from '#src/common/error-codes';
+export type { TCount, TDataRange, TDataWithRange } from '#src/repositories/common/types/results';
 
-export type { IDataSource } from '@/datasources/common/types';
+export type { IDataSource } from '#src/datasources/common/types';
 
 // `IRepository` names an entity, so a consumer implementing the contract needs the base to extend.
 // Engine-neutral like the datasource: a name, `getSchema({ type })`, and an id type.
-export { AbstractEntity } from '@/models/base';
-export { AuditFields, SchemaTypes } from '@/models/common/constants';
-export type { TIdSchemaType, TSchemaType } from '@/models/common';
+export { AbstractEntity } from '#src/models/base';
+export { AuditFields, SchemaTypes } from '#src/models/common/constants';
+export type { TIdSchemaType, TSchemaType } from '#src/models/common/index';
 
 // The query vocabulary both transports share.
 export type {
@@ -66,11 +66,11 @@ export type {
 } from '@venizia/ignis-filter';
 
 // What a repository on any transport needs to refuse a request filter that names a hidden property.
-export { RequestFilterParts } from '@/repositories/common/request-filter-guard';
+export { RequestFilterParts } from '#src/repositories/common/request-filter-guard';
 export type {
   IRequestFilterJudge,
   IRequestFilterShape,
   TRequestFilterClause,
   TRequestFilterPart,
   TRequestFilterPiece,
-} from '@/repositories/common/request-filter-guard';
+} from '#src/repositories/common/request-filter-guard';

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { ApplicationEnvironment } from '@/modules/env';
+import { ApplicationEnvironment } from '#src/modules/env/index';
 
 const environment = new ApplicationEnvironment({ prefix: 'APP_ENV', envs: { APP_ENV_N: '7' } });
 

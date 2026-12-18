@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { MailMIME } from '@/components/mail/message/mime';
-import { NumericCodeGenerator } from '@/components/mail/services/generators/numeric-code';
-import { RandomTokenGenerator } from '@/components/mail/services/generators/random-token';
+import { MailMIME } from '#src/components/mail/message/mime';
+import { NumericCodeGenerator } from '#src/components/mail/services/generators/numeric-code';
+import { RandomTokenGenerator } from '#src/components/mail/services/generators/random-token';
 
 /** The values of `crypto.getRandomValues` the next calls return, one array of bytes per call; real bytes after that. */
 const realGetRandomValues = crypto.getRandomValues.bind(crypto);

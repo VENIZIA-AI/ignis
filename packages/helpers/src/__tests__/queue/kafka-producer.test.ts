@@ -1,4 +1,4 @@
-import { KafkaProducerHelper } from '@/modules/queue/kafka';
+import { KafkaProducerHelper } from '#src/modules/queue/kafka/index';
 import { describe, expect, test } from 'bun:test';
 import { EventEmitter } from 'node:events';
 

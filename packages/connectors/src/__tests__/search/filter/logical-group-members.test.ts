@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { MeilisearchQueryDialect } from '@/search/meilisearch/repositories/dialect/query-dialect';
-import { TypesenseQueryDialect } from '@/search/typesense/repositories/dialect/query-dialect';
+import { MeilisearchQueryDialect } from '#src/search/meilisearch/repositories/dialect/query-dialect';
+import { TypesenseQueryDialect } from '#src/search/typesense/repositories/dialect/query-dialect';
 
 describe('a logical group member that is no object', () => {
   for (const [name, dialect] of [

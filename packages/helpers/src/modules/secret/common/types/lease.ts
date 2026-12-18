@@ -1,4 +1,4 @@
-import type { TValueOrPromise } from '@/common/types';
+import type { TValueOrPromise } from '#src/common/types/index';
 
 /** A dynamic, lease-bearing secret (e.g. Vault `database/creds/...`). */
 export interface ISecretLease {

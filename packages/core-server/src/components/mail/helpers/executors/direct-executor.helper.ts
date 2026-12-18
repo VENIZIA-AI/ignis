@@ -4,8 +4,8 @@ import type {
   IMailQueueExecutor,
   IMailQueueOptions,
   IMailQueueResult,
-} from '../../common';
-import { MailExecutorErrors } from '../../common';
+} from '../../common/index.ts';
+import { MailExecutorErrors } from '../../common/index.ts';
 
 /** Mail queue executor with no queue: runs the processor inline and returns its result. `options` are ignored. */
 export class DirectMailExecutorHelper extends BaseHelper implements IMailQueueExecutor {

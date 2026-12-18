@@ -1,22 +1,22 @@
-import { CRUDRoutes } from '@/controllers/common';
-import type { TCRUDRoutes } from '@/controllers/common';
-import type { TAnyObjectSchema } from '@/controllers/common/schema-builders';
-import { CRUDControllerFactory } from '@/controllers/factory/controller';
-import { RouteConfigResolver } from '@/controllers/factory/definition';
+import { CRUDRoutes } from '#src/controllers/common/index';
+import type { TCRUDRoutes } from '#src/controllers/common/index';
+import type { TAnyObjectSchema } from '#src/controllers/common/schema-builders';
+import { CRUDControllerFactory } from '#src/controllers/factory/controller';
+import { RouteConfigResolver } from '#src/controllers/factory/definition';
 import {
   controller as controllerDecorator,
   model,
   repository as repositoryDecorator,
-} from '@/decorators';
-import { AbstractEntity } from '@/models';
-import { AuditFields } from '@/models/common/constants';
-import { BindingNamespaces } from '@/common/bindings';
-import { BindingKey, Container } from '@/helpers/inversion';
+} from '#src/decorators/index';
+import { AbstractEntity } from '#src/models/index';
+import { AuditFields } from '#src/models/common/constants';
+import { BindingNamespaces } from '#src/common/bindings';
+import { BindingKey, Container } from '#src/helpers/inversion/index';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import { getError } from '@venizia/ignis-helpers/core';
 import { describe, expect, test } from 'bun:test';
-import { untyped } from '../support/untyped';
-import { answer, StubRepository } from './stub-repository';
+import { untyped } from '../support/untyped.ts';
+import { answer, StubRepository } from './stub-repository.ts';
 
 /** The shape an entity with the audit and timestamp enrichers exposes; `deletedAt` is soft-delete state, not a stamp. */
 const auditedShape = {

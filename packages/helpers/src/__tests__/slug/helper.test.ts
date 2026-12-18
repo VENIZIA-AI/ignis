@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { SlugHelper } from '@/modules/slug';
+import { SlugHelper } from '#src/modules/slug/index';
 
 describe('SlugHelper.slugify', () => {
   test('transliterates đ/Đ to d, not dj - the whole point of this helper', () => {

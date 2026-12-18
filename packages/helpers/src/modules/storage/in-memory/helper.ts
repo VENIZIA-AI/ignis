@@ -1,4 +1,4 @@
-import { BaseHelper } from '@/modules/base';
+import { BaseHelper } from '#src/modules/base';
 
 /** An in-process keyed container, NOT an `IStorageHelper`: it stores values, not objects in a bucket. */
 export class MemoryStorageHelper<T extends object = Record<string, unknown>> extends BaseHelper {

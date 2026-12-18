@@ -1,6 +1,6 @@
 // A process of its own: whether it ends, and with what, cannot be seen from inside the test runner.
 // bun stopped-start.ts <boot|post-start> <uncaught|catch|catch-exit>
-import { BaseApplication } from '@/applications';
+import { BaseApplication } from '#src/applications/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { Execution } from '@venizia/ignis-helpers/core';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';

@@ -1,4 +1,4 @@
-import { NoteRepository } from '@/repositories/note.repository';
+import { NoteRepository } from '#src/repositories/note.repository';
 import { controller, CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis-kernel';
 
 const BASE_PATH = '/notes';

@@ -1,5 +1,5 @@
 import 'reflect-metadata';
 
-export * from './datasource';
-export * from './model';
-export * from './repository';
+export * from './datasource.ts';
+export * from './model.ts';
+export * from './repository/index.ts';

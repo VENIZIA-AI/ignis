@@ -1,4 +1,4 @@
-import { Parser } from '@/modules/parser';
+import { Parser } from '#src/modules/parser/index';
 import { describe, expect, expectTypeOf, test } from 'bun:test';
 
 /** camel, pascal, snake, kebab of one name. */

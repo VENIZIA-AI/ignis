@@ -1,1 +1,1 @@
-export * from './app-error.middleware';
+export * from './app-error.middleware.ts';

@@ -4,8 +4,8 @@ import { ServiceAssertion } from '@venizia/ignis-kernel';
 import type { IServiceAuthOptions } from '@venizia/ignis-kernel';
 import { NativeFetcher, URLFetchError } from '@venizia/ignis-helpers/core';
 import { Rejection } from '@venizia/dev-configs/testing';
-import { ServiceAssertionSignerService } from '@/components/auth/authenticate/services/service/signer.service';
-import { ServiceAssertionVerifierService } from '@/components/auth/authenticate/services/service/verifier.service';
+import { ServiceAssertionSignerService } from '#src/components/auth/authenticate/services/service/signer.service';
+import { ServiceAssertionVerifierService } from '#src/components/auth/authenticate/services/service/verifier.service';
 
 /**
  * The signer's `onRequest` hook, end to end: a `NativeFetcher` calls a callee that verifies the assertion exactly as the

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { VaultAuthMethods } from '../common';
+import { VaultAuthMethods } from '../common/index.ts';
 
 /** Validates the Vault login config; `method` selects the token, AppRole or Kubernetes shape. */
 export const VaultAuthSchema = z.discriminatedUnion('method', [

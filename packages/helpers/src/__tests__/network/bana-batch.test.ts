@@ -3,21 +3,21 @@
 import { afterAll, describe, expect, test } from 'bun:test';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { z } from 'zod';
-import { BodyLimit } from '@/modules/network/http-request/fetcher/common/body-limit';
-import { HTTPBody, HTTPHeader } from '@/modules/network/http-request/fetcher/common/utilities';
-import { HTTPResponseReader } from '@/modules/network/http-request/fetcher/common/response-reader';
+import { BodyLimit } from '#src/modules/network/http-request/fetcher/common/body-limit';
+import { HTTPBody, HTTPHeader } from '#src/modules/network/http-request/fetcher/common/utilities';
+import { HTTPResponseReader } from '#src/modules/network/http-request/fetcher/common/response-reader';
 import {
   AxiosFetcher,
   AxiosNetworkRequest,
-} from '@/modules/network/http-request/fetcher/axios-fetcher';
+} from '#src/modules/network/http-request/fetcher/axios-fetcher';
 import {
   type INativeFetchRequestOptions,
   NativeFetcher,
   NativeFetchNetworkRequest,
-} from '@/modules/network/http-request/fetcher/native-fetcher';
-import { URLSafetyErrors, URLSafetyRefusal } from '@/modules/network/url/safety/common/errors';
-import { getError } from '@/modules/error';
-import { URLBuilder } from '@/modules/network/url/url-builder';
+} from '#src/modules/network/http-request/fetcher/native-fetcher';
+import { URLSafetyErrors, URLSafetyRefusal } from '#src/modules/network/url/safety/common/errors';
+import { getError } from '#src/modules/error/index';
+import { URLBuilder } from '#src/modules/network/url/url-builder';
 
 const server = Bun.serve({
   port: 0,

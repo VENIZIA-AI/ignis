@@ -1,4 +1,4 @@
-import type { TConstValue } from '@/common/types';
+import type { TConstValue } from '#src/common/types/index';
 
 /** What a BullMQ helper is: the QUEUE that jobs are added to, or the WORKER that runs them. */
 export class BullQueueRoles {

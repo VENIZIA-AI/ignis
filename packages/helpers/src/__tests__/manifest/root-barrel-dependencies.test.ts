@@ -6,7 +6,7 @@ import { describe, expect, test } from 'bun:test';
 const PACKAGE_DIRECTORY = resolve(__dirname, '..', '..', '..');
 const ROOT_BARREL = resolve(PACKAGE_DIRECTORY, 'src', 'index.ts');
 
-/** Top-level static `import`/`export ... from` specifiers. `import type` is erased at build and a dynamic `import()` or `require()` inside a function is lazy - both stay out on purpose. `@/` is the package's own `src` alias. */
+/** Top-level static `import`/`export ... from` specifiers. `import type` is erased at build and a dynamic `import()` or `require()` inside a function is lazy - both stay out on purpose. `#src/` is the package's own `src` alias. */
 const STATIC_SPECIFIER = /^(?:import|export)\s(?!type\s)[^;]*?\sfrom\s+['"]([^'"]+)['"]/gm;
 const BARE_IMPORT = /^import\s+['"]([^'"]+)['"]/gm;
 
@@ -48,7 +48,7 @@ const collectLoadTimePackages = (opts: { entry: string }): Set<string> => {
     );
 
     for (const specifier of specifiers) {
-      const isRelative = specifier.startsWith('.') || specifier.startsWith('@/');
+      const isRelative = specifier.startsWith('.') || specifier.startsWith('#src/');
 
       if (!isRelative && !specifier.startsWith('node:') && !builtinModules.includes(specifier)) {
         packages.add(packageNameOf(specifier));
@@ -58,8 +58,8 @@ const collectLoadTimePackages = (opts: { entry: string }): Set<string> => {
         continue;
       }
 
-      const target = specifier.startsWith('@/')
-        ? resolve(PACKAGE_DIRECTORY, 'src', specifier.slice(2))
+      const target = specifier.startsWith('#src/')
+        ? resolve(PACKAGE_DIRECTORY, 'src', specifier.slice('#src/'.length))
         : specifier;
       const next = resolveRelative({ from: file, specifier: target });
 

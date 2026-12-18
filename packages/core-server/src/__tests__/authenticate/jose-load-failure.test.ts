@@ -1,8 +1,8 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/applications';
-import { AuthenticateComponent } from '@/components/auth/authenticate/component';
-import { JoseLoader } from '@/components/auth/authenticate/services/jose-loader';
+import { BaseApplication } from '#src/applications/index';
+import { AuthenticateComponent } from '#src/components/auth/authenticate/component/index';
+import { JoseLoader } from '#src/components/auth/authenticate/services/jose-loader/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import {

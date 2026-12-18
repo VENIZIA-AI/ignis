@@ -1,10 +1,10 @@
-import type { TTableSchemaWithId } from '@/relational/core/models/common';
+import type { TTableSchemaWithId } from '#src/relational/core/models/common/index';
 import type {
   IRelationalQueryDialect,
   ITransformedUpdateData,
-} from '@/relational/core/query/common';
-import { PostgresFilterBuilder } from './filter';
-import { UpdateBuilder } from './update';
+} from '#src/relational/core/query/common/index';
+import { PostgresFilterBuilder } from './filter.ts';
+import { UpdateBuilder } from './update.ts';
 
 /**
  * The Postgres `IRelationalQueryDialect`: the neutral `FilterBuilder`'s filter translation plus the

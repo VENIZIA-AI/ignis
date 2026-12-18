@@ -10,7 +10,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DiskHelper } from '@/modules/storage/disk';
+import { DiskHelper } from '#src/modules/storage/disk/index';
 
 /** A refusal or a failure of the disk helper never carries an absolute path of the server: the caller of a storage API may be a client. */
 const roots: string[] = [];

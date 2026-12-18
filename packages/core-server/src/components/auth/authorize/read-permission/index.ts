@@ -1,1 +1,1 @@
-export * from './read-permission.checker';
+export * from './read-permission.checker.ts';

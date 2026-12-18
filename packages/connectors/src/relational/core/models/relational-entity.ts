@@ -1,4 +1,4 @@
-import type { TTableSchemaWithId } from './common';
+import type { TTableSchemaWithId } from './common/index.ts';
 
 /** Helpers for reading facts off an entity table schema. */
 export class RelationalEntity {

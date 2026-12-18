@@ -1,2 +1,2 @@
-export * from './deep-splat';
-export * from './error-prettier';
+export * from './deep-splat.ts';
+export * from './error-prettier.ts';

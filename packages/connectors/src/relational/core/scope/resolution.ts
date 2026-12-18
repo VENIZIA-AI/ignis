@@ -1,4 +1,4 @@
-import { ResolvedScope } from '@/common/internal';
+import { ResolvedScope } from '#src/common/internal/index';
 import { QueryOperators, ScopeFilters } from '@venizia/ignis-kernel';
 import type { IModelAccessSettings, TScopeOperation, TWhere } from '@venizia/ignis-kernel';
 import { Execution, ExecutionModes } from '@venizia/ignis-helpers/core';

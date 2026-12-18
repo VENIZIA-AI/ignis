@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { MeilisearchApiError } from 'meilisearch';
-import { MeilisearchConnector } from '@/search/meilisearch/connector';
-import { FakeMeilisearchClient } from './fake-client';
-import { captureRejection } from './test-helpers';
+import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
+import { FakeMeilisearchClient } from './fake-client.ts';
+import { captureRejection } from './test-helpers.ts';
 
 /** A client whose `getIndex` answers with the real SDK error for `status`, as a live engine does. */
 class FailingGetIndexClient extends FakeMeilisearchClient {

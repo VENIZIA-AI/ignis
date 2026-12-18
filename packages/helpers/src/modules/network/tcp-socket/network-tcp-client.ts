@@ -1,5 +1,5 @@
 import { connect, type Socket, type TcpSocketConnectOpts } from 'node:net';
-import { BaseNetworkTCPClient, type INetworkTCPClientProps } from './base-tcp-client';
+import { BaseNetworkTCPClient, type INetworkTCPClientProps } from './base-tcp-client.ts';
 
 /** `BaseNetworkTCPClient` over a plain `node:net` socket. */
 export class NetworkTCPClient extends BaseNetworkTCPClient<TcpSocketConnectOpts, Socket> {

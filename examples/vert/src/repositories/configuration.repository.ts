@@ -1,5 +1,5 @@
-import { PostgresDataSource } from '@/datasources/postgres.datasource';
-import { Configuration, type configurationTable } from '@/models/entities';
+import { PostgresDataSource } from '#src/datasources/postgres.datasource';
+import { Configuration, type configurationTable } from '#src/models/entities/index';
 import { repository } from '@venizia/ignis';
 import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
 

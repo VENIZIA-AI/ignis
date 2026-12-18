@@ -201,7 +201,7 @@ export class EnvironmentKeys {
 **Usage:**
 ```typescript
 import { AppEnvs, Parser } from '@venizia/ignis-helpers';
-import { EnvironmentKeys } from '@/common/environments';
+import { EnvironmentKeys } from '#src/common/environments';
 
 // Correct usage
 const stripeKey = AppEnvs.get(EnvironmentKeys.APP_ENV_STRIPE_KEY);

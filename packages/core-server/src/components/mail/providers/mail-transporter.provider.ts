@@ -1,6 +1,6 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { BaseProvider } from '@venizia/ignis-kernel';
-import type { Container } from '@/helpers';
+import type { Container } from '#src/helpers/index';
 import { getError, Parser } from '@venizia/ignis-helpers/core';
 import type {
   IAmazonSESMailOptions,
@@ -9,14 +9,14 @@ import type {
   IMailTransport,
   INodemailerMailOptions,
   TMailOptions,
-} from '../common';
-import { MailErrors, MailProviders } from '../common';
+} from '../common/index.ts';
+import { MailErrors, MailProviders } from '../common/index.ts';
 import {
   AmazonSESTransportHelper,
   MailgunTransportHelper,
   NodemailerTransportHelper,
-} from '../helpers';
-import { MailGuard } from '../common/guard';
+} from '../helpers/index.ts';
+import { MailGuard } from '../common/guard.ts';
 
 /** Builds the transport for the given mail options; throws on an unsupported provider. */
 export type TGetMailTransportFn = (options: TMailOptions) => IMailTransport;

@@ -1,6 +1,6 @@
-import { getError } from '@/modules/error';
-import { AbstractSecretHelper } from '../abstract.helper';
-import type { IClock, ISecretLease, ITimerAdapter } from '../common';
+import { getError } from '#src/modules/error/index';
+import { AbstractSecretHelper } from '../abstract.helper.ts';
+import type { IClock, ISecretLease, ITimerAdapter } from '../common/index.ts';
 
 /** Secrets provider that serves the current `process.env` entries. Dynamic leases are not supported: `lease()` throws. */
 export class SystemEnvHelper extends AbstractSecretHelper {

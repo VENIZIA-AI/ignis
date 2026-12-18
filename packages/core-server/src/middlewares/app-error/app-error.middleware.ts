@@ -1,7 +1,7 @@
 import { Environment, ErrorPrettier } from '@venizia/ignis-helpers';
 import { BaseAppErrorMiddleware } from '@venizia/ignis-kernel';
 import type { Context } from 'hono';
-import { GRPCNativeCallStore } from '@/controllers/grpc/native/call.store';
+import { GRPCNativeCallStore } from '#src/controllers/grpc/native/call.store';
 
 /** The longest host name DNS carries, and a port. */
 const MAX_LOGGED_HOST = 261;

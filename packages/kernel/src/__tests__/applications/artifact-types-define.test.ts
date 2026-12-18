@@ -1,10 +1,10 @@
-import { ArtifactGroup } from '@/applications/artifact-group';
-import { ArtifactIndexHelper } from '@/applications/artifact-index';
-import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
-import { RESTApplication } from '@/applications/rest';
-import { inject, injectable } from '@/decorators';
-import { ArtifactTypes, BindingKey, BindingScopes } from '@/helpers/inversion';
-import { SingletonRealm } from '@/helpers/singleton-realm';
+import { ArtifactGroup } from '#src/applications/artifact-group';
+import { ArtifactIndexHelper } from '#src/applications/artifact-index';
+import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/common/index';
+import { RESTApplication } from '#src/applications/rest';
+import { inject, injectable } from '#src/decorators/index';
+import { ArtifactTypes, BindingKey, BindingScopes } from '#src/helpers/inversion/index';
+import { SingletonRealm } from '#src/helpers/singleton-realm';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { describe, expect, test } from 'bun:test';

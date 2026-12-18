@@ -1,5 +1,5 @@
-import { AboutPage } from '@/views/pages/about.page';
-import { HomePage } from '@/views/pages/home.page';
+import { AboutPage } from '#src/views/pages/about.page';
+import { HomePage } from '#src/views/pages/home.page';
 import { BaseRESTController, controller, OpenAPIResponse } from '@venizia/ignis';
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers';
 

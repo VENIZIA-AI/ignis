@@ -1,4 +1,4 @@
-import type { IGRPCNativeCall } from './common/types';
+import type { IGRPCNativeCall } from './common/types.ts';
 
 /**
  * The env of `app.fetch` for a native gRPC request: it carries the node stream to the route, and answers

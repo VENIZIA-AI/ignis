@@ -1,5 +1,5 @@
-import type { ISearchConnectorCallbacks } from '@/search/core';
-import type { ITypesenseClientLike, ITypesenseNode } from './client';
+import type { ISearchConnectorCallbacks } from '#src/search/core/index';
+import type { ITypesenseClientLike, ITypesenseNode } from './client.ts';
 
 /** Options of `TypesenseConnector`. */
 export interface ITypesenseConnectorOptions extends ISearchConnectorCallbacks {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { AuthenticationFieldCodecs } from '@/auth/authenticate/common/codecs';
+import { AuthenticationFieldCodecs } from '#src/auth/authenticate/common/codecs';
 
 describe('ROLES_CODEC - a field that is no role list', () => {
   for (const raw of ['{}', '[1]', '["a"]', '"a|b|1"']) {

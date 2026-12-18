@@ -5,4 +5,4 @@
  * Weight is a contract, checked by `src/__tests__/bundle/browser-weight.test.ts`.
  */
 
-export { CommonStatuses, Statuses } from '@/common/statuses/common';
+export { CommonStatuses, Statuses } from '#src/common/statuses/common';

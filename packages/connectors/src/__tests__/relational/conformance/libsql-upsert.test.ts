@@ -1,4 +1,4 @@
-import type { TScopeResolution } from './scope-resolution';
+import type { TScopeResolution } from './scope-resolution.ts';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
@@ -12,18 +12,18 @@ import {
 import { afterAll, beforeAll } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
-import { UniqueKey, type TTableSchemaWithId } from '@/relational/core/models';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
-import { BaseSqliteEntity } from '@/relational/sqlite/models';
-import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
-import type { TSameShape } from './table-shape';
+import { UniqueKey, type TTableSchemaWithId } from '#src/relational/core/models/index';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
+import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/index';
+import type { TSameShape } from './table-shape.ts';
 import {
   defineUpsertCases,
   type IUpsertInsert,
   type IUpsertRecord,
   type IUpsertRow,
-} from './upsert-cases';
+} from './upsert-cases.ts';
 
 /** `upsert` on SQLite (libsql in memory); the cases are shared with PGlite. */
 const TABLE_NAME = 'upsert_lite_item';

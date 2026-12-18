@@ -1,7 +1,7 @@
 /** `presignPut` no longer goes through `client.presign`: these pin what it gained and what it kept. */
 
 import { describe, expect, test } from 'bun:test';
-import { BunS3Helper } from '@/modules/storage/bun-s3';
+import { BunS3Helper } from '#src/modules/storage/bun-s3/index';
 
 const buildHelper = (
   opts: {

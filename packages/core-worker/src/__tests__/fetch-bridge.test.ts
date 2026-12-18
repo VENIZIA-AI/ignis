@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { BFFFetchBridge } from '@/transport/fetch-bridge';
-import type { IBFFTransport } from '@/transport/common/types';
+import { BFFFetchBridge } from '#src/transport/fetch-bridge';
+import type { IBFFTransport } from '#src/transport/common/types';
 
 /** Records what reached the transport, so a test can assert the request was routed intact. */
 const createRecordingTransport = () => {

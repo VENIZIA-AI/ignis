@@ -1,4 +1,4 @@
-import { ArticleRepository } from '@/repositories/article.repository';
+import { ArticleRepository } from '#src/repositories/article.repository';
 import { controller } from '@venizia/ignis';
 import { SearchControllerFactory } from '@venizia/ignis-connectors/typesense/controllers';
 

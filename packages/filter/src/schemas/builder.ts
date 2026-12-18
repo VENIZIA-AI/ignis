@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-import type { TFilter, TWhere } from '../common/types';
-import type { TSchemaDecorator } from './common';
-import { DEFAULT_MAX_WHERE_DEPTH, WhereDepthGuard } from './where-depth';
+import type { TFilter, TWhere } from '../common/types.ts';
+import type { TSchemaDecorator } from './common/index.ts';
+import { DEFAULT_MAX_WHERE_DEPTH, WhereDepthGuard } from './where-depth.ts';
 
 /**
  * The schemas are built by a factory rather than declared at module scope because documentation metadata has to be injected. `.openapi()` returns a NEW schema instead of mutating, and three of these decorations sit on inner nodes of a nested tree, so a consumer cannot annotate them after the tree is composed - the outer node would still hold the undecorated children.

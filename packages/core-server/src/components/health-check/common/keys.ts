@@ -1,6 +1,6 @@
 import { BindingKey } from '@venizia/ignis-inversion';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
-import type { IHealthCheckOptions } from './types';
+import type { IHealthCheckOptions } from './types.ts';
 
 /** Container keys of the health check component. */
 export class HealthCheckBindingKeys {

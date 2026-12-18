@@ -1,8 +1,8 @@
 /** BunS3Helper - presignPut/presignGet (real S3Client, no network) and getObjectTags/replaceObjectTags (stubbed fetch) (Task 4) */
 
-import { BunS3Helper } from '@/modules/storage/bun-s3';
-import { DurationUnits } from '@/common';
-import { StoragePresignDefaults, StorageResult } from '@/modules/storage/common';
+import { BunS3Helper } from '#src/modules/storage/bun-s3/index';
+import { DurationUnits } from '#src/common/index';
+import { StoragePresignDefaults, StorageResult } from '#src/modules/storage/common/index';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 const originalFetch = globalThis.fetch;

@@ -4,8 +4,8 @@ import type {
   ISearchEmbedConfig,
   ISearchFieldDefinition,
   ISynonym,
-} from '@/search/core/models';
-import { SearchFieldTypes, VectorDistances } from '@/search/core/models';
+} from '#src/search/core/models/index';
+import { SearchFieldTypes, VectorDistances } from '#src/search/core/models/index';
 import { getError } from '@venizia/ignis-helpers/core';
 
 /** Meilisearch's single reserved geo field. It is an object `{ lat, lng }`, not a named tuple. */

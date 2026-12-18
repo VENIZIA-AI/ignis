@@ -1,5 +1,5 @@
-import { type ILogger } from '@/modules/logger';
-import { round } from '@/modules/parser/round';
+import { type ILogger } from '#src/modules/logger/index';
+import { round } from '#src/modules/parser/round';
 
 const SECONDS_DECIMAL = 9;
 

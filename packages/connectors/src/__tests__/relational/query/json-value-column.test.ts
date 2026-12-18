@@ -3,8 +3,8 @@ import type { TJSONColumnKey, TWhere } from '@venizia/ignis-filter';
 import type { TJSONValue } from '@venizia/ignis-helpers/common';
 import { pgTable } from 'drizzle-orm/pg-core';
 import { sqliteTable } from 'drizzle-orm/sqlite-core';
-import { PostgresDataTypeEnricher } from '@/relational/postgres/models';
-import { SqliteDataTypeEnricher } from '@/relational/sqlite/models';
+import { PostgresDataTypeEnricher } from '#src/relational/postgres/models/index';
+import { SqliteDataTypeEnricher } from '#src/relational/sqlite/models/index';
 
 /** Each side is assignable to the other: the strict identity check cannot compare a recursive alias with its expansion. */
 type TEqual<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;

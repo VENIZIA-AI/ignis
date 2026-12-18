@@ -1,19 +1,19 @@
-import { HTTP } from '@/common/constants';
-import type { TValueOrPromise } from '@/common/types';
-import { BaseHelper } from '../base';
-import { getError } from '../error';
-import { Execution } from '../execution/execution';
+import { HTTP } from '#src/common/constants/index';
+import type { TValueOrPromise } from '#src/common/types/index';
+import { BaseHelper } from '../base.ts';
+import { getError } from '../error/index.ts';
+import { Execution } from '../execution/execution.ts';
 import {
   DEFAULT_UID_LENGTH,
   DEFAULT_UID_MAX_ATTEMPTS,
   MIN_UID_ALPHABET_SIZE,
   UIDAlphabets,
   UIDCaseForms,
-} from './common/constants';
-import type { TUIDCaseForm } from './common/constants';
-import { UIDRandom } from './common/random';
-import { UIDSegment } from './common/segments';
-import type { INextOpaqueUIDOptions, IOpaqueUIDOptions } from './common/types';
+} from './common/constants.ts';
+import type { TUIDCaseForm } from './common/constants.ts';
+import { UIDRandom } from './common/random.ts';
+import { UIDSegment } from './common/segments.ts';
+import type { INextOpaqueUIDOptions, IOpaqueUIDOptions } from './common/types.ts';
 
 /**
  * Fixed-length opaque ids, optionally prefixed - the counterpart to `SnowflakeUIDHelper`.

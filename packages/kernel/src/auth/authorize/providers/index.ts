@@ -1,3 +1,3 @@
-export * from './authorization.provider';
-export * from './request-domain';
-export * from './user-roles';
+export * from './authorization.provider.ts';
+export * from './request-domain.ts';
+export * from './user-roles.ts';

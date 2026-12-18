@@ -1,7 +1,7 @@
 import type { ILogger } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { MiddlewareHandler, NotFoundHandler } from 'hono';
-import { REQUEST_ID_KEY } from '../common';
+import { REQUEST_ID_KEY } from '../common/index.ts';
 
 /** Set by {@link notFoundHandler} when no route matched, so {@link notFoundLogger} logs an unrouted path and not a route that answered 404 itself. */
 const UNROUTED_KEY = 'ignis.unrouted';

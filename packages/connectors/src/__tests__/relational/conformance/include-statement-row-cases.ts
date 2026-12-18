@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import * as drizzle from 'drizzle-orm';
-import { captureRejection } from '../../meilisearch/connector/test-helpers';
-import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
-import { SqliteQueryDialect } from '@/relational/sqlite/query/dialect';
+import { captureRejection } from '../../meilisearch/connector/test-helpers.ts';
+import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
+import { SqliteQueryDialect } from '#src/relational/sqlite/query/dialect';
 import {
   databaseError,
   expectBothFail,
@@ -13,7 +13,7 @@ import {
   toolsOf,
   type IIncludeContext,
   type TConfig,
-} from './include-statement-harness';
+} from './include-statement-harness.ts';
 
 interface ILink {
   fields: unknown[];

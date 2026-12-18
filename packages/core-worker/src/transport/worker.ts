@@ -1,8 +1,8 @@
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import { RequestIdGenerator, Parser } from '@venizia/ignis-helpers/core';
-import { BFFEnvelope } from '@/envelope/encode';
-import { BFFEnvelopeGuard } from '@/envelope/guard';
-import type { IBFFTransport } from './common/types';
+import { BFFEnvelope } from '#src/envelope/encode';
+import { BFFEnvelopeGuard } from '#src/envelope/guard';
+import type { IBFFTransport } from './common/types.ts';
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 

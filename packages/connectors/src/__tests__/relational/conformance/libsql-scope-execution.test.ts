@@ -17,10 +17,10 @@ import {
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
-import { BaseSqliteEntity, SqliteUserAuditEnricher } from '@/relational/sqlite/models';
-import { SoftDeletableSqliteRepository } from '@/relational/sqlite/repositories';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { BaseSqliteEntity, SqliteUserAuditEnricher } from '#src/relational/sqlite/models/index';
+import { SoftDeletableSqliteRepository } from '#src/relational/sqlite/repositories/index';
 
 /** The execution frame in `access`: what a system frame sees, what `resolve` is given, and the writes it refuses. */
 const TABLE_NAME = 'lite_execution_items';

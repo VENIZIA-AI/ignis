@@ -1,14 +1,14 @@
 import 'reflect-metadata';
 
-import { BaseHelper } from '@/common/base-helper';
-import { Logger } from '@/common/logger';
-import { type TBindingKey, type TClass, type TMetadataKey } from '@/common/types';
-import { MetadataKeys } from '../metadata/common/constants';
+import { BaseHelper } from '#src/common/base-helper';
+import { Logger } from '#src/common/logger';
+import { type TBindingKey, type TClass, type TMetadataKey } from '#src/common/types';
+import { MetadataKeys } from '../metadata/common/constants.ts';
 import {
   type IBindingKeyRecord,
   type IInjectMetadata,
   type IPropertyMetadata,
-} from './common/types';
+} from './common/types.ts';
 
 /** Central metadata registry for storing and retrieving decorator metadata. */
 export class MetadataRegistry extends BaseHelper {

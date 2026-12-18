@@ -140,7 +140,7 @@ A job carries no identity by itself. Opt in with the `metadata` option: the prod
 import { Execution, ExecutionModes, ExecutionRunner, type IRedisHelper } from '@venizia/ignis';
 import { BullQueueRoles } from '@venizia/ignis-helpers';
 import { BullMQHelper } from '@venizia/ignis-helpers/bullmq';
-import type { InvoiceService } from '@/services/invoice.service';
+import type { InvoiceService } from '#src/services/invoice.service';
 
 interface IInvoiceJob {
   tenantId: string;
@@ -221,7 +221,7 @@ A model's [`access.resolve`](/guides/core-concepts/persistent/model-settings#_4-
 ```typescript
 import { model } from '@venizia/ignis';
 import { ModelFactory } from '@venizia/ignis-connectors/postgres';
-import { currentUserTenantIds } from '@/utilities/tenant';
+import { currentUserTenantIds } from '#src/utilities/tenant';
 import { invoiceTable } from './invoice.table';
 
 declare module '@venizia/ignis' {
@@ -482,7 +482,7 @@ devz codemod execution-scope --map scope-helpers.json src
 }
 ```
 
-- A helper is read when it is imported from a module of your application (a path starting `.`, `@/`, `~/` or `#`). For a helper from a package, add `"from": "@acme/core"` to its entry. With `from`, only that module is read; the same name from anywhere else is listed, not rewritten.
+- A helper is read when it is imported from a module of your application (a path starting `.`, `#src/`, `~/` or `#`). For a helper from a package, add `"from": "@acme/core"` to its entry. With `from`, only that module is read; the same name from anywhere else is listed, not rewritten.
 - A system call gets the reason `TODO: reason (<file>:<method>)` for you to write.
 - It lists the calls it cannot read, and the event handlers and queue consumers to review.
 - It lists, and leaves unrewritten, a system call lexically inside a scoped one: under "innermost wins" it would see more. Review it, then pass `--rewrite-nested`. It does not follow calls across functions.

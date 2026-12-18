@@ -1,8 +1,8 @@
 import { Value } from '@venizia/ignis-inversion';
-import { BaseHelper } from '@/modules/base';
-import { Execution, ExecutionFrames } from '@/modules/execution';
+import { BaseHelper } from '#src/modules/base';
+import { Execution, ExecutionFrames } from '#src/modules/execution/index';
 import { CronJob, type CronOnCompleteCommand, CronTime } from 'cron';
-import { ApplicationError } from '../error';
+import { ApplicationError } from '../error/index.ts';
 
 /** Options for `CronHelper`. */
 export interface ICronHelperOptions {

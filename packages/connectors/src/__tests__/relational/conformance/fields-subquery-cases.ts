@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { sql, type SQL } from 'drizzle-orm';
-import { expectRead } from './fields-expect';
+import { expectRead } from './fields-expect.ts';
 import type { TNullable } from '@venizia/ignis-helpers/common';
 
 /**

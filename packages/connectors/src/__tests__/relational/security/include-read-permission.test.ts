@@ -6,13 +6,13 @@ import type { IReadPermissionChecker } from '@venizia/ignis-kernel';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { rm } from 'node:fs/promises';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import type { TRelationConfig } from '@/relational/core/models/common';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
-import { BaseSqliteEntity } from '@/relational/sqlite/models';
-import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
-import { captureRejection } from '../../meilisearch/connector/test-helpers';
+import type { TRelationConfig } from '#src/relational/core/models/common/index';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
+import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/index';
+import { captureRejection } from '../../meilisearch/connector/test-helpers.ts';
 
 /**
  * An include reads related models, so the caller needs the right to read them too. The data layer asks the installed

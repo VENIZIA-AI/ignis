@@ -1,6 +1,6 @@
-import { model } from '@/decorators';
-import { AbstractEntity } from '@/models';
-import { MetadataRegistry } from '@/helpers/inversion';
+import { model } from '#src/decorators/index';
+import { AbstractEntity } from '#src/models/index';
+import { MetadataRegistry } from '#src/helpers/inversion/index';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 /**

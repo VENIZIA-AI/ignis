@@ -1,19 +1,19 @@
 // What a registered route publishes: the framework's own `authenticate` and `authorize` stay on the controller's side.
 // This test is the guard of that; the `Omit` on `toHono` accepts a config that still carries them.
-import { BaseRESTController } from '@/controllers';
-import type { TRouteContext } from '@/controllers';
-import { CRUDControllerFactory } from '@/controllers/factory/controller';
-import { controller as controllerDecorator, get, repository } from '@/decorators';
-import { AbstractEntity } from '@/models';
-import { BindingNamespaces } from '@/common/bindings';
-import { BindingKey, Container } from '@/helpers/inversion';
-import { OpenAPIResponse } from '@/models';
+import { BaseRESTController } from '#src/controllers/index';
+import type { TRouteContext } from '#src/controllers/index';
+import { CRUDControllerFactory } from '#src/controllers/factory/controller';
+import { controller as controllerDecorator, get, repository } from '#src/decorators/index';
+import { AbstractEntity } from '#src/models/index';
+import { BindingNamespaces } from '#src/common/bindings';
+import { BindingKey, Container } from '#src/helpers/inversion/index';
+import { OpenAPIResponse } from '#src/models/index';
 import { z } from '@hono/zod-openapi';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
-import { untyped } from '../support/untyped';
-import { StubRepository } from './stub-repository';
+import { untyped } from '../support/untyped.ts';
+import { StubRepository } from './stub-repository.ts';
 
 const responses = OpenAPIResponse.json({ schema: z.object({ ok: z.boolean() }) });
 const guarded = {

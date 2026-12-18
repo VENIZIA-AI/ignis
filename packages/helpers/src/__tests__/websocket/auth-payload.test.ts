@@ -2,9 +2,9 @@
 import { afterEach, describe, expect, mock, test } from 'bun:test';
 import { EventEmitter } from 'node:events';
 import { z } from 'zod';
-import { AbstractRedisHelper, REDIS_HELPER_BRAND } from '@/modules/redis';
-import { WebSocketServerHelper } from '@/modules/socket/websocket';
-import { WebSocketEvents } from '@/modules/socket/websocket/common';
+import { AbstractRedisHelper, REDIS_HELPER_BRAND } from '#src/modules/redis/index';
+import { WebSocketServerHelper } from '#src/modules/socket/websocket/index';
+import { WebSocketEvents } from '#src/modules/socket/websocket/common/index';
 
 class FakeRedisClient extends EventEmitter {
   status = 'ready';

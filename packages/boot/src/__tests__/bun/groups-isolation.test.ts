@@ -1,5 +1,5 @@
-import './kernel-stub';
-import { GroupArtifactsResolver } from '@/bun';
+import './kernel-stub.ts';
+import { GroupArtifactsResolver } from '#src/bun/index';
 import { expect, test } from 'bun:test';
 import { resolve } from 'node:path';
 

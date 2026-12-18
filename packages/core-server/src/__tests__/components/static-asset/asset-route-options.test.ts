@@ -1,4 +1,4 @@
-import { StaticAssetRouteOptions } from '@/components/static-asset/controller/routes/options';
+import { StaticAssetRouteOptions } from '#src/components/static-asset/controller/routes/options';
 import { BodyLimits } from '@venizia/ignis-kernel';
 import { Hono } from 'hono';
 import type { MiddlewareHandler } from 'hono';

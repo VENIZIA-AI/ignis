@@ -1,4 +1,4 @@
-import { type TWebSocketMessageType } from '../constants';
+import { type TWebSocketMessageType } from '../constants.ts';
 
 /** Client <-> Server message envelope */
 export interface IWebSocketMessage<DataType = unknown> {

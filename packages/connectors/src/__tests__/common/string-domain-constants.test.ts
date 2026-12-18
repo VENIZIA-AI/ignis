@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { HTTPReadShapes } from '@/http/common/constants';
-import { BigIntModes } from '@/relational/postgres/models/common/constants';
-import type { TEnricherIdSample } from './string-domain-constants.type';
+import { HTTPReadShapes } from '#src/http/common/constants';
+import { BigIntModes } from '#src/relational/postgres/models/common/constants';
+import type { TEnricherIdSample } from './string-domain-constants.type.ts';
 
 /**
  * Each string domain that used to be a raw literal union is a const class now. The values are the

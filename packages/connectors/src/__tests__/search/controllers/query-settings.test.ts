@@ -14,20 +14,20 @@ import {
   repository,
   controller as controllerDecorator,
 } from '@venizia/ignis-kernel';
-import { AbstractSearchController } from '@/search/core/controllers/abstract';
-import { BaseSearchEntity, SearchCollectionFactory, field } from '@/search/core/models';
-import { SearchControllerFactory } from '@/search/core/controllers/factory';
-import { SearchControllerConfig } from '@/search/core/controllers/options';
-import type { ISearchControllerOptions } from '@/search/core/controllers/factory';
-import { DefaultSearchRepository } from '@/search/core/repositories';
-import type { TypesenseDataSource } from '@/search/typesense/datasources';
+import { AbstractSearchController } from '#src/search/core/controllers/abstract';
+import { BaseSearchEntity, SearchCollectionFactory, field } from '#src/search/core/models/index';
+import { SearchControllerFactory } from '#src/search/core/controllers/factory';
+import { SearchControllerConfig } from '#src/search/core/controllers/options';
+import type { ISearchControllerOptions } from '#src/search/core/controllers/factory';
+import { DefaultSearchRepository } from '#src/search/core/repositories/index';
+import type { TypesenseDataSource } from '#src/search/typesense/datasources/index';
 
 import {
   FakeSearchDataSource,
   ProductDocument,
   ProductDocumentWithDefaultQueryBy,
   type TProductDocument,
-} from '../repositories/fake-search-connector';
+} from '../repositories/fake-search-connector.ts';
 
 /**
  * `query` (fixed, default, allow.tuning), `response` and the required `authenticate`, through the real router: the strict

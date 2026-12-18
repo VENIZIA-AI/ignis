@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { NodePostgresDriver } from '@/relational/postgres/drivers/node-postgres';
-import { run } from './conformance/driver-conformance';
-import { createFakePool } from './fake-pg-client';
+import { NodePostgresDriver } from '#src/relational/postgres/drivers/node-postgres';
+import { run } from './conformance/driver-conformance.ts';
+import { createFakePool } from './fake-pg-client.ts';
 
 type TSchema = Record<string, never>;
 

@@ -1,4 +1,4 @@
-import type { Container } from '@/helpers/inversion/container';
+import type { Container } from '#src/helpers/inversion/container';
 import { BaseHelper } from '@venizia/ignis-helpers/core';
 import type { IProvider } from '@venizia/ignis-inversion';
 

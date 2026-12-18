@@ -20,7 +20,7 @@ export declare abstract class PersistableCRUDController<TEntity extends Abstract
     /** POST / */
     create(opts: {
         context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJSONResponse<unknown, 201>>;
+    }): Promise<import("../../index.ts").TJSONResponse<unknown, 201>>;
     /**
      * 400 when the validated body leaves no field to write - `{}`, or only keys the body schema drops.
      * The repository would otherwise fail with a 500.
@@ -32,7 +32,7 @@ export declare abstract class PersistableCRUDController<TEntity extends Abstract
     /** PATCH /:id */
     updateById(opts: {
         context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJSONResponse<unknown, 200>>;
+    }): Promise<import("../../index.ts").TJSONResponse<unknown, 200>>;
     /** PATCH / */
     updateBy(opts: {
         context: TRouteContext<RouteEnv>;
@@ -40,7 +40,7 @@ export declare abstract class PersistableCRUDController<TEntity extends Abstract
     /** DELETE /:id */
     deleteById(opts: {
         context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJSONResponse<unknown, 200>>;
+    }): Promise<import("../../index.ts").TJSONResponse<unknown, 200>>;
     /** DELETE / */
     deleteBy(opts: {
         context: TRouteContext<RouteEnv>;
@@ -48,7 +48,7 @@ export declare abstract class PersistableCRUDController<TEntity extends Abstract
     /** POST /:id/restore */
     restoreById(opts: {
         context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJSONResponse<unknown, 200>>;
+    }): Promise<import("../../index.ts").TJSONResponse<unknown, 200>>;
     /** POST /restore */
     restoreBy(opts: {
         context: TRouteContext<RouteEnv>;
@@ -168,19 +168,19 @@ export declare abstract class ReadableCRUDController<TEntity extends AbstractEnt
     /** GET /count */
     count(opts: {
         context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJSONResponse<unknown, 200>>;
+    }): Promise<import("../../index.ts").TJSONResponse<unknown, 200>>;
     /** GET / - paginated list with a Content-Range header. */
     find(opts: {
         context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJSONResponse<unknown, 200>>;
+    }): Promise<import("../../index.ts").TJSONResponse<unknown, 200>>;
     /** GET /:id */
     findById(opts: {
         context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJSONResponse<unknown, 200>>;
+    }): Promise<import("../../index.ts").TJSONResponse<unknown, 200>>;
     /** GET /find-one */
     findOne(opts: {
         context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJSONResponse<unknown, 200>>;
+    }): Promise<import("../../index.ts").TJSONResponse<unknown, 200>>;
 }
 ```
 

@@ -6,16 +6,16 @@ import { describe, expect, test } from 'bun:test';
 
 import { repository, controller as controllerDecorator } from '@venizia/ignis-kernel';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { SearchControllerFactory } from '@/search/core/controllers/factory';
-import { SearchRawAccess } from '@/search/core/controllers/raw-access';
-import { SearchModes } from '@/search/core/repositories/common';
-import { DefaultSearchRepository } from '@/search/typesense/repositories';
+import { SearchControllerFactory } from '#src/search/core/controllers/factory';
+import { SearchRawAccess } from '#src/search/core/controllers/raw-access';
+import { SearchModes } from '#src/search/core/repositories/common/index';
+import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
 
 import {
   FakeSearchDataSource,
   ProductDocument,
   type TProductDocument,
-} from '../repositories/fake-search-connector';
+} from '../repositories/fake-search-connector.ts';
 
 /**
  * `mode: 'raw'` and multi-search hand the engine their parameters as they are: the model's default filter and hidden fields

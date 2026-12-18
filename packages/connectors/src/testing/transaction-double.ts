@@ -1,16 +1,16 @@
-import type { IRelationalTransaction } from '@/relational/core/datasources/common/types';
+import type { IRelationalTransaction } from '#src/relational/core/datasources/common/types';
 import type {
   ITransactionEnd,
   TTransactionState,
-} from '@/relational/core/datasources/transaction-lifecycle';
+} from '#src/relational/core/datasources/transaction-lifecycle';
 import {
   TransactionLifecycle,
   TransactionStates,
-} from '@/relational/core/datasources/transaction-lifecycle';
-import type { TIsolationLevel } from '@/relational/postgres/datasources/common/types';
-import { IsolationLevels } from '@/relational/postgres/datasources/common/types';
-import type { TSqliteBeginMode } from '@/relational/sqlite/datasources/common/types';
-import { SqliteBeginModes } from '@/relational/sqlite/datasources/common/types';
+} from '#src/relational/core/datasources/transaction-lifecycle';
+import type { TIsolationLevel } from '#src/relational/postgres/datasources/common/types';
+import { IsolationLevels } from '#src/relational/postgres/datasources/common/types';
+import type { TSqliteBeginMode } from '#src/relational/sqlite/datasources/common/types';
+import { SqliteBeginModes } from '#src/relational/sqlite/datasources/common/types';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 

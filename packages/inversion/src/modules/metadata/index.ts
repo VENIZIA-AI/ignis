@@ -1,2 +1,2 @@
-export * from './common';
-export * from './injectors';
+export * from './common/index.ts';
+export * from './injectors.ts';

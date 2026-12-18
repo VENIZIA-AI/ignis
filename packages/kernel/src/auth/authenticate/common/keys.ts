@@ -1,14 +1,18 @@
-import { BindingKey, type TBindingKey } from '@/helpers/inversion';
-import type { TChangePasswordRequest, TSignInRequest, TSignUpRequest } from '../../models/requests';
+import { BindingKey, type TBindingKey } from '#src/helpers/inversion/index';
+import type {
+  TChangePasswordRequest,
+  TSignInRequest,
+  TSignUpRequest,
+} from '../../models/requests/index.ts';
 import type {
   IJWKSIssuerOptions,
   IJWKSVerifierOptions,
   IJWSTokenServiceOptions,
   TJWTTokenServiceOptions,
-} from './types/jwt';
-import type { IServiceAuthOptions } from './types/service';
-import type { TBasicTokenServiceOptions } from './types/basic';
-import type { TAuthenticationRESTOptions } from './types/rest';
+} from './types/jwt.ts';
+import type { IServiceAuthOptions } from './types/service.ts';
+import type { TBasicTokenServiceOptions } from './types/basic.ts';
+import type { TAuthenticationRESTOptions } from './types/rest.ts';
 
 /**
  * Container binding keys under which the authenticate component stores each strategy's options and the service-certs

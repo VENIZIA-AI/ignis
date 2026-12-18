@@ -1,6 +1,6 @@
 import type { Context } from 'hono';
 import type { IPRestrictionRules as IIPRestrictionRules } from 'hono/ip-restriction';
-import { type SecFetchSiteValues, type TCompressEncoding } from '../constants';
+import { type SecFetchSiteValues, type TCompressEncoding } from '../constants.ts';
 import type { TNullable } from '@venizia/ignis-helpers/common';
 
 /** Options shared by every configurable middleware. Extra keys are allowed. */

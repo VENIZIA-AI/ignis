@@ -1,4 +1,4 @@
-import type { TRetryBackoffStrategy, TRetryJitterMode } from './constants';
+import type { TRetryBackoffStrategy, TRetryJitterMode } from './constants.ts';
 
 /** Retry delay settings; every field is optional. */
 export interface IRetryBackoffOptions {

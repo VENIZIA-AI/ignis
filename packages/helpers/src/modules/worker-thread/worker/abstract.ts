@@ -1,7 +1,7 @@
-import { type TValueOrPromise } from '@/common/types';
-import { BaseHelper } from '@/modules/base';
+import { type TValueOrPromise } from '#src/common/types/index';
+import { BaseHelper } from '#src/modules/base';
 import { type Worker, type WorkerOptions } from 'node:worker_threads';
-import { type IWorker } from '../common';
+import { type IWorker } from '../common/index.ts';
 
 /** Base for a helper that owns a `Worker` and reacts to its lifecycle events. */
 export abstract class AbstractWorkerHelper<MessageType>

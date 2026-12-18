@@ -1,6 +1,6 @@
-import { getError } from '@/modules/error';
-import { Parser } from '@/modules/parser';
-import { Execution, ExecutionFrames } from '@/modules/execution';
+import { getError } from '#src/modules/error/index';
+import { Parser } from '#src/modules/parser/index';
+import { Execution, ExecutionFrames } from '#src/modules/execution/index';
 import type {
   ConsumerGroupJoinPayload,
   ConsumerGroupLeavePayload,
@@ -10,15 +10,15 @@ import type {
   Offsets,
 } from '@platformatic/kafka';
 import { Consumer } from '@platformatic/kafka';
-import { QueueHook } from '../../common';
-import { BaseKafkaHelper } from '../base';
+import { QueueHook } from '../../common/index.ts';
+import { BaseKafkaHelper } from '../base.ts';
 import {
   KafkaBrokersDownReasons,
   KafkaClientEvents,
   KafkaDefaults,
   KafkaHealthStatuses,
   type TKafkaBrokersDownReason,
-} from '../common/constants';
+} from '../common/constants.ts';
 import type {
   IKafkaConsumeStartOptions,
   IKafkaConsumerOptions,
@@ -33,7 +33,7 @@ import type {
   TKafkaMessageErrorCallback,
   TKafkaReconnectErrorCallback,
   TKafkaStreamErrorCallback,
-} from '../common/types';
+} from '../common/types/index.ts';
 
 /**
  * Wrapper around `@platformatic/kafka` Consumer with lifecycle management, health tracking, graceful shutdown, message callbacks, and lag monitoring.

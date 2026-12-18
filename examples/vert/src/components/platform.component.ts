@@ -1,4 +1,4 @@
-import { EnvironmentKeys } from '@/common';
+import { EnvironmentKeys } from '#src/common/index';
 import {
   ChangePasswordRequestSchema,
   ChangePasswordResponseSchema,
@@ -7,8 +7,8 @@ import {
   SignInResponseSchema,
   SignUpRequestSchema,
   SignUpResponseSchema,
-} from '@/models';
-import { AuthenticationService } from '@/services';
+} from '#src/models/index';
+import { AuthenticationService } from '#src/services/index';
 import {
   AuthenticateBindingKeys,
   Authentication,
@@ -41,7 +41,7 @@ import type {
 import type { TStaticAssetComponentOptions } from '@venizia/ignis/static-asset';
 import { AppEnvs, DiskHelper, Parser } from '@venizia/ignis-helpers';
 import { z } from '@hono/zod-openapi';
-import { MetaLinkRepository } from '@/repositories/meta-link.repository';
+import { MetaLinkRepository } from '#src/repositories/meta-link.repository';
 
 /**
  * Options the framework components read while they configure. Each `@provide` binds a lazy

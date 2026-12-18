@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers';
-import { AppErrorMiddleware } from '@/middlewares/app-error/app-error.middleware';
-import { RequestSpyMiddleware } from '@/middlewares/request-spy/request-spy.middleware';
+import { AppErrorMiddleware } from '#src/middlewares/app-error/app-error.middleware';
+import { RequestSpyMiddleware } from '#src/middlewares/request-spy/request-spy.middleware';
 
 /** A chunked request carries no `Content-Length`; gating the body parse on that header's PRESENCE skips every streamed body - malformed payloads then blow up deeper as a 500 instead of a clean 400. */
 const buildServer = () => {

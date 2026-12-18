@@ -1,4 +1,4 @@
-import { IgnisArtifactsPlugin } from '@/bun';
+import { IgnisArtifactsPlugin } from '#src/bun/index';
 import type { BunPlugin } from 'bun';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';

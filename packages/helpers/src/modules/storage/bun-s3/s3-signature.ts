@@ -1,8 +1,8 @@
 // Minimal AWS Signature V4 helpers for bucket-management operations (object ops use Bun's S3Client natively).
 
-import { HTTP, type THTTPMethod } from '@/common/constants/http';
-import { getError } from '@/modules/error';
-import { S3Headers, S3Signing } from '../common';
+import { HTTP, type THTTPMethod } from '#src/common/constants/http';
+import { getError } from '#src/modules/error/index';
+import { S3Headers, S3Signing } from '../common/index.ts';
 
 export class S3Signature {
   private static async hmacSHA256(opts: {

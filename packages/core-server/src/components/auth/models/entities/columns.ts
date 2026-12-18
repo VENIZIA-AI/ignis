@@ -15,8 +15,8 @@ import type {
 } from '@venizia/ignis-kernel';
 import type { PgIntegerBuilderInitial, PgTextBuilderInitial } from 'drizzle-orm/pg-core';
 import { integer, jsonb, text } from 'drizzle-orm/pg-core';
-import type { TPermissionCommonColumns, TPermissionOptions } from './permission.model';
-import type { TPolicyDefinitionOptions } from './policy-definition.model';
+import type { TPermissionCommonColumns, TPermissionOptions } from './permission.model.ts';
+import type { TPolicyDefinitionOptions } from './policy-definition.model.ts';
 
 type TPermissionColumnDef<Opts extends TPermissionOptions | undefined = undefined> = Opts extends {
   idType: infer IdType;

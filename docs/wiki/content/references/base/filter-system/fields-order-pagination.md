@@ -9,7 +9,7 @@ difficulty: intermediate
 The `filter` object controls which columns come back, in what order, and how many rows - through the `fields`, `order`, `limit`, and `skip`/`offset` properties.
 
 ```typescript
-import { userRepository } from '@/repositories';
+import { userRepository } from '#src/repositories';
 
 await userRepository.find({
   filter: { fields: ['id', 'email'], order: ['createdAt DESC'], limit: 10 },
@@ -225,8 +225,8 @@ query.limit  ??  settings.query.limit.default  ??  DEFAULT_LIMIT (10)
 
 ```typescript
 import { model, BaseEntity } from '@venizia/ignis';
-import { countryTable } from '@/schemas';
-import { countryRepository } from '@/repositories';
+import { countryTable } from '#src/schemas';
+import { countryRepository } from '#src/repositories';
 
 @model({
   settings: { query: { limit: { default: 200 } } }, // small lookup table - default to 200 rows

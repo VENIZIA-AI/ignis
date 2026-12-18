@@ -1,2 +1,2 @@
-export * from './factory';
-export { StaticAssetServe } from './routes/serve';
+export * from './factory.ts';
+export { StaticAssetServe } from './routes/serve.ts';

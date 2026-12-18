@@ -1,4 +1,4 @@
-import { type TConstValue, type TValueOrPromise } from '@/common/types';
+import { type TConstValue, type TValueOrPromise } from '#src/common/types/index';
 
 /** Lifecycle states of a sequential queue; the numeric prefix orders them. */
 export class QueueStatuses {

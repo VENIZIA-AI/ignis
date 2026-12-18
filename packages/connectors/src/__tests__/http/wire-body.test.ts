@@ -1,4 +1,4 @@
-import { HTTPWire } from '@/http/common/wire';
+import { HTTPWire } from '#src/http/common/wire';
 import { describe, expect, test } from 'bun:test';
 
 describe('HTTPWire.toRequestBody', () => {

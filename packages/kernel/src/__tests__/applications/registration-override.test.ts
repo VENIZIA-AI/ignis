@@ -1,14 +1,14 @@
-import { RESTApplication } from '@/applications/rest';
-import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
-import { BaseComponent } from '@/components';
-import { service } from '@/decorators';
-import type { TMixinOpts } from '@/mixins/common';
-import { BindingNamespaces } from '@/common/bindings';
-import { BindingScopes, BindingValueTypes } from '@/helpers/inversion';
+import { RESTApplication } from '#src/applications/rest';
+import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/common/index';
+import { BaseComponent } from '#src/components/index';
+import { service } from '#src/decorators/index';
+import type { TMixinOpts } from '#src/mixins/common/index';
+import { BindingNamespaces } from '#src/common/bindings';
+import { BindingScopes, BindingValueTypes } from '#src/helpers/inversion/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
-import { ProbeDataSource, ProbeRepository } from '../support/artifact-fixtures';
-import { BindingKey } from '@/helpers/inversion';
+import { ProbeDataSource, ProbeRepository } from '../support/artifact-fixtures.ts';
+import { BindingKey } from '#src/helpers/inversion/index';
 
 class ConcreteRESTApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {

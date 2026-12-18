@@ -4,7 +4,7 @@ import type {
   IBFFRequestEnvelope,
   IBFFResponseEnvelope,
   TEnvelopeHeaders,
-} from './common';
+} from './common/index.ts';
 
 /** Reads what arrived by `postMessage` or a `BroadcastChannel`: another tab or an older build can send anything. Type guards, so they keep their positional `data`. */
 export class BFFEnvelopeGuard {

@@ -1,8 +1,8 @@
 import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-import type { IRelationalConnection, IRelationalDriver } from '@/relational/core/drivers';
+import type { IRelationalConnection, IRelationalDriver } from '#src/relational/core/drivers/index';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 
-export type { IStatementResult } from '@/relational/core/drivers';
+export type { IStatementResult } from '#src/relational/core/drivers/index';
 
 /**
  * Drizzle connector for any Postgres driver: `NodePgDatabase` and `PostgresJsDatabase` both extend

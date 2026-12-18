@@ -1,3 +1,3 @@
-export * from './common/keys';
-export type { IServerOptions } from './common/types';
-export * from './component';
+export * from './common/keys.ts';
+export type { IServerOptions } from './common/types.ts';
+export * from './component.ts';

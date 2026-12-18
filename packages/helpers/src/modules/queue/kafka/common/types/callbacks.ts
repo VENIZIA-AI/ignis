@@ -1,4 +1,4 @@
-import { type TValueOrPromise } from '@/common/types';
+import { type TValueOrPromise } from '#src/common/types/index';
 import type {
   Broker,
   Consumer,

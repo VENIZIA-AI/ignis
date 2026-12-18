@@ -5,12 +5,12 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { BindingKey } from '@/modules/binding/common/constants';
-import { Binding } from '@/modules/binding/binding';
-import { Container } from '@/modules/container';
-import { inject } from '@/modules/metadata/injectors';
-import { metadataRegistry } from '@/modules/registry';
-import type { TBindingKey, TBindingKeyValue, TMetadataKey } from '@/common/types';
+import { BindingKey } from '#src/modules/binding/common/constants';
+import { Binding } from '#src/modules/binding/binding';
+import { Container } from '#src/modules/container/index';
+import { inject } from '#src/modules/metadata/injectors';
+import { metadataRegistry } from '#src/modules/registry/index';
+import type { TBindingKey, TBindingKeyValue, TMetadataKey } from '#src/common/types';
 
 interface IMailer {
   send(opts: { to: string }): string;

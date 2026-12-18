@@ -1063,7 +1063,7 @@ const UserController = CRUDControllerFactory.build({
 
 ```typescript
 // src/controllers/configuration.controller.ts
-import { ConfigurationRepository } from '@/repositories';
+import { ConfigurationRepository } from '#src/repositories';
 import { controller, CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis';
 
 const BASE_PATH = '/configurations';
@@ -1088,7 +1088,7 @@ export class ConfigurationController extends _ConfigurationController {}
 When extending a generated CRUD controller, you can override methods using `TRouteContext` and explicit type arguments for validation.
 
 ```typescript
-import { ConfigurationRepository } from '@/repositories';
+import { ConfigurationRepository } from '#src/repositories';
 import { Authentication, controller, CRUDControllerFactory, TRouteContext } from '@venizia/ignis';
 import { z } from '@hono/zod-openapi';
 

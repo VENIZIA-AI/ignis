@@ -1,7 +1,7 @@
-import { QuerySchemaFactory } from './builder';
+import { QuerySchemaFactory } from './builder.ts';
 
-export * from './builder';
-export * from './common';
+export * from './builder.ts';
+export * from './common/index.ts';
 
 /** Ready-to-use schemas with no documentation metadata attached - the browser case, and the reason most consumers never touch `QuerySchemaFactory.build` directly. */
 const schemas = QuerySchemaFactory.build();

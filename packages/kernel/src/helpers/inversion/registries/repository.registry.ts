@@ -1,15 +1,15 @@
 import 'reflect-metadata';
 
-import type { IDataSource } from '@/datasources';
-import type { AbstractEntity } from '@/models';
+import type { IDataSource } from '#src/datasources/index';
+import type { AbstractEntity } from '#src/models/index';
 import { Resolver } from '@venizia/ignis-helpers/common';
-import { MetadataKeys } from '../common/keys';
+import { MetadataKeys } from '../common/keys.ts';
 import type {
   IRepositoryBinding,
   IResolvedRepositoryMetadata,
   TRepositoryMetadata,
-} from '../common/types';
-import type { DatasourceRegistry } from './datasource.registry';
+} from '../common/types/index.ts';
+import type { DatasourceRegistry } from './datasource.registry.ts';
 
 /** What `@repository` stores on a class: its declaration and what it resolved to. */
 export type TStoredRepositoryMetadata<

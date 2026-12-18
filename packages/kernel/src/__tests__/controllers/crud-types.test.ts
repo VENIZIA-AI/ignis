@@ -1,11 +1,14 @@
-import { CRUDControllerFactory } from '@/controllers/factory/controller';
-import type { TRepositoryDataObject, TRepositoryPersistObject } from '@/controllers/common';
-import { controller, repository } from '@/decorators';
-import { AbstractEntity } from '@/models';
+import { CRUDControllerFactory } from '#src/controllers/factory/controller';
+import type {
+  TRepositoryDataObject,
+  TRepositoryPersistObject,
+} from '#src/controllers/common/index';
+import { controller, repository } from '#src/decorators/index';
+import { AbstractEntity } from '#src/models/index';
 import { z } from '@hono/zod-openapi';
 import { describe, expect, test } from 'bun:test';
-import { untyped } from '../support/untyped';
-import { StubRepository } from './stub-repository';
+import { untyped } from '../support/untyped.ts';
+import { StubRepository } from './stub-repository.ts';
 
 type TEqual<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;

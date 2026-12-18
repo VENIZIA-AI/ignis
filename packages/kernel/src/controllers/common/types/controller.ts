@@ -1,16 +1,16 @@
-import type { IRepository } from '@/repositories/common/types/contracts';
-import type { TAuthMode, TAuthStrategy } from '@/auth/authenticate/common/constants';
-import type { IAuthorizationSpec } from '@/auth/authorize/common/types';
+import type { IRepository } from '#src/repositories/common/types/contracts';
+import type { TAuthMode, TAuthStrategy } from '#src/auth/authenticate/common/constants/index';
+import type { IAuthorizationSpec } from '#src/auth/authorize/common/types/index';
 import type { IConfigurable, TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { Hook, OpenAPIHono } from '@hono/zod-openapi';
 import type { Env, Schema, TypedResponse } from 'hono';
-import type { TContextOf } from './context';
+import type { TContextOf } from './context.ts';
 import type {
   IAuthRouteConfig,
   IBindRouteOptions,
   IDefineRouteOptions,
   TCRUDRoutes,
-} from './route';
+} from './route.ts';
 
 /** Base controller interface defining route registration and configuration contract. */
 export interface IController<

@@ -1,4 +1,4 @@
-import type { TConstValue } from './const-value';
+import type { TConstValue } from './const-value.ts';
 
 /** The value kinds a field mapping reads. */
 export class FieldMappingDataTypes {

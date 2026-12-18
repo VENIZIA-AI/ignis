@@ -267,8 +267,8 @@ Create `src/repositories/todo.repository.ts`:
 
 ```typescript
 // src/repositories/todo.repository.ts
-import { Todo, type todoTable } from '@/models/todo.model';
-import { PostgresDataSource } from '@/datasources/postgres.datasource';
+import { Todo, type todoTable } from '#src/models/todo.model';
+import { PostgresDataSource } from '#src/datasources/postgres.datasource';
 import { repository } from '@venizia/ignis';
 import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
 
@@ -317,7 +317,7 @@ Create `src/controllers/todo/definitions.ts`:
 
 ```typescript
 // src/controllers/todo/definitions.ts
-import { TodoRepository } from '@/repositories/todo.repository';
+import { TodoRepository } from '#src/repositories/todo.repository';
 import { CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis';
 
 export const BASE_PATH = '/todos';
@@ -619,7 +619,7 @@ For complex validation or business rules, create a Service layer:
 // src/services/todo.service.ts
 import { BaseService, inject, service } from '@venizia/ignis';
 import { getError } from '@venizia/ignis-helpers';
-import { TodoRepository } from '@/repositories/todo.repository';
+import { TodoRepository } from '#src/repositories/todo.repository';
 
 @service()
 export class TodoService extends BaseService {

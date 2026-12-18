@@ -1,4 +1,4 @@
-import { BindingNamespaces, CoreBindings } from '@/common/bindings';
+import { BindingNamespaces, CoreBindings } from '#src/common/bindings';
 import { BindingVerifier } from '@venizia/ignis-inversion';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { HTTP } from '@venizia/ignis-helpers/common';
@@ -7,17 +7,17 @@ import type { Env, Hono, MiddlewareHandler, Schema } from 'hono';
 import { showRoutes as showApplicationRoutes } from 'hono/dev';
 import { methodNotAllowed } from 'hono/method-not-allowed';
 import { requestId } from 'hono/request-id';
-import { RESTComponent } from '../controllers/rest/component';
-import { ControllerTransports } from '../controllers/common/constants';
-import { BaseAppErrorMiddleware } from '../middlewares/app-error/app-error.middleware';
-import { notFoundHandler, notFoundLogger } from '../middlewares/not-found/not-found.middleware';
-import { AbstractApplication } from './abstract';
-import { BodyLimits } from './body-limit';
-import { RouterFactories } from './router-factory';
-import { Cors } from './cors';
-import type { IBootSequenceStep } from './boot-sequence';
-import { BootSteps } from './boot-sequence';
-import type { IApplicationConfigs, IBodyLimitOptions } from './common';
+import { RESTComponent } from '../controllers/rest/component.ts';
+import { ControllerTransports } from '../controllers/common/constants.ts';
+import { BaseAppErrorMiddleware } from '../middlewares/app-error/app-error.middleware.ts';
+import { notFoundHandler, notFoundLogger } from '../middlewares/not-found/not-found.middleware.ts';
+import { AbstractApplication } from './abstract.ts';
+import { BodyLimits } from './body-limit.ts';
+import { RouterFactories } from './router-factory.ts';
+import { Cors } from './cors.ts';
+import type { IBootSequenceStep } from './boot-sequence.ts';
+import { BootSteps } from './boot-sequence.ts';
+import type { IApplicationConfigs, IBodyLimitOptions } from './common/index.ts';
 
 /** Adds the Hono router surface on top of `AbstractApplication` - no listening server, so this is the layer a browser Worker or gRPC-only host can extend without pulling in `Bun.serve`. */
 export abstract class RESTApplication<

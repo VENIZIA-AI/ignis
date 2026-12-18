@@ -1,6 +1,6 @@
-import type { AbstractEntity } from '@/models/base';
-import type { AbstractRepository } from '@/repositories';
-import type { TAnyObjectSchema } from '@/controllers/common/schema-builders';
+import type { AbstractEntity } from '#src/models/base';
+import type { AbstractRepository } from '#src/repositories/index';
+import type { TAnyObjectSchema } from '#src/controllers/common/schema-builders';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { Env, Schema } from 'hono';
 import type {
@@ -8,8 +8,8 @@ import type {
   TEntityDataObject,
   TEntityPersistObject,
   TRouteContext,
-} from '../../common';
-import { BaseRESTController } from '../../rest/base';
+} from '../../common/index.ts';
+import { BaseRESTController } from '../../rest/base.ts';
 
 type TBulkWhereResolution<WhereType> =
   | { where: WhereType; error?: undefined }

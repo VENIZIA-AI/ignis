@@ -1,11 +1,11 @@
 import 'reflect-metadata';
 
 import { describe, expect, test } from 'bun:test';
-import { MetadataKeys } from '../modules/metadata/common/constants';
-import { Container } from '../modules/container/container';
-import { inject } from '../modules/metadata/injectors';
-import { metadataRegistry } from '../modules/registry';
-import { BindingKey } from '@/modules/binding/common/constants';
+import { MetadataKeys } from '../modules/metadata/common/constants.ts';
+import { Container } from '../modules/container/container.ts';
+import { inject } from '../modules/metadata/injectors.ts';
+import { metadataRegistry } from '../modules/registry/index.ts';
+import { BindingKey } from '#src/modules/binding/common/constants';
 
 class Base {
   constructor(readonly dependency: string) {}

@@ -2,7 +2,7 @@
  * Never run. `tsc` checks the body during the build: `fields` types the row a read returns, and
  * every `@ts-expect-error` below fails the build the day it stops being an error.
  */
-import type { IReadableRepository } from '@/repository';
+import type { IReadableRepository } from '#src/repository';
 
 type TProduct = { id: string; name: string; price: number; description: string | null };
 

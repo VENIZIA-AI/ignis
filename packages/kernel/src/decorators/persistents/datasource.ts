@@ -1,8 +1,8 @@
-import { ArtifactTypes, MetadataRegistry } from '@/helpers/inversion';
-import type { IDataSourceMetadata } from '@/helpers/inversion';
+import { ArtifactTypes, MetadataRegistry } from '#src/helpers/inversion/index';
+import type { IDataSourceMetadata } from '#src/helpers/inversion/index';
 import { getError } from '@venizia/ignis-helpers/core';
-import { DataSourceOpenModes } from '../../datasources';
-import { injectable, InjectableConfig } from '../injectable';
+import { DataSourceOpenModes } from '../../datasources/index.ts';
+import { injectable, InjectableConfig } from '../injectable.ts';
 
 /**
  * Registers a datasource with driver and auto-discovery settings.

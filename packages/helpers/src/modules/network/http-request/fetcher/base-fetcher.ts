@@ -1,28 +1,28 @@
-import { HTTP, type THTTPMethod } from '@/common/constants/http';
-import { getError } from '@/modules/error';
+import { HTTP, type THTTPMethod } from '#src/common/constants/http';
+import { getError } from '#src/modules/error/index';
 // The leaf file, never the logger BARREL: that barrel reaches `node:module` and would drag this
 // browser-pure fetcher contract with it.
-import type { ILogger } from '@/modules/logger/common/types';
-import { URLSafetyDefaults } from '@/modules/network/url/safety/common/constants';
-import { URLFetchError, URLSafetyErrors } from '@/modules/network/url/safety/common/errors';
-import type { IURLSafetyPolicy } from '@/modules/network/url/safety/common/types';
-import { URLBuilder } from '@/modules/network/url/url-builder';
-import { Cancellation } from '@/modules/execution/cancellation';
-import { Retry } from '@/modules/retry/retry';
+import type { ILogger } from '#src/modules/logger/common/types';
+import { URLSafetyDefaults } from '#src/modules/network/url/safety/common/constants';
+import { URLFetchError, URLSafetyErrors } from '#src/modules/network/url/safety/common/errors';
+import type { IURLSafetyPolicy } from '#src/modules/network/url/safety/common/types';
+import { URLBuilder } from '#src/modules/network/url/url-builder';
+import { Cancellation } from '#src/modules/execution/cancellation';
+import { Retry } from '#src/modules/retry/retry';
 import type { z } from 'zod';
-import { type TFetcherVariant } from '../common';
-import { BodyLimit } from './common/body-limit';
-import { FetchSchemaError } from './common/errors';
-import type { IFetchGuard, IFetchGuardHop, IFetchGuardRoute } from './common/guard';
-import { FetchRequestContext } from './common/request-context';
+import { type TFetcherVariant } from '../common/index.ts';
+import { BodyLimit } from './common/body-limit.ts';
+import { FetchSchemaError } from './common/errors.ts';
+import type { IFetchGuard, IFetchGuardHop, IFetchGuardRoute } from './common/guard.ts';
+import { FetchRequestContext } from './common/request-context.ts';
 import type {
   IFetchParsed,
   IHTTPRetryOptions,
   IFetcherDefaults,
   IFetcherHooks,
   THTTPHeaders,
-} from './common/types';
-import { HTTPHeader, HTTPRedirect, HTTPRetry, HTTPStatus } from './common/utilities';
+} from './common/types.ts';
+import { HTTPHeader, HTTPRedirect, HTTPRetry, HTTPStatus } from './common/utilities.ts';
 
 /** The attempts a call makes when its `retry` names no `maxAttempts` (the retry helper's own default). */
 const DEFAULT_MAX_ATTEMPTS = 3;

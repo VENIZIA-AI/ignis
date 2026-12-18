@@ -1,12 +1,12 @@
 /** A read or a copy that names the content it expects, and a stat that reports the version. */
 
 import { afterEach, describe, expect, test } from 'bun:test';
-import { DiskHelper, StorageErrors, StorageResult } from '@/modules/storage';
-import { BunS3Helper } from '@/modules/storage/bun-s3';
+import { DiskHelper, StorageErrors, StorageResult } from '#src/modules/storage/index';
+import { BunS3Helper } from '#src/modules/storage/bun-s3/index';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { TNullable } from '@/common/types';
+import type { TNullable } from '#src/common/types/index';
 
 interface ISeenRequest {
   method: string;

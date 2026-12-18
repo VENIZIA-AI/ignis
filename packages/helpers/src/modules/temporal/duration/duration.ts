@@ -1,8 +1,8 @@
-import { HTTP } from '@/common/constants/http';
-import { getError } from '@/modules/error';
-import { TemporalDurationStyles } from '../common/constants';
-import type { TTemporalDurationStyle } from '../common/constants';
-import type { ITemporalDurationParts } from '../common/types';
+import { HTTP } from '#src/common/constants/http';
+import { getError } from '#src/modules/error/index';
+import { TemporalDurationStyles } from '../common/constants.ts';
+import type { TTemporalDurationStyle } from '../common/constants.ts';
+import type { ITemporalDurationParts } from '../common/types.ts';
 
 const SECOND_MILLISECONDS = 1000;
 const MINUTE_MILLISECONDS = 60 * SECOND_MILLISECONDS;

@@ -1,8 +1,8 @@
-import { type TValueOrPromise } from '@/common/types';
-import { Execution, ExecutionFrames } from '@/modules/execution';
+import { type TValueOrPromise } from '#src/common/types/index';
+import { Execution, ExecutionFrames } from '#src/modules/execution/index';
 import { type MessagePort, type Transferable } from 'node:worker_threads';
-import { type IWorkerMessageBusHandler } from '../common';
-import { AbstractWorkerBusHelper } from './abstract';
+import { type IWorkerMessageBusHandler } from '../common/index.ts';
+import { AbstractWorkerBusHelper } from './abstract.ts';
 
 /** A `MessagePort` bus that forwards the port's message, error, exit and close events to a handler. A throwing hook is logged, not rethrown. */
 export class BaseWorkerBusHelper<IConsumePayload, IPublishPayload> extends AbstractWorkerBusHelper<

@@ -1,14 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 import { SQL } from 'drizzle-orm';
-import { DuckTyping } from '@/common/internal';
-import type { TRelationalConnector } from '@/relational/postgres/drivers';
+import { DuckTyping } from '#src/common/internal/index';
+import type { TRelationalConnector } from '#src/relational/postgres/drivers/index';
 import { jsonb, pgTable, PgDialect, serial, varchar } from 'drizzle-orm/pg-core';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { PersistableRepository } from '@/relational/postgres/repositories';
-import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
-import { UpdateBuilder } from '@/relational/postgres/query/update';
-import { buildFakeConnector } from './fake-connector';
-import { StubDataSource } from './stub-data-source';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { PersistableRepository } from '#src/relational/postgres/repositories/index';
+import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
+import { UpdateBuilder } from '#src/relational/postgres/query/update';
+import { buildFakeConnector } from './fake-connector.ts';
+import { StubDataSource } from './stub-data-source.ts';
 
 /**
  * The update transform is the only engine-specific step between a caller's `data` and the driver's

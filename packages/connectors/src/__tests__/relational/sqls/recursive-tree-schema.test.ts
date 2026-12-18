@@ -3,8 +3,11 @@ import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { PgDialect, pgSchema, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 import { sqliteTable, SQLiteSyncDialect, text as sqliteText } from 'drizzle-orm/sqlite-core';
-import { RecursiveTreeDirections, RecursiveTreeSQL } from '@/relational/core/query/recursive-tree';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import {
+  RecursiveTreeDirections,
+  RecursiveTreeSQL,
+} from '#src/relational/core/query/recursive-tree';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 const commerce = pgSchema('commerce');
 

@@ -1,8 +1,8 @@
-import type { IMeilisearchClientLike } from '@/search/meilisearch/common';
-import { MeilisearchConnector } from '@/search/meilisearch/connector';
+import type { IMeilisearchClientLike } from '#src/search/meilisearch/common/index';
+import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
 import { describe, expect, spyOn, test } from 'bun:test';
-import { FakeMeilisearchClient } from './fake-client';
-import { captureRejection } from './test-helpers';
+import { FakeMeilisearchClient } from './fake-client.ts';
+import { captureRejection } from './test-helpers.ts';
 
 describe('MeilisearchConnector.deleteByFilter - a finished task with no count', () => {
   test('says what is missing, though the polled task carries no taskUid', async () => {

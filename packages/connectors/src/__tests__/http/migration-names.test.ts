@@ -4,7 +4,7 @@ import type {
   IHTTPDataSourceSettings,
   IHTTPRequestContext,
   THTTPFetch,
-} from '@/http';
+} from '#src/http/index';
 import { describe, expect, test } from 'bun:test';
 import type { THTTPHeaders, TNativeFetchSender } from '@venizia/ignis-helpers/core';
 

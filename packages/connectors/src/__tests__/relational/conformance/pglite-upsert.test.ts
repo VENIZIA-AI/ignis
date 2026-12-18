@@ -1,4 +1,4 @@
-import type { TScopeResolution } from './scope-resolution';
+import type { TScopeResolution } from './scope-resolution.ts';
 import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
@@ -11,19 +11,19 @@ import {
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { index, pgTable, serial, text, timestamp, unique, uniqueIndex } from 'drizzle-orm/pg-core';
-import { UniqueKey, type TTableSchemaWithId } from '@/relational/core/models';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { PGliteDefaultRepository } from './pglite-repositories';
-import type { TSameShape } from './table-shape';
+import { UniqueKey, type TTableSchemaWithId } from '#src/relational/core/models/index';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { PGliteDefaultRepository } from './pglite-repositories.ts';
+import type { TSameShape } from './table-shape.ts';
 import {
   defineUpsertCases,
   type IUpsertInsert,
   type IUpsertRecord,
   type IUpsertRow,
-} from './upsert-cases';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+} from './upsert-cases.ts';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /** `upsert` on a real Postgres engine (PGlite); the cases are shared with libsql. */
 const TABLE_NAME = 'upsert_pg_item';

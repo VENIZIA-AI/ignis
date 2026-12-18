@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 import { pgTable, text } from 'drizzle-orm/pg-core';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import type { TVirtualColumnType } from '@venizia/ignis-kernel';
-import { VirtualColumns } from '@/relational/core/query/virtual-columns';
+import { VirtualColumns } from '#src/relational/core/query/virtual-columns';
 
 const people = pgTable('vc_people', { first: text('first'), last: text('last') });
 const dialect = new PgDialect();

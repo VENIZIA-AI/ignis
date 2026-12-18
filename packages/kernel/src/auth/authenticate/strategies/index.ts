@@ -1,1 +1,1 @@
-export * from './strategy-registry';
+export * from './strategy-registry.ts';

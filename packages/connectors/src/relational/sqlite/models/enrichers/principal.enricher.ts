@@ -3,9 +3,9 @@ import { CoreErrorCodes, getError } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { HasDefault, NotNull } from 'drizzle-orm';
 import type { SQLiteIntegerBuilderInitial } from 'drizzle-orm/sqlite-core';
-import type { TSQLiteTextColumn } from '../columns';
+import type { TSQLiteTextColumn } from '../columns.ts';
 import { integer, text } from 'drizzle-orm/sqlite-core';
-import type { TColumnDefinitions, TPrincipalEnricherOptions } from '../common/types';
+import type { TColumnDefinitions, TPrincipalEnricherOptions } from '../common/types/index.ts';
 
 // A widened `boolean` flag takes the NOT NULL branch: the insert type then requires the value, which
 // is safe whichever way the flag resolves at runtime. With `isNullableDiscriminator: false` the type

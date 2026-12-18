@@ -1,8 +1,8 @@
-import { MetadataRegistry } from '@/helpers/inversion';
-import type { TRepositoryMetadata } from '@/helpers/inversion';
-import type { IDataSource } from '../../../datasources';
-import type { AbstractEntity } from '../../../models';
-import { applyRepositoryMetadata, inheritRepositoryMetadata } from './resolve';
+import { MetadataRegistry } from '#src/helpers/inversion/index';
+import type { TRepositoryMetadata } from '#src/helpers/inversion/index';
+import type { IDataSource } from '../../../datasources/index.ts';
+import type { AbstractEntity } from '../../../models/index.ts';
+import { applyRepositoryMetadata, inheritRepositoryMetadata } from './resolve.ts';
 
 /**
  * Class decorator that registers a repository and binds it to a model (or, for a remote repository, only a datasource). Called without arguments on a subclass it reuses the type, model and datasource of its nearest decorated parent; registration options are not inherited.

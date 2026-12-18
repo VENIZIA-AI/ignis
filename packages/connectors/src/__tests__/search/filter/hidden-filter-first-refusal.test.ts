@@ -1,13 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import { model, type TFilter } from '@venizia/ignis-kernel';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { BaseSearchEntity, field, SearchCollectionFactory } from '@/search/core/models';
-import { ReadableSearchRepository } from '@/search/core/repositories';
-import { SearchModes } from '@/search/core/repositories/common';
-import { MeilisearchDataSource } from '@/search/meilisearch';
-import { MeilisearchConnector } from '@/search/meilisearch/connector';
-import { FakeMeilisearchClient } from '../../meilisearch/connector/fake-client';
-import { FakeSearchDataSource } from '../repositories/fake-search-connector';
+import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
+import { ReadableSearchRepository } from '#src/search/core/repositories/index';
+import { SearchModes } from '#src/search/core/repositories/common/index';
+import { MeilisearchDataSource } from '#src/search/meilisearch/index';
+import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
+import { FakeMeilisearchClient } from '../../meilisearch/connector/fake-client.ts';
+import { FakeSearchDataSource } from '../repositories/fake-search-connector.ts';
 
 /**
  * A request filter that names a hidden field is refused exactly as the same filter with a missing name in its place: the

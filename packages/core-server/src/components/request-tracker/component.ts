@@ -1,7 +1,7 @@
-import { type BaseApplication } from '@/applications';
+import { type BaseApplication } from '#src/applications/index';
 import { BaseComponent } from '@venizia/ignis-kernel';
-import { inject } from '@/metadata';
-import { RequestSpyMiddleware } from '@/middlewares';
+import { inject } from '#src/metadata/index';
+import { RequestSpyMiddleware } from '#src/middlewares/index';
 import { BindingKey, BindingNamespaces, CoreBindings } from '@venizia/ignis-kernel';
 import { Binding, BindingScopes } from '@venizia/ignis-kernel';
 import { getError } from '@venizia/ignis-helpers/core';

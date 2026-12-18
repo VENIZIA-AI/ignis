@@ -1,9 +1,9 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/applications';
-import { AppErrorMiddleware } from '@/middlewares';
-import type { TStaticAssetEntry } from '@/components/static-asset/common';
-import { StaticAssetControllerFactory } from '@/components/static-asset/controller';
-import { StaticAssetEntry } from '@/components/static-asset/component/entry';
+import { BaseApplication } from '#src/applications/index';
+import { AppErrorMiddleware } from '#src/middlewares/index';
+import type { TStaticAssetEntry } from '#src/components/static-asset/common/index';
+import { StaticAssetControllerFactory } from '#src/components/static-asset/controller/index';
+import { StaticAssetEntry } from '#src/components/static-asset/component/entry';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { DiskHelper } from '@venizia/ignis-helpers';
 import type { BunS3Helper } from '@venizia/ignis-helpers/bun-s3';
@@ -15,7 +15,7 @@ import {
   FakeDiskStorageHelper,
   FakeStorageHelper,
   FakeUntypedStorageHelper,
-} from './fake-storage.helper';
+} from './fake-storage.helper.ts';
 
 const TEST_CONFIGS: IApplicationConfigs = {
   host: '0.0.0.0',

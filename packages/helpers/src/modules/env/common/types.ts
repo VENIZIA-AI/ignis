@@ -1,4 +1,4 @@
-import type { TNullable } from '@/common/types';
+import type { TNullable } from '#src/common/types/index';
 
 /** Options of `get` that run a `transform` over the raw value; `defaultValue` applies when the value is unset or blank, without calling `transform`, or when `transform` answers null or undefined. */
 export interface IApplicationEnvironmentTransformOptions<R> {

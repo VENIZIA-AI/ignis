@@ -7,9 +7,9 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, existsSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { HTTP } from '@/common/constants';
-import { ApplicationError } from '@/modules/error';
-import { DiskHelper } from '@/modules/storage/disk';
+import { HTTP } from '#src/common/constants/index';
+import { ApplicationError } from '#src/modules/error/index';
+import { DiskHelper } from '#src/modules/storage/disk/index';
 
 const roots: string[] = [];
 

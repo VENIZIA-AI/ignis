@@ -1,5 +1,5 @@
 import type { RoleManager } from 'casbin';
-import { BaseRoleManager } from './base';
+import { BaseRoleManager } from './base.ts';
 
 /** `g2` axis (`g2(r.sub, r.dom)`): membership holds when the user joined the request domain or any
  * ancestor of it, walking the shared per-request domain-hierarchy overlay. Memberships are

@@ -10,9 +10,9 @@ import {
   type SignUpRequestType,
   type SignUpResponseType,
   userTable,
-} from '@/models';
-import { Organization } from '@/models';
-import { UserRepository } from '@/repositories';
+} from '#src/models/index';
+import { Organization } from '#src/models/index';
+import { UserRepository } from '#src/repositories/index';
 import {
   Authentication,
   BaseService,

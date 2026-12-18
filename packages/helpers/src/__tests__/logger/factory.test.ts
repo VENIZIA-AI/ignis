@@ -8,8 +8,8 @@ import {
   LoggerFactory,
   LogLevels,
   type TLogLevel,
-} from '@/modules/logger';
-import { WinstonLogger } from '@/modules/logger/winston';
+} from '#src/modules/logger/index';
+import { WinstonLogger } from '#src/modules/logger/winston/index';
 
 /** Minimal recording provider, shaped for assertions. */
 class RecordingProviderLogger extends AbstractLogger {

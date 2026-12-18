@@ -1,7 +1,7 @@
-import type { IRPCMetadata } from '@/helpers/inversion/common/types';
-import { MetadataRegistry } from '@/helpers/inversion/registry';
+import type { IRPCMetadata } from '#src/helpers/inversion/common/types/index';
+import { MetadataRegistry } from '#src/helpers/inversion/registry';
 import { GRPC } from '@venizia/ignis-helpers/common';
-import { DroppedRouteDecorators } from './common';
+import { DroppedRouteDecorators } from './common.ts';
 
 /** Generic RPC decorator. Registers RPC config in metadata registry. */
 export const rpc = <RPCRouteConfigType extends IRPCMetadata>(opts: {

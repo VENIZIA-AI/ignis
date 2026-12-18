@@ -1,6 +1,6 @@
-import { AbstractEntity } from '@/models';
-import { AuthorizeModelFormats, MetadataRegistry } from '@/helpers/inversion';
-import { RelationBuilderRegistry } from '@/helpers/inversion/common/relation-builder.registry';
+import { AbstractEntity } from '#src/models/index';
+import { AuthorizeModelFormats, MetadataRegistry } from '#src/helpers/inversion/index';
+import { RelationBuilderRegistry } from '#src/helpers/inversion/common/relation-builder.registry';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { afterEach, describe, expect, test } from 'bun:test';
 

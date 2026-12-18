@@ -1,5 +1,5 @@
 import type { Cluster, Redis } from 'ioredis';
-import type { IRedisHelper } from './interfaces';
+import type { IRedisHelper } from './interfaces.ts';
 
 /** The ioredis client a helper wraps: a single or Sentinel `Redis`, or a `Cluster`. */
 export type TRedisClient = Redis | Cluster;

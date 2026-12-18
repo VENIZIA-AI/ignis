@@ -7,13 +7,13 @@ import {
   RESTApplication,
 } from '@venizia/ignis-kernel';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
-import { captureRejection } from '../fixtures/fake-engine.fixture';
-import type { IRelationalDataSource } from '@/relational/core';
+import { captureRejection } from '../fixtures/fake-engine.fixture.ts';
+import type { IRelationalDataSource } from '#src/relational/core/index';
 // ---- the example of docs/wiki/content/guides/core-concepts/persistent/raw-sql.md starts here ----
 import { datasource, inject, service } from '@venizia/ignis-kernel';
 import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-import { AbstractRelationalDataSource } from '@/relational/core';
-import type { IConnectorDriver } from '@/relational/core';
+import { AbstractRelationalDataSource } from '#src/relational/core/index';
+import type { IConnectorDriver } from '#src/relational/core/index';
 
 /** The engine's own client: it takes SQL text and answers with rows. */
 class GizmoClient {

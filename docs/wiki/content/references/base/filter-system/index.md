@@ -22,7 +22,7 @@ On a server take the schemas from `@venizia/ignis` instead: the ones on that sub
 `where` picks rows, `fields` picks columns, `order` sorts, `limit` bounds the result:
 
 ```typescript
-import { postRepository } from '@/repositories';
+import { postRepository } from '#src/repositories';
 
 const posts = await postRepository.find({
   filter: {
@@ -37,7 +37,7 @@ const posts = await postRepository.find({
 });
 ```
 
-`postRepository` is a `@repository({ model: Post, dataSource })`-bound repository. `Post`'s schema comes from `@/schemas` - see [Models](/references/base/models) and [Repositories](../repositories/).
+`postRepository` is a `@repository({ model: Post, dataSource })`-bound repository. `Post`'s schema comes from `#src/schemas` - see [Models](/references/base/models) and [Repositories](../repositories/).
 
 ```sql
 -- Equivalent SQL
@@ -121,7 +121,7 @@ The keys inside `where` are column names, checked when the query is built. A sea
 
 ```typescript
 import { model, BaseEntity } from '@venizia/ignis';
-import { postTable } from '@/schemas';
+import { postTable } from '#src/schemas';
 
 @model({
   settings: { query: { filter: { where: { isDeleted: false } } } },

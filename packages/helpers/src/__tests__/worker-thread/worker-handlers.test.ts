@@ -1,12 +1,12 @@
 /** BaseWorkerHelper / BaseWorkerBusHelper event-handler Test Suite */
 
-import { getError } from '@/modules/error';
+import { getError } from '#src/modules/error/index';
 import {
   BaseWorkerBusHelper,
   BaseWorkerHelper,
   BaseWorkerMessageBusHandlerHelper,
   BaseWorkerThreadHelper,
-} from '@/modules/worker-thread';
+} from '#src/modules/worker-thread/index';
 import { afterEach, describe, expect, mock, test } from 'bun:test';
 import { EventEmitter } from 'node:events';
 import type { MessagePort } from 'node:worker_threads';

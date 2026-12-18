@@ -6,4 +6,4 @@ export { Execution, ExecutionModes } from '@venizia/ignis-helpers/core';
 export * from '@venizia/ignis-kernel';
 export { ErrorSchema } from '@venizia/ignis-kernel';
 
-export * from './base-helper';
+export * from './base-helper.ts';

@@ -1,14 +1,14 @@
 import { describe, expect, test } from 'bun:test';
-import type { ISecretHelperOptions } from '@/modules/secret/common/types/helper';
-import type { BaseNetworkRequest } from '@/modules/network/http-request/base-network-request';
+import type { ISecretHelperOptions } from '#src/modules/secret/common/types/helper';
+import type { BaseNetworkRequest } from '#src/modules/network/http-request/base-network-request';
 import type {
   AxiosFetcher,
   IAxiosNetworkRequestOptions,
-} from '@/modules/network/http-request/fetcher/axios-fetcher';
+} from '#src/modules/network/http-request/fetcher/axios-fetcher';
 import {
   NativeFetcher,
   type INativeFetchNetworkRequestOptions,
-} from '@/modules/network/http-request/fetcher/native-fetcher';
+} from '#src/modules/network/http-request/fetcher/native-fetcher';
 
 type TBaseOptions = ConstructorParameters<typeof BaseNetworkRequest>[0];
 type TAxiosOptions = ConstructorParameters<typeof AxiosFetcher>[0];

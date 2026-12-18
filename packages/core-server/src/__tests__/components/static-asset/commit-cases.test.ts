@@ -1,17 +1,20 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/applications';
-import { AppErrorMiddleware } from '@/middlewares';
-import { StaticAssetValidation, type TStaticAssetEntry } from '@/components/static-asset/common';
-import { StaticAssetControllerFactory } from '@/components/static-asset/controller';
-import type { StaticAssetUploadCommitService } from '@/components/static-asset/services';
-import { StaticAssetEntry } from '@/components/static-asset/component/entry';
+import { BaseApplication } from '#src/applications/index';
+import { AppErrorMiddleware } from '#src/middlewares/index';
+import {
+  StaticAssetValidation,
+  type TStaticAssetEntry,
+} from '#src/components/static-asset/common/index';
+import { StaticAssetControllerFactory } from '#src/components/static-asset/controller/index';
+import type { StaticAssetUploadCommitService } from '#src/components/static-asset/services/index';
+import { StaticAssetEntry } from '#src/components/static-asset/component/entry';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import { z } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 import { ControllerTransports, MetadataRegistry } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
-import { FakeStorageHelper } from './fake-storage.helper';
+import { FakeStorageHelper } from './fake-storage.helper.ts';
 
 const TEST_CONFIGS: IApplicationConfigs = {
   host: '0.0.0.0',

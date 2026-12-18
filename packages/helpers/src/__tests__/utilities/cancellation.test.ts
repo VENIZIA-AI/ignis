@@ -1,5 +1,5 @@
-import { getError } from '@/modules/error';
-import { Cancellation } from '@/modules/execution/cancellation';
+import { getError } from '#src/modules/error/index';
+import { Cancellation } from '#src/modules/execution/cancellation';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 
 /** Both paths: the built-in `AbortSignal.any`, and the fallback with the built-in taken away. */

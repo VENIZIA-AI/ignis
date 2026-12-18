@@ -5,7 +5,7 @@ import {
   RedisSentinelHelper,
   RedisSingleHelper,
   type IRedisHelper,
-} from '@/modules/redis';
+} from '#src/modules/redis/index';
 
 describe('redis interface conformance', () => {
   it('single, cluster, and sentinel helpers satisfy IRedisHelper and extend AbstractRedisHelper', () => {

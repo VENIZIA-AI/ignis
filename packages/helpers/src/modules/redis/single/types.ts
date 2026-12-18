@@ -3,7 +3,7 @@ import type {
   IRedisHelperCallbacks,
   IRedisModuleOption,
   IRedisNode,
-} from './../common';
+} from './../common/index.ts';
 
 /** Connection settings for a single Redis node. */
 export interface IRedisSingleHelperProps extends IRedisNode, IRedisCredentials {

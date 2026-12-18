@@ -1,5 +1,5 @@
-import './kernel-stub';
-import { ArtifactScanCache, ArtifactSources } from '@/bun';
+import './kernel-stub.ts';
+import { ArtifactScanCache, ArtifactSources } from '#src/bun/index';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { appendFileSync, cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

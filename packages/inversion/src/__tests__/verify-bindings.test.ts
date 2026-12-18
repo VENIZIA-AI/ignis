@@ -3,12 +3,12 @@ import 'reflect-metadata';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
-import { Container } from '../modules/container/container';
-import { ApplicationError } from '../modules/error';
-import { inject } from '../modules/metadata/injectors';
-import { metadataRegistry } from '../modules/registry/registry';
-import { BindingVerifier } from '../modules/container/verifier';
-import { BindingKey } from '@/modules/binding/common/constants';
+import { Container } from '../modules/container/container.ts';
+import { ApplicationError } from '../modules/error/index.ts';
+import { inject } from '../modules/metadata/injectors.ts';
+import { metadataRegistry } from '../modules/registry/registry.ts';
+import { BindingVerifier } from '../modules/container/verifier.ts';
+import { BindingKey } from '#src/modules/binding/common/constants';
 
 const calls = { alpha: 0, beta: 0, gamma: 0 };
 
@@ -402,7 +402,7 @@ describe('the core stays portable', () => {
     expect(specifiers.length).toBeGreaterThan(0);
 
     for (const specifier of specifiers) {
-      expect(specifier.startsWith('.') || specifier.startsWith('@/')).toBe(true);
+      expect(specifier.startsWith('.') || specifier.startsWith('#src/')).toBe(true);
     }
 
     expect(source).not.toMatch(/\b(process|Bun|console|window|document|globalThis)\b/);

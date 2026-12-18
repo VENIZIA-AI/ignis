@@ -1,6 +1,6 @@
-import { getError } from '../error';
-import { type TClass } from '@/common/types';
-import { BaseContainer } from './base';
+import { getError } from '../error/index.ts';
+import { type TClass } from '#src/common/types';
+import { BaseContainer } from './base.ts';
 
 /** Default container: constructor + property injection driven by the decorator metadata registry. */
 export class Container extends BaseContainer {

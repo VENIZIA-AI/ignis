@@ -49,7 +49,7 @@ export declare class PinoBackingLogger {
     /** Pure: pino constructor options derived from env at CALL time. Public so tests can build a REAL instance against an in-memory destination, without the impure singleton. */
     static buildOptions(): {
         name: string;
-        level: import("../index.js").TLogLevel;
+        level: import("../index.ts").TLogLevel;
         customLevels: Record<"emerg", number>;
     };
     /** Lazy, env-driven singleton, built once and reused by every scope entirely synchronously - the very first log line already targets the real env-configured destination, no stdout bootstrap. `set()` is the only way to replace it; this getter never resets it. */

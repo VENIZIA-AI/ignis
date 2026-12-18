@@ -9,7 +9,7 @@ import {
   type IAuthUser,
   type IAuthenticationStrategy,
 } from '@venizia/ignis-kernel';
-import { BasicTokenService } from '../services';
+import { BasicTokenService } from '../services/index.ts';
 
 /** HTTP Basic Authentication strategy using Authorization header credentials. */
 export class BasicAuthenticationStrategy<E extends Env = Env>

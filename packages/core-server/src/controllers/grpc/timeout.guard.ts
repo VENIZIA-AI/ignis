@@ -1,5 +1,5 @@
 import type { Context, Env } from 'hono';
-import { GRPCNativeCallStore } from './native/call.store';
+import { GRPCNativeCallStore } from './native/call.store.ts';
 
 /** The idle timeout of the server for one call: `Bun.serve` closes a request that stays quiet for `idleTimeout`. */
 export class GRPCTimeoutGuard {

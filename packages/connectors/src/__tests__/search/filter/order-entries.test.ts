@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
-import type { ISearchQueryDialect } from '@/search/core/repositories/common';
-import { MeilisearchQueryDialect } from '@/search/meilisearch/repositories/dialect/query-dialect';
-import { TypesenseQueryDialect } from '@/search/typesense/repositories/dialect/query-dialect';
+import type { ISearchQueryDialect } from '#src/search/core/repositories/common/index';
+import { MeilisearchQueryDialect } from '#src/search/meilisearch/repositories/dialect/query-dialect';
+import { TypesenseQueryDialect } from '#src/search/typesense/repositories/dialect/query-dialect';
 
 /**
  * Both search dialects read an order entry through the shared `Sorts.parseEntry`, so they accept

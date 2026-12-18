@@ -1,5 +1,5 @@
-import { SqliteDataSource } from '@/datasources/sqlite.datasource';
-import { Task, type taskTable } from '@/models/task.model';
+import { SqliteDataSource } from '#src/datasources/sqlite.datasource';
+import { Task, type taskTable } from '#src/models/task.model';
 import { repository } from '@venizia/ignis';
 import { DefaultSqliteRepository } from '@venizia/ignis-connectors/sqlite';
 

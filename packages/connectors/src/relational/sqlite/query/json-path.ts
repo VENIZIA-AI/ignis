@@ -1,4 +1,4 @@
-import type { TTableColumns } from '@/relational/core/models/common';
+import type { TTableColumns } from '#src/relational/core/models/common/index';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { SQLChunk } from 'drizzle-orm';
 import { StringChunk } from 'drizzle-orm';

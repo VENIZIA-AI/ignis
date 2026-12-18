@@ -1,10 +1,10 @@
-import { HTTP, type THTTPMethod } from '@/common/constants/http';
-import { getError } from '@/modules/error';
-import { ErrorPrettier } from '@/modules/logger';
-import { Echo } from '@/modules/parser/echo';
+import { HTTP, type THTTPMethod } from '#src/common/constants/http';
+import { getError } from '#src/modules/error/index';
+import { ErrorPrettier } from '#src/modules/logger/index';
+import { Echo } from '#src/modules/parser/echo';
 import { S3Client } from 'bun';
 import { Readable } from 'node:stream';
-import { BaseStorageHelper } from '../base';
+import { BaseStorageHelper } from '../base.ts';
 import type {
   IBucketInfo,
   IBucketRef,
@@ -23,7 +23,7 @@ import type {
   IWriteStreamOptions,
   TObjectStreamOptions,
   TS3Audience,
-} from '../common';
+} from '../common/index.ts';
 import {
   S3Audiences,
   S3Defaults,
@@ -33,8 +33,8 @@ import {
   StorageTypes,
   StorageResult,
   StoragePresignDefaults,
-} from '../common';
-import { S3Signature } from './s3-signature';
+} from '../common/index.ts';
+import { S3Signature } from './s3-signature.ts';
 
 /** One lower-case DNS label: the only shape a bucket may have when it becomes part of a host. */
 const S3_HOST_LABEL_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;

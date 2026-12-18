@@ -6,9 +6,9 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { z } from 'zod';
-import { FetchSchemaError } from '@/modules/network/http-request/fetcher/common/errors';
-import { URLFetchError } from '@/modules/network/url/safety/common/errors';
-import { NativeFetcher } from '@/modules/network/http-request/fetcher/native-fetcher';
+import { FetchSchemaError } from '#src/modules/network/http-request/fetcher/common/errors';
+import { URLFetchError } from '#src/modules/network/url/safety/common/errors';
+import { NativeFetcher } from '#src/modules/network/http-request/fetcher/native-fetcher';
 
 interface IHit {
   method: string;

@@ -1,4 +1,4 @@
-import { PostgresIdEnricher } from '@/relational/postgres/models/enrichers/id.enricher';
+import { PostgresIdEnricher } from '#src/relational/postgres/models/enrichers/id.enricher';
 import { describe, expect, test } from 'bun:test';
 import { getTableColumns } from 'drizzle-orm';
 import { pgTable } from 'drizzle-orm/pg-core';

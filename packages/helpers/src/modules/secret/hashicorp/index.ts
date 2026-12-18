@@ -1,2 +1,2 @@
-export * from './auth';
-export * from './hashicorp.helper';
+export * from './auth.ts';
+export * from './hashicorp.helper.ts';

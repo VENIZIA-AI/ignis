@@ -1,6 +1,6 @@
 import { Rejection } from '@venizia/dev-configs/testing';
-import { HTTPDataSource } from '@/http/datasource';
-import { HTTPRepository } from '@/http/repository';
+import { HTTPDataSource } from '#src/http/datasource';
+import { HTTPRepository } from '#src/http/repository';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 const originalFetch = globalThis.fetch;

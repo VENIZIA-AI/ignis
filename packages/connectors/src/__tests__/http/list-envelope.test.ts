@@ -1,7 +1,7 @@
-import { HTTPDataSource } from '@/http/datasource';
-import { HTTPRepository } from '@/http/repository';
+import { HTTPDataSource } from '#src/http/datasource';
+import { HTTPRepository } from '#src/http/repository';
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
-import { captureRejection } from '../meilisearch/connector/test-helpers';
+import { captureRejection } from '../meilisearch/connector/test-helpers.ts';
 
 describe('HTTPRepository - a { count, data } list answer', () => {
   const spies: Array<{ mockRestore: () => void }> = [];

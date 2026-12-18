@@ -7,9 +7,6 @@
     "emitDecoratorMetadata": true,
     "outDir": "dist/esm",
     "rootDir": "src",
-    "paths": {
-      "@/*": ["./src/*"]
-    },
     "useDefineForClassFields": false,
     "module": "ESNext",
     "moduleResolution": "bundler"

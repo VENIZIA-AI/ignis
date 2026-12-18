@@ -5,15 +5,18 @@ import { describe, test, expect } from 'bun:test';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 
 import { controller, CRUDControllerFactory } from '@venizia/ignis-kernel';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
 import { model, repository } from '@venizia/ignis-kernel';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { BaseSearchEntity, SearchCollectionFactory, field } from '@/search/core/models';
-import type { ISearchCollectionDefinition, TSearchDocument } from '@/search/core/models/common';
-import { DefaultSearchRepository } from '@/search/typesense/repositories';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { BaseSearchEntity, SearchCollectionFactory, field } from '#src/search/core/models/index';
+import type {
+  ISearchCollectionDefinition,
+  TSearchDocument,
+} from '#src/search/core/models/common/index';
+import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
 import { MetadataRegistry } from '@venizia/ignis-kernel';
 
-import { FakeSearchDataSource } from './fake-search-connector';
+import { FakeSearchDataSource } from './fake-search-connector.ts';
 
 // Own datasource class (not reused from another test file): the model registry is a process-wide singleton keyed by class name.
 class AppSearchDataSource extends FakeSearchDataSource {}

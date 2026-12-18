@@ -1,10 +1,10 @@
-import { HTTP } from '@/common/constants';
-import { getError } from '@/modules/error';
+import { HTTP } from '#src/common/constants/index';
+import { getError } from '#src/modules/error/index';
 import {
   CredentialAlgorithms,
   DEFAULT_CREDENTIAL_ALGORITHM,
   type TCredentialAlgorithm,
-} from '../common';
+} from '../common/index.ts';
 
 /** The bcrypt versions the `bcrypt` package writes. */
 const BCRYPT_PREFIX = /^\$2[aby]\$/;

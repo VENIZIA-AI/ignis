@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { Resolver } from '@/common/resolver';
+import { Resolver } from '#src/common/resolver';
 
 class Target {}
 

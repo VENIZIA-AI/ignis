@@ -130,7 +130,7 @@ For standard database entities, you can use `CRUDControllerFactory.build` to ins
 
 **`src/controllers/configuration.controller.ts`**
 ```typescript
-import { ConfigurationRepository } from '@/repositories';
+import { ConfigurationRepository } from '#src/repositories';
 import { controller, CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis';
 
 const BASE_PATH = '/configurations';

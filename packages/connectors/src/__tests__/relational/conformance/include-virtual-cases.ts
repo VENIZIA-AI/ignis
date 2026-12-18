@@ -2,9 +2,9 @@ import { datasource, MetadataRegistry, model, RelationTypes } from '@venizia/ign
 import type { IVirtualColumn } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import * as drizzle from 'drizzle-orm';
-import type { TRelationConfig } from '@/relational/core/models/common';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import type { IIncludeWiringEngine } from './include-wiring-cases';
+import type { TRelationConfig } from '#src/relational/core/models/common/index';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import type { IIncludeWiringEngine } from './include-wiring-cases.ts';
 
 /** What the repository answers for rows, or the error it throws, as a plain value. */
 const failureOf = async (task: () => Promise<unknown>) => {

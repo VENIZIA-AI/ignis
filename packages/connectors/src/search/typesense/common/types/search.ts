@@ -5,7 +5,7 @@ import type {
   ImportResponse,
 } from 'typesense/lib/Typesense/Documents';
 import type { UnionSearchResponse } from 'typesense/lib/Typesense/Types';
-import type { TDocumentSchema } from './schema';
+import type { TDocumentSchema } from './schema.ts';
 
 /** The `typesense` package's `SearchParams` for documents of `TDocumentSchema`. */
 export type TSearchParams = SearchParams<TDocumentSchema>;

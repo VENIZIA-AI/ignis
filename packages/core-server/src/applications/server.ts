@@ -22,11 +22,11 @@ import type {
   IServerApplicationConfigs,
   IServerRuntimeConfigs,
   IShutdownSignalsOptions,
-} from './common';
-import { ExecutionRunner } from '../execution';
-import { DEFAULT_SHUTDOWN_TIMEOUT_MS as DEFAULT_NATIVE_SHUTDOWN_TIMEOUT_MS } from '@/controllers/grpc/native/constants';
-import { GRPCBindingKeys } from '@/components/controller/grpc/common/types';
-import { ServerShutdown } from './common/shutdown';
+} from './common/index.ts';
+import { ExecutionRunner } from '../execution/index.ts';
+import { DEFAULT_SHUTDOWN_TIMEOUT_MS as DEFAULT_NATIVE_SHUTDOWN_TIMEOUT_MS } from '#src/controllers/grpc/native/constants';
+import { GRPCBindingKeys } from '#src/components/controller/grpc/common/types';
+import { ServerShutdown } from './common/shutdown.ts';
 
 /** Lives here, not in the kernel: `Bun.serve` resolves only through `@types/bun`, and emitting `Bun` into the kernel's published `.d.ts` would force that dependency on every browser consumer of `@venizia/ignis-kernel`. This package legitimately has Bun types - it is the layer that calls `Bun.serve`. */
 export type TBunServerInstance = ReturnType<typeof Bun.serve>;

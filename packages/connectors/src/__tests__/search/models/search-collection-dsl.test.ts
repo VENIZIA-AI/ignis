@@ -1,12 +1,12 @@
 import { Value } from '@venizia/ignis-helpers/common';
 import { describe, test, expect } from 'bun:test';
-import type { ISearchFieldDefinition } from '@/search/core/models';
+import type { ISearchFieldDefinition } from '#src/search/core/models/index';
 import {
   SearchCollectionFactory,
   field,
   SearchFieldTypes,
   VectorDistances,
-} from '@/search/core/models';
+} from '#src/search/core/models/index';
 
 describe('search-collection DSL', () => {
   describe('field builders', () => {

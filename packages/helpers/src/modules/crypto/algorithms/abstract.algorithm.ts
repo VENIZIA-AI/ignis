@@ -1,5 +1,5 @@
-import { BaseHelper } from '@/modules/base';
-import type { ICryptoAlgorithm } from '../common/types';
+import { BaseHelper } from '#src/modules/base';
+import type { ICryptoAlgorithm } from '../common/types.ts';
 
 /**
  * The contract of a crypto algorithm class, with no runtime dependency beyond `BaseHelper`: no `node:*`, no

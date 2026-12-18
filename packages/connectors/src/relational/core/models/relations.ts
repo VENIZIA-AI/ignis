@@ -6,7 +6,7 @@ import type {
   IOneRelation,
   TRelationDefinitions,
   TRelationMetadata,
-} from './common';
+} from './common/index.ts';
 
 /** Declares a to-many relation to `schema`. */
 export const many = <Schema extends TTableSchemaWithId>(

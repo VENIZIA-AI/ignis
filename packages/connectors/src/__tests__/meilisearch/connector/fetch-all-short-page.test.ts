@@ -1,6 +1,6 @@
-import { MeilisearchConnector } from '@/search/meilisearch/connector';
+import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
 import { describe, expect, test } from 'bun:test';
-import { FakeMeilisearchClient } from './fake-client';
+import { FakeMeilisearchClient } from './fake-client.ts';
 
 describe('MeilisearchConnector - reading every matching document', () => {
   test('a page shorter than asked for skips no document', async () => {

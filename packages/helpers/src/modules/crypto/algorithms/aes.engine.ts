@@ -1,4 +1,4 @@
-import { getError } from '@/modules/error';
+import { getError } from '#src/modules/error/index';
 import {
   AesCipherNames,
   AESAlgorithms,
@@ -6,7 +6,7 @@ import {
   type AESAlgorithmType,
   type TAesCipherName,
   type TAesKeyUsage,
-} from './aes.constant';
+} from './aes.constant.ts';
 
 const IV_BYTES = 16;
 const TAG_BYTES = 16;

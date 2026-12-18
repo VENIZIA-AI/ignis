@@ -1,4 +1,4 @@
-import type { IURLSafetyPolicy } from '@/modules/network/url/safety/common/types';
+import type { IURLSafetyPolicy } from '#src/modules/network/url/safety/common/types';
 
 /** One hop the guard vetted: the url to send to, and the addresses to connect to (empty: connect as the client would). */
 export interface IFetchGuardHop {

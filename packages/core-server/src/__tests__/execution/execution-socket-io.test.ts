@@ -1,6 +1,6 @@
-import { ExecutionRunner } from '@/execution';
-import { SocketIOBunHandler } from '@/components/socket-io/handlers';
-import { Execution, ExecutionModes } from '@/helpers';
+import { ExecutionRunner } from '#src/execution/index';
+import { SocketIOBunHandler } from '#src/components/socket-io/handlers/index';
+import { Execution, ExecutionModes } from '#src/helpers/index';
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { describe, expect, test } from 'bun:test';
 import { Server as IOServer } from 'socket.io';

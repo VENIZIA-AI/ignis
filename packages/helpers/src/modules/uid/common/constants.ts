@@ -1,5 +1,5 @@
-import { type TConstValue } from '@/common/types';
-import { ConstClass } from '@/common/const-class';
+import { type TConstValue } from '#src/common/types/index';
+import { ConstClass } from '#src/common/const-class';
 
 // -------------------------------------------------------------
 /**

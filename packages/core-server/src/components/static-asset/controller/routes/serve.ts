@@ -1,4 +1,4 @@
-import type { TRouteContext } from '@/controllers';
+import type { TRouteContext } from '#src/controllers/index';
 import {
   ContentDispositionTypes,
   Multipart,
@@ -7,14 +7,18 @@ import {
   type IStorageHelper,
 } from '@venizia/ignis-helpers';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { StaticAssetContentTypes, StaticAssetHeaders, StaticAssetRouteKeys } from '../../common';
+import {
+  StaticAssetContentTypes,
+  StaticAssetHeaders,
+  StaticAssetRouteKeys,
+} from '../../common/index.ts';
 import {
   type IStaticAssetRoute,
   type IStaticAssetRouteEnv,
   StaticAssetFeatures,
   StaticAssetRoute,
-} from './context';
-import { StaticAssetDefinition, StaticAssetPath } from './definition';
+} from './context.ts';
+import { StaticAssetDefinition, StaticAssetPath } from './definition.ts';
 
 /** The serve side of an entry's controller, public so a route of your own makes the same decisions: the served content type and the `ETag` and `304` answers. */
 export class StaticAssetServe {

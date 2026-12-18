@@ -1,4 +1,4 @@
-import { HTTPHeader } from '@/modules/network/http-request/fetcher/common/utilities';
+import { HTTPHeader } from '#src/modules/network/http-request/fetcher/common/utilities';
 import { describe, expect, test } from 'bun:test';
 
 describe('HTTPHeader.merge', () => {

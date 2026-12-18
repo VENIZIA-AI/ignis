@@ -4,10 +4,10 @@ import '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 import type { TWhere } from '@venizia/ignis-kernel';
 import { model } from '@venizia/ignis-kernel';
-import { BaseSearchEntity, field, SearchCollectionFactory } from '@/search/core/models';
-import { DefaultSearchRepository } from '@/search/typesense/repositories';
-import { captureRejection } from '../../meilisearch/connector/test-helpers';
-import { FakeSearchDataSource } from './fake-search-connector';
+import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
+import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
+import { captureRejection } from '../../meilisearch/connector/test-helpers.ts';
+import { FakeSearchDataSource } from './fake-search-connector.ts';
 
 /** `updateBy` and `deleteBy` need a condition of the caller's own, or `options.force`. */
 @model({

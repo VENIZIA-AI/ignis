@@ -1,4 +1,4 @@
-import { Parser } from '@/modules/parser';
+import { Parser } from '#src/modules/parser/index';
 import { describe, expect, test } from 'bun:test';
 
 /** The rounding `ParseUtility.toFloat` did, pinned before it moved to `Parser`. */

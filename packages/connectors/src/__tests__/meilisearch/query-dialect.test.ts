@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { MeilisearchQueryDialect } from '@/search/meilisearch';
-import { SearchModes } from '@/search/core/repositories/common';
-import type { TSearchInput } from '@/search/core/repositories/common';
+import { MeilisearchQueryDialect } from '#src/search/meilisearch/index';
+import { SearchModes } from '#src/search/core/repositories/common/index';
+import type { TSearchInput } from '#src/search/core/repositories/common/index';
 
 describe('MeilisearchQueryDialect.toWhere', () => {
   const dialect = new MeilisearchQueryDialect();

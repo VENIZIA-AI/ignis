@@ -1,10 +1,10 @@
 // Minimal hand-rolled stand-in for the Typesense Client surface the connector uses: records calls and returns programmed responses or injected errors.
 
-import type { ITypesenseClientLike } from '@/search/typesense/connector';
-import { TypesenseConnector } from '@/search/typesense/connector';
+import type { ITypesenseClientLike } from '#src/search/typesense/connector/index';
+import { TypesenseConnector } from '#src/search/typesense/connector/index';
 import type { CollectionCreateSchema } from 'typesense/lib/Typesense/Collections';
-import { toFakeSchema } from './fake-schema';
-import type { TImportResponse } from '@/search/typesense/common';
+import { toFakeSchema } from './fake-schema.ts';
+import type { TImportResponse } from '#src/search/typesense/common/index';
 
 export interface IFakeBehavior {
   health?: { ok: boolean };

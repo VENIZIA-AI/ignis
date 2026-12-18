@@ -1,9 +1,9 @@
 import 'reflect-metadata';
 
-import { ArtifactNamespaces } from '@/common/bindings';
-import { MetadataKeys } from '../common/keys';
-import { ArtifactTypes } from '../common/constants';
-import type { IArtifactMetadata, IProvideMetadata } from '../common/types';
+import { ArtifactNamespaces } from '#src/common/bindings';
+import { MetadataKeys } from '../common/keys.ts';
+import { ArtifactTypes } from '../common/constants.ts';
+import type { IArtifactMetadata, IProvideMetadata } from '../common/types/index.ts';
 
 /**
  * The one place that knows what an artifact is: the classes a stereotype decorated, the registration options each

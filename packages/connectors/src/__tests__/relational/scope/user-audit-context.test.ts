@@ -20,26 +20,26 @@ import {
   type TAnyDataSourceSchema,
   type TCRUDRepositoryClass,
 } from '@venizia/ignis-kernel';
-import { AuditUserResolver } from '@/relational/core/models/enrichers';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
+import { AuditUserResolver } from '#src/relational/core/models/enrichers/index';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
 import {
   BasePostgresEntity,
   PostgresTzEnricher,
   PostgresUserAuditEnricher,
-} from '@/relational/postgres/models';
-import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
-import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
-import type { TTableInsert, TTableObject } from '@/relational/core/models';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
+} from '#src/relational/postgres/models/index';
+import { DefaultCRUDRepository } from '#src/relational/postgres/repositories/index';
+import type { IDatabaseExtraOptions } from '#src/relational/postgres/repositories/common/index';
+import type { TTableInsert, TTableObject } from '#src/relational/core/models/index';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
 import {
   BaseSqliteEntity,
   SqliteTzEnricher,
   SqliteUserAuditEnricher,
-} from '@/relational/sqlite/models';
-import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+} from '#src/relational/sqlite/models/index';
+import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/index';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /**
  * A `Context` stand-in with only what the enricher touches. `userId: undefined` is the SECOND state -

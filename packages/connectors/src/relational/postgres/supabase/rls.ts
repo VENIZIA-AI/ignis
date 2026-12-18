@@ -1,4 +1,4 @@
-import type { IDatabaseTransaction } from '@/relational/postgres/datasources';
+import type { IDatabaseTransaction } from '#src/relational/postgres/datasources/index';
 import { getError } from '@venizia/ignis-helpers/core';
 import { sql } from 'drizzle-orm';
 

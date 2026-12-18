@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { S3Signature } from '@/modules/storage/bun-s3/s3-signature';
+import { S3Signature } from '#src/modules/storage/bun-s3/s3-signature';
 
 const CREDENTIALS = {
   accessKey: 'AKIAEXAMPLE',

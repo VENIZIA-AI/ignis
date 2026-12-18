@@ -1,7 +1,7 @@
-import { HTTP } from '@/common/constants';
-import type { TToggle } from '@/common/types/toggle';
-import { getError } from '@/modules/error';
-import { Parser } from '@/modules/parser';
+import { HTTP } from '#src/common/constants/index';
+import type { TToggle } from '#src/common/types/toggle';
+import { getError } from '#src/modules/error/index';
+import { Parser } from '#src/modules/parser/index';
 
 /** Reads the `{ use }` switches a component or controller option is written with. */
 export class Toggle {

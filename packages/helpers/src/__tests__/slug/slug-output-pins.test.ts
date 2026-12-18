@@ -1,4 +1,4 @@
-import { SlugHelper } from '@/modules/slug';
+import { SlugHelper } from '#src/modules/slug/index';
 import { describe, expect, test } from 'bun:test';
 
 /** Written before the move of the class: every output must stay byte for byte. */

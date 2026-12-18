@@ -1,1 +1,1 @@
-export * from './modular';
+export * from './modular.ts';

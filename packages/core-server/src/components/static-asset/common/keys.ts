@@ -1,8 +1,11 @@
 import { BindingKey } from '@venizia/ignis-inversion';
 import type { TBindingKey } from '@venizia/ignis-inversion';
-import type { TMetaLinkCompatibleSchema, TMetaLinkSchema } from '../models';
-import type { StaticAssetUploadCommitService, StaticAssetUploadPolicyService } from '../services';
-import type { TStaticAssetComponentOptions } from './types';
+import type { TMetaLinkCompatibleSchema, TMetaLinkSchema } from '../models/index.ts';
+import type {
+  StaticAssetUploadCommitService,
+  StaticAssetUploadPolicyService,
+} from '../services/index.ts';
+import type { TStaticAssetComponentOptions } from './types.ts';
 
 /** Container keys of the static asset component. */
 export class StaticAssetBindingKeys {

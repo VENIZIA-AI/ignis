@@ -1,5 +1,5 @@
-import { RESTApplication } from '@/applications/rest';
-import type { IApplicationInfo } from '@/applications/common';
+import { RESTApplication } from '#src/applications/rest';
+import type { IApplicationInfo } from '#src/applications/common/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';

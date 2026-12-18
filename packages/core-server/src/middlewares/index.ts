@@ -3,5 +3,5 @@
 // browser cannot make, and `request-spy`, whose constructor reads `process.env` directly.
 export * from '@venizia/ignis-kernel';
 
-export * from './app-error';
-export * from './request-spy';
+export * from './app-error/index.ts';
+export * from './request-spy/index.ts';

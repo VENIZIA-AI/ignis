@@ -1,6 +1,6 @@
-import { SqliteIdEnricher } from '@/relational/sqlite/models';
-import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
-import { SqliteQueryDialect } from '@/relational/sqlite/query/dialect';
+import { SqliteIdEnricher } from '#src/relational/sqlite/models/index';
+import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
+import { SqliteQueryDialect } from '#src/relational/sqlite/query/dialect';
 import { describe, expect, test } from 'bun:test';
 import type { SQL } from 'drizzle-orm';
 import { PgDialect, jsonb, pgTable, serial } from 'drizzle-orm/pg-core';

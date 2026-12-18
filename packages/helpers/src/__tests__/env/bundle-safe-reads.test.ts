@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { PACKAGE_ROOT } from '../package/package-root';
+import { PACKAGE_ROOT } from '../package/package-root.ts';
 import { Spawn } from '@venizia/dev-configs/testing';
 
 /**
@@ -27,7 +27,7 @@ const runBundled = async (opts: {
   const outfile = path.join(probeDirectory, `${opts.name}.bundle.js`);
   await writeFile(entryPath, opts.entrySource);
 
-  // cwd is the package: the barrel's `@/` imports resolve through this package's tsconfig.
+  // cwd is the package: the barrel's `#src/` imports resolve through this package's `package.json`.
   const build = Spawn.syncBounded({
     cmd: ['bun', 'build', '--target=bun', entryPath, '--outfile', outfile],
     cwd: PACKAGE_ROOT,

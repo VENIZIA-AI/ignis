@@ -6,21 +6,25 @@ import type { PGlite } from '@electric-sql/pglite';
 import { createTableRelationsHelpers, getTableName, is, One } from 'drizzle-orm';
 import { pgTable, text } from 'drizzle-orm/pg-core';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
 import {
   PostgresIdEnricher,
   RelationDeclaration,
   many,
   ModelFactory,
   one,
-} from '@/relational/postgres/models';
-import type { TEntityObject } from '@/relational/postgres/models';
-import type { TTableInsert, TTableObject, TTableSchemaWithId } from '@/relational/core/models';
-import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
-import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+} from '#src/relational/postgres/models/index';
+import type { TEntityObject } from '#src/relational/postgres/models/index';
+import type {
+  TTableInsert,
+  TTableObject,
+  TTableSchemaWithId,
+} from '#src/relational/core/models/index';
+import type { IDatabaseExtraOptions } from '#src/relational/postgres/repositories/common/index';
+import { DefaultCRUDRepository } from '#src/relational/postgres/repositories/index';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 

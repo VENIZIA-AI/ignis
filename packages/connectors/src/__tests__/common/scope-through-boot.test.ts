@@ -8,10 +8,10 @@ import { afterEach, describe, expect, test, beforeEach, afterAll } from 'bun:tes
 import { getTableName } from 'drizzle-orm';
 import { index, integer, pgTable, serial, text } from 'drizzle-orm/pg-core';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
-import { ScopeFilter } from '@/common';
-import type { TTableSchemaWithId, TRelationConfig } from '@/relational/core/models/common';
-import { RecordingLogger } from '../relational/transaction/recording-logger';
-import { useExecutionRunner } from '../testing/execution-runner';
+import { ScopeFilter } from '#src/common/index';
+import type { TTableSchemaWithId, TRelationConfig } from '#src/relational/core/models/common/index';
+import { RecordingLogger } from '../relational/transaction/recording-logger.ts';
+import { useExecutionRunner } from '../testing/execution-runner.ts';
 
 /**
  * A `through` declaration that cannot work fails at boot, naming the model: a name built at runtime

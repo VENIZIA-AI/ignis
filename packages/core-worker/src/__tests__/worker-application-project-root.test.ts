@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 
-import type { IWorkerApplicationConfigs } from '@/applications/common';
-import { WorkerApplication } from '@/applications/worker';
+import type { IWorkerApplicationConfigs } from '#src/applications/common/index';
+import { WorkerApplication } from '#src/applications/worker';
 import { CoreBindings } from '@venizia/ignis-kernel';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
 import { Modular } from '@venizia/ignis-helpers';

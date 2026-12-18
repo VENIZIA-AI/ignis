@@ -1,9 +1,9 @@
 import { GRPC, HTTP } from '@venizia/ignis-helpers/common';
 import { Parser } from '@venizia/ignis-helpers/core';
 import type { Http2ServerResponse } from 'node:http2';
-import type { IGRPCNativeAnswer } from './common/types';
-import { GRPCHeader } from './header';
-import { GRPCStatus } from './status';
+import type { IGRPCNativeAnswer } from './common/types.ts';
+import { GRPCHeader } from './header.ts';
+import { GRPCStatus } from './status.ts';
 
 /** The longest `grpc-message` of a refusal, in characters: a larger header loses the whole answer. */
 const MAX_MESSAGE_CHARACTERS = 1_024;

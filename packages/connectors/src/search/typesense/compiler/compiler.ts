@@ -7,8 +7,8 @@ import type {
   ISearchEmbedConfig,
   ISearchFieldDefinition,
   TSearchFieldType,
-} from '@/search/core/models';
-import { SearchFieldTypes, VectorDistances } from '@/search/core/models';
+} from '#src/search/core/models/index';
+import { SearchFieldTypes, VectorDistances } from '#src/search/core/models/index';
 
 /** Wire-shaped Typesense field entry, derived from the SDK's own schema type. */
 type TTypesenseField = CollectionCreateSchema['fields'][number];

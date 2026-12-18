@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import { model } from '@venizia/ignis-kernel';
-import { BaseSearchEntity, field, SearchCollectionFactory } from '@/search/core/models';
-import { PersistableSearchRepository } from '@/search/typesense/repositories';
-import { MeilisearchDataSource } from '@/search/meilisearch';
-import { MeilisearchConnector } from '@/search/meilisearch/connector';
-import { FakeMeilisearchClient } from '../../meilisearch/connector/fake-client';
-import { ReadableSearchRepository } from '@/search/core/repositories';
-import { FakeSearchDataSource } from './fake-search-connector';
+import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
+import { PersistableSearchRepository } from '#src/search/typesense/repositories/index';
+import { MeilisearchDataSource } from '#src/search/meilisearch/index';
+import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
+import { FakeMeilisearchClient } from '../../meilisearch/connector/fake-client.ts';
+import { ReadableSearchRepository } from '#src/search/core/repositories/index';
+import { FakeSearchDataSource } from './fake-search-connector.ts';
 
 /**
  * Typesense keeps no null: a field written as null comes back without its key. A field declared

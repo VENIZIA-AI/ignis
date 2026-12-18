@@ -1,4 +1,4 @@
-import { UserRepository } from '@/repositories/user.repository';
+import { UserRepository } from '#src/repositories/user.repository';
 import { BaseService, inject, JWSTokenService, service } from '@venizia/ignis';
 import { getError, HTTP } from '@venizia/ignis-helpers';
 

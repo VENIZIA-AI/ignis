@@ -1,9 +1,9 @@
-import { AESAlgorithms, type AESAlgorithmType } from './aes.constant';
+import { AESAlgorithms, type AESAlgorithmType } from './aes.constant.ts';
 import { Value } from '@venizia/ignis-inversion';
 import fs from 'node:fs';
-import { getError } from '@/modules/error';
-import { AesEngine } from './aes.engine';
-import { BaseCryptoAlgorithm } from './base.algorithm';
+import { getError } from '#src/modules/error/index';
+import { AesEngine } from './aes.engine.ts';
+import { BaseCryptoAlgorithm } from './base.algorithm.ts';
 
 const DEFAULT_LENGTH = 16;
 const CIPHERTEXT_VERSION = 0x01;

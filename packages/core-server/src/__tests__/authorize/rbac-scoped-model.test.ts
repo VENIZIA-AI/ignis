@@ -53,7 +53,7 @@ describe('AuthorizationPermissionBuilder.objectMatch(requested, granted)', () =>
 });
 
 import { newModelFromString } from 'casbin';
-import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '@/components/auth/authorize/enforcers/models/rbac-domain.model';
+import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '#src/components/auth/authorize/enforcers/models/rbac-domain.model';
 
 describe('CASBIN_RBAC_DOMAIN_SCOPED_MODEL', () => {
   test('parses and declares all five grouping relations', () => {
@@ -68,7 +68,7 @@ describe('CASBIN_RBAC_DOMAIN_SCOPED_MODEL', () => {
 });
 
 import { Helper, newEnforcer, Util } from 'casbin';
-import { ResourceRoleManager } from '@/components/auth/authorize/role-managers/resource';
+import { ResourceRoleManager } from '#src/components/auth/authorize/role-managers/resource';
 
 // Builds a v2-model enforcer, registers the matching funcs exactly as CasbinAuthorizationEnforcer does, then hand-feeds policy lines.
 async function buildScopedEnforcer(lines: string[]) {

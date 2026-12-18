@@ -1,4 +1,4 @@
-import type { IMailTransport, TMailOptions } from './types';
+import type { IMailTransport, TMailOptions } from './types/index.ts';
 
 /**
  * Type guards for the mail component. Each takes its value as a positional parameter, not an options

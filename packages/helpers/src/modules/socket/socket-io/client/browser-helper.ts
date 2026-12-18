@@ -1,16 +1,16 @@
-import { HTTP } from '@/common/constants/http';
-import { type TValueOrPromise } from '@/common/types';
-import { BaseHelper } from '@/modules/base';
-import { getError } from '@/modules/error';
+import { HTTP } from '#src/common/constants/http';
+import { type TValueOrPromise } from '#src/common/types/index';
+import { BaseHelper } from '#src/modules/base';
+import { getError } from '#src/modules/error/index';
 import type { Socket } from 'socket.io-client';
 // The leaf files, never the `../common` barrel: it reaches the server types, which name node modules.
-import { SocketIOClientStates, SocketIOConstants } from '../common/constants';
+import { SocketIOClientStates, SocketIOConstants } from '../common/constants.ts';
 import type {
   IOptions,
   ISocketIOClientOptions,
   TSocketIOClientState,
-} from '../common/types/client';
-import type { TSocketIOEventHandler } from '../common/types/hooks';
+} from '../common/types/client.ts';
+import type { TSocketIOEventHandler } from '../common/types/hooks.ts';
 
 /** What `socket.off` takes back: the wrapper `subscribe` registered in place of the caller's handler. */
 type TWrappedListener = NonNullable<Parameters<Socket['off']>[1]>;

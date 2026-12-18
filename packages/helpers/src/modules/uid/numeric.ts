@@ -1,9 +1,9 @@
-import { HTTP } from '@/common/constants';
-import { BaseHelper } from '../base';
-import { getError } from '../error';
-import { DEFAULT_NUMERIC_LENGTH } from './common/constants';
-import { UIDRandom } from './common/random';
-import type { INumericUIDOptions } from './common/types';
+import { HTTP } from '#src/common/constants/index';
+import { BaseHelper } from '../base.ts';
+import { getError } from '../error/index.ts';
+import { DEFAULT_NUMERIC_LENGTH } from './common/constants.ts';
+import { UIDRandom } from './common/random.ts';
+import type { INumericUIDOptions } from './common/types.ts';
 
 /**
  * Zero-padded numeric codes, uniformly distributed: `042917`. Use it for a code a human types - a

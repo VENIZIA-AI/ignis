@@ -1,7 +1,7 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/applications';
-import { BaseRESTController, type TRouteContext } from '@/controllers';
-import { controller } from '@/metadata';
+import { BaseApplication } from '#src/applications/index';
+import { BaseRESTController, type TRouteContext } from '#src/controllers/index';
+import { controller } from '#src/metadata/index';
 import { OpenAPIResponse } from '@venizia/ignis-kernel';
 import {
   ControllerTransports,

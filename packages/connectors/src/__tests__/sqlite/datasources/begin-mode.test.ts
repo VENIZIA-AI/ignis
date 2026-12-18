@@ -1,7 +1,7 @@
-import type { TSqliteBeginMode } from '@/relational/sqlite/datasources';
-import { SqliteBeginModes } from '@/relational/sqlite/datasources';
+import type { TSqliteBeginMode } from '#src/relational/sqlite/datasources/index';
+import { SqliteBeginModes } from '#src/relational/sqlite/datasources/index';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { SqliteDataSourceFixture } from './fixtures/sqlite-datasource.fixture';
+import { SqliteDataSourceFixture } from './fixtures/sqlite-datasource.fixture.ts';
 
 /** A mode the type forbids, on purpose: built through `JSON.parse`, which is the one way to hold a wrong-shaped value without a cast. */
 const wrongMode = (value: string): TSqliteBeginMode => {

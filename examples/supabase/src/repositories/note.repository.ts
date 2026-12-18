@@ -1,5 +1,5 @@
-import { SupabaseDataSource } from '@/datasources/supabase.datasource';
-import { Note, type noteTable } from '@/models/note.model';
+import { SupabaseDataSource } from '#src/datasources/supabase.datasource';
+import { Note, type noteTable } from '#src/models/note.model';
 import { repository } from '@venizia/ignis';
 import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
 

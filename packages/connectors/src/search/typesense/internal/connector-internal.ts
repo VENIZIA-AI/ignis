@@ -1,7 +1,7 @@
 import { Parser } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import type { IHTTPLikeError } from './guards';
-import { EntryOutcomes, type TEntryClassification } from './outcomes';
+import type { IHTTPLikeError } from './guards.ts';
+import { EntryOutcomes, type TEntryClassification } from './outcomes.ts';
 
 // Typesense-specific error classification only; engine-agnostic plumbing lives in SearchConnectorInternal.
 export class TypesenseInternal {

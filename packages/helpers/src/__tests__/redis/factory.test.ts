@@ -4,7 +4,7 @@ import {
   RedisClusterHelper,
   RedisSentinelHelper,
   RedisSingleHelper,
-} from '@/modules/redis';
+} from '#src/modules/redis/index';
 
 describe('RedisHelperFactory', () => {
   it('builds a single helper', () => {

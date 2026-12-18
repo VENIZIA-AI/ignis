@@ -1,8 +1,8 @@
 import { describe, expect, expectTypeOf, test } from 'bun:test';
-import { PostgresTzEnricher } from '@/relational/postgres/models';
-import type { TTzEnricherOptions as TPostgresOptions } from '@/relational/postgres/models';
-import { SqliteTzEnricher } from '@/relational/sqlite/models';
-import type { TTzEnricherOptions as TSqliteOptions } from '@/relational/sqlite/models';
+import { PostgresTzEnricher } from '#src/relational/postgres/models/index';
+import type { TTzEnricherOptions as TPostgresOptions } from '#src/relational/postgres/models/index';
+import { SqliteTzEnricher } from '#src/relational/sqlite/models/index';
+import type { TTzEnricherOptions as TSqliteOptions } from '#src/relational/sqlite/models/index';
 import { pgTable } from 'drizzle-orm/pg-core';
 import { sqliteTable } from 'drizzle-orm/sqlite-core';
 

@@ -1,5 +1,5 @@
-import type { TConstValue } from '@/common/types';
-import { MessageCode } from './message-code';
+import type { TConstValue } from '#src/common/types';
+import { MessageCode } from './message-code.ts';
 
 /**
  * Framework-level failures that are not specific to one connector or component. Clients branch on the code, so these

@@ -34,15 +34,15 @@ import {
   ScopeOperations,
 } from '@venizia/ignis-kernel';
 // Deep imports, not the `@/relational/core/datasources` barrel: the barrel pulls the datasource classes, which import the engine branch's dialect and executor - an init cycle back into this tier.
-import { AbstractRelationalDataSource } from '@/relational/core/datasources/abstract';
-import type { IRelationalDataSource } from '@/relational/core/datasources/common';
-import { TransactionLifecycle } from '@/relational/core/datasources/transaction-lifecycle';
+import { AbstractRelationalDataSource } from '#src/relational/core/datasources/abstract';
+import type { IRelationalDataSource } from '#src/relational/core/datasources/common/index';
+import { TransactionLifecycle } from '#src/relational/core/datasources/transaction-lifecycle';
 import type {
   BaseRelationalEntity,
   TTableInsert,
   TTableObject,
   TTableSchemaWithId,
-} from '@/relational/core/models';
+} from '#src/relational/core/models/index';
 import { FilterKey } from '@venizia/ignis-filter';
 import type { TClass, TNullable } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
@@ -52,15 +52,15 @@ import type {
   TRelationalConnectorOf,
   TRelationalTransactionOf,
   TRelationalTransactionOptionsOf,
-} from './common';
+} from './common/index.ts';
 import type {
   IRelationalQueryDialect,
   IRelationalQueryExecutor,
-} from '@/relational/core/query/common';
-import type { TRelationConfig } from '@/relational/core/models/common';
-import { VirtualColumns } from '@/relational/core/query/virtual-columns';
-import { ScopeFilterDenial, ScopeResolution } from '@/relational/core/scope/resolution';
-import { ScopeWriteGuard } from '@/relational/core/scope/write-guard';
+} from '#src/relational/core/query/common/index';
+import type { TRelationConfig } from '#src/relational/core/models/common/index';
+import { VirtualColumns } from '#src/relational/core/query/virtual-columns';
+import { ScopeFilterDenial, ScopeResolution } from '#src/relational/core/scope/resolution';
+import { ScopeWriteGuard } from '#src/relational/core/scope/write-guard';
 
 /** The order `build` reads a filter in, and so every include scope: order, where, include. */
 const BUILD_READ_ORDER: ReadonlyArray<TRequestFilterPart> = [

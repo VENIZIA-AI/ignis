@@ -1,3 +1,3 @@
-export * from './common';
-export * from './core';
-export * from './query-schemas';
+export * from './common/index.ts';
+export * from './core/index.ts';
+export * from './query-schemas/index.ts';

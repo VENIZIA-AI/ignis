@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
-import { MeilisearchConnector } from '@/search/meilisearch/connector';
-import { MeilisearchTaskStatuses } from '@/search/meilisearch/common';
-import { FakeMeilisearchClient } from './fake-client';
-import { captureRejection } from './test-helpers';
+import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
+import { MeilisearchTaskStatuses } from '#src/search/meilisearch/common/index';
+import { FakeMeilisearchClient } from './fake-client.ts';
+import { captureRejection } from './test-helpers.ts';
 
 const buildConnector = async (opts?: {
   taskStatuses?: string[];

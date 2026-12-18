@@ -14,11 +14,11 @@ import type {
   ServerHttp2Session,
 } from 'node:http2';
 import type { Socket } from 'node:net';
-import { GRPCNativeCallStore } from './call.store';
-import type { IGRPCNativeOptions } from './common/types';
-import { DEFAULT_SHUTDOWN_TIMEOUT_MS } from './constants';
-import { GRPCHeader } from './header';
-import { GRPCNativeWriter } from './native.writer';
+import { GRPCNativeCallStore } from './call.store.ts';
+import type { IGRPCNativeOptions } from './common/types.ts';
+import { DEFAULT_SHUTDOWN_TIMEOUT_MS } from './constants.ts';
+import { GRPCHeader } from './header.ts';
+import { GRPCNativeWriter } from './native.writer.ts';
 
 const DEFAULT_HOST = '127.0.0.1';
 const DEFAULT_CONCURRENT_STREAMS = 100;

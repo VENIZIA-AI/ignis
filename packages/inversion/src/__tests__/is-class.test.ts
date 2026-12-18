@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { Resolver } from '@/common/resolver';
+import { Resolver } from '#src/common/resolver';
 
 /** `Resolver.isClass` tells a CONSTRUCTOR from a RESOLVER framework-wide; `prototype !== undefined` is true of every non-arrow function, so these pin the source-text check. */
 describe('Resolver.isClass', () => {

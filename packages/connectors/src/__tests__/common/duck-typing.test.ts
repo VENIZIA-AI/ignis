@@ -1,4 +1,4 @@
-import { DuckTyping } from '@/common/internal';
+import { DuckTyping } from '#src/common/internal/index';
 import { describe, expect, test } from 'bun:test';
 
 describe('DuckTyping.hasMembers', () => {

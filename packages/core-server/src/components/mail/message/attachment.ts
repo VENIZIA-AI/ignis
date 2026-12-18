@@ -4,7 +4,7 @@ import { basename, isAbsolute, relative, resolve, sep } from 'node:path';
 import { ContentTypeTable } from '@venizia/ignis-helpers/common';
 import { getError, Parser } from '@venizia/ignis-helpers/core';
 import { LoggerFactory } from '@venizia/ignis-helpers';
-import { MailErrors, type IMailAttachment } from '../common';
+import { MailErrors, type IMailAttachment } from '../common/index.ts';
 
 const logger = LoggerFactory.getLogger(['MailAttachments']);
 

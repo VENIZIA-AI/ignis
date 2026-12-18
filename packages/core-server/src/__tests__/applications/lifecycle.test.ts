@@ -1,9 +1,9 @@
 import 'reflect-metadata';
 
-import { BaseApplication, ServerBootSteps } from '@/applications';
-import type { IApplicationConfigs, IApplicationInfo } from '@/applications';
+import { BaseApplication, ServerBootSteps } from '#src/applications/index';
+import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/index';
 import { BindingNamespaces } from '@venizia/ignis-kernel';
-import { RequestTrackerComponent } from '@/components';
+import { RequestTrackerComponent } from '#src/components/index';
 import { BindingKey, BindingScopes } from '@venizia/ignis-kernel';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';

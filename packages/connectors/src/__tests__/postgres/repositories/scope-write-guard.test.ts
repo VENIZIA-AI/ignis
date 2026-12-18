@@ -5,11 +5,14 @@ import type { TClass, TNullable } from '@venizia/ignis-helpers/common';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { model, RepositoryErrorCodes, ScopeFilters } from '@venizia/ignis-kernel';
 import type { TWhere } from '@venizia/ignis-kernel';
-import { BaseRelationalEntity } from '@/relational/core/models';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { DefaultCRUDRepository, SoftDeletableRepository } from '@/relational/postgres/repositories';
-import { StubDataSource } from './stub-data-source';
-import { EmptyPGlite } from '../../relational/fixtures/empty-pglite';
+import { BaseRelationalEntity } from '#src/relational/core/models/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import {
+  DefaultCRUDRepository,
+  SoftDeletableRepository,
+} from '#src/relational/postgres/repositories/index';
+import { StubDataSource } from './stub-data-source.ts';
+import { EmptyPGlite } from '../../relational/fixtures/empty-pglite.ts';
 
 /**
  * The write side of `scopeFilter`, against a real PGlite: a create or an update payload that lands a

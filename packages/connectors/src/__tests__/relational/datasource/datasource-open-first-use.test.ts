@@ -3,14 +3,14 @@ import { Rejection } from '@venizia/dev-configs/testing';
 import { datasource, model } from '@venizia/ignis-kernel';
 import { afterEach, beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { integer, pgTable, serial, text } from 'drizzle-orm/pg-core';
-import type { TTableInsert, TTableObject } from '@/relational/core/models';
-import { RelationalMigrationRunner } from '@/relational/core/migrations';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
-import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import type { TTableInsert, TTableObject } from '#src/relational/core/models/index';
+import { RelationalMigrationRunner } from '#src/relational/core/migrations/index';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { DefaultCRUDRepository } from '#src/relational/postgres/repositories/index';
+import type { IDatabaseExtraOptions } from '#src/relational/postgres/repositories/common/index';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 // A PGlite instance starts a Postgres in WebAssembly. Set only on the files whose tests CI logs showed over the
 // threshold: up to 8.9 s here, in a parallel run on a small runner.

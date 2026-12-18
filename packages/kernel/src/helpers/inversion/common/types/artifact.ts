@@ -1,6 +1,6 @@
 import type { TClass, TConstValue, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { TBindingKey, TBindingScope } from '@venizia/ignis-inversion';
-import { type ArtifactTypes } from '../constants';
+import { type ArtifactTypes } from '../constants.ts';
 
 /** Decorator target for any constructable class (includes Function for ClassDecorator). */
 export type TDecoratorTarget<T = unknown> = TClass<T> | Function;

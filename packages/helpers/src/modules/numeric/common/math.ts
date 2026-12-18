@@ -1,6 +1,6 @@
-import { getError } from '../../error';
-import { NumericRounding, type TNumericRounding } from './constants';
-import { NumericErrors } from './errors';
+import { getError } from '../../error/index.ts';
+import { NumericRounding, type TNumericRounding } from './constants.ts';
+import { NumericErrors } from './errors.ts';
 
 /** The bigint arithmetic every `Numeric` operation is built from; it is not exported from the module. */
 export class NumericMath {

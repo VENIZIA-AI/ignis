@@ -5,13 +5,18 @@ import { datasource, model, type TAnyDataSourceSchema, type TFilter } from '@ven
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { integer, jsonb, pgTable, serial, text } from 'drizzle-orm/pg-core';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { many, ModelFactory, one, RelationDeclaration } from '@/relational/postgres/models';
-import type { TRelationDefinitions, TTableSchemaWithId } from '@/relational/core/models';
-import { PGliteDefaultRepository } from '../conformance/pglite-repositories';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import {
+  many,
+  ModelFactory,
+  one,
+  RelationDeclaration,
+} from '#src/relational/postgres/models/index';
+import type { TRelationDefinitions, TTableSchemaWithId } from '#src/relational/core/models/index';
+import { PGliteDefaultRepository } from '../conformance/pglite-repositories.ts';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /**
  * A filter that comes from a request cannot name a field its model hides: the repository answers `assertRequestFilter`, the generated

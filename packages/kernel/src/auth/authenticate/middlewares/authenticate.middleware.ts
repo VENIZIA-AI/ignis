@@ -1,6 +1,6 @@
 import type { Env } from 'hono';
-import type { TAuthMode } from '../common';
-import { AuthenticationProvider } from '../providers';
+import type { TAuthMode } from '../common/index.ts';
+import { AuthenticationProvider } from '../providers/index.ts';
 
 const authenticationProvider = new AuthenticationProvider<Env>();
 const authenticateFn = authenticationProvider.value();

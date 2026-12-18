@@ -1,5 +1,5 @@
-import './kernel-stub';
-import { ArtifactScanCache } from '@/bun';
+import './kernel-stub.ts';
+import { ArtifactScanCache } from '#src/bun/index';
 import { Spawn } from '@venizia/dev-configs/testing';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { cpSync, existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';

@@ -1,2 +1,2 @@
-export * from './common/keys';
-export * from './component';
+export * from './common/keys.ts';
+export * from './component.ts';

@@ -11,8 +11,8 @@ import {
   type IScanSkipped,
   type IScannedArtifact,
   type TArtifactType,
-} from './common';
-import { StereotypeReexportResolver, type TDefinedType } from './reexport';
+} from './common/index.ts';
+import { StereotypeReexportResolver, type TDefinedType } from './reexport.ts';
 
 /** Finds exported classes carrying a stereotype decorator by reading the source, never by running it. */
 export class ArtifactScanner extends BaseHelper {

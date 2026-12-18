@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { UUIDV7Generator, UUIDHelper, UUIDNamespaces } from '@/modules/uid';
-import { Sha1Digest } from '@/modules/uid/uuid/sha1';
-import { UUIDV5Generator } from '@/modules/uid/uuid/v5';
+import { UUIDV7Generator, UUIDHelper, UUIDNamespaces } from '#src/modules/uid/index';
+import { Sha1Digest } from '#src/modules/uid/uuid/sha1';
+import { UUIDV5Generator } from '#src/modules/uid/uuid/v5';
 
 const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 

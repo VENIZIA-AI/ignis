@@ -5,7 +5,7 @@ import {
   UIDAlphabets,
   UIDCaseForms,
   type TUIDCaseForm,
-} from '@/modules/uid';
+} from '#src/modules/uid/index';
 
 /** The sizes the docs quote, and the entropy every `length` recommendation is calculated from. */
 describe('UIDAlphabets', () => {

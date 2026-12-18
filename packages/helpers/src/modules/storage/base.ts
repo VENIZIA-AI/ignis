@@ -1,9 +1,9 @@
 import { Value } from '@venizia/ignis-inversion';
-import { ContentTypeTable, MIMETypes } from '@/common';
-import { BaseHelper } from '@/modules/base';
-import { getError } from '@/modules/error';
-import { Echo } from '@/modules/parser/echo';
-import { Execution } from '@/modules/execution';
+import { ContentTypeTable, MIMETypes } from '#src/common/index';
+import { BaseHelper } from '#src/modules/base';
+import { getError } from '#src/modules/error/index';
+import { Echo } from '#src/modules/parser/echo';
+import { Execution } from '#src/modules/execution/index';
 import type { Readable } from 'node:stream';
 import {
   type IBucketInfo,
@@ -26,8 +26,8 @@ import {
   type IUploadFile,
   type IUploadResult,
   type TUploadNaming,
-} from './common';
-import { StorageResult, StorageConcurrency, StorageErrors, StorageLimits } from './common';
+} from './common/index.ts';
+import { StorageResult, StorageConcurrency, StorageErrors, StorageLimits } from './common/index.ts';
 
 /** Shared base for storage helpers: MIME lookup, name and path validation, and upload naming. Concrete helpers implement the backend calls. */
 export abstract class BaseStorageHelper extends BaseHelper implements IStorageHelper {

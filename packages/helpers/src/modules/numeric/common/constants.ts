@@ -1,5 +1,5 @@
-import { ConstClass } from '@/common/const-class';
-import type { TConstValue } from '@/common/types';
+import { ConstClass } from '#src/common/const-class';
+import type { TConstValue } from '#src/common/types/index';
 
 /**
  * How a value is rounded when a result has fewer digits than the exact answer. Only the last digit kept

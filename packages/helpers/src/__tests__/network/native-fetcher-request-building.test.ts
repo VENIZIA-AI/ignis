@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { NativeFetcher } from '@/modules/network';
+import { NativeFetcher } from '#src/modules/network/index';
 
 const originalFetch = globalThis.fetch;
 

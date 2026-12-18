@@ -1,14 +1,14 @@
-import { AuthorizationActions } from '@/auth/authorize/common/constants';
-import { CRUDControllerFactory } from '@/controllers/factory/controller';
-import type { IAuthorizationSpec } from '@/auth/authorize/common/types';
-import { CRUDRoutes } from '@/controllers/common';
-import type { TCRUDRoutes } from '@/controllers/common';
-import { repository } from '@/decorators';
-import { AbstractEntity } from '@/models';
+import { AuthorizationActions } from '#src/auth/authorize/common/constants/index';
+import { CRUDControllerFactory } from '#src/controllers/factory/controller';
+import type { IAuthorizationSpec } from '#src/auth/authorize/common/types/index';
+import { CRUDRoutes } from '#src/controllers/common/index';
+import type { TCRUDRoutes } from '#src/controllers/common/index';
+import { repository } from '#src/decorators/index';
+import { AbstractEntity } from '#src/models/index';
 import { z } from '@hono/zod-openapi';
 import { describe, expect, test } from 'bun:test';
-import { untyped } from '../support/untyped';
-import { RestorableStubRepository, StubRepository } from './stub-repository';
+import { untyped } from '../support/untyped.ts';
+import { RestorableStubRepository, StubRepository } from './stub-repository.ts';
 
 const itemSchema = z.object({ id: z.string(), title: z.string() });
 

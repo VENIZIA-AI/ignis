@@ -4,7 +4,7 @@ import {
   ExecutionModes,
   type IExecutionFrame,
   type IExecutionRunner,
-} from '@/modules/execution';
+} from '#src/modules/execution/index';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
 /** A runner that records what it is asked for. The real one is the server layer's. */

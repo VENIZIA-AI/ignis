@@ -2,7 +2,10 @@ import { Database } from 'bun:sqlite';
 import { describe, expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { integer, sqliteTable, SQLiteSyncDialect, text } from 'drizzle-orm/sqlite-core';
-import { RecursiveTreeDirections, RecursiveTreeSQL } from '@/relational/core/query/recursive-tree';
+import {
+  RecursiveTreeDirections,
+  RecursiveTreeSQL,
+} from '#src/relational/core/query/recursive-tree';
 
 const nodes = sqliteTable('comment_nodes', {
   id: text('id').primaryKey(),

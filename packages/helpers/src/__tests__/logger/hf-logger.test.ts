@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
-import { AbstractLogger, HfLogFlusher, HfLogger } from '@/modules/logger';
-import type { ILogger, THfSinkBatch } from '@/modules/logger';
-import { LoggerDebugGate } from '@/modules/logger/common/debug-gate';
+import { AbstractLogger, HfLogFlusher, HfLogger } from '#src/modules/logger/index';
+import type { ILogger, THfSinkBatch } from '#src/modules/logger/index';
+import { LoggerDebugGate } from '#src/modules/logger/common/debug-gate';
 
 const LINE_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z \[(\w+)\] (\S+) (.*)$/;
 

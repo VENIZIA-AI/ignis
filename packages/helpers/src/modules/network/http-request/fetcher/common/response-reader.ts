@@ -1,11 +1,11 @@
-import { HTTP } from '@/common/constants/http';
-import type { TJSONValue } from '@/common/types';
-import { getError } from '@/modules/error';
-import type { ApplicationError, TResponsedError } from '@/modules/error';
-import type { URLFetchError } from '@/modules/network/url/safety/common/errors';
-import { Parser } from '@/modules/parser';
-import { BodyLimit } from './body-limit';
-import type { TNullable } from '@/common/types';
+import { HTTP } from '#src/common/constants/http';
+import type { TJSONValue } from '#src/common/types/index';
+import { getError } from '#src/modules/error/index';
+import type { ApplicationError, TResponsedError } from '#src/modules/error/index';
+import type { URLFetchError } from '#src/modules/network/url/safety/common/errors';
+import { Parser } from '#src/modules/parser/index';
+import { BodyLimit } from './body-limit.ts';
+import type { TNullable } from '#src/common/types/index';
 
 /**
  * What an IGNIS server answers - `Content-Range`, the error envelope - read once, here, for every

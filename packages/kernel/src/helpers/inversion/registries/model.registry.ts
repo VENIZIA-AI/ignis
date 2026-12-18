@@ -1,19 +1,19 @@
 import 'reflect-metadata';
 
-import type { AbstractEntity } from '@/models';
+import type { AbstractEntity } from '#src/models/index';
 import { HTTP, Resolver } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import { AuthorizeModelFormats, type TAuthorizeModelFormat } from '../common/constants';
-import { MetadataKeys } from '../common/keys';
-import { RelationBuilderRegistry } from '../common/relation-builder.registry';
+import { AuthorizeModelFormats, type TAuthorizeModelFormat } from '../common/constants.ts';
+import { MetadataKeys } from '../common/keys.ts';
+import { RelationBuilderRegistry } from '../common/relation-builder.registry.ts';
 import type {
   IModelAuthorizeSettings,
   IModelMetadata,
   IModelRegistryEntry,
   TDecoratorModelTarget,
   TModelClass,
-} from '../common/types';
-import { ModelName } from './model-name';
+} from '../common/types/index.ts';
+import { ModelName } from './model-name.ts';
 
 /** A decorator types its target as any function; a model is a class, which every function but an arrow function is. */
 const isModelClass = <Model extends AbstractEntity>(

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import * as kernel from '@/index';
+import * as kernel from '#src/index';
 
 describe('kernel entry exports PostgresErrorCodes', () => {
   test('is a real runtime export of the package root', () => {

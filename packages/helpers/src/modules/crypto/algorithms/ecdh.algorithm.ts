@@ -1,5 +1,5 @@
-import { getError } from '@/modules/error';
-import { AbstractCryptoAlgorithm } from './abstract.algorithm';
+import { getError } from '#src/modules/error/index';
+import { AbstractCryptoAlgorithm } from './abstract.algorithm.ts';
 
 const CURVE = { name: 'ECDH', namedCurve: 'P-256' } as const;
 const CIPHER = 'AES-GCM' as const;

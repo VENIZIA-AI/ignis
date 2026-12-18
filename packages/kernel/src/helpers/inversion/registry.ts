@@ -1,14 +1,14 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { MetadataRegistry as _MetadataRegistry } from '@venizia/ignis-inversion';
-import { SingletonRealm } from '../singleton-realm';
+import { SingletonRealm } from '../singleton-realm.ts';
 import {
   ArtifactRegistry,
   ControllerRegistry,
   DatasourceRegistry,
   ModelRegistry,
   RepositoryRegistry,
-} from './registries';
+} from './registries/index.ts';
 
 /** Central metadata registry: one property per concern, each the single home of its records. */
 export class MetadataRegistry extends _MetadataRegistry {

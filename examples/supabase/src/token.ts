@@ -1,5 +1,5 @@
-import { EnvironmentKeys } from '@/common/environments';
-import { getJWTClaims } from '@/common/jwt-claims';
+import { EnvironmentKeys } from '#src/common/environments';
+import { getJWTClaims } from '#src/common/jwt-claims';
 import { JWSTokenService } from '@venizia/ignis';
 import type { IJWTTokenPayload } from '@venizia/ignis';
 import { AppEnvs, Parser } from '@venizia/ignis-helpers';

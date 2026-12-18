@@ -1,5 +1,5 @@
-import type { IAuthorizationSpec } from '../common';
-import { AuthorizationProvider } from '../providers';
+import type { IAuthorizationSpec } from '../common/index.ts';
+import { AuthorizationProvider } from '../providers/index.ts';
 
 const authorizationProvider = new AuthorizationProvider();
 const authorizeFn = authorizationProvider.value();

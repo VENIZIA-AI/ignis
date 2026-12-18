@@ -1,1 +1,1 @@
-export * from './system-env.helper';
+export * from './system-env.helper.ts';

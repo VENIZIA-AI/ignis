@@ -1,11 +1,11 @@
-import { HTTP } from '@/common/constants/http';
+import { HTTP } from '#src/common/constants/http';
 import { Value } from '@venizia/ignis-inversion';
-import { BaseHelper } from '@/modules/base';
-import { getError } from '@/modules/error';
-import { URLBuilder } from '../url/url-builder';
-import { type TFetcherVariant } from './common';
-import { type IFetchable, type IRequestOptions } from './fetcher/base-fetcher';
-import { type TFetcherResponse, type TFetcherWorker } from './fetcher/common';
+import { BaseHelper } from '#src/modules/base';
+import { getError } from '#src/modules/error/index';
+import { URLBuilder } from '../url/url-builder.ts';
+import { type TFetcherVariant } from './common/index.ts';
+import { type IFetchable, type IRequestOptions } from './fetcher/base-fetcher.ts';
+import { type TFetcherResponse, type TFetcherWorker } from './fetcher/common/index.ts';
 
 /** Base of a client for one third-party HTTP API: holds the `baseURL` and a fetcher, and builds request urls from path segments. `getRequestURL` throws a 500 error when no base url is set. */
 export class BaseNetworkRequest<T extends TFetcherVariant> extends BaseHelper {

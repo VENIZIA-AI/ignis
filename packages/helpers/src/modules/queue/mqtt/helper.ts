@@ -1,11 +1,11 @@
-import { HTTP } from '@/common/constants/http';
+import { HTTP } from '#src/common/constants/http';
 import { Value } from '@venizia/ignis-inversion';
-import { Redact } from '@/common/redact';
-import { BaseHelper } from '@/modules/base';
-import { getError } from '@/modules/error';
+import { Redact } from '#src/common/redact';
+import { BaseHelper } from '#src/modules/base';
+import { getError } from '#src/modules/error/index';
 import mqtt from 'mqtt';
-import { QueueHook } from '../common';
-import { ExecutionFrames } from '@/modules/execution';
+import { QueueHook } from '../common/index.ts';
+import { ExecutionFrames } from '#src/modules/execution/index';
 
 /** Options for {@link MQTTClientHelper}. `onMessage` is required; `options` go to the `mqtt` client as-is. */
 export interface IMQTTClientOptions {

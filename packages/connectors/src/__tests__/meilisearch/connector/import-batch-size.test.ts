@@ -1,6 +1,6 @@
-import { MeilisearchConnector } from '@/search/meilisearch/connector';
+import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
 import { describe, expect, test } from 'bun:test';
-import { FakeMeilisearchClient } from './fake-client';
+import { FakeMeilisearchClient } from './fake-client.ts';
 
 describe('MeilisearchConnector.importDocuments - a batch size that is not positive', () => {
   for (const batchSize of [0, -1, Number.NaN, 0.1]) {

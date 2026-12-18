@@ -1,6 +1,6 @@
-import { getError } from '@/modules/error';
-import { toRejectedEcho } from './echo';
-import { isPlainObject } from './guards';
+import { getError } from '#src/modules/error/index';
+import { toRejectedEcho } from './echo.ts';
+import { isPlainObject } from './guards.ts';
 
 /** An upper-case or title-case letter, with the marks it carries. */
 const UPPER = '(?:[\\p{Lu}\\p{Lt}]\\p{M}*)';

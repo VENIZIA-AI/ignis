@@ -1,6 +1,6 @@
-import { type TValueOrPromise } from '@/common/types';
-import { BaseHelper } from '@/modules/base';
-import { type IWorkerMessageBusHandler } from '../../common';
+import { type TValueOrPromise } from '#src/common/types/index';
+import { BaseHelper } from '#src/modules/base';
+import { type IWorkerMessageBusHandler } from '../../common/index.ts';
 
 /** Base for the callbacks a worker bus invokes: `onMessage`, `onClose`, `onError` and `onExit`. */
 export abstract class AbstractWorkerMessageBusHandlerHelper<IConsumePayload>

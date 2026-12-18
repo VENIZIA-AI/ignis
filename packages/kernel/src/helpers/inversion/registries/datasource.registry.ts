@@ -1,12 +1,16 @@
 import 'reflect-metadata';
 
-import type { IDataSource } from '@/datasources';
+import type { IDataSource } from '#src/datasources/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TClass } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import { MetadataKeys } from '../common/keys';
-import type { IDataSourceMetadata, IEntityStatics, IModelRegistryEntry } from '../common/types';
-import type { ModelRegistry } from './model.registry';
+import { MetadataKeys } from '../common/keys.ts';
+import type {
+  IDataSourceMetadata,
+  IEntityStatics,
+  IModelRegistryEntry,
+} from '../common/types/index.ts';
+import type { ModelRegistry } from './model.registry.ts';
 
 /** A datasource named by its class, or by the string a repository named it with. */
 export type TDataSourceRef = string | TClass<IDataSource>;

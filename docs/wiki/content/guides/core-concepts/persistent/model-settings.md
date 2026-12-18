@@ -12,7 +12,7 @@ difficulty: intermediate
 // src/models/product.model.ts
 import { model } from '@venizia/ignis';
 import { ModelFactory } from '@venizia/ignis-connectors/postgres';
-import { currentMerchantId } from '@/utilities/merchant';
+import { currentMerchantId } from '#src/utilities/merchant';
 import { productTable } from './product.table';
 
 @model({
@@ -80,8 +80,8 @@ The repository is the usual one:
 
 ```typescript
 // src/repositories/product.repository.ts
-import { PostgresDataSource } from '@/datasources/postgres.datasource';
-import { Product } from '@/models/product.model';
+import { PostgresDataSource } from '#src/datasources/postgres.datasource';
+import { Product } from '#src/models/product.model';
 import { DefaultCRUDRepository, repository } from '@venizia/ignis';
 
 @repository({ model: Product, dataSource: PostgresDataSource })
@@ -160,7 +160,7 @@ To read the deleted rows too (an admin screen, a restore job), pass `shouldSkipD
 
 ```typescript
 // src/services/product-admin.service.ts
-import type { ProductRepository } from '@/repositories/product.repository';
+import type { ProductRepository } from '#src/repositories/product.repository';
 
 export const findIncludingDeleted = (opts: { repository: ProductRepository }) => {
   return opts.repository.find({
@@ -196,7 +196,7 @@ Not usable means `false`, `0`, `''`, a list, `{}`, an object with an `undefined`
 // src/models/product.model.ts
 import { model, ScopeFilters } from '@venizia/ignis';
 import { ModelFactory } from '@venizia/ignis-connectors/postgres';
-import { currentMerchantId, isPlatformAdmin } from '@/utilities/merchant';
+import { currentMerchantId, isPlatformAdmin } from '#src/utilities/merchant';
 import { productTable } from './product.table';
 
 @model({
@@ -226,7 +226,7 @@ export class Product extends ModelFactory.defineEntity({ table: productTable }) 
 // src/middlewares/enrollments.middleware.ts
 import { Authentication } from '@venizia/ignis';
 import type { MiddlewareHandler } from 'hono';
-import { enrollmentService } from '@/services/enrollment.service';
+import { enrollmentService } from '#src/services/enrollment.service';
 
 export const ENROLLED_COURSE_IDS = 'app.enrolledCourseIds';
 
@@ -266,7 +266,7 @@ An `app.use(loadEnrollments)` runs BEFORE authentication, so `CURRENT_USER` is n
 ```typescript
 // src/utilities/enrollments.ts
 import { RequestContextRegistry } from '@venizia/ignis';
-import { ENROLLED_COURSE_IDS } from '@/middlewares/enrollments.middleware';
+import { ENROLLED_COURSE_IDS } from '#src/middlewares/enrollments.middleware';
 
 export const currentCourseIds = (): string[] => {
   return RequestContextRegistry.resolve()?.get(ENROLLED_COURSE_IDS) ?? [];
@@ -283,7 +283,7 @@ A marketplace order is visible to its merchant and to the counterpart merchant. 
 // src/models/order.model.ts
 import { model, ScopeOperations } from '@venizia/ignis';
 import { ModelFactory } from '@venizia/ignis-connectors/postgres';
-import { currentMerchantId } from '@/utilities/merchant';
+import { currentMerchantId } from '#src/utilities/merchant';
 import { orderTable } from './order.table';
 
 @model({
@@ -352,7 +352,7 @@ A job, a tick or a script has no request. Open an [execution frame](/references/
 // src/models/product.model.ts
 import { model } from '@venizia/ignis';
 import { ModelFactory } from '@venizia/ignis-connectors/postgres';
-import { currentMerchantId } from '@/utilities/merchant';
+import { currentMerchantId } from '#src/utilities/merchant';
 import { productTable } from './product.table';
 
 declare module '@venizia/ignis' {
@@ -421,7 +421,7 @@ The guard reads the allowed values from the resolved `where`: an equality, `eq`,
 // src/models/product.model.ts
 import { model } from '@venizia/ignis';
 import { ModelFactory } from '@venizia/ignis-connectors/postgres';
-import { currentMerchantId } from '@/utilities/merchant';
+import { currentMerchantId } from '#src/utilities/merchant';
 import { productTable } from './product.table';
 
 @model({
@@ -458,7 +458,7 @@ export const taxTypeTable = pgTable('TaxType', {
 // src/models/tax-type.model.ts
 import { model } from '@venizia/ignis';
 import { ModelFactory } from '@venizia/ignis-connectors/postgres';
-import { currentMerchantIds } from '@/utilities/merchant';
+import { currentMerchantIds } from '#src/utilities/merchant';
 import { taxTypeTable } from './tax-type.table';
 
 @model({
@@ -495,7 +495,7 @@ By default the guard checks every column the resolved scope constrains, and find
 // src/models/product.model.ts
 import { model } from '@venizia/ignis';
 import { ModelFactory } from '@venizia/ignis-connectors/postgres';
-import { currentMerchantId } from '@/utilities/merchant';
+import { currentMerchantId } from '#src/utilities/merchant';
 import { productTable } from './product.table';
 
 @model({
@@ -691,7 +691,7 @@ export const variantTable = pgTable('Variant', {
 // src/models/variant.model.ts
 import { model } from '@venizia/ignis';
 import { ModelFactory } from '@venizia/ignis-connectors/postgres';
-import { currentMerchantId } from '@/utilities/merchant';
+import { currentMerchantId } from '#src/utilities/merchant';
 import { variantTable } from './variant.table';
 
 @model({
@@ -836,8 +836,8 @@ The decorator sets `Product.AUTHORIZATION_SUBJECT` to `'Product'`, so a route ca
 ```typescript
 // src/controllers/product.controller.ts
 import { AuthorizationActions, CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis';
-import { Product } from '@/models/product.model';
-import { ProductRepository } from '@/repositories/product.repository';
+import { Product } from '#src/models/product.model';
+import { ProductRepository } from '#src/repositories/product.repository';
 
 const resource = Product.AUTHORIZATION_SUBJECT;
 
@@ -867,7 +867,7 @@ The full `Product`, and `TaxType` for the shared rows:
 // src/models/product.model.ts
 import { model } from '@venizia/ignis';
 import { ModelFactory } from '@venizia/ignis-connectors/postgres';
-import { currentMerchantId } from '@/utilities/merchant';
+import { currentMerchantId } from '#src/utilities/merchant';
 import { productTable } from './product.table';
 
 @model({

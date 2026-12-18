@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { NativeFetchNetworkRequest } from '@/modules/network';
+import { NativeFetchNetworkRequest } from '#src/modules/network/index';
 
 /** The ARDOR path end to end against a real server: no `fetch` stub, so what is asserted is what a server receives. */
 let server: ReturnType<typeof Bun.serve>;

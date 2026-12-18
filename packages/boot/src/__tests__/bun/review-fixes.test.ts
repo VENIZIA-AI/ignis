@@ -1,11 +1,11 @@
-import './kernel-stub';
+import './kernel-stub.ts';
 import {
   ArtifactScanCache,
   ArtifactSources,
   GroupArtifactsResolver,
   IgnisArtifactsPlugin,
-} from '@/bun';
-import { ArtifactScanner } from '@/generator';
+} from '#src/bun/index';
+import { ArtifactScanner } from '#src/generator/index';
 import { afterAll, describe, expect, spyOn, test } from 'bun:test';
 import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

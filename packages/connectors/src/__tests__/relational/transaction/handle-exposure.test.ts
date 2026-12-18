@@ -1,8 +1,8 @@
 import type { ITransaction } from '@venizia/ignis-kernel';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
 import type { PGlite } from '@electric-sql/pglite';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
@@ -16,8 +16,8 @@ import {
   SQLITE_TABLE_NAME,
   postgresItemTable,
   sqliteItemTable,
-} from './engine-fixtures';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+} from './engine-fixtures.ts';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /**
  * A transaction handle travels inside options objects, and those get logged, inspected and

@@ -1,4 +1,4 @@
-import { Value } from '@/common/value';
+import { Value } from '#src/common/value';
 import { describe, expect, test } from 'bun:test';
 
 /**

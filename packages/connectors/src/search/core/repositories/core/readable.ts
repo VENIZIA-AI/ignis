@@ -15,11 +15,14 @@ import type {
 import { DataRange, DEFAULT_LIMIT } from '@venizia/ignis-kernel/repository';
 import type { IdType } from '@venizia/ignis-kernel';
 import { getError, Parser } from '@venizia/ignis-helpers/core';
-import type { ISearchFacetCount, ISearchResult } from '@/search/core';
-import type { TSearchInput, TTranslatableSearchInput } from '@/search/core/repositories/common';
-import { SearchModes } from '@/search/core/repositories/common';
-import type { AbstractSearchDataSource } from '@/search/core/datasources';
-import { SearchBaseRepository } from './base';
+import type { ISearchFacetCount, ISearchResult } from '#src/search/core/index';
+import type {
+  TSearchInput,
+  TTranslatableSearchInput,
+} from '#src/search/core/repositories/common/index';
+import { SearchModes } from '#src/search/core/repositories/common/index';
+import type { AbstractSearchDataSource } from '#src/search/core/datasources/index';
+import { SearchBaseRepository } from './base.ts';
 
 /** The match-everything term. `build()` already seeds `query` with it, so a filter-only listing reaches the engine as `q: '*'` - naming fields for a term that ignores fields would mean nothing. */
 const WILDCARD_QUERY = '*';

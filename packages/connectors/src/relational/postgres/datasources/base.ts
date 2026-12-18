@@ -2,9 +2,13 @@ import { getError } from '@venizia/ignis-helpers/core';
 import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 // Type-only: erased at compile time, so the no-eager-import guard is unaffected.
 import type { Pool } from 'pg';
-import { AbstractPostgresDataSource } from './abstract';
-import type { IDatabaseTransaction, IDatabaseTransactionOptions, TIsolationLevel } from './common';
-import { IsolationLevels } from './common';
+import { AbstractPostgresDataSource } from './abstract.ts';
+import type {
+  IDatabaseTransaction,
+  IDatabaseTransactionOptions,
+  TIsolationLevel,
+} from './common/index.ts';
+import { IsolationLevels } from './common/index.ts';
 
 /**
  * Postgres's half of the transaction seam: supplies the BEGIN statement the inherited

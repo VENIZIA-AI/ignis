@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test';
-import { Hash } from '@/modules/crypto/algorithms';
+import { Hash } from '#src/modules/crypto/algorithms/index';
 import {
   HashAlgorithms,
   HashOutputEncodings,
   type THashAlgorithm,
   type THashOutputEncoding,
-} from '@/modules/crypto/common';
+} from '#src/modules/crypto/common/index';
 
 /**
  * Digests and HMACs written by the `node:crypto` implementation of `Hash` (the code before it moved to
