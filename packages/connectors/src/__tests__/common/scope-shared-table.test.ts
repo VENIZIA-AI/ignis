@@ -1,7 +1,7 @@
 import { AbstractEntity, MetadataRegistry, model } from '@venizia/ignis-kernel';
 import { afterEach, describe, expect, test, beforeEach, afterAll } from 'bun:test';
 import { pgTable, serial, text } from 'drizzle-orm/pg-core';
-import { ScopeFilterUtility } from '@/common';
+import { ScopeFilter } from '@/common';
 import { BaseRelationalEntity } from '@/relational/core/models';
 import { ScopeThroughLink } from '@/relational/core/scope/through';
 import { useExecutionRunner } from '../testing/execution-runner';
@@ -83,7 +83,7 @@ describe('two model classes on one table', () => {
     expect(Owner.name).toBe('Owner');
     expect(Twin.name).toBe('Twin');
     expect(() => {
-      return ScopeFilterUtility.assertScopeFilterSupported({});
+      return ScopeFilter.assertSupported({});
     }).toThrow(/two model classes share a table.*shared_table_items/s);
   });
 
@@ -101,7 +101,7 @@ describe('two model classes on one table', () => {
     expect(Plain1.name).toBe('Plain1');
     expect(Plain2.name).toBe('Plain2');
     expect(() => {
-      return ScopeFilterUtility.assertScopeFilterSupported({});
+      return ScopeFilter.assertSupported({});
     }).not.toThrow();
 
     registry.clearAll();
@@ -113,7 +113,7 @@ describe('two model classes on one table', () => {
 
     expect(ScopeThroughLink.entryOf({ schema: sharedTable })?.target).toBe(Alone);
     expect(() => {
-      return ScopeFilterUtility.assertScopeFilterSupported({});
+      return ScopeFilter.assertSupported({});
     }).not.toThrow();
   });
 
@@ -147,7 +147,7 @@ describe('two model classes on one table', () => {
       }
 
       expect(() => {
-        return ScopeFilterUtility.assertScopeFilterSupported({});
+        return ScopeFilter.assertSupported({});
       }).toThrow(/two model classes share a table.*MerchantProduct/s);
     });
 
@@ -155,7 +155,7 @@ describe('two model classes on one table', () => {
       declareScoped();
 
       expect(() => {
-        return ScopeFilterUtility.assertScopeFilterSupported({});
+        return ScopeFilter.assertSupported({});
       }).not.toThrow();
     });
   });
@@ -197,7 +197,7 @@ describe('two model classes on one table', () => {
     expect(Scoped.name).toBe('Scoped');
     expect(PostAdmin.name).toBe('PostAdmin');
     expect(() => {
-      return ScopeFilterUtility.assertScopeFilterSupported({});
+      return ScopeFilter.assertSupported({});
     }).toThrow(
       'two model classes share a table, and one has settings.access | tables: posts (table shared_posts)',
     );
@@ -228,7 +228,7 @@ describe('two model classes on one table', () => {
     });
 
     expect(() => {
-      return ScopeFilterUtility.assertScopeFilterSupported({});
+      return ScopeFilter.assertSupported({});
     }).not.toThrow();
   });
 });

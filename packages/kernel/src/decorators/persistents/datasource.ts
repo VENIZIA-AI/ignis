@@ -2,7 +2,7 @@ import { ArtifactTypes, MetadataRegistry } from '@/helpers/inversion';
 import type { IDataSourceMetadata } from '@/helpers/inversion';
 import { getError } from '@venizia/ignis-helpers/core';
 import { DataSourceOpenModes } from '../../datasources';
-import { injectable, InjectableUtility } from '../injectable';
+import { injectable, InjectableConfig } from '../injectable';
 
 /**
  * Registers a datasource with driver and auto-discovery settings.
@@ -46,7 +46,7 @@ export const datasource = (metadata?: IDataSourceMetadata): ClassDecorator => {
 
     injectable({
       type: ArtifactTypes.DATASOURCE,
-      ...InjectableUtility.pickRegistrationOptions({ metadata: metadata ?? {} }),
+      ...InjectableConfig.pickRegistrationOptions({ metadata: metadata ?? {} }),
     })(target);
     MetadataRegistry.getInstance().datasources.setMetadata({ target, metadata });
   };

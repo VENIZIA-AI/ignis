@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import winston from 'winston';
-import { LoggerConfigUtility } from '@/modules/logger';
+import { LoggerConfig } from '@/modules/logger';
 import { WinstonLoggerFactory } from '@/modules/logger/winston';
 
 const MESSAGE = Symbol.for('message');
@@ -72,20 +72,20 @@ describe('resolveLoggerColorize - environment policy', () => {
     clearEnv();
     process.env.NODE_ENV = 'development';
 
-    expect(LoggerConfigUtility.resolveColorize()).toBeUndefined();
+    expect(LoggerConfig.resolveColorize()).toBeUndefined();
   });
 
   test('an unset NODE_ENV is development, so the decision stays open', () => {
     clearEnv();
 
-    expect(LoggerConfigUtility.resolveColorize()).toBeUndefined();
+    expect(LoggerConfig.resolveColorize()).toBeUndefined();
   });
 
   test('production turns color off', () => {
     clearEnv();
     process.env.NODE_ENV = 'production';
 
-    expect(LoggerConfigUtility.resolveColorize()).toBe(false);
+    expect(LoggerConfig.resolveColorize()).toBe(false);
   });
 
   // Fail-closed, the same boundary the error sanitizer draws: only our own engineers read a
@@ -96,7 +96,7 @@ describe('resolveLoggerColorize - environment policy', () => {
       clearEnv();
       process.env.NODE_ENV = environment;
 
-      expect(LoggerConfigUtility.resolveColorize()).toBe(false);
+      expect(LoggerConfig.resolveColorize()).toBe(false);
     },
   );
 
@@ -105,7 +105,7 @@ describe('resolveLoggerColorize - environment policy', () => {
     process.env.NODE_ENV = 'development';
     process.env.NO_COLOR = '1';
 
-    expect(LoggerConfigUtility.resolveColorize()).toBe(false);
+    expect(LoggerConfig.resolveColorize()).toBe(false);
   });
 
   test.each(['maybe', '2'])('APP_ENV_LOGGER_COLOR=%p counts as unset', (configured) => {
@@ -114,14 +114,14 @@ describe('resolveLoggerColorize - environment policy', () => {
     process.env.APP_ENV_LOGGER_COLOR = configured;
     process.env.NO_COLOR = '1';
 
-    expect(LoggerConfigUtility.resolveColorize()).toBe(false);
+    expect(LoggerConfig.resolveColorize()).toBe(false);
   });
 
   test.each([
     ['ON', true],
     ['off', false],
   ])('APP_ENV_LOGGER_COLOR=%p is an answer', (configured, expected) => {
-    expect(LoggerConfigUtility.resolveColorize({ configured })).toBe(expected);
+    expect(LoggerConfig.resolveColorize({ configured })).toBe(expected);
   });
 
   test('an empty NO_COLOR is not set at all', () => {
@@ -129,7 +129,7 @@ describe('resolveLoggerColorize - environment policy', () => {
     process.env.NODE_ENV = 'development';
     process.env.NO_COLOR = '';
 
-    expect(LoggerConfigUtility.resolveColorize()).toBeUndefined();
+    expect(LoggerConfig.resolveColorize()).toBeUndefined();
   });
 
   test('APP_ENV_LOGGER_COLOR=true beats production and NO_COLOR', () => {
@@ -138,7 +138,7 @@ describe('resolveLoggerColorize - environment policy', () => {
     process.env.NO_COLOR = '1';
     process.env.APP_ENV_LOGGER_COLOR = 'true';
 
-    expect(LoggerConfigUtility.resolveColorize()).toBe(true);
+    expect(LoggerConfig.resolveColorize()).toBe(true);
   });
 
   test('APP_ENV_LOGGER_COLOR=false beats a development environment', () => {
@@ -146,17 +146,17 @@ describe('resolveLoggerColorize - environment policy', () => {
     process.env.NODE_ENV = 'development';
     process.env.APP_ENV_LOGGER_COLOR = 'false';
 
-    expect(LoggerConfigUtility.resolveColorize()).toBe(false);
+    expect(LoggerConfig.resolveColorize()).toBe(false);
   });
 
   test('an explicit argument beats every environment variable', () => {
     clearEnv();
     process.env.NODE_ENV = 'production';
 
-    expect(LoggerConfigUtility.resolveColorize({ environment: 'development' })).toBeUndefined();
-    expect(
-      LoggerConfigUtility.resolveColorize({ configured: '0', environment: 'development' }),
-    ).toBe(false);
+    expect(LoggerConfig.resolveColorize({ environment: 'development' })).toBeUndefined();
+    expect(LoggerConfig.resolveColorize({ configured: '0', environment: 'development' })).toBe(
+      false,
+    );
   });
 });
 

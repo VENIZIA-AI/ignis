@@ -701,31 +701,19 @@ export declare class MimeTypes {
 
 Source: `packages/helpers/src/common/constants/mime.ts`
 
-## `REDACTED`
-
-*const*
-
-The placeholder that replaces a secret value in redacted output.
-
-```ts
-export declare const REDACTED = "[REDACTED]";
-```
-
-Source: `packages/helpers/src/common/redact.ts`
-
-## `RedactUtility`
+## `Redact`
 
 *class*
 
 Makes a log argument safe to print: masks secret-looking keys, breaks cycles, caps long strings and strips URL credentials. `APP_ENV_LOGGER_DO_REDACT=false` turns off the key masking only.
 
 ```ts
-export declare class RedactUtility {
+export declare class Redact {
     /**
      * Redacts every secret-looking KEY (not value shape - buffers/typed arrays are summarized, not
      * serialized). `APP_ENV_LOGGER_DO_REDACT=false` makes this the identity function.
      *
-     * `depth` bounds the walk, exactly as {@link RedactUtility.toJsonSafe} already does. It defaults to
+     * `depth` bounds the walk, exactly as {@link Redact.toJsonSafe} already does. It defaults to
      * `Infinity` for callers that really do want the whole graph, but the logger passes its own bound:
      * rendering only inspects a handful of levels, so walking to `Infinity` did work whose result was
      * thrown away - 12x on a deep graph, and a `RangeError` on a very deep chain.
@@ -735,29 +723,41 @@ export declare class RedactUtility {
      * summarized, and a key is masked by name only (a card number under `number` is not). It is not a faithful
      * redacted document. The logger never sets it.
      */
-    static redactSecrets(opts: {
+    static secrets(opts: {
         value: unknown;
         seen?: WeakSet<object>;
         depth?: number;
         force?: boolean;
     }): unknown;
-    /** Masks the credentials a plain string carries (a url's password, a bearer token, credential query parameters). For a log line's string argument; objects go through {@link RedactUtility.redactSecrets}. `force: true` scrubs even when `APP_ENV_LOGGER_DO_REDACT=false`. */
+    /** Masks the credentials a plain string carries (a url's password, a bearer token, credential query parameters). For a log line's string argument; objects go through {@link Redact.secrets}. `force: true` scrubs even when `APP_ENV_LOGGER_DO_REDACT=false`. */
     static scrubText(opts: {
         value: string;
         force?: boolean;
     }): string;
-    /** Projects a value into something `JSON.stringify` can render: it answers `[Circular]` for the WHOLE payload when one cycle sits anywhere inside it, so cycles must be broken per-branch first. `depth` bounds the walk the way `util.inspect` does - a log argument may hold a live connector or request context, whose graph is effectively unbounded. The projection itself is unconditional: `APP_ENV_LOGGER_DO_REDACT=false` turns off the key masking, never the structural pass. `force: true` keeps the key masking on whatever the switch says; the projection stays lossy, as in {@link RedactUtility.redactSecrets}. */
+    /** Projects a value into something `JSON.stringify` can render: it answers `[Circular]` for the WHOLE payload when one cycle sits anywhere inside it, so cycles must be broken per-branch first. `depth` bounds the walk the way `util.inspect` does - a log argument may hold a live connector or request context, whose graph is effectively unbounded. The projection itself is unconditional: `APP_ENV_LOGGER_DO_REDACT=false` turns off the key masking, never the structural pass. `force: true` keeps the key masking on whatever the switch says; the projection stays lossy, as in {@link Redact.secrets}. */
     static toJsonSafe(opts: {
         value: unknown;
         depth?: number;
         force?: boolean;
     }): unknown;
-    /** Strips credentials from a connection URL's authority section (`user:hunter2@host` -> `user:[REDACTED]@host`) - {@link RedactUtility.redactSecrets} matches on KEY names and can't see them there. A value that fails to parse as a URL is returned unchanged. `force: true` strips even when `APP_ENV_LOGGER_DO_REDACT=false`. */
-    static redactUrlCredentials(opts: {
+    /** Strips credentials from a connection URL's authority section (`user:hunter2@host` -> `user:[REDACTED]@host`) - {@link Redact.secrets} matches on KEY names and can't see them there. A value that fails to parse as a URL is returned unchanged. `force: true` strips even when `APP_ENV_LOGGER_DO_REDACT=false`. */
+    static urlCredentials(opts: {
         url: string;
         force?: boolean;
     }): string;
 }
+```
+
+Source: `packages/helpers/src/common/redact.ts`
+
+## `REDACTED`
+
+*const*
+
+The placeholder that replaces a secret value in redacted output.
+
+```ts
+export declare const REDACTED = "[REDACTED]";
 ```
 
 Source: `packages/helpers/src/common/redact.ts`
@@ -1281,8 +1281,7 @@ Source: `packages/helpers/src/common/types/utility.ts`
 
 ## Re-exported
 
-- `ObjectUtility` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
-- `ResolverUtility` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
+- `Resolver` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `TAbstractClass` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `TAsyncResolver` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `TClass` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
@@ -1293,3 +1292,4 @@ Source: `packages/helpers/src/common/types/utility.ts`
 - `TValueOrAsyncResolver` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `TValueOrPromise` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `TValueOrResolver` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
+- `Value` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)

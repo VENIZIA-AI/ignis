@@ -12,7 +12,7 @@ import {
   type IStaticAssetRoute,
   type IStaticAssetRouteEnv,
   StaticAssetFeatures,
-  StaticAssetRouteUtility,
+  StaticAssetRoute,
 } from './context';
 import { StaticAssetDefinition, StaticAssetPaths } from './definition';
 
@@ -144,7 +144,7 @@ const serve = async (opts: {
 }): Promise<Response> => {
   const { ctx, env, attach } = opts;
   const { helper } = env;
-  const { bucket, object } = await StaticAssetRouteUtility.resolveTarget({
+  const { bucket, object } = await StaticAssetRoute.resolveTarget({
     ctx,
     env,
     isObject: true,

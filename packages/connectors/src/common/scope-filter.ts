@@ -1,4 +1,4 @@
-import { ResolverUtility } from '@venizia/ignis-helpers/common';
+import { Resolver } from '@venizia/ignis-helpers/common';
 import { ExecutionFrames, getError } from '@venizia/ignis-helpers/core';
 import type { ILogger } from '@venizia/ignis-helpers/core';
 import { MetadataRegistry, ScopeWriteGuards } from '@venizia/ignis-kernel';
@@ -8,7 +8,7 @@ import { BaseSearchEntity } from '@/search/core/models';
 import { getTableColumns, getTableName, is, Table } from 'drizzle-orm';
 
 /** Boot-time checks for models that declare `settings.access` (scope filtering). */
-export class ScopeFilterUtility {
+export class ScopeFilter {
   /**
    * Why a `through` chain cannot work, or undefined. Walks from `name` toward the model that holds a resolver: every
    * hop needs a `one` relation with a single-column key, the parent needs an `access`, and the chain is at most
@@ -51,7 +51,7 @@ export class ScopeFilterUtility {
 
       if (hops === 1 && !ScopeThroughLink.isIndexed({ schema, property: link.childProperty })) {
         logger
-          ?.for('assertScopeFilterSupported')
+          ?.for('ScopeFilter.assertSupported')
           .warn(
             '%s: the foreign key %s has no index, so every scoped read scans the table',
             name,
@@ -81,7 +81,7 @@ export class ScopeFilterUtility {
    * are silent at runtime and fail in OPPOSITE directions: a search-backed model returns more rows,
    * a context-less one returns none: with no execution runner installed there is no request to read.
    */
-  static assertScopeFilterSupported(opts: { logger?: ILogger }): void {
+  static assertSupported(opts: { logger?: ILogger }): void {
     const registry = MetadataRegistry.getInstance();
     const models = registry.models.list();
 
@@ -104,7 +104,7 @@ export class ScopeFilterUtility {
         continue;
       }
 
-      const modelClass = ResolverUtility.resolveValue({ value: entry.target });
+      const modelClass = Resolver.resolveValue({ value: entry.target });
 
       if (modelClass === BaseSearchEntity || modelClass.prototype instanceof BaseSearchEntity) {
         searchBacked.push(name);
@@ -133,7 +133,7 @@ export class ScopeFilterUtility {
       }
 
       if (access.through) {
-        const problem = ScopeFilterUtility.throughProblem({ name, models, logger: opts.logger });
+        const problem = ScopeFilter.throughProblem({ name, models, logger: opts.logger });
 
         if (access.onMissing !== undefined) {
           invalidThrough.push(
@@ -187,7 +187,7 @@ export class ScopeFilterUtility {
     if (unfoundByTable.length > 0) {
       throw getError({
         message: [
-          `[assertScopeFilterSupported] a model with settings.access is not the model its table resolves to | models: ${unfoundByTable.join(', ')}`,
+          `[ScopeFilter.assertSupported] a model with settings.access is not the model its table resolves to | models: ${unfoundByTable.join(', ')}`,
           'A relation to the table, and a through, find the model by its table. Another model class is registered for the same table, so the lookup answers that one and the relation reads EVERY row, scoped or not.',
           'Give each table one model class, and decorate that class (pass it as the repository entityClass).',
         ].join(' | '),
@@ -197,7 +197,7 @@ export class ScopeFilterUtility {
     if (sharedTables.length > 0) {
       throw getError({
         message: [
-          `[assertScopeFilterSupported] two model classes share a table, and one has settings.access | tables: ${sharedTables.join(', ')}`,
+          `[ScopeFilter.assertSupported] two model classes share a table, and one has settings.access | tables: ${sharedTables.join(', ')}`,
           'A relation to the table, and a through, find the model by its table. With two models there the lookup finds the wrong one or none, and the relation returns EVERY row, scoped or not.',
           'Give each table one model class, and decorate that class (pass it as the repository entityClass).',
         ].join(' | '),
@@ -207,7 +207,7 @@ export class ScopeFilterUtility {
     if (searchBacked.length > 0) {
       throw getError({
         message: [
-          `[assertScopeFilterSupported] settings.access on a search-backed model | models: ${searchBacked.join(', ')}`,
+          `[ScopeFilter.assertSupported] settings.access on a search-backed model | models: ${searchBacked.join(', ')}`,
           'Search repositories never read this setting, so no row scope is applied.',
           'Unlike the relational path, a missing scope here returns MORE rows rather than none - nothing fails, the result is just wider.',
           'Scope the search query in the application, and remove settings.access from the model.',
@@ -218,7 +218,7 @@ export class ScopeFilterUtility {
     if (invalidThrough.length > 0) {
       throw getError({
         message: [
-          `[assertScopeFilterSupported] invalid settings.access.through | ${invalidThrough.join(' | ')}`,
+          `[ScopeFilter.assertSupported] invalid settings.access.through | ${invalidThrough.join(' | ')}`,
           'A model declares resolve or through. A through names a one relation whose parent has an access of its own.',
         ].join(' | '),
       });
@@ -227,7 +227,7 @@ export class ScopeFilterUtility {
     if (invalidWriteGuard.length > 0) {
       throw getError({
         message: [
-          `[assertScopeFilterSupported] invalid settings.access write guard | ${invalidWriteGuard.join(' | ')}`,
+          `[ScopeFilter.assertSupported] invalid settings.access write guard | ${invalidWriteGuard.join(' | ')}`,
           'write.mode is reject or assign; columns, when declared, names properties of the model.',
         ].join(' | '),
       });
@@ -236,7 +236,7 @@ export class ScopeFilterUtility {
     if (withoutAmbientContext.length > 0) {
       throw getError({
         message: [
-          `[assertScopeFilterSupported] settings.access declared while no execution runner is installed | models: ${withoutAmbientContext.join(', ')}`,
+          `[ScopeFilter.assertSupported] settings.access declared while no execution runner is installed | models: ${withoutAmbientContext.join(', ')}`,
           'access.resolve() reads the current execution frame and its request.',
           'With no context store every resolve() returns undefined, onMissing denies by default, and EVERY query on these models matches zero rows - with nothing naming the flag as the cause.',
           'Serve the models from an application of @venizia/ignis, or call ExecutionRunner.install(), or remove settings.access.',

@@ -1,7 +1,7 @@
 import { BaseApplication } from '@/applications/base';
 import { SecretProviders, type TSecretRegistration } from '@venizia/ignis-helpers';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 
 class FailingSecretsApp extends BaseApplication {
   override getProjectRoot() {
@@ -49,7 +49,7 @@ describe('hydrateSecrets failure mode', () => {
       config: { path: { base: '', isStrict: false } },
     });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: app.hydrateSecrets(),
       message: /non-development environment/,
     });

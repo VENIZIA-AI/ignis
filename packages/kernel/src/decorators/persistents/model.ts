@@ -1,8 +1,51 @@
 import { ArtifactTypes, MetadataRegistry } from '@/helpers/inversion';
-import type { IModelMetadata } from '@/helpers/inversion';
-import { getError } from '@venizia/ignis-helpers/core';
-import { injectable, InjectableUtility } from '../injectable';
-import { ModelMetadataUtility } from '../model-metadata';
+import type { IModelMetadata, IModelMigrationSettings } from '@/helpers/inversion';
+import { HTTP } from '@venizia/ignis-helpers/common';
+import { getError, Parser, Toggle } from '@venizia/ignis-helpers/core';
+import { injectable, InjectableConfig } from '../injectable';
+import { ModelTypes } from '../../models/common/constants';
+
+/**
+ * The one place the `@model` metadata outside `settings` is checked and normalised.
+ *
+ * - `type` is optional; a value must be one of {@link ModelTypes}.
+ * - `migration` must be a plain object whose `use`, when set, is a boolean; anything else throws.
+ * - The old keys (`skipMigrate`, and the flat `defaultFilter`, `defaultLimit`, `maxLimit`, `scopeFilter` of `settings`)
+ *   are not read: the types refuse them as excess properties, and an untyped caller's key is ignored.
+ * - When the model declares `migration`, the registry entry carries it with `use` filled in.
+ */
+const normalizeModelMetadata = (opts: {
+  model: string;
+  metadata: IModelMetadata;
+}): IModelMetadata => {
+  const { model, metadata } = opts;
+  const { type, migration } = metadata;
+
+  if (type !== undefined && !ModelTypes.isValid(type)) {
+    throw getError({
+      message: `[model][${model}] Invalid 'type' | Expected one of: ${ModelTypes.values().join(', ')} (or leave it out) | Got: ${String(type)}`,
+    });
+  }
+
+  if (migration === undefined) {
+    return metadata;
+  }
+
+  if (!Parser.isPlainObject(migration)) {
+    throw getError({
+      statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
+      message: `[model][${model}] migration must be a plain object, such as { use: false }`,
+    });
+  }
+
+  // The guard widens `use` to `unknown`; the declared type is what `isUsed` takes. Left out, `use` is on.
+  const settings: IModelMigrationSettings = migration;
+  const use =
+    settings.use === undefined ||
+    Toggle.isUsed({ use: settings.use }, { name: `[model][${model}] migration` });
+
+  return { ...metadata, migration: { ...migration, use } };
+};
 
 /**
  * Registers a model class with its static schema and relations.
@@ -23,10 +66,10 @@ export const model = (input: IModelMetadata = {}): ClassDecorator => {
   return (target) => {
     injectable({
       type: ArtifactTypes.MODEL,
-      ...InjectableUtility.pickRegistrationOptions({ metadata: input }),
+      ...InjectableConfig.pickRegistrationOptions({ metadata: input }),
     })(target);
 
-    const metadata = ModelMetadataUtility.normalizeModelMetadata({
+    const metadata = normalizeModelMetadata({
       model: target.name,
       metadata: input,
     });

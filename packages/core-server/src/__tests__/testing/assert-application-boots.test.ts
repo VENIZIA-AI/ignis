@@ -411,7 +411,7 @@ describe('ApplicationBootAssertion.assert - the boot path', () => {
       error = caught;
     }
 
-    expect(String(error)).toContain('[registerCors] configs.middlewares.cors.origin');
+    expect(String(error)).toContain('[Cors.register] configs.middlewares.cors.origin');
   });
 
   test('the start-time setupMiddlewares step is user code and is not run by the probe', async () => {

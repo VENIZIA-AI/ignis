@@ -1,8 +1,8 @@
 import { getError } from '@venizia/ignis-inversion';
 import winston from 'winston';
 import { LOGGER_FORMAT, LOGGER_PREFIX } from './common/constants';
-import { LoggerFormats, LoggerConfigUtility, type TLoggerFormat } from '../common';
-import { LogFormatUtility } from '../formatting';
+import { LoggerFormats, LoggerConfig, type TLoggerFormat } from '../common';
+import { LogFormat } from '../formatting';
 
 const f = winston.format;
 
@@ -24,7 +24,7 @@ export class WinstonFormatFactory {
     );
   }
 
-  /** Drop-in replacement for `winston.format.splat()` that formats through {@link LogFormatUtility.formatMessage}; every transport reads `info.message`, so widening it here widens console, file and dgram at once. */
+  /** Drop-in replacement for `winston.format.splat()` that formats through {@link LogFormat.message}; every transport reads `info.message`, so widening it here widens console, file and dgram at once. */
   static deepSplat() {
     return f((info) => {
       const args: unknown = Reflect.get(info, SPLAT);
@@ -33,7 +33,7 @@ export class WinstonFormatFactory {
         return info;
       }
 
-      info.message = LogFormatUtility.formatMessage({ message: info.message, args });
+      info.message = LogFormat.message({ message: info.message, args });
 
       return info;
     })();
@@ -51,7 +51,7 @@ export class WinstonFormatFactory {
 
   static pretty(opts: { label: string; colorize?: boolean }) {
     // winston has no terminal detection of its own, so "no opinion" keeps the historical default.
-    const { label, colorize = LoggerConfigUtility.resolveColorize() ?? true } = opts;
+    const { label, colorize = LoggerConfig.resolveColorize() ?? true } = opts;
 
     if (colorize) {
       return f.combine(

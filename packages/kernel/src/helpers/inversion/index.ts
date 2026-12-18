@@ -4,7 +4,7 @@ export {
   BindingKeys,
   BindingScopes,
   BindingValueTypes,
-  ResolverUtility,
+  Resolver,
   type IProvider,
   type TBindingKey,
   type TBindingKeyValue,

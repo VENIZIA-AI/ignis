@@ -73,6 +73,11 @@ export class MemberMoveTable {
       modules: ['@venizia/ignis-kernel', '@venizia/ignis'],
       members: ['snakeToCamel'],
     },
+    {
+      className: 'EntityId',
+      modules: ['@venizia/ignis-kernel', '@venizia/ignis'],
+      members: ['snakeToCamel'],
+    },
   ];
 }
 

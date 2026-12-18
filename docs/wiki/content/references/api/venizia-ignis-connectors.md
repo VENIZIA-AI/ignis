@@ -9,14 +9,14 @@ description: "Every export of @venizia/ignis-connectors, from the built declarat
 
 1 exports, 1 with TSDoc. 138 more are re-exported from other entries (listed at the end).
 
-## `ScopeFilterUtility`
+## `ScopeFilter`
 
 *class*
 
 Boot-time checks for models that declare `settings.access` (scope filtering).
 
 ```ts
-export declare class ScopeFilterUtility {
+export declare class ScopeFilter {
     /**
      * Why a `through` chain cannot work, or undefined. Walks from `name` toward the model that holds a resolver: every
      * hop needs a `one` relation with a single-column key, the parent needs an `access`, and the chain is at most
@@ -28,7 +28,7 @@ export declare class ScopeFilterUtility {
      * are silent at runtime and fail in OPPOSITE directions: a search-backed model returns more rows,
      * a context-less one returns none: with no execution runner installed there is no request to read.
      */
-    static assertScopeFilterSupported(opts: {
+    static assertSupported(opts: {
         logger?: ILogger;
     }): void;
 }
@@ -100,7 +100,7 @@ Source: `packages/connectors/src/common/scope-filter.ts`
 - `IUpdateOptions` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `IWriteResult` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `JSON_PATH_PATTERN` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
-- `JsonPathUtility` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
+- `JsonPath` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `many` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `ModelFactory` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `MultiSearchEntrySchema` from [`@venizia/ignis-connectors/typesense`](/references/api/venizia-ignis-connectors-typesense)
@@ -114,7 +114,7 @@ Source: `packages/connectors/src/common/scope-filter.ts`
 - `RecursiveTreeSql` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `RelationalBaseRepository` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `RelationalDialects` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
-- `RelationalEntityUtility` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
+- `RelationalEntity` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `RelationalMigrationRunner` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `RelationalUpdateBuilder` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `RelationDeclarations` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
@@ -128,7 +128,7 @@ Source: `packages/connectors/src/common/scope-filter.ts`
 - `SearchFilterOutcomes` from [`@venizia/ignis-connectors/typesense`](/references/api/venizia-ignis-connectors-typesense)
 - `SearchInputSchema` from [`@venizia/ignis-connectors/typesense`](/references/api/venizia-ignis-connectors-typesense)
 - `SearchModes` from [`@venizia/ignis-connectors/typesense`](/references/api/venizia-ignis-connectors-typesense)
-- `SearchQueryParamsUtility` from [`@venizia/ignis-connectors/typesense`](/references/api/venizia-ignis-connectors-typesense)
+- `SearchQuery` from [`@venizia/ignis-connectors/typesense`](/references/api/venizia-ignis-connectors-typesense)
 - `SoftDeletableRelationalRepository` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `TableColumnCache` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `TAuditUserId` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)

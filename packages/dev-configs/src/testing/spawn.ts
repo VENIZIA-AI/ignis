@@ -2,14 +2,14 @@
 export const SPAWN_TIMEOUT_MS = 120_000;
 
 /** Bounded wrappers around `Bun.spawn*` for tests, so a stuck child cannot stall a suite. */
-export class SpawnUtility {
+export class Spawn {
   /**
    * `Bun.spawnSync`, bounded. A sync spawn blocks the worker thread, so bun's own test timeout cannot
    * fire while it waits: the `timeout` option is the only bound. Its default signal, SIGTERM, can be
    * outlived by a stuck child - one such child once stalled a whole suite for 770s - so this kills with
    * SIGKILL, and throws naming the command instead of returning a half-finished result.
    */
-  static spawnSyncBounded<
+  static syncBounded<
     const In extends Bun.Spawn.Writable = 'ignore',
     const Out extends Bun.Spawn.Readable = 'pipe',
     const Err extends Bun.Spawn.Readable = 'pipe',
@@ -24,7 +24,7 @@ export class SpawnUtility {
     if (result.exitedDueToTimeout) {
       // eslint-disable-next-line @venizia/no-new-error -- getError would be a dev-configs -> inversion cycle
       throw new Error(
-        `[SpawnUtility.spawnSyncBounded] did not exit within ${timeout} ms, killed | cmd: ${opts.cmd.join(' ').slice(0, 200)}`,
+        `[Spawn.syncBounded] did not exit within ${timeout} ms, killed | cmd: ${opts.cmd.join(' ').slice(0, 200)}`,
       );
     }
 

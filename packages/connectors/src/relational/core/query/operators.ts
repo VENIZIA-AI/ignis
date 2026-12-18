@@ -16,7 +16,7 @@ import {
   notInArray,
   sql,
 } from 'drizzle-orm';
-import { SubqueryUtility } from './subquery';
+import { Subquery } from './subquery';
 
 /** The Drizzle handlers every SQL engine shares; an engine adds or replaces the few it differs on. */
 export class SqlQueryOperators extends QueryOperators {
@@ -85,14 +85,14 @@ export class SqlQueryOperators extends QueryOperators {
         return SqlQueryOperators.within(opts);
       },
       [this.IN_SQL]: (opts: IQueryHandlerOptions) => {
-        return SubqueryUtility.buildSubqueryCondition({
+        return Subquery.build({
           ...opts,
           operator: this.IN_SQL,
           isNegated: false,
         });
       },
       [this.NOT_IN_SQL]: (opts: IQueryHandlerOptions) => {
-        return SubqueryUtility.buildSubqueryCondition({
+        return Subquery.build({
           ...opts,
           operator: this.NOT_IN_SQL,
           isNegated: true,

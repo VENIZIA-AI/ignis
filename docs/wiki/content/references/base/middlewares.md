@@ -150,7 +150,7 @@ The application refuses to boot when `origin` is missing or empty, or when `cred
 
 ### Wildcard origins
 
-A string or a list entry may be a subdomain wildcard such as `https://*.example.com`, or end in `:*` for any port, as in `http://localhost:*`. One matcher handles every pattern (`CorsUtility.matchOriginPattern`), so no app writes its own origin regex:
+A string or a list entry may be a subdomain wildcard such as `https://*.example.com`, or end in `:*` for any port, as in `http://localhost:*`. One matcher handles every pattern (`Cors.matchOriginPattern`), so no app writes its own origin regex:
 
 ```typescript
 cors: {

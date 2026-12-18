@@ -6,7 +6,7 @@ import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { PostgresJsDriver } from '@/relational/postgres/drivers/postgres-js';
 import { type PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { createFakePool } from '../../postgres/drivers/fake-pg-client';
 import { createFakeSql } from '../../postgres/drivers/fake-postgres-js-client';
@@ -62,7 +62,7 @@ describe('COMMIT answered with ROLLBACK', () => {
       const duplicate = await insertCaught({ client, id: 1 });
       expect(duplicate).toMatchObject({ code: '23505' });
 
-      const error = await RejectionUtility.rejectionOf({ task: transaction.commit() });
+      const error = await Rejection.of({ task: transaction.commit() });
 
       expect(error).toMatchObject({
         message: TransactionErrors.COMMIT_ROLLED_BACK.message.text,

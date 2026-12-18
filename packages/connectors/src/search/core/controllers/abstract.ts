@@ -5,7 +5,7 @@ import type {
   TInjectMap,
   TRouteContext,
 } from '@venizia/ignis-kernel';
-import { BaseRestController, DataRangeUtility, Injection } from '@venizia/ignis-kernel';
+import { BaseRestController, DataRange, Injection } from '@venizia/ignis-kernel';
 import type { AbstractEntity } from '@venizia/ignis-kernel';
 import type { TAnyObjectSchema } from '@venizia/ignis-kernel';
 import { getError } from '@venizia/ignis-helpers/core';
@@ -18,9 +18,9 @@ import { SearchEngineParams } from './engine-params';
 import { SearchModeAllowlist } from './modes';
 import type { TSearchFriendlyMode } from './modes';
 import { SearchRawAccess } from './raw-access';
-import { SearchResponseUtility } from './response';
+import { SearchResponse } from './response';
 import type { ISearchLooseResponse, TSearchLooseHit } from './response';
-import { SearchSettingsUtility } from './settings';
+import { SearchConfig } from './settings';
 import type { ISearchResolvedQuery } from './settings';
 import { SearchControllerScope } from './scope';
 import type { TSearchScopeResolver } from './scope';
@@ -30,7 +30,7 @@ const resolveSearchStart = (opts: { input: TSearchInput; hitCount: number }): nu
   const { input, hitCount } = opts;
 
   if (input.mode !== SearchModes.RAW) {
-    // Same precedence as DataRangeUtility.buildDataRange: the repository filter carries skip or offset.
+    // Same precedence as DataRange.build: the repository filter carries skip or offset.
     return input.filter?.skip ?? input.filter?.offset ?? 0;
   }
 
@@ -103,7 +103,7 @@ export abstract class AbstractSearchController<
     isRawAllowed?: boolean;
     /** `request.body.extend` was given. */
     isBodyExtended?: boolean;
-    /** The `query` option, as `SearchControllerOptionsUtility.resolve` answers it. */
+    /** The `query` option, as `SearchControllerConfig.resolve` answers it. */
     querySettings?: ISearchResolvedQuery<RouteEnv, TExtra, Inject>;
     /** The `response` option when it is on. */
     responseTransform?: ISearchLooseResponse<RouteEnv, Inject>;
@@ -156,7 +156,7 @@ export abstract class AbstractSearchController<
 
     // The server's settings go in after the scope, so a function source reads the extra keys; the result is parsed, which drops them.
     if (this.querySettings) {
-      const applied = await SearchSettingsUtility.apply({
+      const applied = await SearchConfig.apply({
         query: this.querySettings,
         context,
         input: scoped,
@@ -184,7 +184,7 @@ export abstract class AbstractSearchController<
     let hits: Array<TSearchLooseHit> = rs.hits;
 
     if (this.responseTransform && input.mode !== SearchModes.RAW) {
-      const transformed = await SearchResponseUtility.apply({
+      const transformed = await SearchResponse.apply({
         response: this.responseTransform,
         hits: rs.hits,
         found: rs.found,
@@ -198,7 +198,7 @@ export abstract class AbstractSearchController<
     const start = resolveSearchStart({ input, hitCount: rs.hits.length });
     this.setListHeaders({
       context,
-      range: DataRangeUtility.buildDataRange({
+      range: DataRange.build({
         offset: start,
         dataLength: rs.hits.length,
         total: rs.found,

@@ -5,12 +5,12 @@ import type { SQL } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
 import type { ITransformedUpdateData } from './common/update';
 import { TableColumnCache } from '@/relational/core/models/column-cache';
-import { JsonPathUtility } from './json-path';
+import { JsonPath } from './json-path';
 
 /**
  * Splits `data` into plain columns and JSON-path writes, validating every JSON key before any of it
  * becomes SQL. That validation is why this is a base and not a copied skeleton: an engine composing
- * through `sql.raw` is injectable the moment it forgets `JsonPathUtility.validateJsonPathComponents`.
+ * through `sql.raw` is injectable the moment it forgets `JsonPath.validateComponents`.
  *
  * Subclasses supply only the JSON composition: `jsonb_set` on Postgres, `json_set` on SQLite.
  */
@@ -47,7 +47,7 @@ export abstract class RelationalUpdateBuilder extends BaseHelper {
         continue;
       }
 
-      if (!JsonPathUtility.isJsonPath({ key })) {
+      if (!JsonPath.is({ key })) {
         if (!Object.hasOwn(columns, key)) {
           throw getError({
             message: `[${this.scope}][transform] Table: ${tableName} | Column NOT FOUND | key: '${Echo.text({ value: key })}'`,
@@ -101,7 +101,7 @@ export abstract class RelationalUpdateBuilder extends BaseHelper {
   } {
     const { key, columns, tableName } = opts;
 
-    const parsed = JsonPathUtility.parseJsonPath({ key });
+    const parsed = JsonPath.parse({ key });
     const column = Object.hasOwn(columns, parsed.columnName)
       ? columns[parsed.columnName]
       : undefined;
@@ -114,14 +114,14 @@ export abstract class RelationalUpdateBuilder extends BaseHelper {
 
     // `scope` is the concrete subclass name, so both message
     // forms keep naming the builder that actually ran.
-    JsonPathUtility.validateJsonColumnType({
+    JsonPath.validateColumnType({
       column,
       columnName: parsed.columnName,
       tableName,
       methodName: `${this.scope}.transform`,
     });
 
-    JsonPathUtility.validateJsonPathComponents({
+    JsonPath.validateComponents({
       path: parsed.path,
       tableName,
       methodName: `${this.scope}.transform`,

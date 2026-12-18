@@ -3,7 +3,7 @@ import {
   AbstractSecretHelper,
   SecretProviders,
   SystemEnvHelper,
-  LogFormatUtility,
+  LogFormat,
   LoggerFactory,
   type TSecretRegistration,
 } from '@venizia/ignis-helpers';
@@ -54,7 +54,7 @@ const assertRedactedThroughLogger = (calls: unknown[][]) => {
   expect(calls.length).toBeGreaterThan(0);
 
   for (const [message, ...args] of calls) {
-    const rendered = LogFormatUtility.formatMessage({ message: String(message), args });
+    const rendered = LogFormat.message({ message: String(message), args });
     expect(rendered).not.toContain('super-secret');
     expect(rendered).not.toContain('X-Vault-Token');
     expect(rendered).toContain('connect ECONNREFUSED');

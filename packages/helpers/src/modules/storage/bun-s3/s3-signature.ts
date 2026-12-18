@@ -4,7 +4,7 @@ import { HTTP, type THttpMethod } from '@/common/constants/http';
 import { getError } from '@/modules/error';
 import { S3Headers, S3Signing } from '../common';
 
-export class S3SignatureUtility {
+export class S3Signature {
   private static async hmacSHA256(opts: {
     key: Uint8Array<ArrayBuffer> | string;
     data: string;
@@ -34,7 +34,7 @@ export class S3SignatureUtility {
   private static async sha256Hex(opts: { data: string }): Promise<string> {
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(opts.data));
 
-    return S3SignatureUtility.toHex({ bytes: new Uint8Array(digest) });
+    return S3Signature.toHex({ bytes: new Uint8Array(digest) });
   }
 
   /** SigV4 canonical form needs every reserved character `encodeURIComponent` leaves untouched also percent-encoded. */
@@ -49,18 +49,18 @@ export class S3SignatureUtility {
     return opts.path
       .split('/')
       .map((segment) => {
-        return S3SignatureUtility.encodeSigV4Component({ value: segment });
+        return S3Signature.encodeSigV4Component({ value: segment });
       })
       .join('/');
   }
 
   /** `x-amz-copy-source`: S3 URL-decodes it once and splits `?versionId=` off, so a raw `?`, `%` or `+` names another object and a non-Latin-1 key is not a legal header value. */
   static buildCopySource(opts: { bucket: string; key: string; versionId?: string }): string {
-    const source = S3SignatureUtility.encodeSigV4Path({ path: `/${opts.bucket}/${opts.key}` });
+    const source = S3Signature.encodeSigV4Path({ path: `/${opts.bucket}/${opts.key}` });
 
     return opts.versionId === undefined
       ? source
-      : `${source}?versionId=${S3SignatureUtility.encodeSigV4Component({ value: opts.versionId })}`;
+      : `${source}?versionId=${S3Signature.encodeSigV4Component({ value: opts.versionId })}`;
   }
 
   /** Empty or absent query must sign identically to today - callers of getBuckets/createBucket/removeBucket depend on it. */
@@ -84,7 +84,7 @@ export class S3SignatureUtility {
     return keys
       .sort()
       .map((key) => {
-        return `${S3SignatureUtility.encodeSigV4Component({ value: key })}=${S3SignatureUtility.encodeSigV4Component({ value: query[key] ?? '' })}`;
+        return `${S3Signature.encodeSigV4Component({ value: key })}=${S3Signature.encodeSigV4Component({ value: query[key] ?? '' })}`;
       })
       .join('&');
   }
@@ -96,17 +96,17 @@ export class S3SignatureUtility {
     region: string;
   }): Promise<Uint8Array<ArrayBuffer>> {
     const { secretKey, dateStamp, region } = opts;
-    const dateKey = await S3SignatureUtility.hmacSHA256({
+    const dateKey = await S3Signature.hmacSHA256({
       key: `AWS4${secretKey}`,
       data: dateStamp,
     });
-    const regionKey = await S3SignatureUtility.hmacSHA256({ key: dateKey, data: region });
-    const serviceKey = await S3SignatureUtility.hmacSHA256({
+    const regionKey = await S3Signature.hmacSHA256({ key: dateKey, data: region });
+    const serviceKey = await S3Signature.hmacSHA256({
       key: regionKey,
       data: S3Signing.SERVICE,
     });
 
-    return S3SignatureUtility.hmacSHA256({ key: serviceKey, data: S3Signing.REQUEST_TYPE });
+    return S3Signature.hmacSHA256({ key: serviceKey, data: S3Signing.REQUEST_TYPE });
   }
 
   /** `20130524T000000Z` and its `20130524` prefix - the two forms every signature needs. */
@@ -166,14 +166,14 @@ export class S3SignatureUtility {
       headers: extraHeaders,
     } = opts;
 
-    const { amzDate, dateStamp } = S3SignatureUtility.toAmzDate({ now: new Date() });
+    const { amzDate, dateStamp } = S3Signature.toAmzDate({ now: new Date() });
 
-    const canonicalQueryString = S3SignatureUtility.buildCanonicalQueryString({ query });
-    const canonicalPath = S3SignatureUtility.encodeSigV4Path({ path });
+    const canonicalQueryString = S3Signature.buildCanonicalQueryString({ query });
+    const canonicalPath = S3Signature.encodeSigV4Path({ path });
     const baseUrl = `${endpoint.replace(/\/$/, '')}${canonicalPath}`;
     const url = canonicalQueryString ? `${baseUrl}?${canonicalQueryString}` : baseUrl;
     const host = new URL(endpoint).host;
-    const payloadHash = await S3SignatureUtility.sha256Hex({ data: body });
+    const payloadHash = await S3Signature.sha256Hex({ data: body });
 
     const canonicalHeadersMap: Record<string, string> = {
       [HTTP.Headers.HOST]: host,
@@ -185,7 +185,7 @@ export class S3SignatureUtility {
       canonicalHeadersMap[S3Headers.SECURITY_TOKEN] = sessionToken;
     }
 
-    S3SignatureUtility.addSignedHeaders({ target: canonicalHeadersMap, headers: extraHeaders });
+    S3Signature.addSignedHeaders({ target: canonicalHeadersMap, headers: extraHeaders });
 
     const sortedKeys = Object.keys(canonicalHeadersMap).sort();
     const canonicalHeaders = sortedKeys
@@ -204,13 +204,13 @@ export class S3SignatureUtility {
       payloadHash,
     ].join('\n');
 
-    const credentialScope = S3SignatureUtility.buildCredentialScope({ dateStamp, region });
-    const result = await S3SignatureUtility.sha256Hex({ data: canonicalRequest });
+    const credentialScope = S3Signature.buildCredentialScope({ dateStamp, region });
+    const result = await S3Signature.sha256Hex({ data: canonicalRequest });
     const stringToSign = [S3Signing.ALGORITHM, amzDate, credentialScope, result].join('\n');
 
-    const signingKey = await S3SignatureUtility.deriveSigningKey({ secretKey, dateStamp, region });
-    const result2 = await S3SignatureUtility.hmacSHA256({ key: signingKey, data: stringToSign });
-    const signature = S3SignatureUtility.toHex({ bytes: result2 });
+    const signingKey = await S3Signature.deriveSigningKey({ secretKey, dateStamp, region });
+    const result2 = await S3Signature.hmacSHA256({ key: signingKey, data: stringToSign });
+    const signature = S3Signature.toHex({ bytes: result2 });
 
     const authHeader = `${S3Signing.ALGORITHM} Credential=${accessKey}/${credentialScope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
     const contentLength = String(new TextEncoder().encode(body).length);
@@ -248,7 +248,7 @@ export class S3SignatureUtility {
   static buildTaggingXml(opts: { tags: Record<string, string> }): string {
     const tagEntries = Object.entries(opts.tags)
       .map(([key, value]) => {
-        return `<Tag><Key>${S3SignatureUtility.escapeXmlText({ value: key })}</Key><Value>${S3SignatureUtility.escapeXmlText({ value })}</Value></Tag>`;
+        return `<Tag><Key>${S3Signature.escapeXmlText({ value: key })}</Key><Value>${S3Signature.escapeXmlText({ value })}</Value></Tag>`;
       })
       .join('');
 
@@ -259,7 +259,7 @@ export class S3SignatureUtility {
   static buildTaggingHeader(opts: { tags: Record<string, string> }): string {
     return Object.entries(opts.tags)
       .map(([key, value]) => {
-        return `${S3SignatureUtility.encodeSigV4Component({ value: key })}=${S3SignatureUtility.encodeSigV4Component({ value })}`;
+        return `${S3Signature.encodeSigV4Component({ value: key })}=${S3Signature.encodeSigV4Component({ value })}`;
       })
       .join('&');
   }
@@ -290,8 +290,8 @@ export class S3SignatureUtility {
         throw getError({ message: `[parseTaggingXml] Malformed tag entry | body: ${xml}` });
       }
 
-      const key = S3SignatureUtility.unescapeXmlText({ value: keyMatch[1].trim() });
-      const value = S3SignatureUtility.unescapeXmlText({ value: valueMatch[1].trim() });
+      const key = S3Signature.unescapeXmlText({ value: keyMatch[1].trim() });
+      const value = S3Signature.unescapeXmlText({ value: valueMatch[1].trim() });
       tags[key] = value;
     }
 
@@ -331,8 +331,8 @@ export class S3SignatureUtility {
     } = opts;
 
     const now = new Date();
-    const { amzDate, dateStamp } = S3SignatureUtility.toAmzDate({ now });
-    const credential = `${accessKey}/${S3SignatureUtility.buildCredentialScope({ dateStamp, region })}`;
+    const { amzDate, dateStamp } = S3Signature.toAmzDate({ now });
+    const credential = `${accessKey}/${S3Signature.buildCredentialScope({ dateStamp, region })}`;
     const expiresAt = new Date(now.getTime() + expiresInSeconds * 1000).toISOString();
 
     // Every field the browser posts must ALSO be a condition, or S3 refuses the form it just signed.
@@ -366,9 +366,9 @@ export class S3SignatureUtility {
       'base64',
     );
 
-    const signingKey = await S3SignatureUtility.deriveSigningKey({ secretKey, dateStamp, region });
+    const signingKey = await S3Signature.deriveSigningKey({ secretKey, dateStamp, region });
 
-    const result = await S3SignatureUtility.hmacSHA256({ key: signingKey, data: policy });
+    const result = await S3Signature.hmacSHA256({ key: signingKey, data: policy });
 
     const formData: Record<string, string> = { key, ...fields };
 
@@ -377,7 +377,7 @@ export class S3SignatureUtility {
     }
 
     formData.policy = policy;
-    formData['x-amz-signature'] = S3SignatureUtility.toHex({ bytes: result });
+    formData['x-amz-signature'] = S3Signature.toHex({ bytes: result });
 
     return { formData, expiresAt };
   }
@@ -388,7 +388,7 @@ export class S3SignatureUtility {
    * `headers` is what `S3Client.presign` cannot do. Anything named there is inside the signature and
    * listed in `X-Amz-SignedHeaders`, so the client must send it back byte for byte. A signature
    * expresses equality and nothing else, so a pinned `content-length` rejects every retry at another
-   * size; for a ceiling, use {@link S3SignatureUtility.buildPostPolicy}.
+   * size; for a ceiling, use {@link S3Signature.buildPostPolicy}.
    */
   static async buildPresignedUrl(opts: {
     method: THttpMethod;
@@ -417,16 +417,16 @@ export class S3SignatureUtility {
       now = new Date(),
     } = opts;
 
-    const { amzDate, dateStamp } = S3SignatureUtility.toAmzDate({ now });
-    const credentialScope = S3SignatureUtility.buildCredentialScope({ dateStamp, region });
-    const canonicalPath = S3SignatureUtility.encodeSigV4Path({ path });
+    const { amzDate, dateStamp } = S3Signature.toAmzDate({ now });
+    const credentialScope = S3Signature.buildCredentialScope({ dateStamp, region });
+    const canonicalPath = S3Signature.encodeSigV4Path({ path });
     const origin = endpoint.replace(/\/$/, '');
 
     const canonicalHeadersMap: Record<string, string> = {
       [HTTP.Headers.HOST]: new URL(origin).host,
     };
 
-    S3SignatureUtility.addSignedHeaders({ target: canonicalHeadersMap, headers, trim: true });
+    S3Signature.addSignedHeaders({ target: canonicalHeadersMap, headers, trim: true });
 
     const sortedKeys = Object.keys(canonicalHeadersMap).sort();
     const signedHeaders = sortedKeys.join(';');
@@ -444,7 +444,7 @@ export class S3SignatureUtility {
       queryParameters['X-Amz-Security-Token'] = sessionToken;
     }
 
-    const canonicalQueryString = S3SignatureUtility.buildCanonicalQueryString({
+    const canonicalQueryString = S3Signature.buildCanonicalQueryString({
       query: queryParameters,
     });
 
@@ -462,12 +462,12 @@ export class S3SignatureUtility {
       S3Signing.UNSIGNED_PAYLOAD,
     ].join('\n');
 
-    const result = await S3SignatureUtility.sha256Hex({ data: canonicalRequest });
+    const result = await S3Signature.sha256Hex({ data: canonicalRequest });
     const stringToSign = [S3Signing.ALGORITHM, amzDate, credentialScope, result].join('\n');
 
-    const signingKey = await S3SignatureUtility.deriveSigningKey({ secretKey, dateStamp, region });
-    const result2 = await S3SignatureUtility.hmacSHA256({ key: signingKey, data: stringToSign });
-    const signature = S3SignatureUtility.toHex({ bytes: result2 });
+    const signingKey = await S3Signature.deriveSigningKey({ secretKey, dateStamp, region });
+    const result2 = await S3Signature.hmacSHA256({ key: signingKey, data: stringToSign });
+    const signature = S3Signature.toHex({ bytes: result2 });
 
     return `${origin}${canonicalPath}?${canonicalQueryString}&X-Amz-Signature=${signature}`;
   }

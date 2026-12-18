@@ -1,5 +1,5 @@
 import type { TContext } from '@/controllers/common/types';
-import { ContextUtility } from '@/controllers/context';
+import { TypedContext } from '@/controllers/context';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { IProvider } from '@venizia/ignis-inversion';
@@ -52,7 +52,7 @@ export class AuthenticationProvider<RouteEnv extends Env = Env>
       switch (mode) {
         case AuthenticationModes.ANY: {
           await this.executeAnyMode({
-            context: ContextUtility.asTypedContext({ context }),
+            context: TypedContext.as({ context }),
             strategies,
             registry,
             next,
@@ -62,7 +62,7 @@ export class AuthenticationProvider<RouteEnv extends Env = Env>
         }
         case AuthenticationModes.ALL: {
           await this.executeAllMode({
-            context: ContextUtility.asTypedContext({ context }),
+            context: TypedContext.as({ context }),
             strategies,
             registry,
             next,

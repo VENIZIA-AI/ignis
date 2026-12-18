@@ -8,8 +8,8 @@ import type {
   IBffRequestEnvelope,
   IBffResponseEnvelope,
 } from '@/envelope/common';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { SpawnUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { Spawn } from '@venizia/dev-configs/testing';
 
 type TMessageListener = (event: MessageEvent) => void;
 
@@ -167,7 +167,7 @@ describe('WorkerBffTransport', () => {
     };
     worker.respond(errorEnvelope);
 
-    await RejectionUtility.expectRejection({ task: fetchPromise, message: 'deliberate failure' });
+    await Rejection.expect({ task: fetchPromise, message: 'deliberate failure' });
   });
 
   test('ignores a message whose id does not match the in-flight request', async () => {
@@ -493,7 +493,7 @@ describe('WorkerBffTransport outside a secure context', () => {
       console.log(JSON.stringify({ ids: posted.map(envelope => envelope.id), draws }));
       process.exit(0);
     `;
-    const run = SpawnUtility.spawnSyncBounded({
+    const run = Spawn.syncBounded({
       cmd: [process.execPath, '-e', script],
       stderr: 'pipe',
     });
@@ -533,7 +533,7 @@ describe('WorkerBffTransport - a malformed answer', () => {
       },
     });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task,
       message: 'Failed to decode the error envelope',
     });
@@ -546,7 +546,7 @@ describe('WorkerBffTransport - a malformed answer', () => {
       },
     });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task,
       message: 'Failed to decode the response envelope',
     });
@@ -577,6 +577,6 @@ describe('WorkerBffTransport - a malformed answer', () => {
     await flushMicrotasks();
     worker.crash({ message: 'boom', filename: 'w.js', lineno: 3, colno: 7 });
 
-    await RejectionUtility.expectRejection({ task, message: 'boom (w.js:3:7)' });
+    await Rejection.expect({ task, message: 'boom (w.js:3:7)' });
   });
 });

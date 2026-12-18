@@ -258,11 +258,11 @@ generated:
 
 ### `@venizia/dev-configs/testing` (5)
 
-- `RejectionUtility` class
+- `Rejection` class
 - `REPO_TMP_DIRECTORY` const
 - `RepoTmp` class
+- `Spawn` class
 - `SPAWN_TIMEOUT_MS` const
-- `SpawnUtility` class
 
 ### `@venizia/dev-configs/testing/tmpdir-preload` (0)
 
@@ -304,8 +304,7 @@ generated:
 - `MetadataKeys` const
 - `metadataRegistry` const
 - `MetadataRegistry` class
-- `ObjectUtility` class
-- `ResolverUtility` class
+- `Resolver` class
 - `TAbstractClass` type
 - `TAsyncResolver` type
 - `TBindingKey` type
@@ -343,6 +342,7 @@ generated:
 - `TValueOrAsyncResolver` type
 - `TValueOrPromise` type
 - `TValueOrResolver` type
+- `Value` class
 
 ## filter
 
@@ -433,7 +433,7 @@ generated:
 - `ContentTypeTable` class
 - `CoreErrorCodes` class
 - `CredentialAlgorithms` class
-- `CredentialUtility` class
+- `CredentialHash` class
 - `D_STROKE_REPLACEMENTS` const
 - `DataTypes` class
 - `DayjsTemporalAdapter` class
@@ -483,7 +483,6 @@ generated:
 - `HfLogFlusher` class
 - `HfLogger` class
 - `HfQueueHelper` class
-- `HookUtility` class
 - `HTTP` namespace
 - `HttpBodies` class
 - `HttpHeaders` class
@@ -644,8 +643,8 @@ generated:
 - `IWriteStreamOptions` interface
 - `IZonedTemporalParts` interface
 - `LEADING_OR_TRAILING_HYPHENS_PATTERN` const
-- `LogFormatUtility` class
-- `LoggerConfigUtility` class
+- `LogFormat` class
+- `LoggerConfig` class
 - `LoggerDebugGate` class
 - `LoggerFactory` class
 - `LoggerFormats` class
@@ -672,7 +671,6 @@ generated:
 - `NetworkUdpClient` class
 - `NON_SLUG_CHARACTERS_PATTERN` const
 - `NumericUidHelper` class
-- `ObjectUtility` class
 - `OpaqueUidHelper` class
 - `Parser` namespace
 - `PropsWithChildren` type
@@ -680,9 +678,10 @@ generated:
 - `QueryStringNestedModes` class
 - `QueryStringNullishModes` class
 - `QueryStringSeparators` class
+- `QueueHook` class
 - `QueueStatuses` class
+- `Redact` class
 - `REDACTED` const
-- `RedactUtility` class
 - `REDIS_HELPER_BRAND` const
 - `RedisClusterHelper` class
 - `RedisConcurrency` class
@@ -695,7 +694,7 @@ generated:
 - `RedisSingleHelper` class
 - `RequestIdGenerator` class
 - `RequestReader` class
-- `ResolverUtility` class
+- `Resolver` class
 - `Retry` class
 - `RetryBackoffStrategies` class
 - `RetryJitterModes` class
@@ -717,8 +716,8 @@ generated:
 - `StorageLimits` class
 - `StoragePresignDefaults` class
 - `StoragePresignLimits` class
+- `StorageResult` class
 - `StorageTypes` class
-- `StorageUtility` class
 - `SystemEnvHelper` class
 - `TAbstractClass` type
 - `TAbstractMixinConstructor` type
@@ -867,6 +866,7 @@ generated:
 - `UuidV4Generator` class
 - `UuidV5Generator` class
 - `UuidV7Generator` class
+- `Value` class
 - `ValueOptional` type
 - `ValueOptionalExcept` type
 - `VaultAuthMethods` class
@@ -900,10 +900,9 @@ generated:
 - `IDuration` interface
 - `IFieldMapping` interface
 - `MimeTypes` class
-- `ObjectUtility` class
+- `Redact` class
 - `REDACTED` const
-- `RedactUtility` class
-- `ResolverUtility` class
+- `Resolver` class
 - `RuntimeModules` class
 - `TAbstractClass` type
 - `TAbstractMixinConstructor` type
@@ -941,6 +940,7 @@ generated:
 - `TValueOrAsyncResolver` type
 - `TValueOrPromise` type
 - `TValueOrResolver` type
+- `Value` class
 - `ValueOptional` type
 - `ValueOptionalExcept` type
 
@@ -1500,7 +1500,6 @@ generated:
 - `CompressEncodings` class
 - `configuration` const
 - `Container` class
-- `ContextUtility` class
 - `controller` const
 - `ControllerRegistry` class
 - `ControllerTransports` class
@@ -1511,7 +1510,7 @@ generated:
 - `CrudRoutes` class
 - `DATA_SOURCE_BRAND` const
 - `DatabaseErrorCodes` class
-- `DataRangeUtility` class
+- `DataRange` class
 - `datasource` const
 - `DataSourceCloseDefaults` class
 - `DataSourceDrivers` class
@@ -1524,6 +1523,7 @@ generated:
 - `DefaultRequestHeadersSchema` const
 - `del` const
 - `EmojiFaviconMiddleware` class
+- `EntityId` class
 - `ErrorSchema` const
 - `EventBus` class
 - `EventDispatchRetry` class
@@ -1625,7 +1625,7 @@ generated:
 - `InclusionSchema` const
 - `inject` const
 - `injectable` const
-- `InjectableUtility` class
+- `InjectableConfig` class
 - `Injection` class
 - `IPayloadFieldCodec` interface
 - `IPersistableRepository` interface
@@ -1679,7 +1679,6 @@ generated:
 - `ModelAuthorization` class
 - `ModelRegistry` class
 - `ModelTypes` class
-- `ModelUtility` class
 - `notFoundHandler` const
 - `notFoundLogger` const
 - `NumberIdType` type
@@ -1711,7 +1710,7 @@ generated:
 - `RequestErrors` const
 - `RequestFilterGuard` class
 - `RequestFilterParts` class
-- `ResolverUtility` class
+- `Resolver` class
 - `ResponseExtras` class
 - `ResponseFormats` class
 - `RestApplication` class
@@ -1894,6 +1893,7 @@ generated:
 - `TWhere` type
 - `TWhereOperators` type
 - `TWhereValue` type
+- `TypedContext` class
 - `unary` const
 - `UserStatuses` class
 - `UserTypes` class
@@ -1934,7 +1934,7 @@ generated:
 - `IIPCControllerMetadata` interface
 - `inject` const
 - `injectable` const
-- `InjectableUtility` class
+- `InjectableConfig` class
 - `MetadataRegistry` class
 - `model` const
 - `ModelRegistry` class
@@ -1958,7 +1958,7 @@ generated:
 - `AbstractEntity` class
 - `AbstractRepository` class
 - `AuditFields` class
-- `DataRangeUtility` class
+- `DataRange` class
 - `DataSourceRoot` class
 - `DEFAULT_LIMIT` const
 - `DEFAULT_MAX_LIMIT` const
@@ -2074,7 +2074,7 @@ generated:
 - `IUpdateOptions` interface
 - `IWriteResult` interface
 - `JSON_PATH_PATTERN` const
-- `JsonPathUtility` class
+- `JsonPath` class
 - `many` const
 - `ModelFactory` class
 - `MultiSearchEntrySchema` const
@@ -2088,13 +2088,13 @@ generated:
 - `RecursiveTreeSql` class
 - `RelationalBaseRepository` class
 - `RelationalDialects` class
-- `RelationalEntityUtility` class
+- `RelationalEntity` class
 - `RelationalMigrationRunner` class
 - `RelationalUpdateBuilder` class
 - `RelationDeclarations` class
 - `RelationsFactory` class
+- `ScopeFilter` class
 - `ScopeFilterDenial` class
-- `ScopeFilterUtility` class
 - `ScopeResolution` class
 - `SearchBaseRepository` class
 - `SearchCollectionFactory` class
@@ -2103,7 +2103,7 @@ generated:
 - `SearchFilterOutcomes` class
 - `SearchInputSchema` const
 - `SearchModes` class
-- `SearchQueryParamsUtility` class
+- `SearchQuery` class
 - `SoftDeletableRelationalRepository` class
 - `TableColumnCache` class
 - `TAuditUserId` type
@@ -2208,7 +2208,7 @@ generated:
 - `IUpdateOptions` interface
 - `IWriteResult` interface
 - `JSON_PATH_PATTERN` const
-- `JsonPathUtility` class
+- `JsonPath` class
 - `many` const
 - `ModelFactory` class
 - `one` const
@@ -2218,7 +2218,7 @@ generated:
 - `RecursiveTreeSql` class
 - `RelationalBaseRepository` class
 - `RelationalDialects` class
-- `RelationalEntityUtility` class
+- `RelationalEntity` class
 - `RelationalMigrationRunner` class
 - `RelationalUpdateBuilder` class
 - `RelationDeclarations` class
@@ -2300,7 +2300,7 @@ generated:
 - `ReadableRepository` class
 - `RecursiveTreeDirections` class
 - `RecursiveTreeSql` class
-- `RelationalEntityUtility` class
+- `RelationalEntity` class
 - `RelationDeclarations` class
 - `RelationsFactory` class
 - `SoftDeletableRepository` class
@@ -2400,7 +2400,7 @@ generated:
 - `ReadableSqliteRepository` class
 - `RecursiveTreeDirections` class
 - `RecursiveTreeSql` class
-- `RelationalEntityUtility` class
+- `RelationalEntity` class
 - `RelationDeclarations` class
 - `SoftDeletableSqliteRepository` class
 - `SqliteBaseRepository` class
@@ -2494,7 +2494,7 @@ generated:
 - `SearchFilterOutcomes` class
 - `SearchInputSchema` const
 - `SearchModes` class
-- `SearchQueryParamsUtility` class
+- `SearchQuery` class
 - `TCompiledWhere` type
 - `TFieldFlags` type
 - `TMultiSearchEntry` type
@@ -2527,13 +2527,13 @@ generated:
 - `ISearchRouteOptions` interface
 - `ISearchRoutes` interface
 - `ISearchSourceOptions` interface
+- `SearchConfig` class
+- `SearchControllerConfig` class
 - `SearchControllerFactory` class
-- `SearchControllerOptionsUtility` class
 - `SearchEngineParams` class
 - `SearchModeAllowlist` class
 - `SearchRawAccess` class
-- `SearchResponseUtility` class
-- `SearchSettingsUtility` class
+- `SearchResponse` class
 - `TRepositoryTuning` type
 - `TSearchExtra` type
 - `TSearchField` type
@@ -2599,7 +2599,7 @@ generated:
 - `SearchFilterOutcomes` class
 - `SearchInputSchema` const
 - `SearchModes` class
-- `SearchQueryParamsUtility` class
+- `SearchQuery` class
 - `TCollectionCreateSchema` type
 - `TCollectionFieldSchema` type
 - `TCollectionSchema` type
@@ -2652,13 +2652,13 @@ generated:
 - `ISearchRouteOptions` interface
 - `ISearchRoutes` interface
 - `ISearchSourceOptions` interface
+- `SearchConfig` class
+- `SearchControllerConfig` class
 - `SearchControllerFactory` class
-- `SearchControllerOptionsUtility` class
 - `SearchEngineParams` class
 - `SearchModeAllowlist` class
 - `SearchRawAccess` class
-- `SearchResponseUtility` class
-- `SearchSettingsUtility` class
+- `SearchResponse` class
 - `TRepositoryTuning` type
 - `TSearchExtra` type
 - `TSearchField` type
@@ -2876,7 +2876,6 @@ generated:
 - `ContentDispositionTypes` class
 - `ContentTypes` class
 - `ContentTypeTable` class
-- `ContextUtility` class
 - `controller` const
 - `ControllerRegistry` class
 - `ControllerTransports` class
@@ -2885,14 +2884,14 @@ generated:
 - `CountableHeadersSchema` const
 - `CountSchema` const
 - `CredentialAlgorithms` class
-- `CredentialUtility` class
+- `CredentialHash` class
 - `CrudControllerFactory` class
 - `CrudRoutes` class
 - `CustomGrantExpander` class
 - `D_STROKE_REPLACEMENTS` const
 - `DATA_SOURCE_BRAND` const
 - `DatabaseErrorCodes` class
-- `DataRangeUtility` class
+- `DataRange` class
 - `datasource` const
 - `DataSourceCloseDefaults` class
 - `DataSourceDrivers` class
@@ -2933,6 +2932,7 @@ generated:
 - `ECDHAlgorithmType` type
 - `Echo` class
 - `EmojiFaviconMiddleware` class
+- `EntityId` class
 - `Environment` class
 - `EnvironmentKeys` class
 - `EnvironmentNames` class
@@ -2965,12 +2965,12 @@ generated:
 - `GrantBuilder` class
 - `GRPC` class
 - `GrpcControllerRegistry` class
-- `GrpcHeaderUtility` class
+- `GrpcHeader` class
 - `GrpcListenerHelper` class
 - `GrpcNativeCallStore` class
 - `GrpcNativeWriter` class
 - `GrpcRequestAdapter` class
-- `GrpcStatusUtility` class
+- `GrpcStatus` class
 - `GrpcTimeoutGuard` class
 - `Hash` class
 - `HashAlgorithms` class
@@ -2986,7 +2986,6 @@ generated:
 - `HfLogFlusher` class
 - `HfLogger` class
 - `HfQueueHelper` class
-- `HookUtility` class
 - `HTTP` namespace
 - `HttpBodies` class
 - `HttpHeaders` class
@@ -3165,7 +3164,7 @@ generated:
 - `INextTokenUidOptions` interface
 - `inject` const
 - `injectable` const
-- `InjectableUtility` class
+- `InjectableConfig` class
 - `Injection` class
 - `INodeWithPath` interface
 - `IntlTemporalAdapter` class
@@ -3336,8 +3335,8 @@ generated:
 - `LEADING_OR_TRAILING_HYPHENS_PATTERN` const
 - `LimitSchema` const
 - `LockStrengths` class
-- `LogFormatUtility` class
-- `LoggerConfigUtility` class
+- `LogFormat` class
+- `LoggerConfig` class
 - `LoggerDebugGate` class
 - `LoggerFactory` class
 - `LoggerFormats` class
@@ -3361,7 +3360,6 @@ generated:
 - `ModelFactory` class
 - `ModelRegistry` class
 - `ModelTypes` class
-- `ModelUtility` class
 - `Modular` class
 - `Multipart` class
 - `MultipartStorages` class
@@ -3378,7 +3376,6 @@ generated:
 - `notFoundLogger` const
 - `NumberIdType` type
 - `NumericUidHelper` class
-- `ObjectUtility` class
 - `OffsetSchema` const
 - `one` const
 - `OpaqueUidHelper` class
@@ -3414,14 +3411,15 @@ generated:
 - `QueryStringNestedModes` class
 - `QueryStringNullishModes` class
 - `QueryStringSeparators` class
+- `QueueHook` class
 - `QueueStatuses` class
 - `ReadableCrudController` class
 - `ReadableRepository` class
 - `ReadPermissionRegistry` class
 - `RecursiveTreeDirections` class
 - `RecursiveTreeSql` class
+- `Redact` class
 - `REDACTED` const
-- `RedactUtility` class
 - `REDIS_HELPER_BRAND` const
 - `RedisClusterHelper` class
 - `RedisConcurrency` class
@@ -3432,7 +3430,7 @@ generated:
 - `RedisSentinelHelper` class
 - `RedisSentinelRoles` class
 - `RedisSingleHelper` class
-- `RelationalEntityUtility` class
+- `RelationalEntity` class
 - `RelationBuilderRegistry` class
 - `RelationDeclarations` class
 - `RelationsFactory` class
@@ -3453,7 +3451,7 @@ generated:
 - `RequestIdGenerator` class
 - `RequestReader` class
 - `RequestTrackerComponent` class
-- `ResolverUtility` class
+- `Resolver` class
 - `ResourceRoleManager` class
 - `ResponseExtras` class
 - `ResponseFormats` class
@@ -3520,8 +3518,8 @@ generated:
 - `StorageLimits` class
 - `StoragePresignDefaults` class
 - `StoragePresignLimits` class
+- `StorageResult` class
 - `StorageTypes` class
-- `StorageUtility` class
 - `StringIdType` type
 - `SwaggerUIProvider` class
 - `SystemEnvHelper` class
@@ -3862,6 +3860,7 @@ generated:
 - `TWhere` type
 - `TWhereOperators` type
 - `TWhereValue` type
+- `TypedContext` class
 - `UidAlphabets` class
 - `UidCaseForms` class
 - `UidTokenEncodings` class
@@ -3886,6 +3885,7 @@ generated:
 - `UuidV4Generator` class
 - `UuidV5Generator` class
 - `UuidV7Generator` class
+- `Value` class
 - `ValueOptional` type
 - `ValueOptionalExcept` type
 - `VaultAuthMethods` class

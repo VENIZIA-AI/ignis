@@ -24,7 +24,6 @@ import type {
   TRouteHandler,
   TContextOf,
 } from '../common/types';
-import { RouteConfigUtility } from './route-config.utility';
 
 // Loading this module makes the application's routers `OpenAPIHono` (see `RouterFactories`).
 RouterFactories.registerOpenApi({
@@ -32,6 +31,18 @@ RouterFactories.registerOpenApi({
     return new OpenAPIHono({ strict });
   },
 });
+
+/**
+ * The one place an IGNIS route config becomes the type Hono registers. Takes the config without `authenticate` and
+ * `authorize`: Hono would publish them in the OpenAPI document. The `Omit` does not enforce that, since a config
+ * still holding them is assignable to it; the caller removes them.
+ */
+const toHono = <RouteConfig extends IAuthRouteConfig>(opts: {
+  config: Omit<RouteConfig, 'authenticate' | 'authorize'>;
+}): RouteConfig & HonoRouteConfig => {
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- IAuthRouteConfig deliberately does not extend Hono's RouteConfig: comparing the two checks every zod type of every route
+  return opts.config as RouteConfig & HonoRouteConfig;
+};
 
 /** True for a route path carrying a path parameter, in either supported syntax: `/{id}` or `/:id`. */
 const hasPathParam = (opts: { path: string }): boolean => {
@@ -227,7 +238,7 @@ export abstract class AbstractRestController<
 
     // `restConfig` is the config without `authenticate`/`authorize`, which stay out of the registered route and the OpenAPI document; the injected middleware, tags and security replace its own.
     return createRoute(
-      RouteConfigUtility.toHono<RouteConfig>({
+      toHono<RouteConfig>({
         config: Object.assign({}, restConfig, {
           middleware: mws,
           tags: [...tags, this.scope],
@@ -245,7 +256,7 @@ export abstract class AbstractRestController<
     const { responses, tags = [] } = restConfig;
 
     return createRoute(
-      RouteConfigUtility.toHono<RouteConfig>({
+      toHono<RouteConfig>({
         config: Object.assign({}, restConfig, {
           middleware: mws,
           responses: Object.assign(

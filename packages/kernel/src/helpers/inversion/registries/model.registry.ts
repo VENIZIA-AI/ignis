@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 
 import type { AbstractEntity } from '@/models';
-import { HTTP, ResolverUtility } from '@venizia/ignis-helpers/common';
+import { HTTP, Resolver } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { AuthorizeModelFormats, type TAuthorizeModelFormat } from '../common/constants';
 import { MetadataKeys } from '../common/keys';
@@ -266,7 +266,7 @@ export class ModelRegistry {
       return undefined;
     }
 
-    const relations = ResolverUtility.resolveValue({ value: entry.relationsResolver });
+    const relations = Resolver.resolveValue({ value: entry.relationsResolver });
 
     if (!relations || !entry.schema) {
       return undefined;

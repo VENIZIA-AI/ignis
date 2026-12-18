@@ -11,7 +11,7 @@ import type { TValueOrResolver } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { createSchemaFactory } from 'drizzle-zod';
 import type { Table } from 'drizzle-orm';
-import { RelationalEntityUtility } from './entity-utility';
+import { RelationalEntity } from './relational-entity';
 import type { TPgTableConfig, TSqliteTableConfig, TTableConfigOf } from './table-config';
 import { TableConfig } from './table-config';
 
@@ -96,9 +96,7 @@ export class BaseRelationalEntity<Schema extends TTableSchemaWithId = TTableSche
 
   /** Maps the schema's id column's Drizzle `dataType` to 'number' (serial/integer) or 'string' (everything else, including bigint/unknown). */
   override getIdType(): TIdSchemaType {
-    return RelationalEntityUtility.getIdType({ entity: this.schema }) === 'number'
-      ? 'number'
-      : 'string';
+    return RelationalEntity.getIdType({ entity: this.schema }) === 'number' ? 'number' : 'string';
   }
 
   getSchema<T = unknown>(opts: { type: TSchemaType }): T {

@@ -1,4 +1,4 @@
-import { DuckTypingUtility } from '@/common/internal';
+import { DuckTyping } from '@/common/internal';
 import type { IRelationalTransaction } from '@/relational/core/datasources/common';
 import type { IConnectorDriver } from '@/relational/core/drivers';
 import type { TClass } from '@venizia/ignis-helpers/common';
@@ -377,8 +377,8 @@ export abstract class AbstractRelationalDataSource<
     const { client } = opts;
 
     const drain =
-      DuckTypingUtility.getMethod({ value: client, name: 'end' }) ??
-      DuckTypingUtility.getMethod({ value: client, name: 'close' });
+      DuckTyping.getMethod({ value: client, name: 'end' }) ??
+      DuckTyping.getMethod({ value: client, name: 'close' });
 
     if (!drain) {
       this.logger

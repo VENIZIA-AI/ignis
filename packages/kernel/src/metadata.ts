@@ -11,7 +11,7 @@ export {
   component,
   configuration,
   injectable,
-  InjectableUtility,
+  InjectableConfig,
   provide,
   service,
 } from '@/decorators/injectable';

@@ -17,7 +17,7 @@ import {
 import { AbstractSearchController } from '@/search/core/controllers/abstract';
 import { BaseSearchEntity, SearchCollectionFactory, field } from '@/search/core/models';
 import { SearchControllerFactory } from '@/search/core/controllers/factory';
-import { SearchControllerOptionsUtility } from '@/search/core/controllers/options';
+import { SearchControllerConfig } from '@/search/core/controllers/options';
 import type { ISearchControllerOptions } from '@/search/core/controllers/factory';
 import { DefaultSearchRepository } from '@/search/core/repositories';
 import type { TypesenseDataSource } from '@/search/typesense/datasources';
@@ -1115,7 +1115,7 @@ describe('authenticate', () => {
   });
 
   test('{ skip: true } drops authorize, as it does for any route', () => {
-    const resolved = SearchControllerOptionsUtility.resolve({
+    const resolved = SearchControllerConfig.resolve({
       scope: 's',
       entityClass: ProductDocument,
       options: {

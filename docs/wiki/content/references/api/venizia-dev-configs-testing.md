@@ -9,25 +9,25 @@ description: "Every export of @venizia/dev-configs/testing, from the built decla
 
 5 exports, 5 with TSDoc.
 
-## `RejectionUtility`
+## `Rejection`
 
 *class*
 
 Test helpers for asserting that a promise rejects, without the typing and un-awaited-assertion pitfalls of `expect(task).rejects`.
 
 ```ts
-export declare class RejectionUtility {
+export declare class Rejection {
     /**
      * Awaits a task that must reject and returns what it rejected with; throws when the task resolves.
      *
      * bun types the async matchers (`expect(task).rejects` / `.resolves`) as `void`, so
      * `await expect(task).rejects.toThrow()` is refused by `await-thenable` - and left un-awaited the
      * assertion never runs. Awaiting the task itself needs no matcher and no cast:
-     * `RejectionUtility.expectRejection({ task, message })` or
-     * `expect(await RejectionUtility.rejectionOf({ task })).toBeInstanceOf(Error)`,
+     * `Rejection.expect({ task, message })` or
+     * `expect(await Rejection.of({ task })).toBeInstanceOf(Error)`,
      * and for a resolution `expect(await task).toMatchObject(...)`.
      */
-    static rejectionOf(opts: {
+    static of(opts: {
         task: Promise<unknown>;
     }): Promise<unknown>;
     /**
@@ -36,14 +36,14 @@ export declare class RejectionUtility {
      * asymmetric matcher overwrites the matched property on the object it checks, so a later read of
      * `error.message` gets the matcher back.
      */
-    static expectRejection(opts: {
+    static expect(opts: {
         task: Promise<unknown>;
         message: string | RegExp;
     }): Promise<void>;
 }
 ```
 
-Source: `packages/dev-configs/src/testing/rejection.utility.ts`
+Source: `packages/dev-configs/src/testing/rejection.ts`
 
 ## `REPO_TMP_DIRECTORY`
 
@@ -87,6 +87,29 @@ export declare class RepoTmp {
 
 Source: `packages/dev-configs/src/testing/repo-tmp.ts`
 
+## `Spawn`
+
+*class*
+
+Bounded wrappers around `Bun.spawn*` for tests, so a stuck child cannot stall a suite.
+
+```ts
+export declare class Spawn {
+    /**
+     * `Bun.spawnSync`, bounded. A sync spawn blocks the worker thread, so bun's own test timeout cannot
+     * fire while it waits: the `timeout` option is the only bound. Its default signal, SIGTERM, can be
+     * outlived by a stuck child - one such child once stalled a whole suite for 770s - so this kills with
+     * SIGKILL, and throws naming the command instead of returning a half-finished result.
+     */
+    static syncBounded<const In extends Bun.Spawn.Writable = 'ignore', const Out extends Bun.Spawn.Readable = 'pipe', const Err extends Bun.Spawn.Readable = 'pipe'>(opts: Bun.Spawn.SpawnSyncOptions<In, Out, Err> & {
+        cmd: string[];
+        onExit?: undefined;
+    }): Bun.SyncSubprocess<Out, Err>;
+}
+```
+
+Source: `packages/dev-configs/src/testing/spawn.ts`
+
 ## `SPAWN_TIMEOUT_MS`
 
 *const*
@@ -97,27 +120,4 @@ Long enough for a cold `bun build` under a loaded parallel run; it bounds a stal
 export declare const SPAWN_TIMEOUT_MS = 120000;
 ```
 
-Source: `packages/dev-configs/src/testing/spawn.utility.ts`
-
-## `SpawnUtility`
-
-*class*
-
-Bounded wrappers around `Bun.spawn*` for tests, so a stuck child cannot stall a suite.
-
-```ts
-export declare class SpawnUtility {
-    /**
-     * `Bun.spawnSync`, bounded. A sync spawn blocks the worker thread, so bun's own test timeout cannot
-     * fire while it waits: the `timeout` option is the only bound. Its default signal, SIGTERM, can be
-     * outlived by a stuck child - one such child once stalled a whole suite for 770s - so this kills with
-     * SIGKILL, and throws naming the command instead of returning a half-finished result.
-     */
-    static spawnSyncBounded<const In extends Bun.Spawn.Writable = 'ignore', const Out extends Bun.Spawn.Readable = 'pipe', const Err extends Bun.Spawn.Readable = 'pipe'>(opts: Bun.Spawn.SpawnSyncOptions<In, Out, Err> & {
-        cmd: string[];
-        onExit?: undefined;
-    }): Bun.SyncSubprocess<Out, Err>;
-}
-```
-
-Source: `packages/dev-configs/src/testing/spawn.utility.ts`
+Source: `packages/dev-configs/src/testing/spawn.ts`

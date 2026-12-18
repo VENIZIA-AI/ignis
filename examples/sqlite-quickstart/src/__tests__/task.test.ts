@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
 import { BindingKeys, Execution, ExecutionModes, RepositoryErrorCodes } from '@venizia/ignis';
 import { AppEnvs } from '@venizia/ignis-helpers';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { Application } from '../application';
 import type { TaskRepository } from '../repositories/task.repository';
 import type { TaskService } from '../services/task.service';
@@ -70,7 +70,7 @@ describe('sqlite-quickstart: execution frames', () => {
     expect(rows).toEqual([]);
 
     const write = repository.updateBy({ where: { done: false }, data: { done: true } });
-    const error = await RejectionUtility.rejectionOf({ task: write });
+    const error = await Rejection.of({ task: write });
     expect(error).toMatchObject({
       statusCode: 403,
       normalized: { code: RepositoryErrorCodes.SCOPE_WRITE_DENIED },

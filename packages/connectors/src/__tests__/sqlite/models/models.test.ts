@@ -6,7 +6,7 @@ import {
   SqliteIdEnricher,
   SqlitePrincipalEnricher,
   SqliteTzEnricher,
-  RelationalEntityUtility,
+  RelationalEntity,
 } from '@/relational/sqlite/models';
 import { describe, expect, test } from 'bun:test';
 import { sqliteTable, text } from 'drizzle-orm/sqlite-core';
@@ -93,8 +93,8 @@ describe('a sqliteTable round-trips through the SQLite model types', () => {
   });
 
   test('getIdType reports number for an integer primary key and string for a text one', () => {
-    expect(RelationalEntityUtility.getIdType({ entity: numberIdTable })).toBe('number');
-    expect(RelationalEntityUtility.getIdType({ entity: stringIdTable })).toBe('string');
+    expect(RelationalEntity.getIdType({ entity: numberIdTable })).toBe('number');
+    expect(RelationalEntity.getIdType({ entity: stringIdTable })).toBe('string');
 
     expect(new Note().getIdType()).toBe('number');
     expect(new SqliteDocument().getIdType()).toBe('string');

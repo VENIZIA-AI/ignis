@@ -1,4 +1,4 @@
-import { ObjectUtility } from '@/common/utilities';
+import { Value } from '@/common/value';
 import { CoreErrorCodes } from './core-error-codes';
 import { MessageCode } from './message-code';
 import { MessageTemplate } from './message-template';
@@ -67,7 +67,7 @@ export class ApplicationError extends Error {
 
     // Explicit `extra` wins over swept keys.
     const merged = {
-      ...ObjectUtility.omit({ source: opts, keys: KNOWN_KEYS }),
+      ...Value.omit({ source: opts, keys: KNOWN_KEYS }),
       ...extra,
     };
     this.extra = Object.keys(merged).length > 0 ? merged : undefined;

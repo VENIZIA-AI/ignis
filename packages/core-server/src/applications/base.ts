@@ -1,4 +1,4 @@
-import { ScopeFilterUtility } from '@venizia/ignis-connectors';
+import { ScopeFilter } from '@venizia/ignis-connectors';
 import { ControllerTransports } from '@venizia/ignis-kernel';
 import { BindingKeys, BindingNamespaces, CoreBindings } from '@venizia/ignis-kernel';
 import { EnvironmentKeys } from '@/common/environments';
@@ -19,7 +19,7 @@ import type {
   TSecretRegistration,
 } from '@venizia/ignis-helpers';
 import { getError, Parser } from '@venizia/ignis-helpers/core';
-import { HTTP, ObjectUtility } from '@venizia/ignis-helpers/common';
+import { HTTP, Value } from '@venizia/ignis-helpers/common';
 import { DEFAULT_TEMPORAL_TZ } from '@venizia/ignis-helpers/temporal';
 import {
   AppEnvs,
@@ -468,7 +468,7 @@ export abstract class BaseApplication extends ServerApplication implements IRest
     for (const argKey of envKeys) {
       const argValue = AppEnvs.get(argKey);
 
-      if (!ObjectUtility.isEmpty({ value: argValue })) {
+      if (!Value.isEmpty({ value: argValue })) {
         continue;
       }
 
@@ -559,6 +559,6 @@ export abstract class BaseApplication extends ServerApplication implements IRest
    * silent at runtime and opposite: a search-backed model returns too many rows, a context-less one none.
    */
   protected validateScopeFilterSupport(): void {
-    ScopeFilterUtility.assertScopeFilterSupported({ logger: this.logger });
+    ScopeFilter.assertSupported({ logger: this.logger });
   }
 }

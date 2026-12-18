@@ -1,4 +1,4 @@
-import { RedactUtility } from '@/common/redact';
+import { Redact } from '@/common/redact';
 import util from 'node:util';
 import { ErrorPrettier } from './error-prettier';
 
@@ -9,7 +9,7 @@ const PLACEHOLDER_PATTERN = /%[sjdifoOc%]/g;
 const DEFAULT_INSPECT_DEPTH = 5;
 
 /** Renders a log message and its arguments to one string, redacting secret keys and inspecting objects to a bounded depth (`APP_ENV_LOGGER_INSPECT_DEPTH`, default 5). */
-export class LogFormatUtility {
+export class LogFormat {
   private static resolveDepth(): number {
     const configured = process.env.APP_ENV_LOGGER_INSPECT_DEPTH;
 
@@ -30,7 +30,7 @@ export class LogFormatUtility {
 
   private static buildInspectOptions(): util.InspectOptions {
     return {
-      depth: LogFormatUtility.resolveDepth(),
+      depth: LogFormat.resolveDepth(),
       maxArrayLength: null,
       maxStringLength: null,
       breakLength: Infinity,
@@ -38,12 +38,12 @@ export class LogFormatUtility {
   }
 
   /** Formats like `util.format`, but `%s` inspects to configured depth instead of Node's hard-coded `depth: 0` (no inspect option overrides that), and `%j` is projected into a JSON-safe shape first. Per-placeholder only - handing `%j` the widened STRING would emit a JSON-quoted inspect dump instead of an object. */
-  static formatMessage(opts: {
+  static message(opts: {
     message: string;
     args: Array<unknown>;
     inspectOptions?: util.InspectOptions;
   }): string {
-    const { message, args, inspectOptions = LogFormatUtility.buildInspectOptions() } = opts;
+    const { message, args, inspectOptions = LogFormat.buildInspectOptions() } = opts;
 
     const placeholders = (message.match(PLACEHOLDER_PATTERN) ?? []).filter((token) => {
       return token !== '%%';
@@ -55,14 +55,14 @@ export class LogFormatUtility {
 
       if (!isInspectable) {
         // A string argument (`%s`, or none) is printed as written: the credentials it carries are masked first.
-        return typeof arg === 'string' ? RedactUtility.scrubText({ value: arg }) : arg;
+        return typeof arg === 'string' ? Redact.scrubText({ value: arg }) : arg;
       }
 
       // `%j` runs JSON.stringify, which answers `[Circular]` for the WHOLE argument when one cycle sits anywhere inside it - a transaction handle in the payload wipes out every other field. It also has no notion of secret keys, and no depth limit of its own. Project the value first, under the same depth cap `%s` gets.
       if (placeholder === '%j') {
-        return RedactUtility.toJsonSafe({
+        return Redact.toJsonSafe({
           value: arg,
-          depth: inspectOptions.depth ?? LogFormatUtility.resolveDepth(),
+          depth: inspectOptions.depth ?? LogFormat.resolveDepth(),
         });
       }
 
@@ -78,9 +78,9 @@ export class LogFormatUtility {
       // graph is work whose result the renderer discards, and deep enough it is a `RangeError` on a
       // call that could not throw before. `%o` renders at `depth`, so `+2` covers what is shown.
       if (placeholder === undefined || placeholder === '%o' || placeholder === '%O') {
-        return RedactUtility.redactSecrets({
+        return Redact.secrets({
           value: arg,
-          depth: (inspectOptions.depth ?? LogFormatUtility.resolveDepth()) + 2,
+          depth: (inspectOptions.depth ?? LogFormat.resolveDepth()) + 2,
         });
       }
 
@@ -97,9 +97,9 @@ export class LogFormatUtility {
       // `depth + 1` the redactor replaces the last level with a string, and inspect then prints a
       // QUOTED `'[Object]'` instead of its own bare `[Object]`.
       return util.inspect(
-        RedactUtility.redactSecrets({
+        Redact.secrets({
           value: arg,
-          depth: (inspectOptions.depth ?? LogFormatUtility.resolveDepth()) + 2,
+          depth: (inspectOptions.depth ?? LogFormat.resolveDepth()) + 2,
         }),
         inspectOptions,
       );

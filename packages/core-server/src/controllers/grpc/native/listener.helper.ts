@@ -17,7 +17,7 @@ import type { Socket } from 'node:net';
 import { GrpcNativeCallStore } from './call.store';
 import type { IGrpcNativeOptions } from './common/types';
 import { DEFAULT_SHUTDOWN_TIMEOUT_MS } from './constants';
-import { GrpcHeaderUtility } from './header.utility';
+import { GrpcHeader } from './header';
 import { GrpcNativeWriter } from './native.writer';
 
 const DEFAULT_HOST = '127.0.0.1';
@@ -258,7 +258,7 @@ export class GrpcListenerHelper extends BaseHelper {
       return left.abort();
     });
 
-    const headers = GrpcHeaderUtility.fromNode({ headers: request.headers });
+    const headers = GrpcHeader.fromNode({ headers: request.headers });
     headers.set('host', request.authority);
 
     const answer = await this.listener.fetch(

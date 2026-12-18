@@ -1,7 +1,7 @@
 /** A read or a copy that names the content it expects, and a stat that reports the version. */
 
 import { afterEach, describe, expect, test } from 'bun:test';
-import { DiskHelper, StorageErrors, StorageUtility } from '@/modules/storage';
+import { DiskHelper, StorageErrors, StorageResult } from '@/modules/storage';
 import { BunS3Helper } from '@/modules/storage/bun-s3';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -297,7 +297,7 @@ describe('a helper with no ETag refuses a conditional read', () => {
   });
 });
 
-describe('StorageUtility.realVersionId', () => {
+describe('StorageResult.realVersionId', () => {
   const cases: Array<{ value: TNullable<string>; expected: string | undefined }> = [
     { value: 'v-1', expected: 'v-1' },
     { value: 'null', expected: undefined },
@@ -307,7 +307,7 @@ describe('StorageUtility.realVersionId', () => {
   ];
 
   test.each(cases)('$value', ({ value, expected }) => {
-    expect(StorageUtility.realVersionId({ value })).toBe(expected);
+    expect(StorageResult.realVersionId({ value })).toBe(expected);
   });
 });
 

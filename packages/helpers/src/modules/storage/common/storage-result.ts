@@ -5,12 +5,12 @@ import { getError } from '@/modules/error';
 import { S3Defaults, StoragePresignLimits } from './constants';
 
 /** Backend-neutral checks shared by storage helpers: recognising a "not found" error and turning an `IDuration` into presign seconds. */
-export class StorageUtility {
+export class StorageResult {
   /** "Not there", across SDKs. Both minio and Bun report `S3Error` in `name`, so `code` and status decide. */
   static isNotFoundError(opts: { error: unknown }): boolean {
     const { error } = opts;
 
-    if (StorageUtility.hasStatus({ error, status: HTTP.ResultCodes.RS_4.NotFound })) {
+    if (StorageResult.hasStatus({ error, status: HTTP.ResultCodes.RS_4.NotFound })) {
       return true;
     }
 
@@ -34,7 +34,7 @@ export class StorageUtility {
 
   /** "The expected content is gone", across SDKs: S3 and MinIO answer 412. */
   static isPreconditionFailedError(opts: { error: unknown }): boolean {
-    return StorageUtility.hasStatus({
+    return StorageResult.hasStatus({
       error: opts.error,
       status: HTTP.ResultCodes.RS_4.PreconditionFailed,
     });

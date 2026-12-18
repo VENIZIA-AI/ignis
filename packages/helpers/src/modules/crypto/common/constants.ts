@@ -50,7 +50,7 @@ export type THashOutputEncoding = TConstValue<typeof HashOutputEncodings>;
 /** Encoding used when `outputEncoding` is omitted. */
 export const DEFAULT_HASH_OUTPUT_ENCODING: THashOutputEncoding = HashOutputEncodings.HEX;
 
-/** Password-hash schemes `CredentialUtility` accepts. `isValid` narrows a string to `TCredentialAlgorithm`. */
+/** Password-hash schemes `CredentialHash` accepts. `isValid` narrows a string to `TCredentialAlgorithm`. */
 export class CredentialAlgorithms extends ConstClass {
   /** What `Bun.password` writes with its default parameters; the scheme `hash` uses unless told otherwise. */
   static readonly ARGON2ID = 'argon2id';
@@ -60,5 +60,5 @@ export class CredentialAlgorithms extends ConstClass {
 /** One of the `CredentialAlgorithms` values. */
 export type TCredentialAlgorithm = TConstValue<typeof CredentialAlgorithms>;
 
-/** Scheme `CredentialUtility.hash` uses when `algorithm` is omitted. */
+/** Scheme `CredentialHash.create` uses when `algorithm` is omitted. */
 export const DEFAULT_CREDENTIAL_ALGORITHM: TCredentialAlgorithm = CredentialAlgorithms.ARGON2ID;

@@ -1,7 +1,7 @@
 import type { TWhere } from '@venizia/ignis-filter';
 import { Sorts } from '@venizia/ignis-filter';
 import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
-import { SearchDialectUtility } from '@/search/core/repositories/common/dialect.utility';
+import { SearchDialect } from '@/search/core/repositories/common/dialect';
 import { describe, expect, test } from 'bun:test';
 import { jsonb, pgTable, serial, text } from 'drizzle-orm/pg-core';
 
@@ -106,7 +106,7 @@ describe.each(UNSAFE)(
 
     test('search dialects: unknown field', () => {
       const message = messageOf(() => {
-        return SearchDialectUtility.assertKnownField({
+        return SearchDialect.assertKnownField({
           field: `na${raw}me`,
           engine: 'Typesense',
           capabilities: { fields: new Set(['name']) },

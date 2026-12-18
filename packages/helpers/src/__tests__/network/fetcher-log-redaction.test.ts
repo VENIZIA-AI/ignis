@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { REDACTED, RedactUtility } from '@/common/redact';
-import { LogFormatUtility } from '@/modules/logger';
+import { REDACTED, Redact } from '@/common/redact';
+import { LogFormat } from '@/modules/logger';
 
 /** A request config an application logs (headers may carry a bearer token, an api key, a cookie) is redacted. Tests assert on the rendered LOG LINE. The fetchers' own debug line writes header names only. */
 const buildRequestConfig = () => {
@@ -17,12 +17,9 @@ const buildRequestConfig = () => {
 
 describe('fetcher request-config logging', () => {
   test('the rendered line carries no bearer token and no api key', () => {
-    const line = LogFormatUtility.formatMessage({
+    const line = LogFormat.message({
       message: 'URL: %s | Props: %s',
-      args: [
-        'https://api.example.com/v1/orders',
-        RedactUtility.redactSecrets({ value: buildRequestConfig() }),
-      ],
+      args: ['https://api.example.com/v1/orders', Redact.secrets({ value: buildRequestConfig() })],
     });
 
     expect(line).not.toContain('SUPER_SECRET_TOKEN');
@@ -31,12 +28,9 @@ describe('fetcher request-config logging', () => {
   });
 
   test('the parts that make the line USEFUL survive', () => {
-    const line = LogFormatUtility.formatMessage({
+    const line = LogFormat.message({
       message: 'URL: %s | Props: %s',
-      args: [
-        'https://api.example.com/v1/orders',
-        RedactUtility.redactSecrets({ value: buildRequestConfig() }),
-      ],
+      args: ['https://api.example.com/v1/orders', Redact.secrets({ value: buildRequestConfig() })],
     });
 
     expect(line).toContain('https://api.example.com/v1/orders');
@@ -46,7 +40,7 @@ describe('fetcher request-config logging', () => {
 
   test('even a config passed RAW to the logger is redacted - redaction is systemic now', () => {
     // Redaction lives in formatLogMessage itself: a raw config handed straight to the deep-inspect path never renders its bearer token or api key.
-    const line = LogFormatUtility.formatMessage({
+    const line = LogFormat.message({
       message: 'Props: %s',
       args: [buildRequestConfig()],
     });

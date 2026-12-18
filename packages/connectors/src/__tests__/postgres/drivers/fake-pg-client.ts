@@ -1,5 +1,5 @@
 import type { Pool } from 'pg';
-import { DuckTypingUtility } from '@/common/internal';
+import { DuckTyping } from '@/common/internal';
 
 export interface IReleaseCall {
   destroyed: boolean;
@@ -64,7 +64,7 @@ export class FakePool {
 
 /** The same pool accounting `NodePostgresDriver` checks, stated as a guard so a fake can be handed over as a `Pool`. */
 export const isPool = (value: unknown): value is Pool => {
-  return DuckTypingUtility.hasMembers({
+  return DuckTyping.hasMembers({
     value,
     members: { connect: 'function', totalCount: 'number' },
   });

@@ -2,12 +2,12 @@ import { getError } from '@venizia/ignis-helpers/core';
 import type { TEntityId } from './types';
 
 /** Conversions into the model types. */
-export class ModelUtility {
+export class EntityId {
   /** The only way into `TEntityId`. Rejects an empty string - an id that is `''` collapses a `where` to no condition. */
-  static toEntityId(opts: { value: string }): TEntityId {
+  static from(opts: { value: string }): TEntityId {
     if (opts.value.length === 0) {
       throw getError({
-        message: '[ModelUtility.toEntityId] Refusing an empty string as an entity id',
+        message: '[EntityId.from] Refusing an empty string as an entity id',
       });
     }
 

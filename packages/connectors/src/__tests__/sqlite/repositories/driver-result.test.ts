@@ -1,5 +1,5 @@
 import { SqliteQueryExecutor } from '@/relational/sqlite/query/executor';
-import { DuckTypingUtility } from '@/common/internal';
+import { DuckTyping } from '@/common/internal';
 import type { TSqliteConnector } from '@/relational/sqlite/drivers';
 import { describe, expect, test } from 'bun:test';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
@@ -18,7 +18,7 @@ const executor = new SqliteQueryExecutor();
 
 /** The one verb the fake connector carries, stated as a guard so it can be handed over as a connector. */
 const isInsertConnector = (value: unknown): value is TSqliteConnector => {
-  return DuckTypingUtility.hasMembers({ value, members: { insert: 'function' } });
+  return DuckTyping.hasMembers({ value, members: { insert: 'function' } });
 };
 
 const insertWithResult = (result: unknown) => {

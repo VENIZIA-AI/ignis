@@ -18,7 +18,7 @@ Exhaustive reference for every utility type, resolver function, and constant cla
 - [`packages/helpers/src/common/constants/grpc.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/grpc.ts) - `GRPC`
 - [`packages/helpers/src/common/constants/mime.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/mime.ts) - `MimeTypes`, `FileExtensions`, `ContentTypes`, `ContentTypeTable`
 - [`packages/helpers/src/common/constants/duration.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/duration.ts) - `DurationUnits`, `DurationAliases`, `DurationMultipliers`, `IDuration`
-- [`packages/helpers/src/common/redact.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/redact.ts) - `RedactUtility` (`redactSecrets`, `toJsonSafe`, `redactUrlCredentials`), `REDACTED`
+- [`packages/helpers/src/common/redact.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/redact.ts) - `Redact` (`secrets`, `toJsonSafe`, `urlCredentials`), `REDACTED`
 - [`packages/helpers/src/common/constants/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/index.ts) - constants barrel
 
 ## Find what you need
@@ -28,7 +28,7 @@ Exhaustive reference for every utility type, resolver function, and constant cla
 | An escape hatch (`any`, a loose object) | [General Purpose Types](#general-purpose-types) |
 | A value that may be absent, or a callback that may be async | [Nullable and Promise Types](#nullable-and-promise-types) |
 | A constructor or class type parameter | [Class and Constructor Types](#class-and-constructor-types) |
-| Telling a class from a plain function at runtime | [ResolverUtility.isClass](#resolverutility-isclass) |
+| Telling a class from a plain function at runtime | [Resolver.isClass](#resolver-isclass) |
 | A value any JSON column or payload can hold | [JSON Value Types](#json-value-types) |
 | Making object keys optional or required, or flattening `A & B` | [Object Utility Types](#object-utility-types) |
 | A union type derived from a const class | [Const Value Extraction Types](#const-value-extraction-types) |
@@ -82,10 +82,10 @@ import type {
   IConfigurable,
 } from '@venizia/ignis-helpers';
 
-// ResolverUtility.isClass (source-level class-syntax check, from @venizia/ignis-inversion)
-import { ResolverUtility } from '@venizia/ignis-helpers';
+// Resolver.isClass (source-level class-syntax check, from @venizia/ignis-inversion)
+import { Resolver } from '@venizia/ignis-helpers';
 // Resolver classes
-import { ResolverUtility, ClassResolver } from '@venizia/ignis-helpers';
+import { Resolver, ClassResolver } from '@venizia/ignis-helpers';
 
 // Constants
 import {
@@ -105,7 +105,7 @@ import {
 } from '@venizia/ignis-helpers';
 
 // Redaction
-import { RedactUtility, REDACTED } from '@venizia/ignis-helpers';
+import { Redact, REDACTED } from '@venizia/ignis-helpers';
 
 // Derived constant types
 import type {
@@ -194,12 +194,12 @@ function MyMixin<T extends TMixinTarget<BaseClass>>(Base: T) {
 }
 ```
 
-### ResolverUtility.isClass
+### Resolver.isClass
 
-`Source ->` [`packages/inversion/src/common/utilities.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/common/utilities.ts)
+`Source ->` [`packages/inversion/src/common/resolver.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/common/resolver.ts)
 
 ```typescript
-ResolverUtility.isClass<T>(target: unknown): target is TClass<T>;
+Resolver.isClass<T>(target: unknown): target is TClass<T>;
 ```
 
 Declared in `@venizia/ignis-inversion` and re-exported by `helpers`. It's the single predicate that tells a constructor from a resolver function. Controller factories and `resolveValue`/`resolveValueAsync`/`ClassResolver.resolveClass` all branch on it.
@@ -287,12 +287,12 @@ type TValueOrAsyncResolver<T> = T | TAsyncResolver<T>;
 | `TValueOrResolver<T>` | `T \| TResolver<T>` | Config options that accept an eager value or a sync resolver |
 | `TValueOrAsyncResolver<T>` | `T \| TAsyncResolver<T>` | Config options that accept an eager value or a sync/async resolver |
 
-### ResolverUtility.resolveValue
+### Resolver.resolveValue
 
 `Source ->` [`resolvers.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/resolvers.ts) (also `resolveValueAsync`, `ClassResolver.resolveClass`)
 
 ```typescript
-ResolverUtility.resolveValue<T>(opts: { value: TValueOrResolver<T> }): T;
+Resolver.resolveValue<T>(opts: { value: TValueOrResolver<T> }): T;
 ```
 
 Synchronously resolves a lazy value. The old free functions `resolveValue` and `resolveValueAsync` are gone; `bun run devz codemod namespace-functions` moves their callers.
@@ -300,16 +300,16 @@ Synchronously resolves a lazy value. The old free functions `resolveValue` and `
 | Input | Result |
 |---|---|
 | Non-function value | Returned as-is |
-| Class constructor | Returned as-is - detected via `ResolverUtility.isClass()`, never invoked |
+| Class constructor | Returned as-is - detected via `Resolver.isClass()`, never invoked |
 | Resolver function | Invoked; the return value is returned |
 
-### ResolverUtility.resolveValueAsync
+### Resolver.resolveValueAsync
 
 ```typescript
-ResolverUtility.resolveValueAsync<T>(opts: { value: TValueOrAsyncResolver<T> }): Promise<T>;
+Resolver.resolveValueAsync<T>(opts: { value: TValueOrAsyncResolver<T> }): Promise<T>;
 ```
 
-Async version of `ResolverUtility.resolveValue`. Same three cases, but the resolver's return value is `await`-ed before being returned.
+Async version of `Resolver.resolveValue`. Same three cases, but the resolver's return value is `await`-ed before being returned.
 
 ### ClassResolver.resolveClass
 
@@ -330,7 +330,7 @@ Resolves lazy class references.
 ### Resolution example
 
 ```typescript
-import { TValueOrAsyncResolver, ResolverUtility } from '@venizia/ignis-helpers';
+import { TValueOrAsyncResolver, Resolver } from '@venizia/ignis-helpers';
 
 interface DatabaseConfig {
   host: string;
@@ -352,7 +352,7 @@ const config3: ConfigOption = async () => {
 };
 
 // Resolve any of the above uniformly
-const resolved = await ResolverUtility.resolveValueAsync({ value: config3 });
+const resolved = await Resolver.resolveValueAsync({ value: config3 });
 ```
 
 ## Field Mapping Types
@@ -936,32 +936,32 @@ Keeps secrets out of log lines. Key names are matched case-insensitively, at any
 
 | Export | Signature | Does |
 |---|---|---|
-| `RedactUtility.redactSecrets` | `(opts: { value: unknown; seen?: WeakSet<object>; depth?: number }): unknown` | Replaces the value of any secret-looking key with `REDACTED`. `depth` defaults to `Infinity` |
-| `RedactUtility.toJsonSafe` | `(opts: { value: unknown; depth?: number }): unknown` | Projects a value into something `JSON.stringify` can render, breaking cycles per branch |
-| `RedactUtility.redactUrlCredentials` | `(opts: { url: string }): string` | Strips the password out of a connection URL's authority section |
+| `Redact.secrets` | `(opts: { value: unknown; seen?: WeakSet<object>; depth?: number }): unknown` | Replaces the value of any secret-looking key with `REDACTED`. `depth` defaults to `Infinity` |
+| `Redact.toJsonSafe` | `(opts: { value: unknown; depth?: number }): unknown` | Projects a value into something `JSON.stringify` can render, breaking cycles per branch |
+| `Redact.urlCredentials` | `(opts: { url: string }): string` | Strips the password out of a connection URL's authority section |
 | `REDACTED` | `'[REDACTED]'` | The replacement string |
 
 The key pattern covers the options spellings (`password`, `secret`, `apiKey`, `privateKey`, `connectionString`), the snake_case wire spellings (`client_token`, `secret_id`, `role_id`), any `*_token`/`*Token` and `*_secret`/`*Secret` key, and the HTTP header spellings (`x-api-key`, `authorization`, `cookie`, `set-cookie`).
 
-`RedactUtility.redactUrlCredentials` exists because `RedactUtility.redactSecrets` matches on key names and cannot see a password sitting inside a URL string. A value that does not parse as a URL comes back unchanged.
+`Redact.urlCredentials` exists because `Redact.secrets` matches on key names and cannot see a password sitting inside a URL string. A value that does not parse as a URL comes back unchanged.
 
 ```typescript
-import { RedactUtility } from '@venizia/ignis-helpers';
+import { Redact } from '@venizia/ignis-helpers';
 
-RedactUtility.redactSecrets({ value: { user: 'ada', password: 'hunter2' } });
+Redact.secrets({ value: { user: 'ada', password: 'hunter2' } });
 // => { user: 'ada', password: '[REDACTED]' }
 
-RedactUtility.redactUrlCredentials({ url: 'postgres://ada:hunter2@db:5432/app' });
+Redact.urlCredentials({ url: 'postgres://ada:hunter2@db:5432/app' });
 // => 'postgres://ada:[REDACTED]@db:5432/app'
 
 const node: Record<string, unknown> = { name: 'a' };
 node.self = node;
-RedactUtility.toJsonSafe({ value: node });
+Redact.toJsonSafe({ value: node });
 // => { name: 'a', self: '[Circular]' } - one branch, not the whole payload
 ```
 
 > [!WARNING]
-> `APP_ENV_LOGGER_DO_REDACT=false` turns key masking off, for local debugging only. It is fail-closed: only the literal string `false` disables it, and it is read per call. The structural pass in `RedactUtility.toJsonSafe` always runs regardless.
+> `APP_ENV_LOGGER_DO_REDACT=false` turns key masking off, for local debugging only. It is fail-closed: only the literal string `false` disables it, and it is read per call. The structural pass in `Redact.toJsonSafe` always runs regardless.
 
 ## See also
 

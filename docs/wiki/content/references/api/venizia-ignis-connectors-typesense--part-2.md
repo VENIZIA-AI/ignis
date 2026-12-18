@@ -703,16 +703,16 @@ export declare class SearchModes extends ConstClass {
 
 Source: `packages/connectors/src/search/core/repositories/common/constants.ts`
 
-## `SearchQueryParamsUtility`
+## `SearchQuery`
 
 *class*
 
 Static helpers that convert friendly (camelCase) search params into the connector's query shape.
 
 ```ts
-export declare class SearchQueryParamsUtility {
+export declare class SearchQuery {
     /** Friendly multi-search params -> `ISearchQuery`: list fields comma-joined, the rest pass through; keeps `search()`, `multiSearch()` and `commonParams` on one friendly-to-wire path. */
-    static toSearchQueryParams(opts: {
+    static from(opts: {
         input: Record<string, unknown>;
     }): Partial<ISearchQuery>;
 }

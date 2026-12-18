@@ -9,9 +9,9 @@ export type TDataRange = {
 };
 
 /** The `Content-Range` of a page: building the range from a result, and writing it as a header value. */
-export class DataRangeUtility {
+export class DataRange {
   /** Content-Range envelope with an inclusive `end` - an empty page collapses `end` onto `start`. */
-  static buildDataRange(opts: {
+  static build(opts: {
     skip?: number;
     offset?: number;
     dataLength: number;

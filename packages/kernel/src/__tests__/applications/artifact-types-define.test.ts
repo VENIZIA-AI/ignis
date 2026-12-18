@@ -6,7 +6,7 @@ import { inject, injectable } from '@/decorators';
 import { ArtifactTypes, BindingKeys, BindingScopes } from '@/helpers/inversion';
 import { SingletonRealm } from '@/helpers/singleton-realm';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { describe, expect, test } from 'bun:test';
 import { resolve } from 'node:path';
 
@@ -250,7 +250,7 @@ describe('registerArtifacts with a custom type', () => {
     const application = buildApplication();
     class Orphan {}
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: application.registerArtifacts({ custom: { ghost: [Orphan] } }),
       message: /'Orphan' is listed under the artifact type 'ghost', which is not defined/,
     });
@@ -271,7 +271,7 @@ describe('registerArtifacts with a custom type', () => {
       return Twin;
     })();
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: application.registerArtifacts({ custom: { emitter: [first, second] } }),
       message: /emitters\.Twin/,
     });

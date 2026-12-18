@@ -1,4 +1,4 @@
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { RelationalMigrationRunner } from '@/relational/core/migrations/runner';
 import type { IRelationalConnection, IRelationalDriver } from '@/relational/core/drivers';
 import { RelationalDialects } from '@/relational/core/drivers';
@@ -44,7 +44,7 @@ describe('RelationalMigrationRunner after a failed rollback', () => {
     };
     const runner = new RelationalMigrationRunner({ driver });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: runner.run({ migrations: [{ name: 'one', sql: 'select broken' }] }),
       message: 'broken session',
     });
@@ -97,7 +97,7 @@ describe('RelationalMigrationRunner after a failed rollback', () => {
     const runner = new RelationalMigrationRunner({ driver });
 
     await runner.run({ migrations: [] });
-    const error = await RejectionUtility.rejectionOf({ task: runner.run({ migrations: [] }) });
+    const error = await Rejection.of({ task: runner.run({ migrations: [] }) });
     await runner.run({ migrations: [] });
 
     expect(error).toBe(refusal);
@@ -156,7 +156,7 @@ describe('RelationalMigrationRunner after a failed rollback', () => {
       return runner.run({ migrations: [] });
     };
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: runner.run({ migrations: [{ name: 'one', sql: 'select broken' }] }),
       message: 'broken statement',
     });

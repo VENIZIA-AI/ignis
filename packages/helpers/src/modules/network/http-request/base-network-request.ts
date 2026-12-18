@@ -1,5 +1,5 @@
 import { HTTP } from '@/common/constants/http';
-import { ObjectUtility } from '@venizia/ignis-inversion';
+import { Value } from '@venizia/ignis-inversion';
 import { BaseHelper } from '@/modules/base';
 import { getError } from '@/modules/error';
 import { UrlBuilder } from '../url/url-builder';
@@ -34,7 +34,7 @@ export class BaseNetworkRequest<T extends TFetcherVariant> extends BaseHelper {
   getRequestUrl(opts: { baseUrl?: string; paths: Array<string> }) {
     const baseUrl = opts?.baseUrl ?? this.baseUrl ?? '';
 
-    if (!baseUrl || ObjectUtility.isEmpty({ value: baseUrl })) {
+    if (!baseUrl || Value.isEmpty({ value: baseUrl })) {
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
         message: '[getRequestUrl] Invalid configuration for third party request base url!',

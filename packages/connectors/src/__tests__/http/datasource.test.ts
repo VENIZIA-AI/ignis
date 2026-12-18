@@ -1,4 +1,4 @@
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import type { IHttpRequestContext } from '@/http/common/types';
 import { HttpHeaders } from '@venizia/ignis-helpers/core';
 import type { THttpHeaders } from '@venizia/ignis-helpers/core';
@@ -107,7 +107,7 @@ describe('the 401 retry re-resolves the token and rebuilds every header', () => 
     const attempts = stubFetch([{ status: 401 }]);
     const dataSource = new HttpDataSource({ baseUrl: 'https://api.example.com' });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: dataSource.read({ paths: ['tickets'] }),
       message: /401/,
     });
@@ -162,7 +162,7 @@ describe('the recovery hook decides, not the transport', () => {
       },
     });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: dataSource.read({ paths: ['tickets'] }),
       message: /401/,
     });
@@ -181,7 +181,7 @@ describe('the recovery hook decides, not the transport', () => {
       },
     });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: dataSource.read({ paths: ['tickets'] }),
       message: /401/,
     });
@@ -407,7 +407,7 @@ describe('resolvers.headers runs on every send', () => {
       },
     });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: dataSource.request({ paths: ['tickets'] }),
       message: /x-request-count is owned by HttpDataSource/,
     });
@@ -625,7 +625,7 @@ describe('a throwing hook fails the request with its own error', () => {
         resolvers,
       });
 
-      await RejectionUtility.expectRejection({
+      await Rejection.expect({
         task: dataSource.read({ paths: ['tickets'] }),
         message: 'session headers unavailable',
       });
@@ -681,7 +681,7 @@ describe('a failed read names the path, never the host or the query', () => {
       query: { filter: { where: { id: { inq: ids } } } },
     });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task,
       message: /431 \| \/tickets \(\d+ chars\) \| The URL is too long for a GET/,
     });
@@ -701,7 +701,7 @@ describe('a failed read names the path, never the host or the query', () => {
     stubFetch([{ status: 500 }]);
     const dataSource = new HttpDataSource({ baseUrl: 'https://internal.example.com/v1' });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: dataSource.read({
         paths: ['tickets'],
         query: { filter: { where: { email: 'a@b.c' } } },

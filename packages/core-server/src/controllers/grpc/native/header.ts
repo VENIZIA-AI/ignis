@@ -1,7 +1,7 @@
 import type { IncomingHttpHeaders } from 'node:http2';
 
 /** The headers of a native gRPC call: from the node request to Hono, and from Hono into the answer. */
-export class GrpcHeaderUtility {
+export class GrpcHeader {
   /** The headers of a node request, without the `:` pseudo headers of HTTP/2. */
   static fromNode(opts: { headers: IncomingHttpHeaders }): Headers {
     const headers = new Headers();

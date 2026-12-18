@@ -1,7 +1,7 @@
 import type { TRouteContext } from '@/controllers';
 import { z } from '@hono/zod-openapi';
-import { StorageUtility } from '@venizia/ignis-helpers';
-import { HTTP, ResolverUtility } from '@venizia/ignis-helpers/common';
+import { StorageResult } from '@venizia/ignis-helpers';
+import { HTTP, Resolver } from '@venizia/ignis-helpers/common';
 import {
   MetaLinkRecreateActions,
   StaticAssetRouteKeys,
@@ -13,7 +13,7 @@ import {
   type IStaticAssetRoute,
   type IStaticAssetRouteEnv,
   StaticAssetFeatures,
-  StaticAssetRouteUtility,
+  StaticAssetRoute,
 } from './context';
 import { StaticAssetDefinition, StaticAssetPaths } from './definition';
 
@@ -65,7 +65,7 @@ const deleteObject: IStaticAssetRoute = {
         response: z.object({ success: z.boolean() }),
       }),
       handler: async (ctx) => {
-        const { bucket, object } = await StaticAssetRouteUtility.resolveTarget({
+        const { bucket, object } = await StaticAssetRoute.resolveTarget({
           ctx,
           env,
           isObject: true,
@@ -76,7 +76,7 @@ const deleteObject: IStaticAssetRoute = {
         try {
           await env.helper.removeObject({ bucket, object });
         } catch (error) {
-          if (!StorageUtility.isNotFoundError({ error })) {
+          if (!StorageResult.isNotFoundError({ error })) {
             throw error;
           }
         }
@@ -85,7 +85,7 @@ const deleteObject: IStaticAssetRoute = {
           return ctx.json({ success: true }, HTTP.ResultCodes.RS_2.Ok);
         }
 
-        const repository = await ResolverUtility.resolveValueAsync({
+        const repository = await Resolver.resolveValueAsync({
           value: env.metaLink.repository,
         });
         await repository.deleteBy({ where: { bucketName: bucket.name, objectName: object.key } });
@@ -117,7 +117,7 @@ const listObjects: IStaticAssetRoute = {
         ),
       }),
       handler: async (ctx) => {
-        const { bucket } = await StaticAssetRouteUtility.resolveTarget({ ctx, env });
+        const { bucket } = await StaticAssetRoute.resolveTarget({ ctx, env });
         const { prefix, recursive, maxKeys } = ctx.req.valid<{
           prefix?: string;
           recursive?: string;
@@ -165,12 +165,12 @@ const reply = (opts: {
 
 const recreate = async (opts: { ctx: TRouteContext; env: IStaticAssetRouteEnv }) => {
   const { ctx, env } = opts;
-  const metaLink = StaticAssetRouteUtility.requireFeature({
+  const metaLink = StaticAssetRoute.requireFeature({
     value: env.metaLink,
     feature: StaticAssetFeatures.META_LINK,
   });
 
-  const { bucket, object } = await StaticAssetRouteUtility.resolveTarget({
+  const { bucket, object } = await StaticAssetRoute.resolveTarget({
     ctx,
     env,
     isObject: true,

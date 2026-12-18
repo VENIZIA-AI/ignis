@@ -3,7 +3,7 @@ import 'reflect-metadata';
 import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
 import { describe, test } from 'bun:test';
 import type { ConnectRouter } from '@connectrpc/connect';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { GRPC, type TGrpcMethod } from '@venizia/ignis-helpers/common';
 import { BaseGrpcController } from '@/controllers/grpc/base';
 import type { IConnectRpcModule } from '@/controllers/grpc/common/types';
@@ -72,7 +72,7 @@ const SERVICE = {
 
 describe('gRPC controller - an RPC name the service does not declare', () => {
   test('stops configure(), naming the service, the name and the declared ones', async () => {
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: configureWith({ name: 'sayHelo', service: SERVICE }),
       message:
         /\[ProbeController\] probe\.Greeter declares no RPC "sayHelo" \| declared: sayHello, sayBye/,
@@ -132,7 +132,7 @@ describe('gRPC controller - an RPC declared as another kind than the service say
       }
 
       test(`${rpc.name} declared ${other.kind} stops configure()`, async () => {
-        await RejectionUtility.expectRejection({
+        await Rejection.expect({
           task: declare({ name: rpc.name, method: other.kind }),
           message: new RegExp(
             `greeter\\.v1\\.GreeterService\\.${rpc.name} is ${rpc.kind}, declared ${other.kind} \\| declare it with ${rpc.decorator}`,

@@ -1,7 +1,7 @@
 /** A fetcher built with a baseUrl joins a relative call url to it, the way 0.4.8 let axios do. */
 
 import { afterAll, describe, expect, test } from 'bun:test';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { z } from 'zod';
 import {
   AxiosFetcher,
@@ -81,7 +81,7 @@ describe('a relative call url with a baseUrl', () => {
     const fetcherClients = clients(`${origin}/v1/api`);
 
     for (const client of fetcherClients) {
-      await RejectionUtility.expectRejection({
+      await Rejection.expect({
         task: client.call('/../admin'),
         message: 'must stay under the base path',
       });
@@ -92,11 +92,11 @@ describe('a relative call url with a baseUrl', () => {
     const fetcherClients = clients(`${origin}/v1/api`);
 
     for (const client of fetcherClients) {
-      await RejectionUtility.expectRejection({
+      await Rejection.expect({
         task: client.call('/..?x=1'),
         message: 'must stay under the base path',
       });
-      await RejectionUtility.expectRejection({
+      await Rejection.expect({
         task: client.call('/%2e%2e#f'),
         message: 'must stay under the base path',
       });
@@ -143,7 +143,7 @@ describe('a relative call url with a baseUrl', () => {
     const fetcherClients = clients();
 
     for (const client of fetcherClients) {
-      await RejectionUtility.expectRejection({
+      await Rejection.expect({
         task: client.call('/users'),
         message: 'Malformed url',
       });

@@ -1,5 +1,5 @@
 // What a registered route publishes: the framework's own `authenticate` and `authorize` stay on the controller's side.
-// This test is the guard of that; the `Omit` on `RouteConfigUtility.toHono` accepts a config that still carries them.
+// This test is the guard of that; the `Omit` on `toHono` accepts a config that still carries them.
 import { BaseRestController } from '@/controllers';
 import type { TRouteContext } from '@/controllers';
 import { CrudControllerFactory } from '@/controllers/factory/controller';

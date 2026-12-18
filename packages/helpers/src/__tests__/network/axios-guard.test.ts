@@ -5,7 +5,7 @@
  */
 
 import { afterAll, afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 
 const realDnsModule = await import('node:dns/promises');
 const realDns = { ...realDnsModule };
@@ -124,7 +124,7 @@ describe('AxiosFetcher with a guard connects to the vetted address', () => {
     lookupMock.mockResolvedValue(answer('10.0.0.5'));
 
     const fetcher = new AxiosFetcher({ name: 'private', guardEngine: UrlGuard });
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: fetcher.get({ url: `http://internal.invalid:${server.port}/x`, guard: policy }),
     });
 
@@ -140,7 +140,7 @@ describe('AxiosFetcher with a guard connects to the vetted address', () => {
     });
 
     const fetcher = new AxiosFetcher({ name: 'hop', guardEngine: UrlGuard });
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: fetcher.get({ url: `http://public.invalid:${server.port}/to-internal`, guard: policy }),
     });
 
@@ -187,7 +187,7 @@ describe('AxiosFetcher with a guard connects to the vetted address', () => {
     });
 
     const fetcher = new AxiosFetcher({ name: 'replay', guardEngine: UrlGuard });
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: fetcher.post({
         url: `http://public.invalid:${server.port}/to-internal`,
         body: { a: 1 },

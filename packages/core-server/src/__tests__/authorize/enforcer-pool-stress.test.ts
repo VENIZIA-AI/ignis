@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { ContextUtility } from '@venizia/ignis-kernel';
+import { TypedContext } from '@venizia/ignis-kernel';
 import { CasbinAuthorizationEnforcer } from '@/components/auth/authorize/enforcers/casbin.enforcer';
 import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '@/components/auth/authorize/enforcers/models/rbac-domain.model';
 import { CasbinEnforcerModelDrivers } from '@venizia/ignis-kernel';
@@ -194,13 +194,13 @@ function cachedEnforcer(opts: {
 async function decide(e: CasbinAuthorizationEnforcer, userId: string, obj: string) {
   const rules = await e.buildRules({
     user: { principalType: 'User', userId },
-    context: ContextUtility.asTypedContext({ context: {} }),
+    context: TypedContext.as({ context: {} }),
   });
 
   return e.evaluate({
     rules,
     request: { resource: obj, action: 'read', domain: 'SYSTEM_WIDE' },
-    context: ContextUtility.asTypedContext({ context: {} }),
+    context: TypedContext.as({ context: {} }),
   });
 }
 
@@ -283,7 +283,7 @@ describe('enforcer-pool-stress — single-flight on cache miss', () => {
       Array.from({ length: N }, () => {
         return e.buildRules({
           user: { principalType: 'User', userId: 'X' },
-          context: ContextUtility.asTypedContext({ context: {} }),
+          context: TypedContext.as({ context: {} }),
         });
       }),
     );
@@ -314,7 +314,7 @@ describe('enforcer-pool-stress — single-flight on cache miss', () => {
       Array.from({ length: N }, () => {
         return e.buildRules({
           user: { principalType: 'User', userId: 'Y' },
-          context: ContextUtility.asTypedContext({ context: {} }),
+          context: TypedContext.as({ context: {} }),
         });
       }),
     );
@@ -333,7 +333,7 @@ describe('enforcer-pool-stress — single-flight on cache miss', () => {
     adapter.shouldThrow = false;
     const ok = await e.buildRules({
       user: { principalType: 'User', userId: 'Y' },
-      context: ContextUtility.asTypedContext({ context: {} }),
+      context: TypedContext.as({ context: {} }),
     });
     expect(ok.lines).toEqual(['p, User_Y, SYSTEM_WIDE, Y_secret, read, allow']);
     expect(adapter.calls).toBe(2); // proves the inflight slot was freed, not stuck on the rejected promise
@@ -352,7 +352,7 @@ describe('enforcer-pool-stress — pool exhaustion', () => {
 
     const rulesA = await e.buildRules({
       user: { principalType: 'User', userId: 'A' },
-      context: ContextUtility.asTypedContext({ context: {} }),
+      context: TypedContext.as({ context: {} }),
     });
 
     const evaluations = await Promise.all(
@@ -364,7 +364,7 @@ describe('enforcer-pool-stress — pool exhaustion', () => {
             action: 'read',
             domain: 'SYSTEM_WIDE',
           },
-          context: ContextUtility.asTypedContext({ context: {} }),
+          context: TypedContext.as({ context: {} }),
         });
       }),
     );
@@ -383,7 +383,7 @@ describe('enforcer-pool-stress — pool exhaustion', () => {
 
     const rules = await e.buildRules({
       user: { principalType: 'User', userId: 'A' },
-      context: ContextUtility.asTypedContext({ context: {} }),
+      context: TypedContext.as({ context: {} }),
     });
 
     // Saturating with a burst far beyond what one 20ms-timeout slot can drain is less intrusive than overriding loadPolicyLinesIntoModel to hold the slot; some acquisitions must time out.
@@ -392,7 +392,7 @@ describe('enforcer-pool-stress — pool exhaustion', () => {
         .evaluate({
           rules,
           request: { resource: 'A_secret', action: 'read', domain: 'SYSTEM_WIDE' },
-          context: ContextUtility.asTypedContext({ context: {} }),
+          context: TypedContext.as({ context: {} }),
         })
         .then(
           (d) => {
@@ -439,7 +439,7 @@ describe('enforcer-pool-stress — corrupt cache variants refetch (no 500)', () 
 
       const rules = await e.buildRules({
         user: { principalType: 'User', userId: 'Z' },
-        context: ContextUtility.asTypedContext({ context: {} }),
+        context: TypedContext.as({ context: {} }),
       });
       expect(rules.lines).toEqual(['p, User_Z, SYSTEM_WIDE, Z_secret, read, allow']);
       // Corrupt entry replaced by a clean array.
@@ -464,7 +464,7 @@ describe('enforcer-pool-stress — redis fault injection', () => {
     try {
       await e.buildRules({
         user: { principalType: 'User', userId: 'G' },
-        context: ContextUtility.asTypedContext({ context: {} }),
+        context: TypedContext.as({ context: {} }),
       });
     } catch (err) {
       error = err;
@@ -478,7 +478,7 @@ describe('enforcer-pool-stress — redis fault injection', () => {
     client.throwOnGet = false;
     const ok = await e.buildRules({
       user: { principalType: 'User', userId: 'G' },
-      context: ContextUtility.asTypedContext({ context: {} }),
+      context: TypedContext.as({ context: {} }),
     });
     expect(ok.lines).toEqual(['p, User_G, SYSTEM_WIDE, G_secret, read, allow']);
 
@@ -497,7 +497,7 @@ describe('enforcer-pool-stress — redis fault injection', () => {
     try {
       await e.buildRules({
         user: { principalType: 'User', userId: 'S' },
-        context: ContextUtility.asTypedContext({ context: {} }),
+        context: TypedContext.as({ context: {} }),
       });
     } catch (err) {
       error = err;
@@ -509,7 +509,7 @@ describe('enforcer-pool-stress — redis fault injection', () => {
     client.throwOnSet = false;
     const ok = await e.buildRules({
       user: { principalType: 'User', userId: 'S' },
-      context: ContextUtility.asTypedContext({ context: {} }),
+      context: TypedContext.as({ context: {} }),
     });
     expect(ok.lines).toEqual(['p, User_S, SYSTEM_WIDE, S_secret, read, allow']);
     expect(adapter.loadCounts.get('S')).toBe(2);
@@ -536,7 +536,7 @@ describe('enforcer-pool-stress — keyFn faults (fail-closed)', () => {
     try {
       await e.buildRules({
         user: { principalType: 'User', userId: 'K' },
-        context: ContextUtility.asTypedContext({ context: {} }),
+        context: TypedContext.as({ context: {} }),
       });
     } catch (err) {
       error = err;
@@ -565,7 +565,7 @@ describe('enforcer-pool-stress — keyFn faults (fail-closed)', () => {
     try {
       await e.buildRules({
         user: { principalType: 'User', userId: 'K' },
-        context: ContextUtility.asTypedContext({ context: {} }),
+        context: TypedContext.as({ context: {} }),
       });
     } catch (err) {
       error = err;
@@ -588,7 +588,7 @@ describe('enforcer-pool-stress — extractUserLines adapter throws (no-cache pat
     try {
       await e.buildRules({
         user: { principalType: 'User', userId: 'N' },
-        context: ContextUtility.asTypedContext({ context: {} }),
+        context: TypedContext.as({ context: {} }),
       });
     } catch (err) {
       error = err;
@@ -673,12 +673,12 @@ describe('enforcer-pool-stress — malformed-but-loadable cached line', () => {
 
     const rules = await e.buildRules({
       user: { principalType: 'User', userId: 'M' },
-      context: ContextUtility.asTypedContext({ context: {} }),
+      context: TypedContext.as({ context: {} }),
     });
     const decision = await e.evaluate({
       rules,
       request: { resource: 'M_secret', action: 'read', domain: 'SYSTEM_WIDE' },
-      context: ContextUtility.asTypedContext({ context: {} }),
+      context: TypedContext.as({ context: {} }),
     });
     expect(decision).toBe('deny');
 
@@ -700,7 +700,7 @@ describe('enforcer-pool-stress — rebuild/invalidate isolation under concurrenc
       ...Array.from({ length: 6 }, () => {
         return e.buildRules({
           user: { principalType: 'User', userId: 'B' },
-          context: ContextUtility.asTypedContext({ context: {} }),
+          context: TypedContext.as({ context: {} }),
         });
       }),
     ]);
@@ -740,7 +740,7 @@ describe('enforcer-pool-stress — rebuild/invalidate isolation under concurrenc
     // Warm the cache.
     await e.buildRules({
       user: { principalType: 'User', userId: 'A' },
-      context: ContextUtility.asTypedContext({ context: {} }),
+      context: TypedContext.as({ context: {} }),
     });
     expect(client.store.has('casbin:User:A')).toBe(true);
 
@@ -766,7 +766,7 @@ describe('enforcer-pool-stress — rebuild/invalidate isolation under concurrenc
     await e.configure();
     await e.buildRules({
       user: { principalType: 'User', userId: 'A' },
-      context: ContextUtility.asTypedContext({ context: {} }),
+      context: TypedContext.as({ context: {} }),
     });
 
     const first = await e.invalidateUserCache({ user: { principalType: 'User', userId: 'A' } });

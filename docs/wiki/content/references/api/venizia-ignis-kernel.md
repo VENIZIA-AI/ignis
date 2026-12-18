@@ -215,10 +215,6 @@ The declarations are on 9 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-2#container)
 
-## `ContextUtility`
-
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-2#contextutility)
-
 ## `CoreBindings`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-2#corebindings)
@@ -274,6 +270,10 @@ The declarations are on 9 pages; each export below links to its own.
 ## `EmojiFaviconMiddleware`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-3#emojifaviconmiddleware)
+
+## `EntityId`
+
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-3#entityid)
 
 ## `ErrorSchema`
 
@@ -357,7 +357,7 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `IAuthorizationRequest`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-3#iauthorizationrequest)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#iauthorizationrequest)
 
 ## `IAuthorizationRole`
 
@@ -573,11 +573,11 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `IModelAccessWriteSettings`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#imodelaccesswritesettings)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#imodelaccesswritesettings)
 
 ## `IModelAuthorizeSettings`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#imodelauthorizesettings)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#imodelauthorizesettings)
 
 ## `IModelMetadata`
 
@@ -779,10 +779,6 @@ The declarations are on 9 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#modeltypes)
 
-## `ModelUtility`
-
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#modelutility)
-
 ## `notFoundHandler`
 
 *const* - [Declaration](/references/api/venizia-ignis-kernel--part-5#notfoundhandler)
@@ -817,11 +813,11 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `PersistableCrudController`
 
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#persistablecrudcontroller)
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#persistablecrudcontroller)
 
 ## `post`
 
-*const* - [Declaration](/references/api/venizia-ignis-kernel--part-5#post)
+*const* - [Declaration](/references/api/venizia-ignis-kernel--part-6#post)
 
 ## `PostgresErrorCodes`
 
@@ -1447,6 +1443,10 @@ The declarations are on 9 pages; each export below links to its own.
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-9#tvirtualcolumntype)
 
+## `TypedContext`
+
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-9#typedcontext)
+
 ## `unary`
 
 *const* - [Declaration](/references/api/venizia-ignis-kernel--part-9#unary)
@@ -1496,7 +1496,7 @@ The declarations are on 9 pages; each export below links to its own.
 - `controller` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `ControllerRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `ControllerTransports` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
-- `DataRangeUtility` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
+- `DataRange` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `datasource` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `DatasourceRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `DataSourceRoot` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
@@ -1518,7 +1518,7 @@ The declarations are on 9 pages; each export below links to its own.
 - `IIPCControllerMetadata` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `inject` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `injectable` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
-- `InjectableUtility` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
+- `InjectableConfig` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `IPersistableRepository` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `IProvider` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `IReadableRepository` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
@@ -1537,7 +1537,7 @@ The declarations are on 9 pages; each export below links to its own.
 - `RepositoryRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `RepositoryTypes` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `RequestFilterParts` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
-- `ResolverUtility` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
+- `Resolver` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `RestControllerRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `SchemaTypes` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `SearchErrorCodes` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)

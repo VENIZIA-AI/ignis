@@ -1,7 +1,7 @@
 /** buildSignedRequest - canonical query string extension (Task 1) */
 
 import { describe, expect, test } from 'bun:test';
-import { S3SignatureUtility } from '@/modules/storage/bun-s3/utility';
+import { S3Signature } from '@/modules/storage/bun-s3/s3-signature';
 
 const baseRequest = {
   method: 'GET' as const,
@@ -24,14 +24,14 @@ const extractSignature = (authorizationHeader: string): string => {
 
 describe('buildSignedRequest - query string signing', () => {
   test('an absent query leaves the url exactly as before', async () => {
-    const result = await S3SignatureUtility.buildSignedRequest({ ...baseRequest });
+    const result = await S3Signature.buildSignedRequest({ ...baseRequest });
 
     expect(result.url).toBe('http://localhost:9000/my-bucket/my-object');
   });
 
   test('an absent query and an empty query object are byte-identical', async () => {
-    const withoutQuery = await S3SignatureUtility.buildSignedRequest({ ...baseRequest });
-    const withEmptyQuery = await S3SignatureUtility.buildSignedRequest({
+    const withoutQuery = await S3Signature.buildSignedRequest({ ...baseRequest });
+    const withEmptyQuery = await S3Signature.buildSignedRequest({
       ...baseRequest,
       query: {},
     });
@@ -43,8 +43,8 @@ describe('buildSignedRequest - query string signing', () => {
   });
 
   test('a non-empty query changes the signature and is appended to the url', async () => {
-    const withoutQuery = await S3SignatureUtility.buildSignedRequest({ ...baseRequest });
-    const withTagging = await S3SignatureUtility.buildSignedRequest({
+    const withoutQuery = await S3Signature.buildSignedRequest({ ...baseRequest });
+    const withTagging = await S3Signature.buildSignedRequest({
       ...baseRequest,
       query: { tagging: '' },
     });
@@ -56,7 +56,7 @@ describe('buildSignedRequest - query string signing', () => {
   });
 
   test('query keys are sorted and URI-encoded in the url', async () => {
-    const result = await S3SignatureUtility.buildSignedRequest({
+    const result = await S3Signature.buildSignedRequest({
       ...baseRequest,
       query: { versionId: 'abc def', tagging: '' },
     });
@@ -75,7 +75,7 @@ describe('buildSignedRequest - object key encoding', () => {
   const keysNeedingEncoding = ['my file.txt', 'photos/2024/ảnh.png', 'a+b.txt', "it's (1).png"];
 
   test.each(keysNeedingEncoding)('the signed path survives the wire unchanged: %s', async (key) => {
-    const { url } = await S3SignatureUtility.buildSignedRequest({
+    const { url } = await S3Signature.buildSignedRequest({
       ...baseRequest,
       path: `/my-bucket/${key}`,
       query: { tagging: '' },
@@ -87,7 +87,7 @@ describe('buildSignedRequest - object key encoding', () => {
   });
 
   test('a folder separator stays literal, so the key keeps its shape', async () => {
-    const { url } = await S3SignatureUtility.buildSignedRequest({
+    const { url } = await S3Signature.buildSignedRequest({
       ...baseRequest,
       path: '/my-bucket/photos/2024/report card.pdf',
     });
@@ -96,7 +96,7 @@ describe('buildSignedRequest - object key encoding', () => {
   });
 
   test('a key needing no encoding signs exactly as it did before', async () => {
-    const { url } = await S3SignatureUtility.buildSignedRequest({
+    const { url } = await S3Signature.buildSignedRequest({
       ...baseRequest,
       path: '/my-bucket/plain-name.txt',
     });

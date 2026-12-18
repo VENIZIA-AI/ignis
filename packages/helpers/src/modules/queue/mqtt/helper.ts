@@ -1,10 +1,10 @@
 import { HTTP } from '@/common/constants/http';
-import { ObjectUtility } from '@venizia/ignis-inversion';
-import { RedactUtility } from '@/common/redact';
+import { Value } from '@venizia/ignis-inversion';
+import { Redact } from '@/common/redact';
 import { BaseHelper } from '@/modules/base';
 import { getError } from '@/modules/error';
 import mqtt from 'mqtt';
-import { HookUtility } from '../common';
+import { QueueHook } from '../common';
 import { ExecutionFrames } from '@/modules/execution';
 
 /** Options for {@link MQTTClientHelper}. `onMessage` is required; `options` go to the `mqtt` client as-is. */
@@ -60,7 +60,7 @@ export class MQTTClientHelper extends BaseHelper {
       return;
     }
 
-    if (ObjectUtility.isEmpty({ value: this.url })) {
+    if (Value.isEmpty({ value: this.url })) {
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
         message: '[configure] Invalid url to configure mqtt client!',
@@ -72,13 +72,13 @@ export class MQTTClientHelper extends BaseHelper {
       .info(
         '[%s] Start configuring mqtt client | Url: %s | Options: %j',
         this.identifier,
-        RedactUtility.redactUrlCredentials({ url: this.url }),
-        RedactUtility.redactSecrets({ value: this.options }),
+        Redact.urlCredentials({ url: this.url }),
+        Redact.secrets({ value: this.options }),
       );
     this.client = this.createClient({ url: this.url, options: this.options });
 
     this.client.on('connect', () => {
-      HookUtility.invoke({
+      QueueHook.invoke({
         logger: this.logger,
         scope: 'onConnect',
         execution: () => {
@@ -88,7 +88,7 @@ export class MQTTClientHelper extends BaseHelper {
     });
 
     this.client.on('disconnect', () => {
-      HookUtility.invoke({
+      QueueHook.invoke({
         logger: this.logger,
         scope: 'onDisconnect',
         execution: () => {
@@ -98,7 +98,7 @@ export class MQTTClientHelper extends BaseHelper {
     });
 
     this.client.on('message', (topic, message) => {
-      HookUtility.invoke({
+      QueueHook.invoke({
         logger: this.logger,
         scope: 'onMessage',
         execution: () => {
@@ -112,7 +112,7 @@ export class MQTTClientHelper extends BaseHelper {
     });
 
     this.client.on('error', (error) => {
-      HookUtility.invoke({
+      QueueHook.invoke({
         logger: this.logger,
         scope: 'onError',
         execution: () => {
@@ -122,7 +122,7 @@ export class MQTTClientHelper extends BaseHelper {
     });
 
     this.client.on('close', (error?: Error) => {
-      HookUtility.invoke({
+      QueueHook.invoke({
         logger: this.logger,
         scope: 'onClose',
         execution: () => {

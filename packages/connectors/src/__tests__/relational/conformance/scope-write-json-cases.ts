@@ -1,4 +1,4 @@
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { describe, expect, test } from 'bun:test';
 import type { TScopeResolution } from './scope-resolution';
 
@@ -48,7 +48,7 @@ const A_ROWS: Array<IJsonRow> = [
 const SCOPE = { 'meta.merchantId': 'm-a' };
 
 const rejected = (task: Promise<unknown>) => {
-  return RejectionUtility.expectRejection({ task, message: /write refused by the access scope/ });
+  return Rejection.expect({ task, message: /write refused by the access scope/ });
 };
 
 export const defineScopeWriteJsonCases = (opts: {

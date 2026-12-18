@@ -1,4 +1,4 @@
-import { HTTP, ObjectUtility } from '@venizia/ignis-helpers/common';
+import { HTTP, Value } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import type {
   IExtraOptions,
@@ -18,7 +18,7 @@ import type {
 } from '@venizia/ignis-kernel';
 import {
   ReadPermissionRegistry,
-  DataRangeUtility,
+  DataRange,
   DEFAULT_LIMIT,
   DEFAULT_MAX_LIMIT,
   RepositoryOperationScopes,
@@ -408,7 +408,7 @@ export class ReadableRelationalRepository<
 
     return {
       data,
-      range: DataRangeUtility.buildDataRange({
+      range: DataRange.build({
         skip: mergedFilter.skip,
         offset: mergedFilter.offset,
         dataLength: data.length,
@@ -517,7 +517,7 @@ export class ReadableRelationalRepository<
 
       yield isKeyAdded
         ? page.map((row) => {
-            return ObjectUtility.omit({ source: row, keys: ['id'] });
+            return Value.omit({ source: row, keys: ['id'] });
           })
         : page;
 
@@ -592,7 +592,7 @@ export class ReadableRelationalRepository<
     // The includes only: `findOne` reads one row whatever the top-level `limit` says, so that one is not judged.
     this.assertFilterLimits({ filter: { include: mergedFilter.include }, scope: 'findOne' });
 
-    const queryOptions = ObjectUtility.omit({
+    const queryOptions = Value.omit({
       source: this.buildQuery({ filter: mergedFilter }),
       keys: ['limit'],
     });

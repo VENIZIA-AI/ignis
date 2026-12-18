@@ -1,6 +1,6 @@
 import { Defaults } from '@/common/constants';
 import pino from 'pino';
-import { LoggerConfigUtility } from '../common';
+import { LoggerConfig } from '../common';
 
 import { PINO_CUSTOM_LEVELS, type TPinoInstance } from './common';
 import { PinoDestination } from './destination';
@@ -15,7 +15,7 @@ export class PinoBackingLogger {
   static buildOptions() {
     return {
       name: Defaults.APPLICATION_NAME,
-      level: LoggerConfigUtility.resolveLevel({ configured: process.env.APP_ENV_LOGGER_LEVEL }),
+      level: LoggerConfig.resolveLevel({ configured: process.env.APP_ENV_LOGGER_LEVEL }),
       customLevels: PINO_CUSTOM_LEVELS,
     };
   }

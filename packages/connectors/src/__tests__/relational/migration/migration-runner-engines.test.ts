@@ -1,6 +1,6 @@
 import { type PGlite } from '@electric-sql/pglite';
 import { createClient } from '@libsql/client';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { afterEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { IRelationalDriver } from '@/relational/core/drivers';
 import { RelationalMigrationRunner } from '@/relational/core/migrations';
@@ -136,7 +136,7 @@ describe('the ledger on Postgres (PGlite)', () => {
 
     const runner = new RelationalMigrationRunner({ driver, ledger: { schema: 'audit' } });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: runner.run({
         migrations: [MIGRATIONS[0]!, { name: '0002_bad', sql: 'CREATE TABLE notes (id integer)' }],
       }),
@@ -165,7 +165,7 @@ describe('the ledger on Postgres for a role that cannot create schemas (PGlite)'
     const { client } = openPglite();
     await restrictedRole(client);
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: client.exec('CREATE SCHEMA IF NOT EXISTS public'),
       message: /permission denied for database/,
     });
@@ -191,7 +191,7 @@ describe('the ledger on Postgres for a role that cannot create schemas (PGlite)'
 
     const runner = new RelationalMigrationRunner({ driver, ledger: { schema: 'audit' } });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: runner.run({ migrations: MIGRATIONS }),
       message: /permission denied for database/,
     });

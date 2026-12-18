@@ -5,7 +5,7 @@ import type { TScopeResolution } from './scope-resolution';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { RepositoryErrorCodes, ScopeOperations } from '@venizia/ignis-kernel';
 import type { ITransaction, TScopeOperation } from '@venizia/ignis-kernel';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { describe, expect, spyOn, test } from 'bun:test';
 
 /**
@@ -131,7 +131,7 @@ export const defineUpsertCases = <TTransaction extends ITransaction>(
   }) => {
     const before = await opts.ctx.rawRows();
 
-    const error = await RejectionUtility.rejectionOf({ task: opts.task() });
+    const error = await Rejection.of({ task: opts.task() });
 
     expect(codeOf(error)).toBe(RepositoryErrorCodes.SCOPE_WRITE_DENIED);
     expect(statusOf(error)).toBe(403);
@@ -558,7 +558,7 @@ export const defineUpsertCases = <TTransaction extends ITransaction>(
         });
 
         try {
-          const error = await RejectionUtility.rejectionOf({
+          const error = await Rejection.of({
             task: ctx.items.upsert(refusal.opts(ctx)),
           });
 
@@ -582,7 +582,7 @@ export const defineUpsertCases = <TTransaction extends ITransaction>(
       const insert = spyOn(ctx.executor, 'insert');
 
       try {
-        const error = await RejectionUtility.rejectionOf({
+        const error = await Rejection.of({
           task: ctx.items.upsert({
             data: { merchantId: ME, code: 'N', value: 'x' },
             on: ctx.slugKey,

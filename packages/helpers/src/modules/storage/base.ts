@@ -1,4 +1,4 @@
-import { ObjectUtility } from '@venizia/ignis-inversion';
+import { Value } from '@venizia/ignis-inversion';
 import { ContentTypeTable, MimeTypes } from '@/common';
 import { BaseHelper } from '@/modules/base';
 import { getError } from '@/modules/error';
@@ -27,7 +27,7 @@ import {
   type IUploadResult,
   type TUploadNaming,
 } from './common';
-import { StorageUtility, StorageConcurrency, StorageErrors, StorageLimits } from './common';
+import { StorageResult, StorageConcurrency, StorageErrors, StorageLimits } from './common';
 
 /** Shared base for storage helpers: MIME lookup, name and path validation, and upload naming. Concrete helpers implement the backend calls. */
 export abstract class BaseStorageHelper extends BaseHelper implements IStorageHelper {
@@ -139,7 +139,7 @@ export abstract class BaseStorageHelper extends BaseHelper implements IStorageHe
     const { path: pathStr } = opts;
     const maxDepth = opts.maxDepth ?? BaseStorageHelper.DEFAULT_MAX_FOLDER_DEPTH;
 
-    if (typeof pathStr !== 'string' || !pathStr || ObjectUtility.isEmpty({ value: pathStr })) {
+    if (typeof pathStr !== 'string' || !pathStr || Value.isEmpty({ value: pathStr })) {
       this.logger.for(this.isValidKeyPath.name).error('Empty or invalid path provided');
 
       return false;
@@ -494,7 +494,7 @@ export abstract class BaseStorageHelper extends BaseHelper implements IStorageHe
   protected asStorageError(opts: IObjectLocation & { error: unknown; operation: string }): unknown {
     const { error, operation, bucket, object } = opts;
 
-    if (!StorageUtility.isNotFoundError({ error })) {
+    if (!StorageResult.isNotFoundError({ error })) {
       return error;
     }
 

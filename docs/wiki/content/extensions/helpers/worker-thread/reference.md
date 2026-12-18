@@ -154,7 +154,7 @@ The constructor always sets the logger scope to `BaseWorkerHelper.name`, so `opt
 
 The constructor calls `binding()` automatically. It throws `[binding] Invalid worker instance to bind event handlers` if `this.worker` is falsy.
 
-Every handler runs through `HookUtility.invoke`, which wraps the call in a `try/catch`. A synchronous throw inside a user handler is caught and logged as `"Hook execution FAILED | Error: %s"`, rather than crashing the process. Async rejections are settled the same way, via `Execution.fireAndForget`.
+Every handler runs through `QueueHook.invoke`, which wraps the call in a `try/catch`. A synchronous throw inside a user handler is caught and logged as `"Hook execution FAILED | Error: %s"`, rather than crashing the process. Async rejections are settled the same way, via `Execution.fireAndForget`.
 
 ### AbstractWorkerHelper (subclassing)
 
@@ -297,7 +297,7 @@ bus.onAfterPostMessage = opts => {
 };
 ```
 
-`postMessage` invokes `onBeforePostMessage` before the port write, if set. It invokes `onAfterPostMessage` after the write, if set. Both hooks run through the same `try/catch`-wrapped `HookUtility.invoke` used for the port event listeners.
+`postMessage` invokes `onBeforePostMessage` before the port write, if set. It invokes `onAfterPostMessage` after the write, if set. Both hooks run through the same `try/catch`-wrapped `QueueHook.invoke` used for the port event listeners.
 
 ### Sending transferable objects
 

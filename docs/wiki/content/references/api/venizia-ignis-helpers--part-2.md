@@ -144,7 +144,7 @@ export declare class ErrorPrettier {
     }): IErrorSummary;
     /** Resolved per call, not at module load, so a test passes a value instead of mutating the environment. */
     private static resolveFormat;
-    /** `JSON.stringify` throws on a cycle, and `format` runs inside the error handler - a throw there turns a handled failure into an unhandled one. `redactSecrets` breaks cycles on its own, but it is switched off by `APP_ENV_LOGGER_DO_REDACT=false`, so structural safety cannot lean on it. A repeated reference reads as `[Circular]` too: the first occurrence still carries the data. */
+    /** `JSON.stringify` throws on a cycle, and `format` runs inside the error handler - a throw there turns a handled failure into an unhandled one. `Redact.secrets` breaks cycles on its own, but it is switched off by `APP_ENV_LOGGER_DO_REDACT=false`, so structural safety cannot lean on it. A repeated reference reads as `[Circular]` too: the first occurrence still carries the data. */
     private static safeStringify;
     /** One line, so a log monitor keeps the error as ONE record instead of one per bullet. */
     private static renderJson;
@@ -375,31 +375,6 @@ export declare class HfLogger extends AbstractLogger {
 ```
 
 Source: `packages/helpers/src/modules/logger/hf/logger.ts`
-
-## `HookUtility`
-
-*class*
-
-Runs user-supplied hooks so a throw or rejection is logged and never breaks the caller.
-
-```ts
-export declare class HookUtility {
-    /** Fire-and-forget a hook from inside an event listener. Takes a thunk because `Execution.fireAndForget` takes a VALUE - a synchronous throw would escape the guard and, inside an emitter callback, take the process down. Rejections still route to the logger. */
-    static invoke(opts: {
-        logger: ILogger;
-        scope: string;
-        execution: () => TValueOrPromise<unknown>;
-    }): void;
-    /** Await a user-supplied hook, absorbing sync throws and rejections without breaking the caller's state machine. */
-    static execute(opts: {
-        logger: ILogger;
-        scope: string;
-        execution: () => TValueOrPromise<unknown>;
-    }): Promise<void>;
-}
-```
-
-Source: `packages/helpers/src/modules/queue/common/hook.ts`
 
 ## `IAESKeyringEntry`
 
@@ -1478,6 +1453,35 @@ Options for `RedisSentinelHelper`: connection props, lifecycle callbacks and an 
 
 ```ts
 export interface IRedisSentinelHelperOptions extends IRedisSentinelHelperProps, IRedisHelperCallbacks, IRedisModuleOption {
+}
+```
+
+Source: `packages/helpers/src/modules/redis/sentinel/types.ts`
+
+## `IRedisSentinelHelperProps`
+
+*interface*
+
+Connection settings for Redis behind Sentinel. Top-level `username` and `password` are the data nodes' (master and replica) credentials; everything Sentinel-specific is in `sentinel`. Precedence (low -> high): the helper defaults, `redisOptions`, then the first-class fields; an auth field left unset falls back to `redisOptions`.
+
+```ts
+export interface IRedisSentinelHelperProps extends IRedisCredentials {
+    name: string;
+    /** The monitored group, which side to read, the Sentinel processes' own credentials and their addresses. `username` and `password` here are the Sentinel processes' (ioredis `sentinelUsername`, `sentinelPassword`), never the data nodes'. */
+    sentinel: IRedisCredentials & {
+        /** The group name in sentinel.conf (`sentinel monitor <masterName> ...`). Maps to ioredis `name`. */
+        masterName: string;
+        /** Connect to the master or to a replica. @default RedisSentinelRoles.MASTER */
+        role?: TRedisSentinelRole;
+        nodes: IRedisNode[];
+    };
+    /** @default 0 */
+    database?: number;
+    /** @default true */
+    autoConnect?: boolean;
+    /** Reconnect attempts: `0` never reconnects, `-1` never gives up; any other value is refused. @default RedisDefaults.MAX_RETRY (5) */
+    maxRetry?: number;
+    redisOptions?: Partial<RedisOptions>;
 }
 ```
 

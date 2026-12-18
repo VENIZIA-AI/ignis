@@ -1,7 +1,7 @@
 import { BaseApplication } from '@/applications/base';
 import { SecretProviders, type TSecretRegistration } from '@venizia/ignis-helpers';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 
 /**
  * The system-envs provider always returns a non-empty bundle, but a `keys` mapping onto absent
@@ -44,7 +44,7 @@ describe('hydrateSecrets empty-bundle handling', () => {
       config: { path: { base: '', isStrict: false } },
     });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: app.hydrateSecrets(),
       message: /empty secret bundle/i,
     });

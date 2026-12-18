@@ -1,4 +1,4 @@
-import { ObjectUtility } from '@venizia/ignis-helpers/common';
+import { Value } from '@venizia/ignis-helpers/common';
 import type {
   ISearchCollectionDefinition,
   ISearchEmbedConfig,
@@ -42,7 +42,7 @@ const buildEmbedder = (opts: {
     });
   }
 
-  const providerConfig = ObjectUtility.omit({ source: embed.model, keys: ['name'] });
+  const providerConfig = Value.omit({ source: embed.model, keys: ['name'] });
   const documentTemplate = embed.from
     .map((item) => {
       return `{{doc.${item}}}`;

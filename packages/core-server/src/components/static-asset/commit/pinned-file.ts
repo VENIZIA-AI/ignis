@@ -1,5 +1,5 @@
 import {
-  StorageUtility,
+  StorageResult,
   type IFileStat,
   type IObjectLocation,
   type IStorageHelper,
@@ -52,7 +52,7 @@ export class StaticAssetPinnedFile {
 
     return {
       etag: stat.etag,
-      versionId: StorageUtility.realVersionId({ value: stat.versionId }),
+      versionId: StorageResult.realVersionId({ value: stat.versionId }),
     };
   }
 
@@ -69,8 +69,8 @@ export class StaticAssetPinnedFile {
       return stream;
     } catch (error) {
       if (
-        StorageUtility.isPreconditionFailedError({ error }) ||
-        StorageUtility.isNotFoundError({ error })
+        StorageResult.isPreconditionFailedError({ error }) ||
+        StorageResult.isNotFoundError({ error })
       ) {
         throw getError({ error: StaticAssetErrors.UPLOAD_CHANGED, cause: error });
       }

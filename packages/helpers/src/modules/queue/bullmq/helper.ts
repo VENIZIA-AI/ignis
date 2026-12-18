@@ -13,7 +13,7 @@ import type {
   Worker,
   WorkerOptions,
 } from 'bullmq';
-import { BullMQDefaults, BullQueueRoles, HookUtility, type TBullQueueRole } from '../common';
+import { BullMQDefaults, BullQueueRoles, QueueHook, type TBullQueueRole } from '../common';
 import { ExecutionFrames } from '@/modules/execution';
 
 /** The key BullMQ stores in a job's `opts` for the metadata block: not the payload, so `job.data` is what the producer added. */
@@ -445,7 +445,7 @@ export class BullMQHelper<
       'completed',
       ExecutionFrames.listener({
         handler: (job, result) => {
-          HookUtility.invoke({
+          QueueHook.invoke({
             logger: this.logger,
             scope: 'worker-completed',
             execution: () => {
@@ -460,7 +460,7 @@ export class BullMQHelper<
       'failed',
       ExecutionFrames.listener({
         handler: (job, reason) => {
-          HookUtility.invoke({
+          QueueHook.invoke({
             logger: this.logger,
             scope: 'worker-failed',
             execution: () => {

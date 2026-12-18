@@ -228,10 +228,10 @@ describe('Execution.fireAndForget logging a rejection', () => {
   /** A driver error carries the query it failed on: a log must not print the error's own fields. */
   const script = (opts: { logger: string }) => {
     return `import { Execution } from '@/modules/execution';
-    import { LogFormatUtility } from '@/modules/logger/formatting';
+    import { LogFormat } from '@/modules/logger/formatting';
     const deepSplat = {
       for: () => ({
-        error: (message, ...args) => console.error(LogFormatUtility.formatMessage({ message, args })),
+        error: (message, ...args) => console.error(LogFormat.message({ message, args })),
       }),
     };
     const failure = Object.assign(new TypeError('boom'), { query: 'SELECT secret-token' });

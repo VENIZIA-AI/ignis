@@ -11,7 +11,7 @@ import type { Env } from 'hono';
 import { MetadataRegistry } from '@venizia/ignis-kernel/metadata';
 import type { TClass } from '@venizia/ignis-helpers/common';
 import { getError, Toggle } from '@venizia/ignis-helpers/core';
-import { ResolverUtility } from '@venizia/ignis-inversion';
+import { Resolver } from '@venizia/ignis-inversion';
 import { BaseSearchEntity } from '@/search/core/models';
 import type { ISearchFieldDefinition } from '@/search/core/models';
 import { SearchEngineParams } from './engine-params';
@@ -20,9 +20,9 @@ import type { TSearchFriendlyMode } from './modes';
 import { SearchRawAccess } from './raw-access';
 import { SearchToggles } from './toggles';
 import type { ISearchRouteOptions } from './factory';
-import { SearchResponseUtility } from './response';
+import { SearchResponse } from './response';
 import type { ISearchLooseResponse } from './response';
-import { SearchSettingsUtility } from './settings';
+import { SearchConfig } from './settings';
 import type {
   ISearchFieldCatalog,
   ISearchResolvedQuery,
@@ -67,7 +67,7 @@ export interface ISearchResolvedOptions<
 }
 
 /** Reads every option of `SearchControllerFactory.build` in one place, applies its defaults and makes every cross-check. Throws `[scope] what | why`, so a bad definition never boots. */
-export class SearchControllerOptionsUtility {
+export class SearchControllerConfig {
   private static fail(opts: { scope: string; message: string }) {
     return getError({ message: `[${opts.scope}] ${opts.message}` });
   }
@@ -81,7 +81,7 @@ export class SearchControllerOptionsUtility {
     const entity = new entityClass();
 
     if (!(entity instanceof BaseSearchEntity)) {
-      throw SearchControllerOptionsUtility.fail({
+      throw SearchControllerConfig.fail({
         scope,
         message: `The model is not a search entity | model: ${entityClass.name} | extend BaseSearchEntity`,
       });
@@ -113,7 +113,7 @@ export class SearchControllerOptionsUtility {
     const headers = Toggle.pick(toggle, { name: `[${scope}] ${name}` })?.request?.headers;
 
     if (headers !== undefined && typeof headers.safeParse !== 'function') {
-      throw SearchControllerOptionsUtility.fail({
+      throw SearchControllerConfig.fail({
         scope,
         message: `${name}.request.headers must be a Zod object schema | write { use: true, request: { headers: z.object({ 'x-merchant-id': z.string() }) } }`,
       });
@@ -135,8 +135,8 @@ export class SearchControllerOptionsUtility {
     const dependencies = isMap ? Object.entries(inject) : [['inject', inject]];
 
     for (const [name, dependency] of dependencies) {
-      if (!ResolverUtility.isClass(dependency)) {
-        throw SearchControllerOptionsUtility.fail({
+      if (!Resolver.isClass(dependency)) {
+        throw SearchControllerConfig.fail({
           scope,
           message: `inject.${name} must be a class | write inject: { products: ProductRepository }`,
         });
@@ -152,7 +152,7 @@ export class SearchControllerOptionsUtility {
     const { scope, authenticate } = opts;
 
     if (authenticate === undefined || authenticate === null) {
-      throw SearchControllerOptionsUtility.fail({
+      throw SearchControllerConfig.fail({
         scope,
         message:
           'authenticate is required | write { strategies: [Authentication.STRATEGY_JWT] }, or { skip: true } to open the routes',
@@ -164,7 +164,7 @@ export class SearchControllerOptionsUtility {
     }
 
     if (!authenticate.strategies || authenticate.strategies.length === 0) {
-      throw SearchControllerOptionsUtility.fail({
+      throw SearchControllerConfig.fail({
         scope,
         message:
           'authenticate names no strategy | write { strategies: [Authentication.STRATEGY_JWT] }, or { skip: true } to open the routes',
@@ -193,13 +193,11 @@ export class SearchControllerOptionsUtility {
     }
 
     // The function's own types were checked where it was written; its result is checked on every request.
-    if (
-      SearchSettingsUtility.isFunctionOf<TSearchLooseFunction<RouteEnv, TExtra, Inject>>(source)
-    ) {
+    if (SearchConfig.isFunctionOf<TSearchLooseFunction<RouteEnv, TExtra, Inject>>(source)) {
       return source;
     }
 
-    return SearchSettingsUtility.assert({
+    return SearchConfig.assert({
       settings: source,
       scope: `${scope} | query.${isFixed ? 'fixed' : 'default'}`,
       catalog,
@@ -220,7 +218,7 @@ export class SearchControllerOptionsUtility {
     const { scope, options, entityClass } = opts;
     const { routes, query, response, hasScope } = options;
 
-    const authenticate = SearchControllerOptionsUtility.resolveAuthenticate({
+    const authenticate = SearchControllerConfig.resolveAuthenticate({
       scope,
       authenticate: options.authenticate,
     });
@@ -242,7 +240,7 @@ export class SearchControllerOptionsUtility {
     });
 
     if (hasScope && isMultiSearchOn) {
-      throw SearchControllerOptionsUtility.fail({
+      throw SearchControllerConfig.fail({
         scope,
         message:
           'A scoped search controller cannot serve multi-search | leave routes.multiSearch out',
@@ -259,14 +257,14 @@ export class SearchControllerOptionsUtility {
       isMultiSearchOn,
       requestHeaders: {
         search: isSearchOn
-          ? SearchControllerOptionsUtility.readHeaders({
+          ? SearchControllerConfig.readHeaders({
               scope,
               name: 'routes.search',
               toggle: routes.search,
             })
           : undefined,
         multiSearch: isMultiSearchOn
-          ? SearchControllerOptionsUtility.readHeaders({
+          ? SearchControllerConfig.readHeaders({
               scope,
               name: 'routes.multiSearch',
               toggle: routes.multiSearch,
@@ -287,26 +285,24 @@ export class SearchControllerOptionsUtility {
             : undefined;
 
     if (bypass !== undefined && serverOption !== undefined) {
-      throw SearchControllerOptionsUtility.fail({
+      throw SearchControllerConfig.fail({
         scope,
         message: `${serverOption} cannot be used with ${bypass} | it hands the engine its own parameters and returns its documents as they are, so the option would not apply`,
       });
     }
 
-    SearchControllerOptionsUtility.assertInject({ scope, inject: options.inject });
+    SearchControllerConfig.assertInject({ scope, inject: options.inject });
 
-    const catalog = SearchControllerOptionsUtility.readCatalog({ scope, entityClass });
+    const catalog = SearchControllerConfig.readCatalog({ scope, entityClass });
     const allowedTuning = new Set(Array.isArray(query?.allow?.tuning) ? query.allow.tuning : []);
 
     const normalize = query?.normalize;
 
     if (
       normalize !== undefined &&
-      !SearchSettingsUtility.isFunctionOf<TSearchLooseNormalize<RouteEnv, TExtra, Inject>>(
-        normalize,
-      )
+      !SearchConfig.isFunctionOf<TSearchLooseNormalize<RouteEnv, TExtra, Inject>>(normalize)
     ) {
-      throw SearchControllerOptionsUtility.fail({
+      throw SearchControllerConfig.fail({
         scope,
         message: 'query.normalize must be a function | write normalize: ({ text }) => text.trim()',
       });
@@ -319,14 +315,14 @@ export class SearchControllerOptionsUtility {
     ) {
       resolved.query = {
         normalize,
-        fixed: SearchControllerOptionsUtility.resolveSource<RouteEnv, TExtra, Inject>({
+        fixed: SearchControllerConfig.resolveSource<RouteEnv, TExtra, Inject>({
           scope,
           source: query.fixed,
           catalog,
           allowedTuning,
           isFixed: true,
         }),
-        default: SearchControllerOptionsUtility.resolveSource<RouteEnv, TExtra, Inject>({
+        default: SearchControllerConfig.resolveSource<RouteEnv, TExtra, Inject>({
           scope,
           source: query.default,
           catalog,
@@ -339,8 +335,8 @@ export class SearchControllerOptionsUtility {
     }
 
     if (SearchToggles.read({ scope, name: 'response', toggle: response })) {
-      if (!SearchResponseUtility.isResponse<RouteEnv, Inject>(response)) {
-        throw SearchControllerOptionsUtility.fail({
+      if (!SearchResponse.is<RouteEnv, Inject>(response)) {
+        throw SearchControllerConfig.fail({
           scope,
           message:
             'response needs a document schema and a transform function | write { use: true, document, transform }',

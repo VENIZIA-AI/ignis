@@ -1,5 +1,5 @@
 import type { Hook, OpenAPIHono } from '@hono/zod-openapi';
-import { DataRangeUtility } from '@/repositories/common/types';
+import { DataRange } from '@/repositories/common/types';
 import type { TDataRange } from '@/repositories/common/types';
 import type { TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { HTTP } from '@venizia/ignis-helpers/common';
@@ -152,7 +152,7 @@ export abstract class BaseRestController<
     if (range) {
       context.header(
         HTTP.Headers.CONTENT_RANGE,
-        DataRangeUtility.toContentRange({ range, count: payload.count }),
+        DataRange.toContentRange({ range, count: payload.count }),
       );
     }
 
@@ -207,13 +207,13 @@ export abstract class BaseRestController<
     const range =
       'range' in opts
         ? opts.range
-        : DataRangeUtility.buildDataRange({
+        : DataRange.build({
             offset: opts.offset,
             dataLength: count,
             total: opts.total,
           });
 
-    context.header(HTTP.Headers.CONTENT_RANGE, DataRangeUtility.toContentRange({ range, count }));
+    context.header(HTTP.Headers.CONTENT_RANGE, DataRange.toContentRange({ range, count }));
     context.header(HTTP.Headers.RESPONSE_COUNT_DATA, count.toString());
     context.header(HTTP.Headers.RESPONSE_FORMAT, ResponseFormats.ARRAY);
   }

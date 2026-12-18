@@ -23,10 +23,10 @@ import {
   type IStaticAssetRoute,
   type IStaticAssetRouteEnv,
   StaticAssetFeatures,
-  StaticAssetRouteUtility,
+  StaticAssetRoute,
 } from './context';
 import { StaticAssetDefinition } from './definition';
-import { StaticAssetLabelsUtility, UploadLabelsSchema } from './labels';
+import { StaticAssetLabel, UploadLabelsSchema } from './labels';
 import { MetaLinkRowSchema } from './objects';
 
 const MultipartBodySchema = z.object({
@@ -137,18 +137,18 @@ class StaticAssetUploadHandler {
 
   static async handle(opts: { ctx: TRouteContext; env: IStaticAssetRouteEnv }) {
     const { ctx, env } = opts;
-    const serverUpload = StaticAssetRouteUtility.requireFeature({
+    const serverUpload = StaticAssetRoute.requireFeature({
       value: env.serverUpload,
       feature: StaticAssetFeatures.SERVER_UPLOAD,
     });
-    const { bucket } = await StaticAssetRouteUtility.resolveTarget({ ctx, env });
+    const { bucket } = await StaticAssetRoute.resolveTarget({ ctx, env });
 
     // eslint-disable-next-line @venizia/prefer-promise-all -- the target is validated before the request body is read: an upload for a rejected target is never buffered
     const { files, fields } = await Multipart.read({
       context: ctx,
       maxFiles: serverUpload.maxFiles,
     });
-    const labels = StaticAssetLabelsUtility.parse({ fields });
+    const labels = StaticAssetLabel.parse({ fields });
     const folderPath = fields.folderPath || undefined;
 
     const uploadFiles: IUploadFile[] = files.map((file) => {

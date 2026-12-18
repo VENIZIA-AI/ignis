@@ -16,32 +16,32 @@ const MAX_COST = 31;
 const DEFAULT_COST = 10;
 
 /**
- * Storing and checking a credential (a password) over `Bun.password`. `hash` writes an argon2id hash (Bun's
+ * Storing and checking a credential (a password) over `Bun.password`. `create` writes an argon2id hash (Bun's
  * default parameters), or bcrypt when `algorithm: 'bcrypt'` asks for it (`$2b$`, 60 characters, the stored
  * format of the `bcrypt` package). `verify` reads every existing bcrypt and argon2 hash, whichever
- * algorithm `hash` wrote, so a stored password is never rehashed or migrated. Needs Bun: it throws on
+ * algorithm `create` wrote, so a stored password is never rehashed or migrated. Needs Bun: it throws on
  * another runtime.
  *
  * Passwords longer than 72 bytes are where Bun and the `bcrypt` package differ, and it only matters for
  * bcrypt. The package keeps only the first 72 bytes; Bun keeps all of them, by hashing a longer password
  * before bcrypt sees it. Two things follow, and they are the whole truth about "the same format":
  *
- * - A hash `hash` writes for a password longer than 72 bytes is read by Bun only. The `bcrypt` package
+ * - A hash `create` writes for a password longer than 72 bytes is read by Bun only. The `bcrypt` package
  *   cannot verify it, so rolling back to that package, or another service reading the same column, locks
  *   those users out. Up to 72 bytes the two read each other's hashes.
  * - A hash the `bcrypt` package wrote for a longer password fails a plain `Bun.password.verify` with the full
  *   password. `verify` therefore retries a bcrypt hash with the first 72 bytes when the password is longer.
- *   That retry is for the legacy hashes. A hash `hash` wrote never needs it, because Bun reads its own hash on
+ *   That retry is for the legacy hashes. A hash `create` wrote never needs it, because Bun reads its own hash on
  *   the first attempt. The retry has one price: a hash of a password of exactly 72 bytes also accepts that
  *   password followed by anything, the way bcrypt itself always has.
  */
-export class CredentialUtility {
+export class CredentialHash {
   /**
    * A hash of `password`: argon2id (Bun's default parameters), or bcrypt with `algorithm: 'bcrypt'`.
    * For bcrypt, `cost` (4 to 31) is the work factor, `2 ** cost` rounds. `cost` with argon2id
    * is refused rather than ignored: a caller who tuned a cost is told the default changed.
    */
-  static async hash(opts: {
+  static async create(opts: {
     password: string;
     /**
      * The hashing scheme.
@@ -56,24 +56,24 @@ export class CredentialUtility {
   }): Promise<string> {
     const { password, algorithm = DEFAULT_CREDENTIAL_ALGORITHM, cost } = opts;
 
-    CredentialUtility.assertBun({ caller: 'hash' });
+    CredentialHash.assertBun({ caller: 'create' });
 
     if (typeof password !== 'string' || password.length === 0) {
       throw getError({
-        message: '[CredentialUtility.hash] Invalid password | Expected a non-empty string',
+        message: '[CredentialHash.create] Invalid password | Expected a non-empty string',
       });
     }
 
     if (typeof algorithm !== 'string' || !CredentialAlgorithms.isValid(algorithm)) {
       throw getError({
-        message: `[CredentialUtility.hash] Invalid algorithm | Expected one of ${CredentialAlgorithms.values().join(', ')} | Got: ${String(algorithm)}`,
+        message: `[CredentialHash.create] Invalid algorithm | Expected one of ${CredentialAlgorithms.values().join(', ')} | Got: ${String(algorithm)}`,
       });
     }
 
     if (algorithm === CredentialAlgorithms.ARGON2ID) {
       if (cost !== undefined && cost !== null) {
         throw getError({
-          message: `[CredentialUtility.hash] Invalid cost | cost applies to bcrypt only | Pass algorithm: 'bcrypt' to keep a bcrypt cost, or drop cost for argon2id`,
+          message: `[CredentialHash.create] Invalid cost | cost applies to bcrypt only | Pass algorithm: 'bcrypt' to keep a bcrypt cost, or drop cost for argon2id`,
         });
       }
 
@@ -84,7 +84,7 @@ export class CredentialUtility {
 
     if (!Number.isInteger(bcryptCost) || bcryptCost < MIN_COST || bcryptCost > MAX_COST) {
       throw getError({
-        message: `[CredentialUtility.hash] Invalid cost | Expected an integer from ${MIN_COST} to ${MAX_COST} | Got: ${bcryptCost}`,
+        message: `[CredentialHash.create] Invalid cost | Expected an integer from ${MIN_COST} to ${MAX_COST} | Got: ${bcryptCost}`,
       });
     }
 
@@ -99,7 +99,7 @@ export class CredentialUtility {
   static async verify(opts: { password: string; hash: string }): Promise<boolean> {
     const { password, hash } = opts;
 
-    CredentialUtility.assertBun({ caller: 'verify' });
+    CredentialHash.assertBun({ caller: 'verify' });
 
     if (typeof password !== 'string' || password.length === 0) {
       return false;
@@ -109,7 +109,7 @@ export class CredentialUtility {
       return false;
     }
 
-    const matched = await CredentialUtility.verifyHash({ password, hash });
+    const matched = await CredentialHash.compare({ password, hash });
 
     if (matched || !BCRYPT_PREFIX.test(hash)) {
       return matched;
@@ -121,13 +121,13 @@ export class CredentialUtility {
       return false;
     }
 
-    return CredentialUtility.verifyHash({
+    return CredentialHash.compare({
       password: bytes.subarray(0, BCRYPT_MAX_PASSWORD_BYTES),
       hash,
     });
   }
 
-  private static async verifyHash(opts: {
+  private static async compare(opts: {
     password: string | Uint8Array;
     hash: string;
   }): Promise<boolean> {
@@ -140,8 +140,7 @@ export class CredentialUtility {
     } catch (error) {
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-        message:
-          '[CredentialUtility.verify] Invalid hash | The stored value is not a password hash',
+        message: '[CredentialHash.verify] Invalid hash | The stored value is not a password hash',
         cause: error,
       });
     }
@@ -151,7 +150,7 @@ export class CredentialUtility {
     if (typeof Bun === 'undefined') {
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-        message: `[CredentialUtility.${opts.caller}] Unsupported runtime | CredentialUtility needs Bun.password`,
+        message: `[CredentialHash.${opts.caller}] Unsupported runtime | CredentialHash needs Bun.password`,
       });
     }
   }

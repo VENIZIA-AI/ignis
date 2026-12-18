@@ -1,6 +1,6 @@
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { PGlite } from '@electric-sql/pglite';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   BaseAppErrorMiddleware,
@@ -129,7 +129,7 @@ describe('Postgres - a date column', () => {
   });
 
   test('refuses a bad value with a 400 that names the column', async () => {
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: find({ onDay: 'someday' }),
       message: /'onDay'/,
     });

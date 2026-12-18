@@ -3,7 +3,7 @@ import type { TArtifactCondition } from '@/helpers/inversion/common/types/artifa
 import { MetadataRegistry } from '@/helpers/inversion/registry';
 import { SingletonRealm } from '@/helpers/singleton-realm';
 import type { TClass } from '@venizia/ignis-helpers/common';
-import { ResolverUtility } from '@venizia/ignis-inversion';
+import { Resolver } from '@venizia/ignis-inversion';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import { ArtifactGroup } from './artifact-group';
 import type {
@@ -50,7 +50,7 @@ export class ArtifactIndexHelper extends BaseHelper {
     const targets = artifacts.list();
 
     for (const target of targets) {
-      if (!ResolverUtility.isClass<unknown>(target)) {
+      if (!Resolver.isClass<unknown>(target)) {
         continue;
       }
 

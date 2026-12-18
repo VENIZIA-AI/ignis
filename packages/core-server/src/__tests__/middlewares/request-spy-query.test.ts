@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
-import { RedactUtility } from '@venizia/ignis-helpers/common';
+import { Redact } from '@venizia/ignis-helpers/common';
 import type { ILogger } from '@venizia/ignis-helpers/core';
 import { RequestSpyMiddleware } from '@/middlewares/request-spy/request-spy.middleware';
 
@@ -36,7 +36,7 @@ const logRequest = async (url: string): Promise<string> => {
   return JSON.stringify(
     captured.map((args) => {
       return args.map((arg) => {
-        return RedactUtility.toJsonSafe({ value: arg });
+        return Redact.toJsonSafe({ value: arg });
       });
     }),
   );

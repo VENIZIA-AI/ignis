@@ -48,7 +48,7 @@ export declare abstract class AbstractSearchController<TEntity extends AbstractE
         isRawAllowed?: boolean;
         /** `request.body.extend` was given. */
         isBodyExtended?: boolean;
-        /** The `query` option, as `SearchControllerOptionsUtility.resolve` answers it. */
+        /** The `query` option, as `SearchControllerConfig.resolve` answers it. */
         querySettings?: ISearchResolvedQuery<RouteEnv, TExtra, Inject>;
         /** The `response` option when it is on. */
         responseTransform?: ISearchLooseResponse<RouteEnv, Inject>;
@@ -417,3 +417,137 @@ export interface ISearchSourceOptions<RouteEnv extends Env, TExtra extends objec
 ```
 
 Source: `packages/connectors/src/search/core/controllers/settings.ts`
+
+## `SearchConfig`
+
+*class*
+
+Reads, checks and merges the `query` settings of a search controller.
+
+```ts
+export declare class SearchConfig {
+    /**
+     * The trust boundary of a function option (`query.fixed`, `query.default`, `query.normalize`): the typed options erase the
+     * document and the engine here, and what the function returns is checked on every request.
+     */
+    static isFunctionOf<Fn extends (...args: never[]) => unknown>(value: unknown): value is Fn;
+    /** `statusCode` is set for what a request carries and for what a function source returns; a definition error leaves it unset, as every build error does. */
+    private static fail;
+    /** The values of `record` for `names`, in that order; `undefined` when `names` is empty or one of them has no value. */
+    private static toList;
+    /** A keyed list knob (`{ title: 1, sku: 0 }`) becomes the positional list of `names`; any other value passes. */
+    private static toKnob;
+    /**
+     * Checks one layer (`fixed` or `default`) against the model: only known settings; every field exists, is not hidden, and
+     * `queryBy` holds text fields; weights and keyed knobs name exactly the layer's `queryBy`; `order` and `tuning.sortBy` are not both given.
+     * A fixed tuning name that is also in `allow.tuning` is refused.
+     */
+    static assert(opts: {
+        settings: unknown;
+        scope: string;
+        catalog: ISearchFieldCatalog;
+        allowedTuning: ReadonlySet<string>;
+        isFixed: boolean;
+        statusCode?: number;
+    }): ISearchLooseSettings;
+    /** The sort names the engine defines itself: not fields of the model. */
+    static readonly ENGINE_SORT_NAMES: ReadonlySet<string>;
+    /**
+     * Every run of characters in a sort string that can be part of a field name: quotes are dropped, and whitespace, brackets,
+     * commas and the operators of an `_eval` split it. A name with a hyphen or a non-ASCII letter stays whole.
+     */
+    static sortTokens(opts: {
+        value: string;
+    }): string[];
+    /** The top-level entries of an engine sort string: a comma inside brackets or a quoted string does not split. */
+    static splitSortBy(opts: {
+        value: string;
+    }): string[];
+    /** The name an entry starts with: the run before the first `(`, `:` or whitespace, without quotes. */
+    static sortEntryName(opts: {
+        entry: string;
+    }): string;
+    /** A source's settings for this request: a value as it is, a function called with `{ context, input }` and its result checked like a definition. A function that throws, or returns what is not a valid shape, answers 500: the value is the server's. */
+    static resolveSource<RouteEnv extends Env = Env, TExtra extends object = {}, Inject extends TInjectMap = {}>(opts: {
+        source?: TSearchLooseSource<RouteEnv, TExtra, Inject>;
+        context: TRouteContext<RouteEnv>;
+        input: TTranslatableSearchInput & TExtra;
+        injected: TInjected<Inject>;
+        query: ISearchResolvedQuery<RouteEnv, TExtra, Inject>;
+        isFixed: boolean;
+    }): Promise<ISearchLooseSettings>;
+    /**
+     * Layers the settings of one request: `fixed`, else what the client sent (a tuning name only when allowed), else `default`,
+     * else the model's `defaultQueryBy`. A client value for a fixed setting is a 400. A keyed setting becomes the positional
+     * list of the request's `queryBy`; one that does not name every field is a 400 when it is fixed and dropped when it is a default.
+     * `serverTuning` is the part of `engineParams` the server chose.
+     */
+    static merge(opts: {
+        input: TTranslatableSearchInput;
+        fixed: ISearchLooseSettings;
+        defaults: ISearchLooseSettings;
+        catalog: ISearchFieldCatalog;
+    }): {
+        input: Record<string, unknown>;
+        serverTuning: Record<string, unknown>;
+        serverOrder?: string[];
+    };
+    /**
+     * The input with the query text `query.normalize` returned: `query` of a keyword or hybrid request, `queryText` of a
+     * semantic one. A request without text is left as it is. A throw, or a result that is not a string, answers 500: the
+     * function is the server's.
+     */
+    static normalize<RouteEnv extends Env = Env, TExtra extends object = {}, Inject extends TInjectMap = {}>(opts: {
+        query: ISearchResolvedQuery<RouteEnv, TExtra, Inject>;
+        context: TRouteContext<RouteEnv>;
+        input: TTranslatableSearchInput & TExtra;
+        injected: TInjected<Inject>;
+    }): Promise<TTranslatableSearchInput & TExtra>;
+    /**
+     * The input of a request with the controller's `query` settings applied. What the server chose is checked with the engine's
+     * own converter before the repository runs, so a bad value (`numTypos: -1`) is the server's 500 and not the client's 400.
+     * The result is parsed with `SearchInputSchema`, which also drops the keys `request.body.extend` added.
+     */
+    static apply<RouteEnv extends Env = Env, TExtra extends object = {}, Inject extends TInjectMap = {}>(opts: {
+        query: ISearchResolvedQuery<RouteEnv, TExtra, Inject>;
+        context: TRouteContext<RouteEnv>;
+        input: TSearchInput & TExtra;
+        injected: TInjected<Inject>;
+        dialect: ISearchQueryDialect;
+    }): Promise<TSearchInput>;
+}
+```
+
+Source: `packages/connectors/src/search/core/controllers/settings.ts`
+
+## `SearchControllerConfig`
+
+*class*
+
+Reads every option of `SearchControllerFactory.build` in one place, applies its defaults and makes every cross-check. Throws `[scope] what | why`, so a bad definition never boots.
+
+```ts
+export declare class SearchControllerConfig {
+    private static fail;
+    /** What the model says about its fields: names and types, the hidden ones, and `defaultQueryBy`. */
+    static readCatalog(opts: {
+        scope: string;
+        entityClass: TClass<AbstractEntity>;
+    }): ISearchFieldCatalog;
+    /** The `request.headers` schema of a route that is on, when it names one: it must be a Zod object schema. */
+    private static readHeaders;
+    /** `inject` names classes only: a key, an instance or an optional dependency is not declared here. */
+    private static assertInject;
+    /** `authenticate` is required: a route is open only by an explicit `{ skip: true }`. */
+    private static resolveAuthenticate;
+    /** One `query.fixed` or `query.default`: a function is kept for the request, a value is checked now. */
+    private static resolveSource;
+    static resolve<RouteEnv extends Env = Env, TExtra extends object = {}, Inject extends TInjectMap = {}>(opts: {
+        scope: string;
+        options: ISearchOptionsInput;
+        entityClass: TClass<AbstractEntity>;
+    }): ISearchResolvedOptions<RouteEnv, TExtra, Inject>;
+}
+```
+
+Source: `packages/connectors/src/search/core/controllers/options.ts`

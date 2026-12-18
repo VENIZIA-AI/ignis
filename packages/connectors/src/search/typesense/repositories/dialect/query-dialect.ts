@@ -8,7 +8,7 @@ import type {
   TTranslatableSearchInput,
 } from '@/search/core/repositories/common';
 import { SearchFilterOutcomes, SearchModes } from '@/search/core/repositories/common';
-import { SearchDialectUtility } from '@/search/core/repositories/common/dialect.utility';
+import { SearchDialect } from '@/search/core/repositories/common/dialect';
 import type { ITypesenseSearchQuery } from '@/search/typesense/repositories/common';
 import { Sorts, QueryOperators, type TFilter, type TWhere } from '@venizia/ignis-filter';
 import { BaseHelper, getError, Parser } from '@venizia/ignis-helpers/core';
@@ -336,7 +336,7 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
       query.sortBy = this.toOrderBy({ order, capabilities });
     }
 
-    // Native offset, not a page number. `SearchDialectUtility.toSearchPage` refuses a skip that is not a multiple of
+    // Native offset, not a page number. `SearchDialect.toPage` refuses a skip that is not a multiple of
     // limit, so `skip: 15, limit: 10` was rejected - a rule Typesense never imposed and one the
     // relational reference never had either (relational/.../filter.ts:283-287 passes skip straight
     // through to Drizzle). Exactly one pagination pair reaches the engine, because Typesense
@@ -357,7 +357,7 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
     }
 
     // An empty selection (`[]`, or an object with no `true`) selects nothing in particular: the engine returns whole documents, so no include list is sent.
-    const included = fields ? SearchDialectUtility.toFieldsCsv({ fields }) : '';
+    const included = fields ? SearchDialect.toFieldsCsv({ fields }) : '';
 
     if (included) {
       query.includeFields = included;
@@ -658,7 +658,7 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
       }
     }
 
-    return SearchDialectUtility.reduceCompiled({ clauses, isDisjunction: false, joiner: ' && ' });
+    return SearchDialect.reduceCompiled({ clauses, isDisjunction: false, joiner: ' && ' });
   }
 
   /** @see ISearchQueryDialect.canExpress */
@@ -669,7 +669,7 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
   /** @see ISearchQueryDialect.conjoin */
   conjoin(opts: { clauses: TCompiledWhere[] }): TCompiledWhere {
     const { clauses } = opts;
-    const combined = SearchDialectUtility.reduceCompiled({
+    const combined = SearchDialect.reduceCompiled({
       clauses,
       isDisjunction: false,
       joiner: ' && ',
@@ -680,7 +680,7 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
     return clauses.filter((clause) => {
       return clause.outcome === SearchFilterOutcomes.FILTER;
     }).length > 1
-      ? SearchDialectUtility.parenthesize({ compiled: combined })
+      ? SearchDialect.parenthesize({ compiled: combined })
       : combined;
   }
 
@@ -692,7 +692,7 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
   }
 
   fieldNotFoundError(opts: { clause: TRequestFilterClause; field: string }): Error {
-    return SearchDialectUtility.fieldNotFoundError({
+    return SearchDialect.fieldNotFoundError({
       field: opts.field,
       engine: ENGINE,
       method: opts.clause === 'order' ? 'toOrderBy' : 'compileWhere',
@@ -708,7 +708,7 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
       .map((entry) => {
         const { field, direction } = Sorts.parseEntry({ entry });
 
-        SearchDialectUtility.assertKnownField({
+        SearchDialect.assertKnownField({
           field,
           engine: ENGINE,
           capabilities,
@@ -743,8 +743,8 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
     // An empty member (`{}`) compiles to matchAll and the algebra absorbs it correctly: identity
     // under `and`, absorbing under `or`. Dropping it by string-length, as this once did, is what
     // turned `or: []` into "no constraint".
-    return SearchDialectUtility.parenthesize({
-      compiled: SearchDialectUtility.reduceCompiled({
+    return SearchDialect.parenthesize({
+      compiled: SearchDialect.reduceCompiled({
         clauses,
         isDisjunction,
         joiner: isDisjunction ? ' || ' : ' && ',
@@ -759,20 +759,20 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
   }): TCompiledWhere {
     const { field, value, capabilities } = opts;
 
-    SearchDialectUtility.assertKnownField({ field, engine: ENGINE, capabilities });
+    SearchDialect.assertKnownField({ field, engine: ENGINE, capabilities });
 
     if (Array.isArray(value)) {
       // Mirrors relational `buildValueCondition`: an empty IN-list can match nothing, so it is
       // absorbing false - NOT the malformed `field:=[]` this used to emit.
       return value.length === 0
         ? { outcome: SearchFilterOutcomes.MATCH_NONE }
-        : SearchDialectUtility.toFilterClause({
+        : SearchDialect.toFilterClause({
             filterBy: `${field}:=[${this.escapeArray({ field, value })}]`,
           });
     }
 
-    if (!SearchDialectUtility.isOperatorObject(value)) {
-      return SearchDialectUtility.toFilterClause({
+    if (!SearchDialect.isOperatorObject(value)) {
+      return SearchDialect.toFilterClause({
         filterBy: `${field}:=${this.escapeValue({ field, value })}`,
       });
     }
@@ -781,7 +781,7 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
       return this.compileOperatorClause({ field, op, value: opValue });
     });
 
-    const combined = SearchDialectUtility.reduceCompiled({
+    const combined = SearchDialect.reduceCompiled({
       clauses,
       isDisjunction: false,
       joiner: ' && ',
@@ -792,7 +792,7 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
     return clauses.filter((clause) => {
       return clause.outcome === SearchFilterOutcomes.FILTER;
     }).length > 1
-      ? SearchDialectUtility.parenthesize({ compiled: combined })
+      ? SearchDialect.parenthesize({ compiled: combined })
       : combined;
   }
 
@@ -805,13 +805,13 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
 
     switch (op) {
       case QueryOperators.EQ: {
-        return SearchDialectUtility.toFilterClause({
+        return SearchDialect.toFilterClause({
           filterBy: `${field}:=${this.escapeValue({ field, value })}`,
         });
       }
       case QueryOperators.NEQ:
       case QueryOperators.NE: {
-        return SearchDialectUtility.toFilterClause({
+        return SearchDialect.toFilterClause({
           filterBy: `${field}:!=${this.escapeValue({ field, value })}`,
         });
       }
@@ -828,7 +828,7 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
               NO_NULL_REASON,
             );
 
-          return SearchDialectUtility.throwUnsupportedOperator({
+          return SearchDialect.throwUnsupportedOperator({
             operator: op,
             field,
             engine: ENGINE,
@@ -836,7 +836,7 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
           });
         }
 
-        return SearchDialectUtility.toFilterClause({
+        return SearchDialect.toFilterClause({
           filterBy: `${field}:=${this.escapeValue({ field, value })}`,
         });
       }
@@ -852,7 +852,7 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
               NO_NULL_REASON,
             );
 
-          return SearchDialectUtility.throwUnsupportedOperator({
+          return SearchDialect.throwUnsupportedOperator({
             operator: op,
             field,
             engine: ENGINE,
@@ -860,27 +860,27 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
           });
         }
 
-        return SearchDialectUtility.toFilterClause({
+        return SearchDialect.toFilterClause({
           filterBy: `${field}:!=${this.escapeValue({ field, value })}`,
         });
       }
       case QueryOperators.GT: {
-        return SearchDialectUtility.toFilterClause({
+        return SearchDialect.toFilterClause({
           filterBy: `${field}:>${this.escapeValue({ field, value })}`,
         });
       }
       case QueryOperators.GTE: {
-        return SearchDialectUtility.toFilterClause({
+        return SearchDialect.toFilterClause({
           filterBy: `${field}:>=${this.escapeValue({ field, value })}`,
         });
       }
       case QueryOperators.LT: {
-        return SearchDialectUtility.toFilterClause({
+        return SearchDialect.toFilterClause({
           filterBy: `${field}:<${this.escapeValue({ field, value })}`,
         });
       }
       case QueryOperators.LTE: {
-        return SearchDialectUtility.toFilterClause({
+        return SearchDialect.toFilterClause({
           filterBy: `${field}:<=${this.escapeValue({ field, value })}`,
         });
       }
@@ -891,7 +891,7 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
           return { outcome: SearchFilterOutcomes.MATCH_NONE };
         }
 
-        return SearchDialectUtility.toFilterClause({
+        return SearchDialect.toFilterClause({
           filterBy: `${field}:=[${this.escapeArray({ field, value })}]`,
         });
       }
@@ -901,12 +901,12 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
           return { outcome: SearchFilterOutcomes.MATCH_ALL };
         }
 
-        return SearchDialectUtility.toFilterClause({
+        return SearchDialect.toFilterClause({
           filterBy: `${field}:!=[${this.escapeArray({ field, value })}]`,
         });
       }
       case QueryOperators.BETWEEN: {
-        return SearchDialectUtility.toFilterClause({
+        return SearchDialect.toFilterClause({
           filterBy: `${field}:[${this.escapeBetween({ field, value })}]`,
         });
       }
@@ -915,7 +915,7 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
         // range, but the rewrite is exact for any field that HAS a value.
         const [min, max] = this.assertBetweenTuple({ field, value });
 
-        return SearchDialectUtility.toFilterClause({
+        return SearchDialect.toFilterClause({
           filterBy: `(${field}:<${this.escapeValue({ field, value: min })} || ${field}:>${this.escapeValue({ field, value: max })})`,
         });
       }
@@ -932,7 +932,7 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
             NO_NULL_REASON,
           );
 
-        return SearchDialectUtility.throwUnsupportedOperator({
+        return SearchDialect.throwUnsupportedOperator({
           operator: op,
           field,
           engine: ENGINE,
@@ -944,7 +944,7 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
           .for(this.compileOperatorClause.name)
           .warn('Unsupported operator | operator: %s | field: %s | engine: %s', op, field, ENGINE);
 
-        return SearchDialectUtility.throwUnsupportedOperator({
+        return SearchDialect.throwUnsupportedOperator({
           operator: op,
           field,
           engine: ENGINE,

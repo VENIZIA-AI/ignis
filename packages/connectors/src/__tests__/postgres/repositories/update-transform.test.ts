@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { SQL } from 'drizzle-orm';
-import { DuckTypingUtility } from '@/common/internal';
+import { DuckTyping } from '@/common/internal';
 import type { TRelationalConnector } from '@/relational/postgres/drivers';
 import { jsonb, pgTable, PgDialect, serial, varchar } from 'drizzle-orm/pg-core';
 import { BasePostgresEntity } from '@/relational/postgres/models';
@@ -204,7 +204,7 @@ describe('PersistableRepository.updateBuilder (compatibility accessor)', () => {
  */
 /** The one verb the recording fake carries, stated as a guard so it can be handed over as a connector. */
 const isUpdateConnector = (value: unknown): value is TRelationalConnector => {
-  return DuckTypingUtility.hasMembers({ value, members: { update: 'function' } });
+  return DuckTyping.hasMembers({ value, members: { update: 'function' } });
 };
 
 describe('PersistableRepository.updateBy - the transform result reaches set()', () => {

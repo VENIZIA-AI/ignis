@@ -1,4 +1,4 @@
-import { ObjectUtility } from '@/common/utilities';
+import { Value } from '@/common/value';
 import { describe, expect, test } from 'bun:test';
 
 /**
@@ -9,74 +9,74 @@ import { describe, expect, test } from 'bun:test';
  * - `for...in` walks the prototype chain, so an object with an INHERITED key looked non-empty.
  * - `{ length: 0 }` is NOT empty - it has an own key - so duck-typing on `.length` is wrong.
  */
-describe('ObjectUtility.isEmpty', () => {
+describe('Value.isEmpty', () => {
   test('nothing at all', () => {
-    expect(ObjectUtility.isEmpty({ value: null })).toBe(true);
-    expect(ObjectUtility.isEmpty({ value: undefined })).toBe(true);
+    expect(Value.isEmpty({ value: null })).toBe(true);
+    expect(Value.isEmpty({ value: undefined })).toBe(true);
   });
 
   test('strings, by length', () => {
-    expect(ObjectUtility.isEmpty({ value: '' })).toBe(true);
-    expect(ObjectUtility.isEmpty({ value: ' ' })).toBe(false);
+    expect(Value.isEmpty({ value: '' })).toBe(true);
+    expect(Value.isEmpty({ value: ' ' })).toBe(false);
   });
 
   test('arrays and typed arrays, by length', () => {
-    expect(ObjectUtility.isEmpty({ value: [] })).toBe(true);
-    expect(ObjectUtility.isEmpty({ value: [1] })).toBe(false);
-    expect(ObjectUtility.isEmpty({ value: new Uint8Array(0) })).toBe(true);
+    expect(Value.isEmpty({ value: [] })).toBe(true);
+    expect(Value.isEmpty({ value: [1] })).toBe(false);
+    expect(Value.isEmpty({ value: new Uint8Array(0) })).toBe(true);
     // A DataView has no `length`, so even an empty one is not empty.
-    expect(ObjectUtility.isEmpty({ value: new DataView(new ArrayBuffer(0)) })).toBe(false);
-    expect(ObjectUtility.isEmpty({ value: Buffer.from('x') })).toBe(false);
+    expect(Value.isEmpty({ value: new DataView(new ArrayBuffer(0)) })).toBe(false);
+    expect(Value.isEmpty({ value: Buffer.from('x') })).toBe(false);
   });
 
   test('Map and Set, by size', () => {
-    expect(ObjectUtility.isEmpty({ value: new Map() })).toBe(true);
-    expect(ObjectUtility.isEmpty({ value: new Set([1]) })).toBe(false);
+    expect(Value.isEmpty({ value: new Map() })).toBe(true);
+    expect(Value.isEmpty({ value: new Set([1]) })).toBe(false);
   });
 
   /** What a plain `!value` gets wrong. */
   test('an empty object is empty, unlike `!value`', () => {
     const configured: object = {};
 
-    expect(ObjectUtility.isEmpty({ value: configured })).toBe(true);
+    expect(Value.isEmpty({ value: configured })).toBe(true);
     // The trap, spelled out: a falsy check calls this NON-empty and takes the other branch.
     expect(!configured).toBe(false);
   });
 
   /** What `for...in` gets wrong. */
   test('an inherited key does not make an object non-empty', () => {
-    expect(ObjectUtility.isEmpty({ value: Object.create({ inherited: 1 }) })).toBe(true);
+    expect(Value.isEmpty({ value: Object.create({ inherited: 1 }) })).toBe(true);
   });
 
   /** What duck-typing on `.length` gets wrong. */
   test('a plain object carrying `length` is judged by its keys', () => {
-    expect(ObjectUtility.isEmpty({ value: { length: 0 } })).toBe(false);
+    expect(Value.isEmpty({ value: { length: 0 } })).toBe(false);
   });
 
   test('a primitive holds no entries', () => {
-    expect(ObjectUtility.isEmpty({ value: 0 })).toBe(true);
-    expect(ObjectUtility.isEmpty({ value: true })).toBe(true);
+    expect(Value.isEmpty({ value: 0 })).toBe(true);
+    expect(Value.isEmpty({ value: true })).toBe(true);
   });
 
   test('an own key set to undefined still counts', () => {
-    expect(ObjectUtility.isEmpty({ value: { a: undefined } })).toBe(false);
+    expect(Value.isEmpty({ value: { a: undefined } })).toBe(false);
   });
 });
 
-describe('ObjectUtility.omit', () => {
+describe('Value.omit', () => {
   test('it keeps what is not named', () => {
-    expect(ObjectUtility.omit({ source: { a: 1, b: 2, c: 3 }, keys: ['a', 'c'] })).toEqual({
+    expect(Value.omit({ source: { a: 1, b: 2, c: 3 }, keys: ['a', 'c'] })).toEqual({
       b: 2,
     });
   });
 
   test('a key that is not there is not an error', () => {
-    expect(ObjectUtility.omit({ source: { a: 1 }, keys: ['zzz'] })).toEqual({ a: 1 });
+    expect(Value.omit({ source: { a: 1 }, keys: ['zzz'] })).toEqual({ a: 1 });
   });
 
   test('it copies rather than mutating', () => {
     const source = { a: 1, b: 2 };
-    ObjectUtility.omit({ source: source, keys: ['a'] });
+    Value.omit({ source: source, keys: ['a'] });
     expect(source).toEqual({ a: 1, b: 2 });
   });
 });

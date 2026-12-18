@@ -111,9 +111,9 @@ The declarations are on 4 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers--part-1#credentialalgorithms)
 
-## `CredentialUtility`
+## `CredentialHash`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers--part-1#credentialutility)
+*class* - [Declaration](/references/api/venizia-ignis-helpers--part-1#credentialhash)
 
 ## `D_STROKE_REPLACEMENTS`
 
@@ -186,10 +186,6 @@ The declarations are on 4 pages; each export below links to its own.
 ## `HfLogger`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers--part-2#hflogger)
-
-## `HookUtility`
-
-*class* - [Declaration](/references/api/venizia-ignis-helpers--part-2#hookutility)
 
 ## `IAESKeyringEntry`
 
@@ -381,7 +377,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `IRedisSentinelHelperProps`
 
-*interface* - [Declaration](/references/api/venizia-ignis-helpers--part-3#iredissentinelhelperprops)
+*interface* - [Declaration](/references/api/venizia-ignis-helpers--part-2#iredissentinelhelperprops)
 
 ## `IRedisSet`
 
@@ -527,13 +523,13 @@ The declarations are on 4 pages; each export below links to its own.
 
 *const* - [Declaration](/references/api/venizia-ignis-helpers--part-3#leading-or-trailing-hyphens-pattern)
 
-## `LogFormatUtility`
+## `LogFormat`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers--part-3#logformatutility)
+*class* - [Declaration](/references/api/venizia-ignis-helpers--part-3#logformat)
 
-## `LoggerConfigUtility`
+## `LoggerConfig`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers--part-3#loggerconfigutility)
+*class* - [Declaration](/references/api/venizia-ignis-helpers--part-3#loggerconfig)
 
 ## `LoggerDebugGate`
 
@@ -595,6 +591,10 @@ The declarations are on 4 pages; each export below links to its own.
 
 *type* - [Declaration](/references/api/venizia-ignis-helpers--part-3#propswithchildren)
 
+## `QueueHook`
+
+*class* - [Declaration](/references/api/venizia-ignis-helpers--part-3#queuehook)
+
 ## `QueueStatuses`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers--part-3#queuestatuses)
@@ -613,7 +613,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `RedisConnection`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers--part-4#redisconnection)
+*class* - [Declaration](/references/api/venizia-ignis-helpers--part-3#redisconnection)
 
 ## `RedisDefaults`
 
@@ -695,13 +695,13 @@ The declarations are on 4 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers--part-4#storagepresignlimits)
 
+## `StorageResult`
+
+*class* - [Declaration](/references/api/venizia-ignis-helpers--part-4#storageresult)
+
 ## `StorageTypes`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers--part-4#storagetypes)
-
-## `StorageUtility`
-
-*class* - [Declaration](/references/api/venizia-ignis-helpers--part-4#storageutility)
 
 ## `SystemEnvHelper`
 
@@ -1044,18 +1044,17 @@ The declarations are on 4 pages; each export below links to its own.
 - `NativeFetchNetworkRequest` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `NativeTemporalAdapter` from [`@venizia/ignis-helpers/temporal`](/references/api/venizia-ignis-helpers-temporal)
 - `NumericUidHelper` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
-- `ObjectUtility` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `OpaqueUidHelper` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `Parser` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `QueryString` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `QueryStringNestedModes` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `QueryStringNullishModes` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `QueryStringSeparators` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `Redact` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `REDACTED` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
-- `RedactUtility` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `RequestIdGenerator` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `RequestReader` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
-- `ResolverUtility` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
+- `Resolver` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `Retry` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `RetryBackoffStrategies` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `RetryJitterModes` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
@@ -1170,5 +1169,6 @@ The declarations are on 4 pages; each export below links to its own.
 - `UuidV4Generator` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `UuidV5Generator` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `UuidV7Generator` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `Value` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `ValueOptional` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `ValueOptionalExcept` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)

@@ -7,7 +7,7 @@
 import { AbstractEntity, MetadataRegistry } from '@venizia/ignis-kernel';
 import { afterEach, describe, expect, test, beforeEach, afterAll } from 'bun:test';
 import { pgTable, serial, text } from 'drizzle-orm/pg-core';
-import { ScopeFilterUtility } from '@/common';
+import { ScopeFilter } from '@/common';
 import { BaseSearchEntity } from '@/search/core/models';
 import { useExecutionRunner } from '../testing/execution-runner';
 
@@ -51,7 +51,7 @@ afterAll(() => {
   return useExecutionRunner({ isInstalled: false });
 });
 
-describe('ScopeFilterUtility.assertScopeFilterSupported', () => {
+describe('ScopeFilter.assertSupported', () => {
   afterEach(() => {
     registry.models.reset();
   });
@@ -62,7 +62,7 @@ describe('ScopeFilterUtility.assertScopeFilterSupported', () => {
     register({ name: 'SearchOrder', target: SearchOrder, withScopeFilter: false });
 
     expect(() => {
-      return ScopeFilterUtility.assertScopeFilterSupported({});
+      return ScopeFilter.assertSupported({});
     }).not.toThrow();
   });
 
@@ -70,7 +70,7 @@ describe('ScopeFilterUtility.assertScopeFilterSupported', () => {
     register({ name: 'Order', target: RelationalOrder, withScopeFilter: true });
 
     expect(() => {
-      return ScopeFilterUtility.assertScopeFilterSupported({});
+      return ScopeFilter.assertSupported({});
     }).not.toThrow();
   });
 
@@ -78,7 +78,7 @@ describe('ScopeFilterUtility.assertScopeFilterSupported', () => {
     register({ name: 'SearchOrder', target: SearchOrder, withScopeFilter: true });
 
     expect(() => {
-      return ScopeFilterUtility.assertScopeFilterSupported({});
+      return ScopeFilter.assertSupported({});
     }).toThrow(/SearchOrder/);
   });
 
@@ -88,7 +88,7 @@ describe('ScopeFilterUtility.assertScopeFilterSupported', () => {
     register({ name: 'SearchOrder', target: SearchOrder, withScopeFilter: true });
 
     expect(() => {
-      return ScopeFilterUtility.assertScopeFilterSupported({});
+      return ScopeFilter.assertSupported({});
     }).toThrow(/search-backed/);
   });
 
@@ -97,7 +97,7 @@ describe('ScopeFilterUtility.assertScopeFilterSupported', () => {
     register({ name: 'Order', target: RelationalOrder, withScopeFilter: true });
 
     expect(() => {
-      return ScopeFilterUtility.assertScopeFilterSupported({});
+      return ScopeFilter.assertSupported({});
     }).toThrow(/ExecutionRunner\.install\(\)/);
   });
 
@@ -108,12 +108,12 @@ describe('ScopeFilterUtility.assertScopeFilterSupported', () => {
     register({ name: 'SearchOrder', target: SearchOrder, withScopeFilter: true });
 
     expect(() => {
-      return ScopeFilterUtility.assertScopeFilterSupported({});
+      return ScopeFilter.assertSupported({});
     }).toThrow(/search-backed/);
   });
 });
 
-describe('ScopeFilterUtility.assertScopeFilterSupported - the write guard settings', () => {
+describe('ScopeFilter.assertSupported - the write guard settings', () => {
   const ordersTable = pgTable('boot_guard_orders', {
     id: serial('id').primaryKey(),
     merchantId: text('merchant_id'),
@@ -152,7 +152,7 @@ describe('ScopeFilterUtility.assertScopeFilterSupported - the write guard settin
     registerGuarded({ columns: ['merchantId'] });
 
     expect(() => {
-      return ScopeFilterUtility.assertScopeFilterSupported({});
+      return ScopeFilter.assertSupported({});
     }).not.toThrow();
   });
 
@@ -160,7 +160,7 @@ describe('ScopeFilterUtility.assertScopeFilterSupported - the write guard settin
     registerGuarded({ columns: ['merchantId', 'tenantId'] });
 
     expect(() => {
-      return ScopeFilterUtility.assertScopeFilterSupported({});
+      return ScopeFilter.assertSupported({});
     }).toThrow(/GuardedOrder.*tenantId/);
   });
 
@@ -168,7 +168,7 @@ describe('ScopeFilterUtility.assertScopeFilterSupported - the write guard settin
     registerGuarded({ columns: [] });
 
     expect(() => {
-      return ScopeFilterUtility.assertScopeFilterSupported({});
+      return ScopeFilter.assertSupported({});
     }).toThrow(/non-empty list/);
   });
 
@@ -176,19 +176,19 @@ describe('ScopeFilterUtility.assertScopeFilterSupported - the write guard settin
     registerGuarded({ write: { mode: 'ignore' } });
 
     expect(() => {
-      return ScopeFilterUtility.assertScopeFilterSupported({});
+      return ScopeFilter.assertSupported({});
     }).toThrow(/write\.mode 'ignore'/);
   });
 
   test('reject and assign pass', () => {
     registerGuarded({ write: { mode: 'assign' } });
     expect(() => {
-      return ScopeFilterUtility.assertScopeFilterSupported({});
+      return ScopeFilter.assertSupported({});
     }).not.toThrow();
 
     registerGuarded({ write: { mode: 'reject' } });
     expect(() => {
-      return ScopeFilterUtility.assertScopeFilterSupported({});
+      return ScopeFilter.assertSupported({});
     }).not.toThrow();
   });
 });

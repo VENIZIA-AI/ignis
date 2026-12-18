@@ -264,7 +264,7 @@ Details for the table:
 - `requireEncryption: true` disconnects a client that skips the handshake, with code `4004`.
 - `handshake.fn` returns `null` or `false` to reject.
 
-- **Three callbacks run through `HookUtility.invoke()`:** `clientConnectedFn`, `clientDisconnectedFn`, and `messageHandler`. A throw or a rejection there is caught and logged, and nothing else changes.
+- **Three callbacks run through `QueueHook.invoke()`:** `clientConnectedFn`, `clientDisconnectedFn`, and `messageHandler`. A throw or a rejection there is caught and logged, and nothing else changes.
 - **The other three fail differently.** They sit on the connection's own promise chain, so a failure has a visible consequence for the client.
 
 | Callback | On throw or rejection |
@@ -384,7 +384,7 @@ Routes an incoming message:
 - `authenticate`: delegates to `handleAuthenticate()`.
 - Any other event, when the client is not `AUTHENTICATED`: sends `{ event: 'error', data: { message: 'Not authenticated' } }`.
 - `join` / `leave`: delegate to the internal room handlers.
-- Everything else: delegates to `messageHandler` via `HookUtility.invoke()`, if configured; otherwise logged at `debug` and dropped.
+- Everything else: delegates to `messageHandler` via `QueueHook.invoke()`, if configured; otherwise logged at `debug` and dropped.
 
 ### `onClientDisconnect()`
 

@@ -1010,7 +1010,7 @@ Used for `relations` on `BaseEntity` - store a function that returns the relatio
 
 `Source ->` [`packages/kernel/src/models/common/schemas.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/models/common/schemas.ts)
 
-These are static methods of `OpenApiSchemas`, `OpenApiResponses` and `ModelUtility`. The old function names are no longer exported; `bun run devz codemod namespace-functions --write` moves a call of an old name to the class form.
+These are static methods of `OpenApiSchemas`, `OpenApiResponses` and `EntityId`. The old function names are no longer exported; `bun run devz codemod namespace-functions --write` moves a call of an old name to the class form.
 
 ### `OpenApiSchemas.idParams`
 
@@ -1074,12 +1074,12 @@ There are two distinct `getIdType`s in the framework - do not confuse them.
 
 | Aspect | Neutral instance method | Relational utility function |
 |---|---|---|
-| Name | `AbstractEntity.getIdType()` | `RelationalEntityUtility.getIdType()` |
+| Name | `AbstractEntity.getIdType()` | `RelationalEntity.getIdType()` |
 | Signature | `getIdType(): TIdSchemaType` | `getIdType<T extends TTableSchemaWithId>(opts: { entity: T }): string` |
 | Returns | `'string'` \| `'number'` | The id column's `dataType`, or `'unknown'` |
 
 - **Neutral instance method.** Declared in [`base/models/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/models/base.ts). Every engine's entity has it at the entity level, and `OpenApiSchemas.idParams` uses it to build the right Zod schema for path parameters.
-- **Relational utility function.** Declared in [`connectors/relational/core/models/entity-utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/entity-utility.ts). It works for every relational engine: it inspects a Drizzle table schema's `id` column and returns its `dataType`, or `'unknown'` if not determinable.
+- **Relational utility function.** Declared in [`connectors/relational/core/models/relational-entity.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/relational-entity.ts). It works for every relational engine: it inspects a Drizzle table schema's `id` column and returns its `dataType`, or `'unknown'` if not determinable.
 
 ```typescript
 // Neutral - instance method (default 'string'; BaseEntity overrides based on the column)
@@ -1087,8 +1087,8 @@ const entity = new User();
 entity.getIdType(); // 'string' | 'number'
 
 // Relational connectors - standalone utility inspecting a raw Drizzle schema
-import { RelationalEntityUtility } from '@venizia/ignis-connectors/postgres';
-RelationalEntityUtility.getIdType({ entity: User.schema }); // the id column's dataType, such as 'number' or 'bigint'
+import { RelationalEntity } from '@venizia/ignis-connectors/postgres';
+RelationalEntity.getIdType({ entity: User.schema }); // the id column's dataType, such as 'number' or 'bigint'
 ```
 
 ## See also

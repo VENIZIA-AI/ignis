@@ -74,7 +74,7 @@ Text color follows the [Color](./reference#color) rules, and `pino-pretty` still
 Identical by construction:
 
 - the `[Scope] ` message prefix
-- args formatting through `LogFormatUtility.formatMessage` - deep inspection plus secret redaction; a `token` field renders `[REDACTED]` on pino exactly as on winston
+- args formatting through `LogFormat.message` - deep inspection plus secret redaction; a `token` field renders `[REDACTED]` on pino exactly as on winston
 - the level vocabulary and floor semantics
 - the `DEBUG` gate on `debug()`
 

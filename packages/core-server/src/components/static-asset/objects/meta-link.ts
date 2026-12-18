@@ -5,7 +5,7 @@ import type {
   IStorageHelper,
   IUploadResult,
 } from '@venizia/ignis-helpers';
-import { ResolverUtility } from '@venizia/ignis-helpers/common';
+import { Resolver } from '@venizia/ignis-helpers/common';
 import type { TMetaLink, TMetaLinkCompatibleSchema } from '../models';
 import type { TMetaLinkConfig, TStaticAssetStorageType, TStaticAssetUploadLabels } from '../common';
 
@@ -69,7 +69,7 @@ export class StaticAssetMetaLink {
     }
 
     // Resolved per call so an application that swaps the repository is not pinned to the first one.
-    const repository = await ResolverUtility.resolveValueAsync({ value: metaLink.repository });
+    const repository = await Resolver.resolveValueAsync({ value: metaLink.repository });
     const created = await repository.create({
       data: {
         bucketName: uploadResult.bucket.name,
@@ -108,7 +108,7 @@ export class StaticAssetMetaLink {
   }): Promise<{ count: number; data: TMetaLink[] }> {
     const { metaLink, helper, bucket, object, link, fileStat } = opts;
 
-    const repository = await ResolverUtility.resolveValueAsync({ value: metaLink.repository });
+    const repository = await Resolver.resolveValueAsync({ value: metaLink.repository });
     const { mimetype, size, etag, isSynced } = StaticAssetMetaLink.buildStoredObjectFacts({
       helper,
       object,

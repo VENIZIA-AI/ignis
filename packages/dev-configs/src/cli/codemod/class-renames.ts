@@ -8,9 +8,10 @@ const USAGE = `Usage: devz codemod class-renames [paths...] [--write [--all] | -
 Renames the exports IGNIS renamed, at the import and at every use in the file: the zod schemas and types renamed
 with the naming rules (such as trackableHeaders to TrackableHeadersSchema), and the classes RetryHelper
 and RetryUtility (@venizia/ignis-helpers) become Retry (with its members executeWithRetry, executeWithRetryUntil,
-computeBackoffDelayMs and isRetryTimeoutError renamed run, until, delayOf and isTimeout), CredentialHelper becomes CredentialUtility,
-RejectionHelper and SpawnHelper (@venizia/dev-configs/testing) become RejectionUtility and SpawnUtility. One
-table, in this file; a later rename adds a row.
+computeBackoffDelayMs and isRetryTimeoutError renamed run, until, delayOf and isTimeout), CredentialHelper and CredentialUtility
+become CredentialHash, RejectionHelper and RejectionUtility become Rejection, SpawnHelper and SpawnUtility become Spawn
+(@venizia/dev-configs/testing), and the other public classes named Utility lose the word (RedactUtility is Redact, and so on),
+with the members that repeated their class name shortened. One table, in this file; a later rename adds a row.
 
 It reads TypeScript files (.ts, .tsx, .mts, .cts): a named import or re-export from the package that owns
 the class is renamed, and so is each use of the name it brought in (an aliased import, "Old as Alias", keeps
@@ -65,6 +66,9 @@ export interface IClassRename {
 const HELPERS = ['@venizia/ignis-helpers', '@venizia/ignis'];
 const TESTING = ['@venizia/dev-configs/testing'];
 const KERNEL = ['@venizia/ignis-kernel', '@venizia/ignis'];
+const INVERSION = ['@venizia/ignis-inversion', ...HELPERS];
+const CONNECTORS = ['@venizia/ignis-connectors'];
+const IGNIS = ['@venizia/ignis'];
 /** `@venizia/ignis` is core-server; its components also sit on sub-paths such as `/mail` and `/static-asset`. */
 const CORE_SERVER = ['@venizia/ignis'];
 
@@ -75,6 +79,10 @@ const RETRY_MEMBERS = {
   computeBackoffDelayMs: 'delayOf',
   isRetryTimeoutError: 'isTimeout',
 };
+
+const CREDENTIAL_MEMBERS = { hash: 'create' };
+const REJECTION_MEMBERS = { rejectionOf: 'of', expectRejection: 'expect' };
+const SPAWN_MEMBERS = { spawnSyncBounded: 'syncBounded' };
 
 /** The members each class lost its `Utility` name with: a member keeps its meaning, only the word changes. */
 const ECHO_MEMBERS = { toSafeEcho: 'safe', toSafeText: 'text' };
@@ -88,7 +96,19 @@ const TIMING_MEMBERS = { executeWithMeasure: 'measure', getSeconds: 'seconds' };
 /** The renamed classes: add a row for the next rename. */
 export class ClassRenameTable {
   static readonly ROWS: ReadonlyArray<IClassRename> = [
-    { oldName: 'CredentialHelper', newName: 'CredentialUtility', packages: HELPERS },
+    // The Utility row comes first for the three classes below: `--reverse` takes the first row for a new name, and 0.5.0 exports the Utility name.
+    {
+      oldName: 'CredentialUtility',
+      newName: 'CredentialHash',
+      packages: HELPERS,
+      members: CREDENTIAL_MEMBERS,
+    },
+    {
+      oldName: 'CredentialHelper',
+      newName: 'CredentialHash',
+      packages: HELPERS,
+      members: CREDENTIAL_MEMBERS,
+    },
     // The core-server classes of the `utilities` folders, renamed by role. `@venizia/ignis` re-exports them.
     { oldName: 'MailMimeUtility', newName: 'MailMime', packages: CORE_SERVER },
     { oldName: 'MailTypeUtility', newName: 'MailGuard', packages: CORE_SERVER },
@@ -114,8 +134,20 @@ export class ClassRenameTable {
     // RetryUtility first: `--reverse` takes the first row for `Retry`, and 0.5.0 exports RetryUtility, not RetryHelper.
     { oldName: 'RetryUtility', newName: 'Retry', packages: HELPERS, members: RETRY_MEMBERS },
     { oldName: 'RetryHelper', newName: 'Retry', packages: HELPERS, members: RETRY_MEMBERS },
-    { oldName: 'RejectionHelper', newName: 'RejectionUtility', packages: TESTING },
-    { oldName: 'SpawnHelper', newName: 'SpawnUtility', packages: TESTING },
+    {
+      oldName: 'RejectionUtility',
+      newName: 'Rejection',
+      packages: TESTING,
+      members: REJECTION_MEMBERS,
+    },
+    {
+      oldName: 'RejectionHelper',
+      newName: 'Rejection',
+      packages: TESTING,
+      members: REJECTION_MEMBERS,
+    },
+    { oldName: 'SpawnUtility', newName: 'Spawn', packages: TESTING, members: SPAWN_MEMBERS },
+    { oldName: 'SpawnHelper', newName: 'Spawn', packages: TESTING, members: SPAWN_MEMBERS },
     { oldName: 'trackableHeaders', newName: 'TrackableHeadersSchema', packages: KERNEL },
     { oldName: 'countableHeaders', newName: 'CountableHeadersSchema', packages: KERNEL },
     { oldName: 'defaultRequestHeaders', newName: 'DefaultRequestHeadersSchema', packages: KERNEL },
@@ -170,6 +202,84 @@ export class ClassRenameTable {
     },
     { oldName: 'SystemEnvsHelper', newName: 'SystemEnvHelper', packages: HELPERS },
     { oldName: 'IWebSocketServerOptions', newName: 'TWebSocketServerOptions', packages: HELPERS },
+    { oldName: 'ObjectUtility', newName: 'Value', packages: INVERSION },
+    {
+      oldName: 'ResolverUtility',
+      newName: 'Resolver',
+      packages: ['@venizia/ignis-kernel', ...INVERSION],
+    },
+    {
+      oldName: 'DataRangeUtility',
+      newName: 'DataRange',
+      packages: KERNEL,
+      members: { buildDataRange: 'build' },
+    },
+    {
+      oldName: 'ContextUtility',
+      newName: 'TypedContext',
+      packages: KERNEL,
+      members: { asTypedContext: 'as' },
+    },
+    {
+      oldName: 'ModelUtility',
+      newName: 'EntityId',
+      packages: KERNEL,
+      members: { toEntityId: 'from' },
+    },
+    { oldName: 'InjectableUtility', newName: 'InjectableConfig', packages: KERNEL },
+    {
+      oldName: 'RedactUtility',
+      newName: 'Redact',
+      packages: HELPERS,
+      members: { redactSecrets: 'secrets', redactUrlCredentials: 'urlCredentials' },
+    },
+    { oldName: 'HookUtility', newName: 'QueueHook', packages: HELPERS },
+    { oldName: 'LoggerConfigUtility', newName: 'LoggerConfig', packages: HELPERS },
+    {
+      oldName: 'LogFormatUtility',
+      newName: 'LogFormat',
+      packages: HELPERS,
+      members: { formatMessage: 'message' },
+    },
+    { oldName: 'StorageUtility', newName: 'StorageResult', packages: HELPERS },
+    {
+      oldName: 'JsonPathUtility',
+      newName: 'JsonPath',
+      packages: CONNECTORS,
+      members: {
+        isJsonPath: 'is',
+        parseJsonPath: 'parse',
+        validateJsonPathComponents: 'validateComponents',
+        validateJsonColumnType: 'validateColumnType',
+      },
+    },
+    { oldName: 'RelationalEntityUtility', newName: 'RelationalEntity', packages: CONNECTORS },
+    {
+      oldName: 'ScopeFilterUtility',
+      newName: 'ScopeFilter',
+      packages: CONNECTORS,
+      members: { assertScopeFilterSupported: 'assertSupported' },
+    },
+    {
+      oldName: 'SearchQueryParamsUtility',
+      newName: 'SearchQuery',
+      packages: CONNECTORS,
+      members: { toSearchQueryParams: 'from' },
+    },
+    { oldName: 'SearchSettingsUtility', newName: 'SearchConfig', packages: CONNECTORS },
+    {
+      oldName: 'SearchControllerOptionsUtility',
+      newName: 'SearchControllerConfig',
+      packages: CONNECTORS,
+    },
+    {
+      oldName: 'SearchResponseUtility',
+      newName: 'SearchResponse',
+      packages: CONNECTORS,
+      members: { isResponse: 'is' },
+    },
+    { oldName: 'GrpcStatusUtility', newName: 'GrpcStatus', packages: IGNIS },
+    { oldName: 'GrpcHeaderUtility', newName: 'GrpcHeader', packages: IGNIS },
     {
       oldName: 'IRelationalDataSourceOpening',
       newName: 'TRelationalDataSourceOpening',

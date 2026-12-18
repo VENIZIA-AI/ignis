@@ -1,4 +1,4 @@
-import { ObjectUtility } from '@venizia/ignis-helpers/common';
+import { Value } from '@venizia/ignis-helpers/common';
 import type { Container } from '@/helpers/inversion/container';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
@@ -122,7 +122,7 @@ export class EventBus<TPayloadMap extends object> extends BaseHelper {
   } {
     const { container, handler, name } = opts;
 
-    if (ObjectUtility.isEmpty({ value: handler })) {
+    if (Value.isEmpty({ value: handler })) {
       throw getError({
         message: `[EventBus][register] Invalid handler | name: ${name} | Got: ${handler}`,
       });
@@ -135,7 +135,7 @@ export class EventBus<TPayloadMap extends object> extends BaseHelper {
       case EventHandlerTypes.BINDING_KEY: {
         const { key } = handler;
 
-        if (ObjectUtility.isEmpty({ value: key })) {
+        if (Value.isEmpty({ value: key })) {
           throw getError({
             message: `[EventBus][register] Invalid handler.key | name: ${name} | Got: ${key}`,
           });
@@ -192,7 +192,7 @@ export class EventBus<TPayloadMap extends object> extends BaseHelper {
   }): void {
     const { name, handler, retry } = opts;
 
-    if (ObjectUtility.isEmpty({ value: name })) {
+    if (Value.isEmpty({ value: name })) {
       throw getError({
         message: `[EventBus][register] Invalid registration | name: ${String(name)}`,
       });

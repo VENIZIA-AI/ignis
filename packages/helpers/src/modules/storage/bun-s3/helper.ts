@@ -31,10 +31,10 @@ import {
   StorageErrors,
   StorageLimits,
   StorageTypes,
-  StorageUtility,
+  StorageResult,
   StoragePresignDefaults,
 } from '../common';
-import { S3SignatureUtility } from './utility';
+import { S3Signature } from './s3-signature';
 
 /** One lower-case DNS label: the only shape a bucket may have when it becomes part of a host. */
 const S3_HOST_LABEL_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
@@ -189,7 +189,7 @@ export class BunS3Helper extends BaseStorageHelper {
       return true;
     } catch (error) {
       // A missing bucket is the answer; a credentials or network failure is not, and must not vanish.
-      if (!StorageUtility.isNotFoundError({ error })) {
+      if (!StorageResult.isNotFoundError({ error })) {
         this.logger.warn(
           '[hasBucket] Cannot determine bucket existence - reporting false | bucket: %s | %s',
           Echo.safe({ value: name }),
@@ -285,7 +285,7 @@ export class BunS3Helper extends BaseStorageHelper {
       bucket,
       object: destination,
       headers: {
-        [S3Headers.COPY_SOURCE]: S3SignatureUtility.buildCopySource({
+        [S3Headers.COPY_SOURCE]: S3Signature.buildCopySource({
           bucket: bucket.name,
           key: source.key,
           versionId: sourceVersionId,
@@ -313,11 +313,11 @@ export class BunS3Helper extends BaseStorageHelper {
       bucket: bucket.name,
       audience: S3Audiences.BROWSER,
     });
-    const { formData, expiresAt } = await S3SignatureUtility.buildPostPolicy({
+    const { formData, expiresAt } = await S3Signature.buildPostPolicy({
       bucket: bucket.name,
       key: object.key,
       maxBytes,
-      expiresInSeconds: StorageUtility.toExpirySeconds({ expiresIn, operation: 'presignPost' }),
+      expiresInSeconds: StorageResult.toExpirySeconds({ expiresIn, operation: 'presignPost' }),
       accessKey,
       secretKey,
       region,
@@ -346,7 +346,7 @@ export class BunS3Helper extends BaseStorageHelper {
       audience: S3Audiences.BROWSER,
     });
 
-    return S3SignatureUtility.buildPresignedUrl({
+    return S3Signature.buildPresignedUrl({
       method: HTTP.Methods.PUT,
       endpoint,
       path: `${pathPrefix}/${object.key}`,
@@ -354,9 +354,9 @@ export class BunS3Helper extends BaseStorageHelper {
       secretKey,
       region,
       sessionToken,
-      expiresInSeconds: StorageUtility.toExpirySeconds({ expiresIn, operation: 'presignPut' }),
+      expiresInSeconds: StorageResult.toExpirySeconds({ expiresIn, operation: 'presignPut' }),
       headers: {
-        [S3Headers.TAGGING]: tagging && S3SignatureUtility.buildTaggingHeader({ tags: tagging }),
+        [S3Headers.TAGGING]: tagging && S3Signature.buildTaggingHeader({ tags: tagging }),
         [HTTP.Headers.CONTENT_LENGTH]: contentLength?.toString(),
         [HTTP.Headers.CONTENT_TYPE]: contentType || undefined,
       },
@@ -375,7 +375,7 @@ export class BunS3Helper extends BaseStorageHelper {
     return this.client.presign(object.key, {
       ...this.presignOptions({ bucket: bucket.name }),
       method: 'GET',
-      expiresIn: StorageUtility.toExpirySeconds({ expiresIn, operation: 'presignGet' }),
+      expiresIn: StorageResult.toExpirySeconds({ expiresIn, operation: 'presignGet' }),
       type: responseContentType,
       contentDisposition: responseContentDisposition,
     });
@@ -401,7 +401,7 @@ export class BunS3Helper extends BaseStorageHelper {
       });
     }
 
-    return S3SignatureUtility.parseTaggingXml({ xml: body });
+    return S3Signature.parseTaggingXml({ xml: body });
   }
 
   override async replaceObjectTags(
@@ -412,7 +412,7 @@ export class BunS3Helper extends BaseStorageHelper {
       bucket: opts.bucket,
       object: opts.object,
       query: { tagging: '' },
-      body: S3SignatureUtility.buildTaggingXml({ tags: opts.tags }),
+      body: S3Signature.buildTaggingXml({ tags: opts.tags }),
     });
 
     if (!response.ok) {
@@ -517,7 +517,7 @@ export class BunS3Helper extends BaseStorageHelper {
     const { method, body } = opts;
     const { accessKey, secretKey, region, sessionToken } = this.credentials;
 
-    const request = await S3SignatureUtility.buildSignedRequest({
+    const request = await S3Signature.buildSignedRequest({
       ...opts,
       accessKey,
       secretKey,
@@ -627,7 +627,7 @@ export class BunS3Helper extends BaseStorageHelper {
       metadata: { mimetype: response.headers.get(HTTP.Headers.CONTENT_TYPE) ?? undefined },
       lastModified: lastModified === null ? undefined : new Date(lastModified),
       etag: response.headers.get(HTTP.Headers.ETAG) ?? undefined,
-      versionId: StorageUtility.realVersionId({
+      versionId: StorageResult.realVersionId({
         value: response.headers.get(S3Headers.VERSION_ID),
       }),
     };

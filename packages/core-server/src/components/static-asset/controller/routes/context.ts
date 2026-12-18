@@ -1,7 +1,7 @@
 import type { BaseRestController, TRouteContext, TRouteHandler } from '@/controllers';
 import type { IAuthRouteConfig } from '@venizia/ignis-kernel';
 import type { IBucketRef, IObjectRef } from '@venizia/ignis-helpers';
-import { ResolverUtility } from '@venizia/ignis-helpers/common';
+import { Resolver } from '@venizia/ignis-helpers/common';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import {
@@ -61,7 +61,7 @@ export interface IStaticAssetRoute {
   }) => TStaticAssetRouteOverride['middleware'];
 }
 
-export class StaticAssetRouteUtility {
+export class StaticAssetRoute {
   /** A route builder reaches for an option its feature guarantees; a miss is a bug in the table, never in the input. */
   static requireFeature<T>(opts: { value: T | undefined; feature: TStaticAssetFeature }): T {
     if (opts.value === undefined) {
@@ -85,7 +85,7 @@ export class StaticAssetRouteUtility {
   }): Promise<{ bucket: IBucketRef; object: IObjectRef }> {
     const { ctx, env, isObject = false } = opts;
     // Read per request: an application may read an environment variable lazily.
-    const bucketName = await ResolverUtility.resolveValueAsync({ value: env.bucket });
+    const bucketName = await Resolver.resolveValueAsync({ value: env.bucket });
 
     if (!env.helper.isValidBucketName({ bucket: { name: bucketName } })) {
       throw getError({ error: StaticAssetErrors.BUCKET_NAME_INVALID });

@@ -15,6 +15,11 @@ export const isPlainRecord = (value: unknown): value is Record<string, unknown> 
   return isRecord(value) && !Array.isArray(value);
 };
 
+/** A non-null object with `Symbol.asyncIterator`: a stream or an async generator. */
+export const isAsyncIterable = (value: unknown): value is AsyncIterable<unknown> => {
+  return isRecord(value) && Symbol.asyncIterator in value;
+};
+
 /**
  * A non-null object whose prototype is exactly `Object.prototype` or `null`: an object literal, `JSON.parse` output,
  * `Object.create(null)`. An array, a class instance (an `Error`, a `Date`, a `Map`), a function and an object from

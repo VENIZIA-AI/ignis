@@ -8,7 +8,7 @@ import type { IRelationalDriver } from '@venizia/ignis-connectors/relational';
 import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-postgres';
 import { FakePool } from './fake-pg-client';
 import { runTransactionContract } from './transaction-contract';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { wrongShape } from '../helpers/json-shape';
 
@@ -437,7 +437,7 @@ describe('beginTransaction - driver wiring', () => {
     const dataSource = new UndecoratedDataSource({ name: 'undecorated', config: {} });
     dataSource.configure();
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: dataSource.beginTransaction(),
       message: /must name a driver CLASS/,
     });
@@ -460,7 +460,7 @@ describe('beginTransaction - driver wiring', () => {
     const dataSource = new StringDriverDataSource({ name: 'string-driver', config: {} });
     dataSource.configure();
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: dataSource.beginTransaction(),
       message: /must name a driver CLASS/,
     });

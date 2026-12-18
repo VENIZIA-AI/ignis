@@ -26,6 +26,29 @@ describe('Parser.isObjectLike', () => {
   });
 });
 
+describe('Parser.isAsyncIterable', () => {
+  test('accepts an async generator and an object with Symbol.asyncIterator', () => {
+    const generate = async function* generate(): AsyncGenerator<number> {
+      yield 1;
+    };
+
+    expect(Parser.isAsyncIterable(generate())).toBe(true);
+    expect(
+      Parser.isAsyncIterable({
+        [Symbol.asyncIterator]: () => {
+          return generate();
+        },
+      }),
+    ).toBe(true);
+  });
+
+  test('rejects a sync iterable, a plain object and every primitive', () => {
+    for (const value of [[], new Set(), {}, ...PRIMITIVES]) {
+      expect(Parser.isAsyncIterable(value)).toBe(false);
+    }
+  });
+});
+
 describe('Parser.isRecord', () => {
   test('accepts a plain object, an empty object and a null-prototype object', () => {
     expect(Parser.isRecord({ a: 1 })).toBe(true);

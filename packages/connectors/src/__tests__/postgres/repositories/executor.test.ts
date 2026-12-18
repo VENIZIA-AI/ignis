@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { PostgresQueryExecutor } from '@/relational/postgres/query/executor';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { drizzle } from 'drizzle-orm/pglite';
 import type { TRelationalConnector } from '@/relational/postgres/drivers';
 import { EmptyPGlite } from '../../relational/fixtures/empty-pglite';
@@ -143,7 +143,7 @@ describe('PostgresQueryExecutor', () => {
     const { connector } = createFakeConnector();
     const postgresQueryExecutor = new PostgresQueryExecutor();
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: postgresQueryExecutor.update({
         connector: connector as never,
         table: usersTable,
@@ -161,7 +161,7 @@ describe('PostgresQueryExecutor', () => {
     const { connector } = createFakeConnector();
     const postgresQueryExecutor = new PostgresQueryExecutor();
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: postgresQueryExecutor.select({
         connector: connector as never,
         table: usersTable,
@@ -308,7 +308,7 @@ describe('PostgresQueryExecutor', () => {
   test('findMany throws a schema key mismatch error naming the entity and available keys', async () => {
     const { connector } = createFakeQueryConnector({ entries: { articles: {} } });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: new PostgresQueryExecutor().findMany({
         connector: connector as never,
         entityName: 'users',
@@ -322,7 +322,7 @@ describe('PostgresQueryExecutor', () => {
   test('a caller-supplied scope names the thrown error instead of the executor class', async () => {
     const { connector } = createFakeQueryConnector({ entries: { articles: {} } });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: new PostgresQueryExecutor().findFirst({
         connector: connector as never,
         entityName: 'users',

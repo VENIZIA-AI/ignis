@@ -3,7 +3,7 @@ import path from 'node:path';
 import { LoggerDebugGate } from '@/modules/logger/common/debug-gate';
 import { EnvironmentNames } from '@/modules/env/names';
 import { PACKAGE_ROOT } from '../package/package-root';
-import { SpawnUtility } from '@venizia/dev-configs/testing';
+import { Spawn } from '@venizia/dev-configs/testing';
 
 type TEnvironment = Record<string, string | undefined>;
 
@@ -128,7 +128,7 @@ const runGateProbe = (opts: {
     write('RESULT:' + JSON.stringify(result) + '\\n');
   `;
 
-  const run = SpawnUtility.spawnSyncBounded({
+  const run = Spawn.syncBounded({
     cmd: [process.execPath, '-e', script],
     cwd: PACKAGE_ROOT,
     stdout: 'pipe',

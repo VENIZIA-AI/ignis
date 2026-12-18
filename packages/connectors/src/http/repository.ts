@@ -14,7 +14,7 @@ import type {
   TRow,
   TWhere,
 } from '@venizia/ignis-kernel/repository';
-import { DataRangeUtility } from '@venizia/ignis-kernel/repository';
+import { DataRange } from '@venizia/ignis-kernel/repository';
 import type { TSearchInput } from '../search/core/repositories/common/constants';
 import type {
   IHttpCallOptions,
@@ -269,7 +269,7 @@ export class HttpRepository<E extends object = object, P extends object = Partia
     return {
       data,
       // An empty page names no start: take it from the filter, as the server did.
-      range: DataRangeUtility.buildDataRange({
+      range: DataRange.build({
         skip: rs.skip ?? filter.skip,
         offset: filter.offset,
         dataLength: data.length,

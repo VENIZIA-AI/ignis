@@ -2,7 +2,7 @@ import { getError } from '@/modules/error';
 import { BaseHelper } from '@/modules/base';
 import { Execution } from '@/modules/execution';
 import type { Base, BaseOptions, ConnectionPoolEventPayload } from '@platformatic/kafka';
-import { HookUtility } from '../common';
+import { QueueHook } from '../common';
 import {
   KafkaClientEvents,
   KafkaDefaults,
@@ -110,7 +110,7 @@ export abstract class BaseKafkaHelper<TClient extends Base<BaseOptions>> extends
         this.connectedBrokers.size,
       );
 
-      HookUtility.invoke({
+      QueueHook.invoke({
         logger: this.logger,
         scope: 'configureBrokerConnect',
         execution: () => {
@@ -136,7 +136,7 @@ export abstract class BaseKafkaHelper<TClient extends Base<BaseOptions>> extends
         this.connectedBrokers.size,
       );
 
-      HookUtility.invoke({
+      QueueHook.invoke({
         logger: this.logger,
         scope: 'configureBrokerDisconnect',
         execution: () => {

@@ -1,5 +1,5 @@
 import { AESAlgorithms, type AESAlgorithmType } from './aes.constant';
-import { ObjectUtility } from '@venizia/ignis-inversion';
+import { Value } from '@venizia/ignis-inversion';
 import fs from 'node:fs';
 import { getError } from '@/modules/error';
 import { AesEngine } from './aes.engine';
@@ -59,7 +59,7 @@ export class AES extends BaseCryptoAlgorithm<
     const { secret, kdfSalt, kdfIterations } = opts;
     const entry = Array.isArray(secret) ? secret[0] : { id: DEFAULT_KEY_ID, secret };
 
-    if (!entry || ObjectUtility.isEmpty({ value: entry.secret })) {
+    if (!entry || Value.isEmpty({ value: entry.secret })) {
       throw getError({ message: '[AES][resolveEncryptKey] Missing secret or empty keyring' });
     }
 
@@ -97,7 +97,7 @@ export class AES extends BaseCryptoAlgorithm<
     }
 
     // Without this the empty secret derives a key from '' and fails as an opaque OpenSSL error, hiding a plain configuration mistake.
-    if (ObjectUtility.isEmpty({ value: entry.secret })) {
+    if (Value.isEmpty({ value: entry.secret })) {
       throw getError({
         message: `[AES][resolveDecryptKey] Keyring entry for key id "${id}" has an empty secret`,
       });
@@ -162,7 +162,7 @@ export class AES extends BaseCryptoAlgorithm<
   async encryptFile(opts: { absolutePath: string; secret: TAESSecret }): Promise<string> {
     const { absolutePath, secret } = opts;
 
-    if (!absolutePath || ObjectUtility.isEmpty({ value: absolutePath })) {
+    if (!absolutePath || Value.isEmpty({ value: absolutePath })) {
       return '';
     }
 
@@ -231,7 +231,7 @@ export class AES extends BaseCryptoAlgorithm<
   async decryptFile(opts: { absolutePath: string; secret: TAESSecret }): Promise<string> {
     const { absolutePath, secret } = opts;
 
-    if (!absolutePath || ObjectUtility.isEmpty({ value: absolutePath })) {
+    if (!absolutePath || Value.isEmpty({ value: absolutePath })) {
       return '';
     }
 

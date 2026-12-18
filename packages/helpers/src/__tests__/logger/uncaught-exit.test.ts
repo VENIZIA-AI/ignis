@@ -1,6 +1,6 @@
 /** An error nobody catches ends the process with exit code 1 under winston, after the transports have it. */
 import { describe, expect, test } from 'bun:test';
-import { SpawnUtility } from '@venizia/dev-configs/testing';
+import { Spawn } from '@venizia/dev-configs/testing';
 import { createSocket } from 'node:dgram';
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -55,7 +55,7 @@ ${body}
 `,
         );
 
-        const result = SpawnUtility.spawnSyncBounded({
+        const result = Spawn.syncBounded({
           cmd: ['bun', script],
           timeout: 10_000,
           cwd: PACKAGE_ROOT,

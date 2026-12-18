@@ -1,4 +1,4 @@
-import { ObjectUtility } from '@venizia/ignis-inversion';
+import { Value } from '@venizia/ignis-inversion';
 import { HTTP } from '@/common';
 import { RuntimeModules, type TRuntimeModule } from '@/common/constants';
 import { type TValueOrPromise } from '@/common/types';
@@ -669,7 +669,7 @@ export class SocketIOServerHelper extends BaseHelper {
 
     const sender = this.emitter.compress(true);
 
-    if (destination && !ObjectUtility.isEmpty({ value: destination })) {
+    if (destination && !Value.isEmpty({ value: destination })) {
       sender.to(destination).emit(topic, data);
     } else {
       // Not `sender.emit`: that reaches every connected socket, the ones that have not authenticated included.

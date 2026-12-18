@@ -6,7 +6,7 @@ import type { AbstractGrpcController } from '@/controllers/grpc';
 import { BindingNamespaces } from '@venizia/ignis-kernel';
 import { Binding, BindingValueTypes, MetadataRegistry } from '@venizia/ignis-kernel';
 import { ExecutionFrames, getError, Toggle } from '@venizia/ignis-helpers/core';
-import { HTTP, ObjectUtility } from '@venizia/ignis-helpers/common';
+import { HTTP, Value } from '@venizia/ignis-helpers/common';
 import type { IGrpcComponentConfig, IGrpcNativeOptions } from './common/types';
 import { GrpcListenerHelper } from '@/controllers/grpc/native/listener.helper';
 import { ServerShutdown } from '@/applications/common/shutdown';
@@ -73,7 +73,7 @@ export class GrpcComponent extends BaseComponent {
           continue;
         }
 
-        if (!metadata?.path || ObjectUtility.isEmpty({ value: metadata.path })) {
+        if (!metadata?.path || Value.isEmpty({ value: metadata.path })) {
           throw getError({
             statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
             message: `[registerControllers] key: '${binding.key}' | Invalid controller metadata, 'path' is required for gRPC controller metadata`,

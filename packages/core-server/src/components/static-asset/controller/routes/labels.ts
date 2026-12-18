@@ -9,7 +9,7 @@ export const UploadLabelsSchema = z.object({
   sequence: z.coerce.number().int().optional(),
 });
 
-export class StaticAssetLabelsUtility {
+export class StaticAssetLabel {
   /** A form hands every field as a string and an empty input as `''`; an empty label is no label. */
   static parse(opts: { fields: Record<string, unknown> }): TStaticAssetUploadLabels {
     const present = Object.fromEntries(
