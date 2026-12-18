@@ -30,11 +30,21 @@ export class ServiceAssertionVerifierService extends BaseService {
   /** Per-caller accepted age, resolved once alongside its key set. */
   private readonly acceptMaxAges = new Map<string, number>();
 
+  /** The service-wide accepted age and clock tolerance in the seconds `jose` reads, checked once at construction. */
+  private readonly defaultAcceptMaxAge: number;
+  private readonly clockTolerance: number;
+
   constructor(
     @inject({ key: AuthenticateBindingKeys.SERVICE_OPTIONS })
     private readonly options: IServiceAuthOptions,
   ) {
     super({ scope: ServiceAssertionVerifierService.name });
+
+    this.defaultAcceptMaxAge = this.readAcceptMaxAge({});
+    this.clockTolerance = DurationMultipliers.requireSeconds({
+      duration: options.clockTolerance ?? ServiceAssertion.DEFAULT_CLOCK_TOLERANCE,
+      name: 'clockTolerance',
+    });
   }
 
   /**
@@ -155,12 +165,7 @@ export class ServiceAssertionVerifierService extends BaseService {
     const { token, issuer, keySet, jose } = opts;
 
     // Resolved when the key set was, so a per-caller override is already folded in.
-    const maxTokenAge = this.acceptMaxAges.get(issuer) ?? this.readAcceptMaxAge({});
-
-    const clockTolerance = DurationMultipliers.requireSeconds({
-      duration: this.options.clockTolerance ?? ServiceAssertion.DEFAULT_CLOCK_TOLERANCE,
-      name: 'clockTolerance',
-    });
+    const maxTokenAge = this.acceptMaxAges.get(issuer) ?? this.defaultAcceptMaxAge;
 
     try {
       const { payload } = await jose.jwtVerify<IServiceAssertionClaims>(token, keySet, {
@@ -185,7 +190,7 @@ export class ServiceAssertionVerifierService extends BaseService {
         // The second is the one a threat model asks for. Widening `clockTolerance` widens it
         // second for second, so it is a security knob, not an operational one.
         maxTokenAge,
-        clockTolerance,
+        clockTolerance: this.clockTolerance,
         requiredClaims: ['htm', 'htu', 'jti'],
       });
 

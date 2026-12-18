@@ -16,6 +16,11 @@ import type {
   TEventHandlerReference,
 } from './common/types.ts';
 
+const MAX_TOTAL_WINDOW = DurationMultipliers.requireMilliseconds({
+  duration: EventDispatchRetry.MAX_TOTAL_WINDOW,
+  name: 'EventDispatchRetry.MAX_TOTAL_WINDOW',
+});
+
 /** One `register`ed handler, resolved to concrete retry numbers and a ready-to-call invoker -
  * `EventDispatchRetry`'s defaults already applied and `handler`'s shape already resolved, so
  * `dispatch` never has to branch on either. */
@@ -98,9 +103,9 @@ export class EventBus<TPayloadMap extends object> extends BaseHelper {
 
     const totalWindowMs = EventBus.computeTotalWindowMs({ maxAttempts, baseDelayMs });
 
-    if (totalWindowMs > EventDispatchRetry.MAX_TOTAL_WINDOW_MS) {
+    if (totalWindowMs > MAX_TOTAL_WINDOW) {
       throw getError({
-        message: `[EventBus][register] retry window exceeds the ceiling | name: ${name} | Got: ${totalWindowMs}ms | Ceiling: ${EventDispatchRetry.MAX_TOTAL_WINDOW_MS}ms | Lower retry.maxAttempts or retry.baseDelay`,
+        message: `[EventBus][register] retry window exceeds the ceiling | name: ${name} | Got: ${totalWindowMs}ms | Ceiling: ${MAX_TOTAL_WINDOW}ms | Lower retry.maxAttempts or retry.baseDelay`,
       });
     }
   }

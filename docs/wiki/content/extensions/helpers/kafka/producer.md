@@ -66,8 +66,8 @@ Plus the shared [Connection & Authentication](#connection-authentication) option
 | `retryDelay` | `IDuration` | `{ value: 1, unit: DurationUnits.SECOND }` | Delay between retries |
 | `sasl` | `SASLOptions` | - | SASL authentication |
 | `tls` / `ssl` | `TLSConnectionOptions` | - | TLS options (`ssl` is an alias for `tls`) |
-| `connectTimeout` | `number` | - | TCP connection timeout (ms) |
-| `requestTimeout` | `number` | - | Kafka request timeout (ms) |
+| `connectTimeout` | `IDuration` | - | TCP connection timeout |
+| `requestTimeout` | `IDuration` | - | Kafka request timeout |
 
 **SASL mechanisms** (`@platformatic/kafka` supports five):
 
@@ -80,6 +80,7 @@ Plus the shared [Connection & Authentication](#connection-authentication) option
 
 ```typescript
 import fs from 'node:fs';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { KafkaProducerHelper } from '@venizia/ignis-helpers/kafka';
 
 const producer = KafkaProducerHelper.newInstance({
@@ -91,8 +92,8 @@ const producer = KafkaProducerHelper.newInstance({
     cert: fs.readFileSync('/path/to/client-cert.pem'),
     key: fs.readFileSync('/path/to/client-key.pem'),
   },
-  connectTimeout: 30_000,
-  requestTimeout: 30_000,
+  connectTimeout: { value: 30, unit: DurationUnits.SECOND },
+  requestTimeout: { value: 30, unit: DurationUnits.SECOND },
 });
 ```
 

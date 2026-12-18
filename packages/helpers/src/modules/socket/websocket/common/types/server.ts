@@ -1,5 +1,6 @@
 import { type IDuration } from '#src/common/constants/duration';
 import { type ISize } from '#src/common/constants/size';
+import type { WebSocketHandler } from 'bun';
 import { type IRedisHelper } from '#src/modules/redis/index';
 import { type IWebSocket, type IWebSocketData } from './client.ts';
 import {
@@ -40,9 +41,8 @@ export interface IBunWebSocketHandler extends Omit<
   IBunWebSocketConfig,
   'maxPayloadSize' | 'maxPayloadLength' | 'backpressureLimit' | 'idleTimeout'
 > {
-  /** Seconds, as Bun takes it. */
-  // eslint-disable-next-line @venizia/no-unit-suffixed-quantity -- Bun reads seconds; converted at the edge from the IDuration option
-  idleTimeout?: number;
+  /** Seconds: Bun's own field, converted from the `IDuration` option with `requireSeconds`. */
+  idleTimeout?: WebSocketHandler<IWebSocketData>['idleTimeout'];
   /** Bytes, as Bun takes it. */
   maxPayloadLength?: number;
   /** Bytes, as Bun takes it. */

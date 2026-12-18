@@ -144,10 +144,20 @@ export abstract class ArtifactApplication extends Container {
   protected artifactOptions = new Map<string, object>();
   private registeredBindings: Record<string, Set<TBindingKey>> = {};
 
+  /** `dataSourceCloseTimeout` checked once at construction, in milliseconds, so `stop()` never throws for a bad value. */
+  protected readonly resolvedDataSourceCloseTimeout: IDuration;
+
   constructor(opts: { scope: string; config?: IArtifactApplicationConfigs }) {
     super({ scope: opts.scope });
 
     this.configs = Object.assign({}, opts.config);
+    this.resolvedDataSourceCloseTimeout = {
+      value: DurationMultipliers.requireMilliseconds({
+        duration: this.configs.dataSourceCloseTimeout ?? DataSourceCloseDefaults.TIMEOUT,
+        name: 'configs.dataSourceCloseTimeout',
+      }),
+      unit: DurationUnits.MILLISECOND,
+    };
   }
 
   /** The scope a registration takes when its class names none: a service and a repository are TRANSIENT, every other kind SINGLETON. Override it once to change a whole host (a React hook resolves on every render). */
@@ -561,10 +571,7 @@ export abstract class ArtifactApplication extends Container {
    */
   protected async closeDataSources(): Promise<void> {
     const keys = this.registeredBindings[BindingNamespaces.DATASOURCE] ?? new Set<TBindingKey>();
-    const timeoutMs = DurationMultipliers.requireMilliseconds({
-      duration: this.configs.dataSourceCloseTimeout ?? DataSourceCloseDefaults.TIMEOUT,
-      name: 'configs.dataSourceCloseTimeout',
-    });
+    const timeoutMs = this.resolvedDataSourceCloseTimeout.value;
     const logger = this.logger.for(this.closeDataSources.name);
 
     for (const key of keys) {

@@ -53,7 +53,7 @@ describe('DurationMultipliers.requireMilliseconds and requireSeconds', () => {
     const bad: IDuration[] = [
       { value: -1, unit: DurationUnits.SECOND },
       { value: Number.NaN, unit: DurationUnits.SECOND },
-      { value: 1e300, unit: DurationUnits.YEAR },
+      { value: 1e300, unit: DurationUnits.DAY },
       JSON.parse('{"value":1,"unit":"parsec"}'),
     ];
 

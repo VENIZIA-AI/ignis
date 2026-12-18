@@ -37,7 +37,7 @@ describe('a duration option reaches its consumer in the consumer base unit', () 
         autocommit: { value: 5, unit: DurationUnits.SECOND },
         shutdownTimeout: { value: 1500, unit: DurationUnits.MILLISECOND },
       })['shutdownTimeout'],
-    ).toBe(1_500);
+    ).toEqual({ value: 1500, unit: DurationUnits.MILLISECOND });
 
     expect(() => {
       return KafkaConsumerHelper.newInstance({

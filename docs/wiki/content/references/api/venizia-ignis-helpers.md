@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-helpers, from the built declaration
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-224 exports, 224 with TSDoc. 272 more are re-exported from other entries (listed at the end).
+224 exports, 224 with TSDoc. 271 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
 
@@ -941,7 +941,6 @@ The declarations are on 4 pages; each export below links to its own.
 - `DEFAULT_UID_LENGTH` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `DEFAULT_UID_MAX_ATTEMPTS` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `Defaults` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
-- `DurationAliases` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `DurationMultipliers` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `DurationUnits` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `ECDH` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)

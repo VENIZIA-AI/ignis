@@ -28,7 +28,7 @@ export class DefaultVerificationDataGenerator
 
   generateVerificationData(options: IVerificationGenerationOptions): IVerificationData {
     const code = this.codeGenerator.generateCode(options.codeLength);
-    const token = this.tokenGenerator.generateToken(options.tokenBytes);
+    const token = this.tokenGenerator.generateToken(options.tokenLength);
     const codeExpiryMs = DurationMultipliers.requireMilliseconds({
       duration: options.codeExpiry,
       name: 'codeExpiry',

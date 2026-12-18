@@ -324,8 +324,13 @@ describe('arg-mapping', () => {
   });
 
   it('expire calls expire with seconds', async () => {
-    await helper.expire({ key: 'k', seconds: 60 });
+    await helper.expire({ key: 'k', expiresIn: { value: 60, unit: DurationUnits.SECOND } });
     expect(mockClient.expire).toHaveBeenCalledWith('k', 60);
+  });
+
+  it('expire converts the duration to whole seconds', async () => {
+    await helper.expire({ key: 'k', expiresIn: { value: 2, unit: DurationUnits.MINUTE } });
+    expect(mockClient.expire).toHaveBeenCalledWith('k', 120);
   });
 
   it('incrBy calls incrby(key, value)', async () => {
@@ -372,7 +377,10 @@ describe('boolean mapping', () => {
     mockClient.expire = mock(() => {
       return Promise.resolve(1);
     });
-    const rs = await helper.expire({ key: 'k', seconds: 10 });
+    const rs = await helper.expire({
+      key: 'k',
+      expiresIn: { value: 10, unit: DurationUnits.SECOND },
+    });
     expect(rs).toBe(true);
   });
 
@@ -381,7 +389,10 @@ describe('boolean mapping', () => {
     mockClient.expire = mock(() => {
       return Promise.resolve(0);
     });
-    const rs = await helper.expire({ key: 'k', seconds: 10 });
+    const rs = await helper.expire({
+      key: 'k',
+      expiresIn: { value: 10, unit: DurationUnits.SECOND },
+    });
     expect(rs).toBe(false);
   });
 

@@ -22,11 +22,19 @@ export class ServiceAssertionSignerService extends BaseService {
   private privateKey?: CryptoKey;
   private jwks?: { keys: JWK[] };
 
+  /** `signLifetime` in the whole seconds `exp` counts, checked once at construction. */
+  private readonly lifetime: number;
+
   constructor(
     @inject({ key: AuthenticateBindingKeys.SERVICE_OPTIONS })
     private readonly options: IServiceAuthOptions,
   ) {
     super({ scope: ServiceAssertionSignerService.name });
+
+    this.lifetime = DurationMultipliers.requireSeconds({
+      duration: options.signLifetime ?? ServiceAssertion.DEFAULT_SIGN_LIFETIME,
+      name: 'signLifetime',
+    });
   }
 
   isEnabled(): boolean {
@@ -75,10 +83,6 @@ export class ServiceAssertionSignerService extends BaseService {
 
     const { SignJWT } = await JoseLoader.load();
     const now = Math.floor(Date.now() / 1000);
-    const lifetime = DurationMultipliers.requireSeconds({
-      duration: this.options.signLifetime ?? ServiceAssertion.DEFAULT_SIGN_LIFETIME,
-      name: 'signLifetime',
-    });
 
     const assertion = new SignJWT({ htm: method.toUpperCase(), htu: path })
       .setProtectedHeader({
@@ -91,7 +95,7 @@ export class ServiceAssertionSignerService extends BaseService {
       .setAudience(audience)
       .setJti(this.requestIdGenerator.nextId())
       .setIssuedAt(now)
-      .setExpirationTime(now + lifetime);
+      .setExpirationTime(now + this.lifetime);
 
     const privateKey = await this.resolvePrivateKey();
 

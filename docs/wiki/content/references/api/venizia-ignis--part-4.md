@@ -9,6 +9,56 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 Part 4 of 4 of [`@venizia/ignis`](/references/api/venizia-ignis).
 
+## `ServiceAssertionVerifierService`
+
+*class*
+
+Verifies an incoming service assertion against the CALLER's own JWKS.
+
+What the assertion covers, and nothing else: the HTTP method and the percent-encoded path. It does
+NOT cover the query string, any header, or the body. Tenant selectors in particular are usually a
+header or a query parameter, so an assertion alone does not authenticate which tenant a call acts
+on - the caller allowlist and the application's own scoping have to do that. Stated because the
+gap is invisible from the call site.
+
+```ts
+export declare class ServiceAssertionVerifierService extends BaseService {
+    private readonly options;
+    /** One remote key set per caller, kept because `createRemoteJWKSet` owns its own cache. */
+    private readonly keySets;
+    /** Per-caller accepted age, resolved once alongside its key set. */
+    private readonly acceptMaxAges;
+    /** The service-wide accepted age and clock tolerance in the seconds `jose` reads, checked once at construction. */
+    private readonly defaultAcceptMaxAge;
+    private readonly clockTolerance;
+    constructor(options: IServiceAuthOptions);
+    /**
+     * @param path The percent-ENCODED pathname, from `new URL(context.req.url).pathname`. Never
+     * `context.req.path` - Hono decodes that one, and the caller signed the encoded form.
+     */
+    verify(opts: {
+        token: string;
+        method: string;
+        path: string;
+    }): Promise<{
+        issuer: string;
+    }>;
+    /**
+     * Reads `iss` WITHOUT verifying, only to choose which key set checks the signature. The same value
+     * is then enforced as the expected issuer, so a forged `iss` buys nothing beyond selecting the key
+     * set that will reject it.
+     */
+    private readIssuer;
+    private resolveKeySet;
+    /** The accepted age in the seconds `jose` reads: the caller's own override, then the service default. */
+    private readAcceptMaxAge;
+    private runVerify;
+    private assertRequestBinding;
+}
+```
+
+Source: `packages/core-server/src/components/auth/authenticate/services/service/verifier.service.ts`
+
 ## `ServiceAuthenticationStrategy`
 
 *class*

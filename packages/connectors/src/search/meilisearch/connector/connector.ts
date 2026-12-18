@@ -247,7 +247,7 @@ export class MeilisearchConnector extends BaseSearchConnector {
         });
       }
 
-      await Execution.sleep({ ms: intervalMs });
+      await Execution.sleep({ duration: { value: intervalMs, unit: DurationUnits.MILLISECOND } });
       intervalMs = Math.min(intervalMs * 2, MAX_TASK_INTERVAL_MS);
     }
   }

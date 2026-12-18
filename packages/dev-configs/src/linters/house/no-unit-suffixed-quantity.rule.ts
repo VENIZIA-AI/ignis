@@ -2,12 +2,17 @@ import type { Linter, Rule } from 'eslint';
 import type { TRuleSeverity } from '../rules/common';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 
-const SUFFIXED = /(Ms|Millis|Milliseconds|Seconds|Secs|Minutes|Hours|Days|Bytes|Kb|Mb|Px)$/;
+/** A bare unit word (`ms`; `seconds`, `minutes` and `days` are also the parts of a calendar duration, so only the suffixed forms are caught), a camelCase suffix (`timeoutMs`) or a SCREAMING_CASE one (`GRACE_MS`). */
+const UNIT_NAMES = [
+  /^(ms|millis|secs)$/i,
+  /[a-z0-9](Ms|Millis|Milliseconds|Seconds|Secs|Minutes|Hours|Days|Bytes)$/,
+  /(^|_)(MS|MILLIS|MILLISECONDS|SECONDS|SECS|MINUTES|HOURS|DAYS|BYTES)$/,
+];
 const UNIT_LESS =
-  /(timeout|delay|interval|ttl|maxage|expiresin|duration|lifetime|cooldown|backoff|debounce|throttle|grace|latency|elapsed)$/i;
+  /(timeout|delay|interval|ttl|maxage|expiresin|duration|lifetime|cooldown|backoff|debounce|throttle|grace|latency|elapsed|window)$/i;
 
-/** A point in time or a count of things, not a quantity with a unit: `atEpochSec`, `expireAt`, `offsetMinutes`, `tokenBytes`. */
-const DEFAULT_ALLOWED = /^(offset|atEpoch|expireAt|tokenBytes)|EpochSec$/;
+/** A point in time or a count of things, not a quantity with a unit: `atEpochSec`, `expireAt`, `offsetMinutes`. A project adds its own with `allowed`. */
+const DEFAULT_ALLOWED = /^(offset|atEpoch|expireAt)|EpochSec$/;
 
 const NUMBER_TYPES: ReadonlySet<string> = new Set([
   AstNodeTypes.NUMBER_KEYWORD,
@@ -22,7 +27,8 @@ const NUMBER_TYPES: ReadonlySet<string> = new Set([
  * (a `protected` one too) whose name ends in `Ms`, `Seconds`, `Minutes`, `Hours`, `Days`, `Bytes` and the like, or is a
  * time word (`timeout`, `delay`, `interval`, `ttl`, `maxAge`, `expiresIn`, `duration`...). Not reported: a `private` member, a
  * declaration that is not exported, a type inside a function body, and a name that is a point in time or a count (the
- * default `allowed` pattern: `offset*`, `atEpoch*`, `expireAt`, `*EpochSec`, `tokenBytes`). `allowed` replaces that pattern.
+ * default `allowed` pattern: `offset*`, `atEpoch*`, `expireAt`, `*EpochSec`). `allowed` replaces that pattern. A member with no
+ * annotation is read from a numeric literal value (`protected readonly delayMs = 1`).
  */
 export class NoUnitSuffixedQuantityRule {
   static readonly NAME = `${HOUSE_PLUGIN_NAMESPACE}/no-unit-suffixed-quantity`;
@@ -57,6 +63,10 @@ export class NoUnitSuffixedQuantityRule {
 
         if (type === AstNodeTypes.ARRAY_TYPE) {
           return isNumberType(AstNode.readField({ node: annotation, key: 'elementType' }));
+        }
+
+        if (type === AstNodeTypes.TYPE_OPERATOR) {
+          return isNumberType(AstNode.readField({ node: annotation, key: 'typeAnnotation' }));
         }
 
         const members = AstNode.readField({ node: annotation, key: 'types' });
@@ -114,11 +124,20 @@ export class NoUnitSuffixedQuantityRule {
           key: 'typeAnnotation',
         });
 
+        const value = AstNode.readField({ node, key: 'value' });
+        const isNumber = annotation
+          ? isNumberType(annotation)
+          : typeof AstNode.readField({ node: value, key: 'value' }) === 'number';
+
         if (
           name === undefined ||
           allowed.test(name) ||
-          !(SUFFIXED.test(name) || UNIT_LESS.test(name)) ||
-          !isNumberType(annotation) ||
+          !(
+            UNIT_NAMES.some((pattern) => {
+              return pattern.test(name);
+            }) || UNIT_LESS.test(name)
+          ) ||
+          !isNumber ||
           !isPublic(node)
         ) {
           return;

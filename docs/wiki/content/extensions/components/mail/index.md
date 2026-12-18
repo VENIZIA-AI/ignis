@@ -164,7 +164,7 @@ await executor.enqueueVerificationEmail('user@example.com');
 ```typescript
 const data = this.verificationGenerator.generateVerificationData({
   codeLength: 6,
-  tokenBytes: 32,
+  tokenLength: 32,
   codeExpiry: { value: 10, unit: DurationUnits.MINUTE },
   tokenExpiry: { value: 24, unit: DurationUnits.HOUR },
 });

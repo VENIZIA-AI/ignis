@@ -72,6 +72,12 @@ const server = Bun.serve({
           ? new Response('slow down', { status: 429, headers: { 'retry-after': '1' } })
           : new Response('ok');
       }
+      case '/huge-retry-after': {
+        return new Response('slow down', {
+          status: 429,
+          headers: { 'retry-after': '10000000000000' },
+        });
+      }
       case '/post-flaky': {
         return visit(path) < 2 ? new Response('no', { status: 500 }) : new Response('created');
       }
@@ -598,6 +604,17 @@ describe('retry', () => {
 
     expect(URLFetchError.is(error)).toBe(true);
     expect((error as URLFetchError).status).toBe(429);
+  });
+
+  test('an unsafe-huge Retry-After header rethrows the 429, not an option error', async () => {
+    const error = await Rejection.of({
+      task: buildFetcher().get({
+        url: `${base}/huge-retry-after`,
+        retry: { maxAttempts: 3, backoff: FAST },
+      }),
+    });
+
+    expect(URLFetchError.is(error) && error.status).toBe(429);
   });
 
   test("the caller's shouldRetry replaces the default decision", async () => {

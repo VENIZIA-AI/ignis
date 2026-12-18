@@ -415,18 +415,14 @@ describe('EventBus - retry is bounded: register() rejects loudly rather than cla
     const { bus } = buildBus();
 
     // maxAttempts: 6 is well under the ceiling (10), but exponential backoff from a 2000ms base
-    // sums past MAX_TOTAL_WINDOW_MS (2000 + 4000 + 8000 + 16000 + 30000-capped = 60000ms).
+    // sums past MAX_TOTAL_WINDOW (2000 + 4000 + 8000 + 16000 + 30000-capped = 60000ms).
     expect(() => {
       return bus.register({
         name: 'testEvent',
         handler: { type: EventHandlerTypes.BINDING_KEY, key: HANDLER_KEY },
         retry: { maxAttempts: 6, baseDelay: ms(2000) },
       });
-    }).toThrow(
-      new RegExp(
-        `retry window exceeds the ceiling.*Ceiling: ${EventDispatchRetry.MAX_TOTAL_WINDOW_MS}ms`,
-      ),
-    );
+    }).toThrow(new RegExp(`retry window exceeds the ceiling.*Ceiling: 30000ms`));
   });
 
   test('zero, negative, and non-integer maxAttempts all throw at register()', () => {

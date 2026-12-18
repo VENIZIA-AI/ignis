@@ -208,8 +208,17 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
     return this.client.exists(...keys);
   }
 
-  async expire(opts: { key: string; seconds: number }): Promise<boolean> {
-    const { key, seconds } = opts;
+  async expire(opts: {
+    key: string;
+    expiresIn: IDuration;
+    /** Renamed `expiresIn`: the old key is refused at compile time only. */
+    seconds?: never;
+  }): Promise<boolean> {
+    const { key, expiresIn } = opts;
+    const seconds = DurationMultipliers.requireSeconds({
+      duration: expiresIn,
+      name: 'RedisHelper.expire',
+    });
     const result = await this.client.expire(key, seconds);
 
     return result === 1;

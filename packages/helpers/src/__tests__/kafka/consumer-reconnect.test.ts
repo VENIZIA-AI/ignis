@@ -1,4 +1,4 @@
-import { DurationUnits } from '#src/common/constants/duration';
+import { DurationUnits, type IDuration } from '#src/common/constants/duration';
 /** Kafka Consumer lifecycle & reconnect regression tests (no broker required) */
 
 import { Execution } from '#src/modules/execution/index';
@@ -7,6 +7,10 @@ import { KafkaClientEvents, KafkaHealthStatuses } from '#src/modules/queue/kafka
 import { describe, expect, test } from 'bun:test';
 import { EventEmitter } from 'node:events';
 import { Readable } from 'node:stream';
+
+const millis = (value: number): IDuration => {
+  return { value, unit: DurationUnits.MILLISECOND };
+};
 
 const newConsumer = () => {
   return KafkaConsumerHelper.newInstance({
@@ -53,11 +57,11 @@ describe('KafkaConsumerHelper - dead stream reconnect', () => {
 
     const loop = helper['startConsumeLoop']({
       messageHandler: async () => {},
-      reconnectDelayMs: 1,
+      reconnectDelay: millis(1),
       maxReconnectAttempts: 5,
     });
 
-    await Execution.sleep({ ms: 50 });
+    await Execution.sleep({ duration: millis(50) });
     helper['destroyDeadStream']();
 
     await guard(advancedPromise, 2_000, 'consume loop never reached attemptReconnect');
@@ -80,7 +84,7 @@ describe('KafkaConsumerHelper - dead stream reconnect', () => {
 
     const loop = helper['startConsumeLoop']({
       messageHandler: async () => {},
-      reconnectDelayMs: 1,
+      reconnectDelay: millis(1),
       maxReconnectAttempts: 3,
     });
 
@@ -104,7 +108,7 @@ describe('KafkaConsumerHelper - dead stream reconnect', () => {
 
     const loop = helper['startConsumeLoop']({
       messageHandler: async () => {},
-      reconnectDelayMs: 1,
+      reconnectDelay: millis(1),
       maxReconnectAttempts: 5,
     });
 
@@ -135,7 +139,7 @@ describe('KafkaConsumerHelper - dead stream reconnect', () => {
 
     const loop = helper['startConsumeLoop']({
       messageHandler: async () => {},
-      reconnectDelayMs: 1,
+      reconnectDelay: millis(1),
       maxReconnectAttempts: 5,
     });
 
@@ -235,7 +239,7 @@ describe('KafkaConsumerHelper - client rebuild on attemptReconnect', () => {
     await helper['attemptReconnect']({
       attempt: 1,
       maxAttempts: 5,
-      delayMs: 1,
+      delay: millis(1),
     });
 
     expect(didRebuild).toBe(false);
@@ -277,7 +281,7 @@ describe('KafkaConsumerHelper - client rebuild on attemptReconnect', () => {
     await helper['attemptReconnect']({
       attempt: 1,
       maxAttempts: 5,
-      delayMs: 1,
+      delay: millis(1),
     });
 
     // Despite brokers being back, the sticky flag remembers we lost them all at some point - rebuild fires.
@@ -310,7 +314,7 @@ describe('KafkaConsumerHelper - client rebuild on attemptReconnect', () => {
     await helper['attemptReconnect']({
       attempt: 1,
       maxAttempts: 5,
-      delayMs: 1,
+      delay: millis(1),
     });
 
     // Flag must be cleared on successful consume so a later transient stream error doesn't trigger an unnecessary rebuild.
@@ -348,7 +352,7 @@ describe('KafkaConsumerHelper - client rebuild on attemptReconnect', () => {
     await helper['attemptReconnect']({
       attempt: 1,
       maxAttempts: 5,
-      delayMs: 100,
+      delay: millis(100),
     });
 
     // The post-sleep read of the flag must see the mid-sleep transition.
@@ -449,11 +453,11 @@ describe('KafkaConsumerHelper - client rebuild on attemptReconnect', () => {
     await helper['attemptReconnect']({
       attempt: 1,
       maxAttempts: 5,
-      delayMs: 1,
+      delay: millis(1),
       errorHandler: undefined,
     });
-    await helper['attemptReconnect']({ attempt: 2, maxAttempts: 5, delayMs: 1 });
-    await helper['attemptReconnect']({ attempt: 3, maxAttempts: 5, delayMs: 1 });
+    await helper['attemptReconnect']({ attempt: 2, maxAttempts: 5, delay: millis(1) });
+    await helper['attemptReconnect']({ attempt: 3, maxAttempts: 5, delay: millis(1) });
 
     // Despite 3 retries with failing consume(), rebuild fired exactly once.
     expect(rebuildCalls).toBe(1);
@@ -510,7 +514,7 @@ describe('KafkaConsumerHelper - client rebuild on attemptReconnect', () => {
     await helper['attemptReconnect']({
       attempt: 2,
       maxAttempts: 5,
-      delayMs: 1,
+      delay: millis(1),
       errorHandler: (opts) => {
         messageErrors.push(opts);
       },
@@ -538,7 +542,7 @@ describe('KafkaConsumerHelper - client rebuild on attemptReconnect', () => {
     await helper['attemptReconnect']({
       attempt: 1,
       maxAttempts: 5,
-      delayMs: 1,
+      delay: millis(1),
       errorHandler: (opts) => {
         messageErrors.push(opts);
       },
@@ -637,7 +641,7 @@ describe('KafkaConsumerHelper - reconnect error routing, the other two sites', (
     await helper['attemptReconnect']({
       attempt: 3,
       maxAttempts: 5,
-      delayMs: 1,
+      delay: millis(1),
       errorHandler: (opts) => {
         messageErrors.push(opts);
       },
@@ -666,7 +670,7 @@ describe('KafkaConsumerHelper - reconnect error routing, the other two sites', (
     await helper['attemptReconnect']({
       attempt: 1,
       maxAttempts: 5,
-      delayMs: 1,
+      delay: millis(1),
       errorHandler: undefined,
     });
 
@@ -701,7 +705,7 @@ describe('KafkaConsumerHelper - one delivery per stream error on a real Readable
 
     await helper.start({ topics: ['t'], maxReconnectAttempts: 0 });
     stream.destroy(new Error('broker dropped'));
-    await Execution.sleep({ ms: 50 });
+    await Execution.sleep({ duration: millis(50) });
 
     expect(
       streamErrors.map((error) => {
@@ -729,7 +733,7 @@ describe('KafkaConsumerHelper - one delivery per stream error on a real Readable
 
     await helper.start({ topics: ['t'] });
     stream.destroy(new Error('broker dropped'));
-    await Execution.sleep({ ms: 20 });
+    await Execution.sleep({ duration: millis(20) });
 
     expect(
       streamErrors.map((error) => {
@@ -763,11 +767,11 @@ describe('KafkaConsumerHelper - errors after the loop gave up are still reported
 
     await helper.start({ topics: ['t'], maxReconnectAttempts: 0 });
     stream.destroy(new Error('first drop'));
-    await Execution.sleep({ ms: 50 });
+    await Execution.sleep({ duration: millis(50) });
     expect(helper['consumeLoop']).toBeNull();
 
     stream.emit('error', new Error('late error'));
-    await Execution.sleep({ ms: 20 });
+    await Execution.sleep({ duration: millis(20) });
 
     expect(
       streamErrors.map((error) => {

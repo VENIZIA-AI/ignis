@@ -415,10 +415,10 @@ Symmetric JWT (JWS) token service with optional AES-encrypted payloads.
 export declare class JWSTokenService<E extends Env = Env> extends AbstractBearerTokenService<E> {
     protected options: TBindingKeyValue<typeof AuthenticateBindingKeys.JWS_OPTIONS>;
     /** The shortest `jwtSecret` accepted, in bytes: an HMAC key is as strong as it is long, and 32 bytes is the size of a SHA-256 output. */
-    static readonly MIN_SECRET_BYTES = 32;
+    private static readonly MIN_SECRET_SIZE;
     protected jwtSecret: Uint8Array;
     /**
-     * Refuses a `jwtSecret` shorter than {@link JWSTokenService.MIN_SECRET_BYTES} (counted in UTF-8 bytes, not
+     * Refuses a `jwtSecret` shorter than `MIN_SECRET_SIZE` (counted in UTF-8 bytes, not
      * characters), saying how to make one. The secret is never echoed. The component calls it at boot and the
      * service when it is built.
      */
@@ -773,10 +773,7 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
     getServerPort(): number;
     getServerAddress(): string;
     /** `configs.server` with unset keys dropped, so a missing option keeps Bun's default instead of passing `undefined`. */
-    protected getServerRuntimeOptions(): {
-        idleTimeout?: number;
-        maxRequestBodySize?: number;
-    };
+    protected getServerRuntimeOptions(): Pick<Bun.Serve.Options<undefined>, 'idleTimeout' | 'maxRequestBodySize'>;
     /** What `start()` checks. A seam for the guard's test: the `Bun` global cannot be hidden from inside Bun. */
     protected getRuntimeSnapshot(): IRuntimeSnapshot;
     getServerInstance<T extends TBunServerInstance = TBunServerInstance>(): T | undefined;
@@ -1039,6 +1036,8 @@ export declare class ServiceAssertionSignerService extends BaseService {
     private readonly requestIdGenerator;
     private privateKey?;
     private jwks?;
+    /** `signLifetime` in the whole seconds `exp` counts, checked once at construction. */
+    private readonly lifetime;
     constructor(options: IServiceAuthOptions);
     isEnabled(): boolean;
     /** `<name>_<rest path without its slash>`, so a rotated mount changes the kid rather than colliding. */
@@ -1083,50 +1082,3 @@ export declare class ServiceAssertionSignerService extends BaseService {
 ```
 
 Source: `packages/core-server/src/components/auth/authenticate/services/service/signer.service.ts`
-
-## `ServiceAssertionVerifierService`
-
-*class*
-
-Verifies an incoming service assertion against the CALLER's own JWKS.
-
-What the assertion covers, and nothing else: the HTTP method and the percent-encoded path. It does
-NOT cover the query string, any header, or the body. Tenant selectors in particular are usually a
-header or a query parameter, so an assertion alone does not authenticate which tenant a call acts
-on - the caller allowlist and the application's own scoping have to do that. Stated because the
-gap is invisible from the call site.
-
-```ts
-export declare class ServiceAssertionVerifierService extends BaseService {
-    private readonly options;
-    /** One remote key set per caller, kept because `createRemoteJWKSet` owns its own cache. */
-    private readonly keySets;
-    /** Per-caller accepted age, resolved once alongside its key set. */
-    private readonly acceptMaxAges;
-    constructor(options: IServiceAuthOptions);
-    /**
-     * @param path The percent-ENCODED pathname, from `new URL(context.req.url).pathname`. Never
-     * `context.req.path` - Hono decodes that one, and the caller signed the encoded form.
-     */
-    verify(opts: {
-        token: string;
-        method: string;
-        path: string;
-    }): Promise<{
-        issuer: string;
-    }>;
-    /**
-     * Reads `iss` WITHOUT verifying, only to choose which key set checks the signature. The same value
-     * is then enforced as the expected issuer, so a forged `iss` buys nothing beyond selecting the key
-     * set that will reject it.
-     */
-    private readIssuer;
-    private resolveKeySet;
-    /** The accepted age in the seconds `jose` reads: the caller's own override, then the service default. */
-    private readAcceptMaxAge;
-    private runVerify;
-    private assertRequestBinding;
-}
-```
-
-Source: `packages/core-server/src/components/auth/authenticate/services/service/verifier.service.ts`

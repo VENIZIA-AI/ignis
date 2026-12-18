@@ -190,7 +190,7 @@ describe('Execution.withTimeout', () => {
         }),
       );
       expect(ApplicationError.isApplicationError(result3)).toBe(true);
-      await Execution.sleep({ ms: 40 });
+      await Execution.sleep({ duration: { value: 40, unit: DurationUnits.MILLISECOND } });
     } finally {
       process.off('unhandledRejection', onUnhandled);
     }
@@ -220,8 +220,16 @@ describe('Execution.withTimeout', () => {
 
 describe('Execution.sleep', () => {
   test('resolves with undefined', async () => {
-    const value: void = await Execution.sleep({ ms: 1 });
+    const value: void = await Execution.sleep({
+      duration: { value: 1, unit: DurationUnits.MILLISECOND },
+    });
 
     expect(value).toBeUndefined();
+  });
+
+  test('refuses a negative duration by name', () => {
+    expect(() => {
+      return Execution.sleep({ duration: { value: -1, unit: DurationUnits.SECOND } });
+    }).toThrow('Execution.sleep');
   });
 });

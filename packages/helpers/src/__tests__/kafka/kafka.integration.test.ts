@@ -1,4 +1,4 @@
-import { DurationUnits } from '#src/common/constants/duration';
+import { DurationUnits, type IDuration } from '#src/common/constants/duration';
 /** LIVE Kafka integration tests, gated on APP_ENV_KAFKA_BROKERS (+ SASL vars) so they auto-skip when unconfigured; a per-test timeout makes a hung path fail loudly instead of stalling the runner. */
 
 import {
@@ -42,13 +42,15 @@ if (!isLive) {
 
 // --- Shared helpers ---
 
+const CONNECTION_WAIT: IDuration = { value: 15, unit: DurationUnits.SECOND };
+
 const baseConn = () => {
   return {
     clientId: CLIENT_ID,
     bootstrapBrokers: BROKERS,
     sasl: SASL,
-    connectTimeout: 15_000,
-    requestTimeout: 15_000,
+    connectTimeout: CONNECTION_WAIT,
+    requestTimeout: CONNECTION_WAIT,
   };
 };
 
@@ -678,7 +680,11 @@ describe('KafkaConsumerHelper (live)', () => {
           await new Promise((resolve) => {
             return setTimeout(resolve, 400);
           });
-          await consumer['attemptReconnect']({ attempt: i + 1, maxAttempts: 999, delayMs: 0 });
+          await consumer['attemptReconnect']({
+            attempt: i + 1,
+            maxAttempts: 999,
+            delay: { value: 0, unit: DurationUnits.MILLISECOND },
+          });
           await new Promise((resolve) => {
             return setTimeout(resolve, 400);
           });
@@ -705,8 +711,8 @@ describe('Kafka resilience (live config, bad endpoint)', () => {
       const badAdmin = KafkaAdminHelper.newInstance({
         clientId: 'it-bad',
         bootstrapBrokers: ['127.0.0.1:1'],
-        connectTimeout: 2_000,
-        requestTimeout: 2_000,
+        connectTimeout: { value: 2, unit: DurationUnits.SECOND },
+        requestTimeout: { value: 2, unit: DurationUnits.SECOND },
         retries: 0,
       });
       let didFail = false;

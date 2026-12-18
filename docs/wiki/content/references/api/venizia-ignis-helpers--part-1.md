@@ -86,7 +86,9 @@ export declare class AbstractRedisHelper<ClientType extends TRedisClient = TRedi
     }): Promise<number>;
     expire(opts: {
         key: string;
-        seconds: number;
+        expiresIn: IDuration;
+        /** Renamed `expiresIn`: the old key is refused at compile time only. */
+        seconds?: never;
     }): Promise<boolean>;
     expireAt(opts: {
         key: string;
@@ -837,6 +839,8 @@ export declare abstract class BaseStorageHelper extends BaseHelper implements IS
     }): string;
     static readonly DEFAULT_MAX_FOLDER_DEPTH = 2;
     private static readonly UTF8;
+    private static readonly MAX_SEGMENT_BYTES;
+    private static readonly MAX_KEY_BYTES;
     private static readonly DANGEROUS_NAME_CHARACTERS;
     /** Control characters, lone surrogates, the line and paragraph separators (U+2028, U+2029) and the bidirectional marks and overrides: never part of a file name or a key (the overrides make `gpj.exe` display as `exe.jpg`), and a control character or a surrogate cannot be encoded into a header. */
     private static readonly UNSAFE_NAME_CHARACTERS;

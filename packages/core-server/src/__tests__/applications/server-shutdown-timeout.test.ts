@@ -84,7 +84,7 @@ describe('server.shutdownTimeout', () => {
   test('a REST application sets it: a stuck request is cut a second after it', async () => {
     const application = await start(400);
     const request = Promise.allSettled([fetch(urlOf({ application, path: '/stuck' }))]);
-    await Execution.sleep({ ms: 100 });
+    await Execution.sleep({ duration: { value: 100, unit: DurationUnits.MILLISECOND } });
 
     const took = await timed(() => {
       return application.stop();
@@ -166,7 +166,7 @@ describe('server.shutdownTimeout', () => {
   test('a signal cuts the connections and closes the datasources before it exits', async () => {
     const application = await start(400);
     const request = Promise.allSettled([fetch(urlOf({ application, path: '/stuck' }))]);
-    await Execution.sleep({ ms: 100 });
+    await Execution.sleep({ duration: { value: 100, unit: DurationUnits.MILLISECOND } });
     const exited = Promise.withResolvers<void>();
     const uninstall = application.installShutdownSignals({
       signals: ['SIGUSR2'],

@@ -259,6 +259,11 @@ describe('@venizia/prefer-tnullable', () => {
 describe('@venizia/prefer-execution-sleep', () => {
   const NAME = PreferExecutionSleepRule.NAME;
   const IMPORT = `import { Execution } from '@venizia/ignis-helpers/core';`;
+  const UNITS = `import { DurationUnits } from '@venizia/ignis-helpers/common';`;
+
+  const SLEEP = (delay: string) => {
+    return `Execution.sleep({ duration: { value: ${delay}, unit: DurationUnits.MILLISECOND } })`;
+  };
 
   test.each([
     [
@@ -278,24 +283,24 @@ describe('@venizia/prefer-execution-sleep', () => {
   ])('%s is a sleep: reported and fixed', (_name, statement) => {
     const { findings, fixed } = run({
       name: NAME,
-      code: `export async function f() {\n  ${statement}\n}\n`,
+      code: `${UNITS}\nexport async function f() {\n  ${statement}\n}\n`,
     });
 
     expect(findings).toHaveLength(1);
     expect(fixed).toBe(
-      `${IMPORT}\nexport async function f() {\n  await Execution.sleep({ ms: 50 });\n}\n`,
+      `${UNITS}\n${IMPORT}\nexport async function f() {\n  await ${SLEEP('50')};\n}\n`,
     );
   });
 
-  test('a delay variable named ms is written as the shorthand, and the value joins an existing import', () => {
+  test('the delay is written as a millisecond duration, and the value joins an existing import', () => {
     const { fixed } = run({
       name: NAME,
-      code: `import { getError } from '@venizia/ignis-helpers/core';\nexport const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));\n`,
+      code: `${UNITS}\nimport { getError } from '@venizia/ignis-helpers/core';\nexport const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));\n`,
     });
 
-    expect(fixed).toContain(`Execution.sleep({ ms })`);
+    expect(fixed).toContain(SLEEP('ms'));
     expect(fixed).toContain(`import { getError, Execution } from '@venizia/ignis-helpers/core';`);
-    expect(fixed.match(/import/g)).toHaveLength(1);
+    expect(fixed.match(/import/g)).toHaveLength(2);
   });
 
   test('the message writes the import line, from the configured source', () => {
@@ -314,10 +319,10 @@ describe('@venizia/prefer-execution-sleep', () => {
   test('an aliased Execution import is reused', () => {
     const { fixed } = run({
       name: NAME,
-      code: `import { Execution as Timing } from '@venizia/ignis-helpers/core';\nexport const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));\n`,
+      code: `${UNITS}\nimport { Execution as Timing } from '@venizia/ignis-helpers/core';\nexport const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));\n`,
     });
 
-    expect(fixed).toContain(`Timing.sleep({ ms })`);
+    expect(fixed).toContain(SLEEP('ms').replace('Execution', 'Timing'));
     expect(fixed.match(/Execution/g)).toHaveLength(1);
   });
 
@@ -336,20 +341,20 @@ describe('@venizia/prefer-execution-sleep', () => {
   test('an Execution imported from the helpers root is reused', () => {
     const { fixed } = run({
       name: NAME,
-      code: `import { Execution } from '@venizia/ignis-helpers';\nexport const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));\n`,
+      code: `import { Execution, DurationUnits } from '@venizia/ignis-helpers';\nexport const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));\n`,
     });
 
-    expect(fixed).toContain('Execution.sleep({ ms })');
+    expect(fixed).toContain(SLEEP('ms'));
     expect(fixed.match(/import/g)).toHaveLength(1);
   });
 
   test('a type-only import is not used as a value: a value import is added beside it', () => {
     const { fixed } = run({
       name: NAME,
-      code: `import type { Execution as P } from '@venizia/ignis-helpers/core';\nexport const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));\n`,
+      code: `${UNITS}\nimport type { Execution as P } from '@venizia/ignis-helpers/core';\nexport const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));\n`,
     });
 
-    expect(fixed).toContain(`Execution.sleep({ ms })`);
+    expect(fixed).toContain(SLEEP('ms'));
     expect(fixed).toContain(`import { Execution } from '@venizia/ignis-helpers/core';`);
 
     const clash = run({
@@ -364,10 +369,18 @@ describe('@venizia/prefer-execution-sleep', () => {
   test('the delay expression is kept as written', () => {
     const { fixed } = run({
       name: NAME,
-      code: `export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms * 2));\n`,
+      code: `${UNITS}\nexport const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms * 2));\n`,
     });
 
-    expect(fixed).toContain(`Execution.sleep({ ms: ms * 2 })`);
+    expect(fixed).toContain(SLEEP('ms * 2'));
+  });
+
+  test('without DurationUnits imported as a value the sleep is reported, not fixed', () => {
+    const code = `export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));\n`;
+    const { findings, fixed } = run({ name: NAME, code });
+
+    expect(findings).toHaveLength(1);
+    expect(fixed).toBe(code);
   });
 
   test('a callback that does more, or a timer that resolves with a value, is not a sleep', () => {

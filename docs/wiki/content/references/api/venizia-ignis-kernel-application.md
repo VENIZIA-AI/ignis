@@ -22,6 +22,8 @@ export declare abstract class ArtifactApplication extends Container {
     protected configs: IArtifactApplicationConfigs;
     protected artifactOptions: Map<string, object>;
     private registeredBindings;
+    /** `dataSourceCloseTimeout` checked once at construction, in milliseconds, so `stop()` never throws for a bad value. */
+    protected readonly resolvedDataSourceCloseTimeout: IDuration;
     constructor(opts: {
         scope: string;
         config?: IArtifactApplicationConfigs;

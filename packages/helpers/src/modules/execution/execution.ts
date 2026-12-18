@@ -52,10 +52,19 @@ export class Execution {
     return runner.run(opts);
   }
 
-  static sleep(opts: { ms: number }): Promise<void> {
+  static sleep(opts: {
+    duration: IDuration;
+    /** Renamed `duration`: the old key is refused at compile time only. */
+    ms?: never;
+  }): Promise<void> {
+    const milliseconds = DurationMultipliers.requireMilliseconds({
+      duration: opts.duration,
+      name: 'Execution.sleep',
+    });
+
     // eslint-disable-next-line @venizia/prefer-execution-sleep -- this is the implementation the rule points at
     return new Promise((resolve) => {
-      return setTimeout(resolve, opts.ms);
+      return setTimeout(resolve, milliseconds);
     });
   }
 

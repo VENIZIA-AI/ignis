@@ -95,7 +95,7 @@ describe('test-weight', () => {
     expect(report.totalCases).toBe(4);
     expect(report.totalAssertions).toBe(7);
     expect(report.totalSkipped).toBe(1);
-    expect(report.totalMilliseconds).toBeCloseTo(2070, 0);
+    expect(report.totalTime).toBeCloseTo(2070, 0);
     expect(report.perLabel).toEqual([
       { label: 'alpha', files: 2, cases: 3, milliseconds: expect.closeTo(2050, 0) },
       { label: 'beta', files: 1, cases: 1, milliseconds: expect.closeTo(20, 0) },

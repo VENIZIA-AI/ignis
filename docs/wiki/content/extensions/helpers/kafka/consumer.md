@@ -228,7 +228,7 @@ export const createOnMessage = (opts: {
         logger.error('Failed %s[%d] @%s, attempt %d: %s', topic, partition, offset, attempt, reason);
 
         if (attempt < attempts) {
-          await Execution.sleep({ ms: waitMs * attempt });
+          await Execution.sleep({ duration: { value: waitMs * attempt, unit: DurationUnits.MILLISECOND } });
         }
       }
     }

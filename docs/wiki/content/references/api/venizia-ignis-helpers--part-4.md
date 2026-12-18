@@ -516,8 +516,8 @@ Size ceilings the storage helpers enforce: a name or key in UTF-8 bytes, and the
 
 ```ts
 export declare class StorageLimits {
-    static readonly MAX_SEGMENT_BYTES = 255;
-    static readonly MAX_KEY_BYTES = 1024;
+    static readonly MAX_SEGMENT_SIZE: ISize;
+    static readonly MAX_KEY_SIZE: ISize;
     static readonly MAX_LIST_KEYS = 1000;
 }
 ```

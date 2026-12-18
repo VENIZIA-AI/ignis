@@ -712,13 +712,15 @@ Source: `packages/core-server/src/components/mail/common/types/verification.ts`
 
 *interface*
 
-Sizes and lifetimes for generated verification data: code digits, token bytes, code lifetime, token lifetime.
+Sizes and lifetimes for generated verification data: code digits, token length, code lifetime, token lifetime.
 
 ```ts
 export interface IVerificationGenerationOptions {
     codeLength: number;
-    /** Random bytes of the verification token; an integer of at least 16 (128 bits), or generation throws. */
-    tokenBytes: number;
+    /** Length of the verification token in bytes of randomness; an integer of at least 16 (128 bits), or generation throws. */
+    tokenLength: number;
+    /** Renamed `tokenLength`: the old key is refused at compile time only. */
+    tokenBytes?: never;
     codeExpiry: IDuration;
     /** Renamed `codeExpiry`: the old key is refused at compile time only. */
     codeExpiryMinutes?: never;

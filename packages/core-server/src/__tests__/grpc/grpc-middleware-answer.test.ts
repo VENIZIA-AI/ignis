@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { describe, expect, test } from 'bun:test';
 import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
-import { GRPC, HTTP } from '@venizia/ignis-helpers/common';
+import { GRPC, HTTP, DurationUnits } from '@venizia/ignis-helpers/common';
 import { Execution } from '@venizia/ignis-helpers/core';
 import { BaseGRPCController } from '#src/controllers/grpc/base';
 import type { TRPCMiddleware } from '#src/controllers/grpc/common/types';
@@ -139,7 +139,7 @@ describe('gRPC adapter - a middleware ends a call it does not pass on', () => {
         }, 0);
       },
     ]);
-    await Execution.sleep({ ms: 10 });
+    await Execution.sleep({ duration: { value: 10, unit: DurationUnits.MILLISECOND } });
 
     expect(result.status).toBe(500);
     expect(result.ran).toEqual([]);

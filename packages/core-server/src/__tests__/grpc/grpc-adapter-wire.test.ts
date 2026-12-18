@@ -4,7 +4,7 @@ import * as connect from '@connectrpc/connect';
 import * as protocol from '@connectrpc/connect/protocol';
 import type { HandlerContext } from '@connectrpc/connect';
 import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
-import { GRPC, HTTP } from '@venizia/ignis-helpers/common';
+import { GRPC, HTTP, DurationUnits } from '@venizia/ignis-helpers/common';
 import { Execution } from '@venizia/ignis-helpers/core';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
@@ -169,10 +169,10 @@ describe('gRPC adapter on the wire', () => {
     const abort = new AbortController();
     // The client's own request rejects when it leaves: settled here so the rejection is expected.
     const pending = Promise.allSettled([post({ body: '{"name":"slow"}', signal: abort.signal })]);
-    await Execution.sleep({ ms: 100 });
+    await Execution.sleep({ duration: { value: 100, unit: DurationUnits.MILLISECOND } });
     abort.abort();
     await pending;
-    await Execution.sleep({ ms: 100 });
+    await Execution.sleep({ duration: { value: 100, unit: DurationUnits.MILLISECOND } });
 
     expect(seen.aborted).toHaveLength(1);
   });

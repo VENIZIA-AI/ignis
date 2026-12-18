@@ -522,8 +522,8 @@ Return type for getBunWebSocketHandler - handlers + config spread for server.rel
 
 ```ts
 export interface IBunWebSocketHandler extends Omit<IBunWebSocketConfig, 'maxPayloadSize' | 'maxPayloadLength' | 'backpressureLimit' | 'idleTimeout'> {
-    /** Seconds, as Bun takes it. */
-    idleTimeout?: number;
+    /** Seconds: Bun's own field, converted from the `IDuration` option with `requireSeconds`. */
+    idleTimeout?: WebSocketHandler<IWebSocketData>['idleTimeout'];
     /** Bytes, as Bun takes it. */
     maxPayloadLength?: number;
     /** Bytes, as Bun takes it. */
@@ -1275,7 +1275,9 @@ export interface IRedisKey {
     }): Promise<number>;
     expire(opts: {
         key: string;
-        seconds: number;
+        expiresIn: IDuration;
+        /** Renamed `expiresIn`: the old key is refused at compile time only. */
+        seconds?: never;
     }): Promise<boolean>;
     expireAt(opts: {
         key: string;

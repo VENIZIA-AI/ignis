@@ -389,7 +389,7 @@ generated:
 
 ## helpers
 
-### `@venizia/ignis-helpers` (497)
+### `@venizia/ignis-helpers` (496)
 
 - `AbstractCryptoAlgorithm` class
 - `AbstractLogger` class
@@ -457,7 +457,6 @@ generated:
 - `DEFAULT_UID_MAX_ATTEMPTS` const
 - `Defaults` class
 - `DiskHelper` class
-- `DurationAliases` class
 - `DurationMultipliers` class
 - `DurationUnits` class
 - `ECDH` class
@@ -889,7 +888,7 @@ generated:
 - `WebSocketServerHelper` class
 - `WorkerPoolHelper` class
 
-### `@venizia/ignis-helpers/common` (67)
+### `@venizia/ignis-helpers/common` (66)
 
 - `ClassResolver` class
 - `ConstClass` class
@@ -899,7 +898,6 @@ generated:
 - `ContentTypeTable` class
 - `DataTypes` class
 - `Defaults` class
-- `DurationAliases` class
 - `DurationMultipliers` class
 - `DurationUnits` class
 - `FieldMappingDataTypes` class
@@ -2748,7 +2746,7 @@ generated:
 
 ## core-server
 
-### `@venizia/ignis` (1171)
+### `@venizia/ignis` (1170)
 
 - `AbstractApplication` class
 - `AbstractAuthRegistry` class
@@ -2940,7 +2938,6 @@ generated:
 - `DocumentUITypes` class
 - `DomainHierarchyRoleManager` class
 - `DrizzleResult` class
-- `DurationAliases` class
 - `DurationMultipliers` class
 - `DurationUnits` class
 - `ECDH` class

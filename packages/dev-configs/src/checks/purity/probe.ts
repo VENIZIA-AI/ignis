@@ -3,11 +3,11 @@ import { builtinModules } from 'node:module';
 import { join } from 'node:path';
 import { CLIOutput } from '../../common/cli-output';
 
-/** Outcome of probing one entry: `ok` is the verdict, `builtins` and `globals` are what made it fail, `sizeBytes` is the bundle size. */
+/** Outcome of probing one entry: `ok` is the verdict, `builtins` and `globals` are what made it fail, `size` is the bundle size in bytes. */
 export interface IPurityResult {
   entry: string;
   ok: boolean;
-  sizeBytes: number;
+  size: number;
   builtins: string[];
   globals: string[];
   /** Node-global reads that cannot throw in a browser. Reported, never fatal. */
@@ -348,7 +348,7 @@ export class PurityProbe {
       return {
         entry,
         ok: false,
-        sizeBytes: 0,
+        size: 0,
         builtins: [],
         globals: [],
         guardedGlobals: [],
@@ -363,7 +363,7 @@ export class PurityProbe {
       return {
         entry,
         ok: false,
-        sizeBytes: stdout.length,
+        size: stdout.length,
         builtins: [],
         globals: [],
         guardedGlobals: [],
@@ -420,7 +420,7 @@ export class PurityProbe {
       return {
         entry,
         ok: false,
-        sizeBytes: stdout.length,
+        size: stdout.length,
         builtins,
         globals,
         guardedGlobals,
@@ -432,7 +432,7 @@ export class PurityProbe {
     return {
       entry,
       ok: globals.length === 0,
-      sizeBytes: stdout.length,
+      size: stdout.length,
       builtins,
       globals,
       guardedGlobals,

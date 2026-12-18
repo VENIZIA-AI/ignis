@@ -565,7 +565,7 @@ Source: `packages/kernel/src/events/event-bus.ts`
 
 *class*
 
-Defaults and ceilings of event dispatch retry: the `*_CEILING` and `*_WINDOW_MS` values cap what `register` may ask for.
+Defaults and ceilings of event dispatch retry: the `*_CEILING` and `*_WINDOW` values cap what `register` may ask for.
 
 ```ts
 export declare class EventDispatchRetry {
@@ -581,13 +581,13 @@ export declare class EventDispatchRetry {
      */
     static readonly MAX_ATTEMPTS_CEILING = 10;
     /**
-     * Ceiling, in ms, on the total backoff window `register`'s `retry` can produce (the sum of every
+     * Ceiling on the total backoff window `register`'s `retry` can produce (the sum of every
      * inter-attempt delay, computed without jitter since jitter only shrinks it). Matches
      * `Retry`'s own default cap on a SINGLE delay: a dispatch holds a handler's resources - e.g.
      * a database connection - for its entire retry window, so the sum across every attempt gets the
      * same "unreasonable beyond this" line the framework already draws for one attempt.
      */
-    static readonly MAX_TOTAL_WINDOW_MS = 30000;
+    static readonly MAX_TOTAL_WINDOW: IDuration;
 }
 ```
 

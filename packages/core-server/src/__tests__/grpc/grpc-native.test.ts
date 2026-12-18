@@ -47,6 +47,10 @@ import { GRPCNativeCallStore } from '#src/controllers/grpc/native/call.store';
 import { GRPCListenerHelper } from '#src/controllers/grpc/native/listener.helper';
 import { createFreshRegistry, TestAuthorizationEnforcer } from '../authorize/helpers.ts';
 
+const millis = (value: number): IDuration => {
+  return { value, unit: DurationUnits.MILLISECOND };
+};
+
 /** `greeter.v1.GreeterService`: unary `SayHello`, `ListHellos` (server), `Collect` (client), `Chat` (bidi). */
 const GreeterService = serviceDesc(
   fileDesc(
@@ -175,7 +179,7 @@ class GreeterController extends BaseGRPCController {
       throw getError({ statusCode: HTTP.ResultCodes.RS_4.Conflict, message: 'Changed meanwhile' });
     }
 
-    await Execution.sleep({ ms: Number(textOf(opts.request)) });
+    await Execution.sleep({ duration: millis(Number(textOf(opts.request))) });
     yield { message: 'second' };
   }
 
@@ -227,7 +231,7 @@ class SecureController extends BaseGRPCController {
   @serverStream({ configs: { name: 'listHellos' } })
   async *listHellos() {
     yield { message: 'first' };
-    await Execution.sleep({ ms: 2_500 });
+    await Execution.sleep({ duration: millis(2_500) });
     yield { message: 'second' };
   }
 }
@@ -360,7 +364,7 @@ class NativeApplication extends BaseApplication {
       return NEVER;
     });
     this.getRootRouter().get('/slow', async (context) => {
-      await Execution.sleep({ ms: 300 });
+      await Execution.sleep({ duration: millis(300) });
 
       return context.json({ ok: true });
     });
@@ -465,7 +469,7 @@ const collectStream = async (
 
 async function* names(pauseMs = 0) {
   yield { name: 'a' };
-  await Execution.sleep({ ms: pauseMs });
+  await Execution.sleep({ duration: millis(pauseMs) });
   yield { name: 'b' };
 }
 
@@ -709,10 +713,10 @@ describe('native gRPC port - calls', () => {
     const late = await failureOf(invoke('sleep:5000', { timeoutMs: 100 }));
     const abort = new AbortController();
     const left = failureOf(invoke('sleep:5000', { signal: abort.signal }));
-    await Execution.sleep({ ms: 200 });
+    await Execution.sleep({ duration: millis(200) });
     abort.abort();
     const canceled = await left;
-    await Execution.sleep({ ms: 200 });
+    await Execution.sleep({ duration: millis(200) });
 
     expect(late.code).toBe(Code.DeadlineExceeded);
     expect(canceled.code).toBe(Code.Canceled);
@@ -977,7 +981,7 @@ describe('native gRPC port - lifecycle', () => {
     const took = performance.now() - startedAt;
     const isClosed = await Promise.race([
       closed,
-      Execution.sleep({ ms: 1_000 }).then(() => {
+      Execution.sleep({ duration: millis(1_000) }).then(() => {
         return false;
       }),
     ]);
@@ -1000,7 +1004,7 @@ describe('native gRPC port - lifecycle', () => {
     }
 
     const failure = failureOf(method({ name: 'sleep:20000' }, { headers: SIGNED_IN }));
-    await Execution.sleep({ ms: 200 });
+    await Execution.sleep({ duration: millis(200) });
     const listener = twice.get({ key: GRPCBindingKeys.GRPC_NATIVE_LISTENER });
     const first = listener.stop();
     const startedAt = performance.now();
@@ -1037,7 +1041,7 @@ describe('native gRPC port - lifecycle', () => {
     seen.aborted = 0;
     const pending: Promise<unknown> = method({ name: 'sleep:20000' }, { headers: SIGNED_IN });
     const failure = failureOf(pending);
-    await Execution.sleep({ ms: 200 });
+    await Execution.sleep({ duration: millis(200) });
     const startedAt = performance.now();
     await short.stop();
 
@@ -1088,7 +1092,7 @@ describe('native gRPC port - lifecycle', () => {
       { name: 'sleep:300' },
       { headers: SIGNED_IN },
     );
-    await Execution.sleep({ ms: 100 });
+    await Execution.sleep({ duration: millis(100) });
     const took = await timed(() => {
       return patient.stop();
     });
@@ -1110,7 +1114,7 @@ describe('native gRPC port - lifecycle', () => {
       { headers: SIGNED_IN },
     );
     const failure = failureOf(pending);
-    await Execution.sleep({ ms: 100 });
+    await Execution.sleep({ duration: millis(100) });
     const took = await timed(() => {
       return short.stop();
     });
@@ -1144,7 +1148,7 @@ describe('native gRPC port - lifecycle', () => {
         ),
       ),
     ];
-    await Execution.sleep({ ms: 100 });
+    await Execution.sleep({ duration: millis(100) });
     await Execution.run({
       mode: ExecutionModes.SYSTEM,
       reason: 'stop',
@@ -1177,7 +1181,7 @@ describe('native gRPC port - lifecycle', () => {
       native({ name: 'a' }),
       httpMethod({ application: running, name: 'sayHello' })({ name: 'a' }),
     ];
-    await Execution.sleep({ ms: 200 });
+    await Execution.sleep({ duration: millis(200) });
     const took = await timed(() => {
       return running.stop();
     });
@@ -1195,7 +1199,7 @@ describe('native gRPC port - lifecycle', () => {
         this.registerPostStopHook({
           identifier: 'probe.slow',
           hook: () => {
-            return Execution.sleep({ ms: 2_000 });
+            return Execution.sleep({ duration: millis(2_000) });
           },
         });
         super.preConfigure();
@@ -1214,7 +1218,7 @@ describe('native gRPC port - lifecycle', () => {
         { headers: SIGNED_IN },
       ),
     );
-    await Execution.sleep({ ms: 100 });
+    await Execution.sleep({ duration: millis(100) });
     await slow.stop();
 
     const result = await failure;
@@ -1241,7 +1245,7 @@ describe('native gRPC port - lifecycle', () => {
         { headers: SIGNED_IN },
       ),
     );
-    await Execution.sleep({ ms: 200 });
+    await Execution.sleep({ duration: millis(200) });
     const took = await timed(() => {
       return both.stop();
     });
@@ -1308,19 +1312,19 @@ describe('native gRPC port - lifecycle', () => {
     }
 
     const failure = failureOf(drain(method(opts.input(done.signal), { headers: SIGNED_IN })));
-    await Execution.sleep({ ms: 200 });
+    await Execution.sleep({ duration: millis(200) });
     const stopping = timed(() => {
       return running.stop();
     });
     const took = await Promise.race([
       stopping,
-      Execution.sleep({ ms: 3_000 }).then(() => {
+      Execution.sleep({ duration: millis(3_000) }).then(() => {
         return -1;
       }),
     ]);
     const result = await Promise.race([
       failure,
-      Execution.sleep({ ms: 1_000 }).then(() => {
+      Execution.sleep({ duration: millis(1_000) }).then(() => {
         return undefined;
       }),
     ]);
@@ -1405,23 +1409,23 @@ describe('native gRPC port - lifecycle', () => {
 
     try {
       const outcome = Promise.allSettled([opts.request(running)]);
-      await Execution.sleep({ ms: 100 });
+      await Execution.sleep({ duration: millis(100) });
       const took = await Promise.race([
         timed(() => {
           return running.stop();
         }),
-        Execution.sleep({ ms: 19_000 }).then(() => {
+        Execution.sleep({ duration: millis(19_000) }).then(() => {
           return -1;
         }),
       ]);
       const [result] = await Promise.race([
         outcome,
-        Execution.sleep({ ms: 1_000 }).then(() => {
+        Execution.sleep({ duration: millis(1_000) }).then(() => {
           return [];
         }),
       ]);
       // A rejection nothing handles is reported after the microtasks of its turn.
-      await Execution.sleep({ ms: 50 });
+      await Execution.sleep({ duration: millis(50) });
       expect(unhandled).toEqual([]);
 
       return { took, status: result?.status };
@@ -1541,7 +1545,7 @@ describe('native gRPC port - lifecycle', () => {
       60,
     );
     const pending = fetchPath({ application: running, path: '/slow' });
-    await Execution.sleep({ ms: 100 });
+    await Execution.sleep({ duration: millis(100) });
     const armed = spyOn(globalThis, 'setTimeout');
     const cleared = spyOn(globalThis, 'clearTimeout');
 

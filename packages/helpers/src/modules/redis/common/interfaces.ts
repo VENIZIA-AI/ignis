@@ -13,7 +13,12 @@ export interface IRedisConnection {
 /** Key-level commands: existence, expiry, TTL and counters. */
 export interface IRedisKey {
   exists(opts: { keys: Array<string> }): Promise<number>;
-  expire(opts: { key: string; seconds: number }): Promise<boolean>;
+  expire(opts: {
+    key: string;
+    expiresIn: IDuration;
+    /** Renamed `expiresIn`: the old key is refused at compile time only. */
+    seconds?: never;
+  }): Promise<boolean>;
   expireAt(opts: { key: string; atEpochSeconds: number }): Promise<boolean>;
   ttl(opts: { key: string }): Promise<number>;
   persist(opts: { key: string }): Promise<boolean>;

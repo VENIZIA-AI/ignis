@@ -39,7 +39,7 @@ const sleepWithSignal = async (opts: { ms: number; operation: string; signal?: A
   const { ms, operation, signal } = opts;
 
   if (!signal) {
-    await Execution.sleep({ ms });
+    await Execution.sleep({ duration: { value: ms, unit: DurationUnits.MILLISECOND } });
 
     return;
   }
@@ -101,26 +101,69 @@ const runWithTimeout = async <T>(opts: {
   }
 };
 
-/** The pre-jitter delay for `attempt` (1-based, i.e. the delay AFTER attempt N failed). */
-const delayOf = (opts: { attempt: number; backoff?: IRetryBackoffOptions }): number => {
-  const { attempt } = opts;
+/** A backoff with every duration read once, so a bad one is refused when the retry starts, before any attempt runs. */
+interface IResolvedBackoff {
+  strategy: string;
+  initialDelayMs: number;
+  maxDelayMs: number;
+  multiplier: number;
+  scheduleMs: number[];
+  jitter: string;
+}
+
+const resolveBackoff = (backoff?: IRetryBackoffOptions): IResolvedBackoff => {
   const {
     strategy = RetryBackoffStrategies.EXPONENTIAL,
     initialDelay = RetryDefaults.INITIAL_DELAY,
     multiplier = 2,
     maxDelay = RetryDefaults.MAX_DELAY,
-    schedule,
+    schedule = [],
     jitter = RetryJitterModes.FULL,
-  } = opts.backoff ?? {};
+  } = backoff ?? {};
 
-  const initialDelayMs = DurationMultipliers.requireMilliseconds({
-    duration: initialDelay,
-    name: 'backoff.initialDelay',
-  });
-  const maxDelayMs = DurationMultipliers.requireMilliseconds({
-    duration: maxDelay,
-    name: 'backoff.maxDelay',
-  });
+  if (!RetryBackoffStrategies.isValid(strategy)) {
+    throw getError({
+      message: `[Retry.delayOf] Unknown backoff strategy '${strategy}' | Expected one of: ${RetryBackoffStrategies.values().join(', ')}`,
+    });
+  }
+
+  if (!RetryJitterModes.isValid(jitter)) {
+    throw getError({
+      message: `[Retry.delayOf] Unknown jitter mode '${jitter}' | Expected one of: ${RetryJitterModes.values().join(', ')}`,
+    });
+  }
+
+  if (strategy === RetryBackoffStrategies.SCHEDULE && schedule.length === 0) {
+    throw getError({
+      message: '[Retry.delayOf] strategy SCHEDULE requires a non-empty backoff.schedule',
+    });
+  }
+
+  return {
+    strategy,
+    jitter,
+    multiplier,
+    initialDelayMs: DurationMultipliers.requireMilliseconds({
+      duration: initialDelay,
+      name: 'backoff.initialDelay',
+    }),
+    maxDelayMs: DurationMultipliers.requireMilliseconds({
+      duration: maxDelay,
+      name: 'backoff.maxDelay',
+    }),
+    scheduleMs: schedule.map((duration, index) => {
+      return DurationMultipliers.requireMilliseconds({
+        duration,
+        name: `backoff.schedule[${index}]`,
+      });
+    }),
+  };
+};
+
+/** The pre-jitter delay for `attempt` (1-based, i.e. the delay AFTER attempt N failed), then jittered. */
+const delayOf = (opts: { attempt: number; resolved: IResolvedBackoff }): number => {
+  const { attempt, resolved } = opts;
+  const { strategy, initialDelayMs, maxDelayMs, multiplier, scheduleMs, jitter } = resolved;
 
   let delayMs: number;
 
@@ -137,25 +180,9 @@ const delayOf = (opts: { attempt: number; backoff?: IRetryBackoffOptions }): num
       delayMs = initialDelayMs * Math.pow(multiplier, attempt - 1);
       break;
     }
-    case RetryBackoffStrategies.SCHEDULE: {
-      if (!schedule?.length) {
-        throw getError({
-          message: '[Retry.delayOf] strategy SCHEDULE requires a non-empty backoff.schedule',
-        });
-      }
-
-      const index = Math.min(attempt - 1, schedule.length - 1);
-
-      delayMs = DurationMultipliers.requireMilliseconds({
-        duration: schedule[index],
-        name: `backoff.schedule[${index}]`,
-      });
-      break;
-    }
     default: {
-      throw getError({
-        message: `[Retry.delayOf] Unknown backoff strategy '${strategy}' | Expected one of: ${RetryBackoffStrategies.values().join(', ')}`,
-      });
+      delayMs = scheduleMs[Math.min(attempt - 1, scheduleMs.length - 1)];
+      break;
     }
   }
 
@@ -173,15 +200,10 @@ const delayOf = (opts: { attempt: number; backoff?: IRetryBackoffOptions }): num
     case RetryJitterModes.FULL: {
       return Math.floor(Math.random() * delayMs);
     }
-    case RetryJitterModes.EQUAL: {
+    default: {
       const half = delayMs / 2;
 
       return Math.floor(half + Math.random() * half);
-    }
-    default: {
-      throw getError({
-        message: `[Retry.delayOf] Unknown jitter mode '${jitter}' | Expected one of: ${RetryJitterModes.values().join(', ')}`,
-      });
     }
   }
 };
@@ -196,7 +218,7 @@ const runAttempt = async <T>(opts: {
   operation: string;
   signal?: AbortSignal;
   logger?: ILogger;
-  backoff?: IRetryBackoffOptions;
+  resolved: IResolvedBackoff;
   execution: (context: { attempt: number; signal?: AbortSignal }) => TValueOrPromise<T>;
   shouldRetry?: (context: IRetryContext) => TValueOrPromise<boolean>;
   getDelay?: (context: IRetryContext) => IDuration | undefined;
@@ -211,7 +233,7 @@ const runAttempt = async <T>(opts: {
     operation,
     signal,
     logger,
-    backoff,
+    resolved,
     execution,
     shouldRetry,
     getDelay,
@@ -248,7 +270,7 @@ const runAttempt = async <T>(opts: {
     // `getDelay` is a FLOOR (a server's Retry-After): the backoff never shortens it, and the deadline check below sees the longer wait.
     const asked = getDelay?.({ attempt, error, elapsed });
     const nextDelayMs = Math.max(
-      delayOf({ attempt, backoff }),
+      delayOf({ attempt, resolved }),
       asked === undefined
         ? 0
         : DurationMultipliers.requireMilliseconds({ duration: asked, name: 'getDelay()' }),
@@ -291,7 +313,7 @@ const runAttempt = async <T>(opts: {
 export class Retry {
   /** The pre-jitter delay for `attempt` (1-based, i.e. the delay AFTER attempt N failed), then jittered; it is never `NaN`. */
   static delayOf(opts: { attempt: number; backoff?: IRetryBackoffOptions }): number {
-    return delayOf(opts);
+    return delayOf({ attempt: opts.attempt, resolved: resolveBackoff(opts.backoff) });
   }
 
   /** True when `error` is a per-attempt timeout raised by `run`. */
@@ -356,6 +378,8 @@ export class Retry {
       });
     }
 
+    const resolved = resolveBackoff(backoff);
+
     const maxTotalMs =
       maxTotal === undefined
         ? undefined
@@ -397,7 +421,7 @@ export class Retry {
         operation,
         signal,
         logger,
-        backoff,
+        resolved,
         execution,
         shouldRetry,
         getDelay,
@@ -476,8 +500,8 @@ export class Retry {
       });
     }
 
-    // Surfaced before the first execution - a misconfigured backoff discovered mid-loop would discard an already-fetched result.
-    delayOf({ attempt: 1, backoff });
+    // Read before the first execution - a misconfigured backoff discovered mid-loop would discard an already-fetched result.
+    const resolved = resolveBackoff(backoff);
 
     const startedAt = Date.now();
 
@@ -505,7 +529,7 @@ export class Retry {
         ?.for('Retry.until')
         .debug('[%s] until condition not met | Attempt: %d', operation, attempt);
 
-      const nextDelayMs = delayOf({ attempt, backoff });
+      const nextDelayMs = delayOf({ attempt, resolved });
 
       if (nextDelayMs > 0) {
         await sleepWithSignal({ ms: nextDelayMs, operation, signal });

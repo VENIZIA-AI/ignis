@@ -401,7 +401,10 @@ const redisHelper = new RedisSingleHelper({
 const distributedRateLimiter = async (opts: { key: string; max: number; windowSeconds: number }) => {
   const current = await redisHelper.incr({ key: opts.key });
   if (current === 1) {
-    await redisHelper.expire({ key: opts.key, seconds: opts.windowSeconds });
+    await redisHelper.expire({
+      key: opts.key,
+      expiresIn: { value: opts.windowSeconds, unit: DurationUnits.SECOND },
+    });
   }
   return current <= opts.max;
 };

@@ -1,7 +1,7 @@
 import { constants } from 'node:fs';
 import { open, realpath, type FileHandle } from 'node:fs/promises';
 import { basename, isAbsolute, relative, resolve, sep } from 'node:path';
-import { ContentTypeTable } from '@venizia/ignis-helpers/common';
+import { ContentTypeTable, SizeMultipliers, type ISize } from '@venizia/ignis-helpers/common';
 import { getError, Parser } from '@venizia/ignis-helpers/core';
 import { LoggerFactory } from '@venizia/ignis-helpers';
 import { MailErrors, type IMailAttachment } from '../common/index.ts';
@@ -165,18 +165,31 @@ export class MailAttachment {
   /**
    * Reads one attachment's bytes. A string `content` is raw text unless `encoding` says otherwise
    * (nodemailer's convention); `null` counts as absent. A `path` is read only inside
-   * `attachmentRoot` and refused without one. `maxBytes` caps the whole message; `usedBytes` is what
-   * earlier attachments already took.
+   * `attachmentRoot` and refused without one. `maxSize` caps the attachment.
    */
   static async readContent(opts: {
     attachment: IMailAttachment;
     attachmentRoot?: string;
-    // eslint-disable-next-line @venizia/no-unit-suffixed-quantity -- the base-unit number of bytes, converted from maxAttachmentSize at the edge
-    maxBytes?: number;
-    // eslint-disable-next-line @venizia/no-unit-suffixed-quantity -- a running total of bytes already read, not an option
-    usedBytes?: number;
+    maxSize?: ISize;
   }): Promise<Buffer> {
-    const { attachment, attachmentRoot, maxBytes, usedBytes = 0 } = opts;
+    const { attachment, attachmentRoot, maxSize } = opts;
+
+    return MailAttachment.readWithin({
+      attachment,
+      attachmentRoot,
+      maxBytes: maxSize && SizeMultipliers.requireBytes({ size: maxSize, name: 'maxSize' }),
+      usedBytes: 0,
+    });
+  }
+
+  /** `maxBytes` caps the whole message; `usedBytes` is what earlier attachments already took. */
+  private static async readWithin(opts: {
+    attachment: IMailAttachment;
+    attachmentRoot?: string;
+    maxBytes?: number;
+    usedBytes: number;
+  }): Promise<Buffer> {
+    const { attachment, attachmentRoot, maxBytes, usedBytes } = opts;
     const { content } = attachment;
 
     if (content !== undefined && content !== null) {
@@ -217,16 +230,16 @@ export class MailAttachment {
 
   /**
    * Turns every attachment into `content` bytes and drops `path`, so no transport is ever handed a
-   * file or URL to read on its own. `maxBytes` is shared by all attachments of the message. An
+   * file or URL to read on its own. `maxSize` is shared by all attachments of the message. An
    * attachment read from `path` keeps the file's name and, when none is given, its content type.
    */
   static async resolve(opts: {
     attachments: IMailAttachment[];
     attachmentRoot?: string;
-    // eslint-disable-next-line @venizia/no-unit-suffixed-quantity -- the base-unit number of bytes, converted from maxAttachmentSize at the edge
-    maxBytes?: number;
+    maxSize?: ISize;
   }): Promise<IMailAttachment[]> {
-    const { attachments, attachmentRoot, maxBytes } = opts;
+    const { attachments, attachmentRoot, maxSize } = opts;
+    const maxBytes = maxSize && SizeMultipliers.requireBytes({ size: maxSize, name: 'maxSize' });
     const resolved: IMailAttachment[] = [];
     let usedBytes = 0;
 
@@ -242,7 +255,7 @@ export class MailAttachment {
         });
       }
 
-      const bytes = await MailAttachment.readContent({
+      const bytes = await MailAttachment.readWithin({
         attachment: { content, encoding, path },
         attachmentRoot,
         maxBytes,

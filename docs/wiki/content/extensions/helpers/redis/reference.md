@@ -558,7 +558,7 @@ const dedicated = redis.duplicateClient();
 | Method | Signature | Behavior |
 |--------|-----------|----------|
 | `exists` | `(opts: { keys: string[] }): Promise<number>` | Returns the count of keys that exist; empty `keys` returns `0` without calling Redis |
-| `expire` | `(opts: { key: string; seconds: number }): Promise<boolean>` | Sets expiry in seconds; `true` if applied |
+| `expire` | `(opts: { key: string; expiresIn: IDuration }): Promise<boolean>` | Sets the expiry (whole seconds, a positive duration is at least 1 second); `true` if applied |
 | `expireAt` | `(opts: { key: string; atEpochSeconds: number }): Promise<boolean>` | Sets expiry at an epoch second timestamp; `true` if applied |
 | `ttl` | `(opts: { key: string }): Promise<number>` | Returns remaining TTL in seconds; `-1` = no expiry; `-2` = key missing |
 | `persist` | `(opts: { key: string }): Promise<boolean>` | Removes expiry; `true` if the timeout was removed |

@@ -1074,7 +1074,7 @@ export interface IURLSafetyPolicy {
     maxRedirects?: number;
     /**
      * How long a request may take. A slow host holds a worker slot for exactly this long.
-     * @default URLSafetyDefaults.TIMEOUT_MILLISECONDS
+     * @default URLSafetyDefaults.TIMEOUT
      */
     timeout?: IDuration;
     /**

@@ -7,6 +7,7 @@ import {
   SizeUnits,
   type TValueOrPromise,
   DurationUnits,
+  type IDuration,
 } from '@venizia/ignis-helpers/common';
 import { getError, Execution } from '@venizia/ignis-helpers/core';
 import {
@@ -23,6 +24,10 @@ import type { HandlerContext } from '@connectrpc/connect';
 import { BaseApplication } from '#src/applications/index';
 import { BaseGRPCController } from '#src/controllers/grpc/base';
 import { controller, useRequestContext } from '#src/metadata/index';
+
+const millis = (value: number): IDuration => {
+  return { value, unit: DurationUnits.MILLISECOND };
+};
 
 /** `greeter.v1.GreeterService`: unary `SayHello`, `ListHellos` (server), `Collect` (client), `Chat` (bidi). */
 const GreeterService = serviceDesc(
@@ -78,7 +83,7 @@ class GreeterController extends BaseGRPCController {
       throw getError({ statusCode: HTTP.ResultCodes.RS_4.Conflict, message: 'Already there' });
     }
 
-    await Execution.sleep({ ms: Number(nameOf(opts.request)) });
+    await Execution.sleep({ duration: millis(Number(nameOf(opts.request))) });
 
     return { message: 'done' };
   }
@@ -109,7 +114,7 @@ class GreeterController extends BaseGRPCController {
       throw getError({ statusCode: HTTP.ResultCodes.RS_4.Conflict, message: 'Changed meanwhile' });
     }
 
-    await Execution.sleep({ ms: Number(nameOf(opts.request)) });
+    await Execution.sleep({ duration: millis(Number(nameOf(opts.request))) });
     yield { message: `second context=${useRequestContext() !== undefined}` };
   }
 
@@ -144,7 +149,7 @@ class OpenController extends BaseGRPCController {
   @serverStream({ configs: { name: 'listHellos' } })
   async *listHellos(opts: { request: unknown }) {
     yield { message: 'first' };
-    await Execution.sleep({ ms: Number(nameOf(opts.request)) });
+    await Execution.sleep({ duration: millis(Number(nameOf(opts.request))) });
     yield { message: 'second' };
   }
 }
@@ -269,7 +274,7 @@ const paced = (opts: { pauseMs: number; onPause?: () => void }) => {
   return new ReadableStream<Uint8Array>({
     async start(source) {
       source.enqueue(envelope({ name: 'a' }));
-      await Execution.sleep({ ms: opts.pauseMs });
+      await Execution.sleep({ duration: millis(opts.pauseMs) });
       opts.onPause?.();
       source.enqueue(envelope({ name: 'b' }));
       source.close();
@@ -310,7 +315,7 @@ describe('gRPC streaming on the application port', () => {
     );
     await response.body?.getReader().read();
     abort.abort();
-    await Execution.sleep({ ms: 500 });
+    await Execution.sleep({ duration: millis(500) });
 
     expect(seen.released).toEqual(['signal', 'finally']);
   });
@@ -442,11 +447,11 @@ describe('gRPC streaming on the application port', () => {
       socket.write(head);
       socket.write(payload);
       // The answer is in, then the start of a second request that never finishes.
-      await Execution.sleep({ ms: 500 });
+      await Execution.sleep({ duration: millis(500) });
       socket.write('POST /api HTTP/1.1\r\nhost: localhost\r\n');
       const isClosed = await Promise.race([
         closed,
-        Execution.sleep({ ms: QUIET_MS }).then(() => {
+        Execution.sleep({ duration: millis(QUIET_MS) }).then(() => {
           return false;
         }),
       ]);

@@ -59,6 +59,7 @@ export declare class AstNodeTypes {
     static readonly RETURN_STATEMENT = "ReturnStatement";
     static readonly CATCH_CLAUSE = "CatchClause";
     static readonly SWITCH_CASE = "SwitchCase";
+    static readonly TYPE_OPERATOR = "TSTypeOperator";
     static readonly ARRAY_TYPE = "TSArrayType";
     static readonly BLOCK_STATEMENT = "BlockStatement";
     static readonly ARRAY_EXPRESSION = "ArrayExpression";
@@ -970,7 +971,8 @@ named `timeout` either. It reports a `number` (or `number[]`) property of an exp
 (a `protected` one too) whose name ends in `Ms`, `Seconds`, `Minutes`, `Hours`, `Days`, `Bytes` and the like, or is a
 time word (`timeout`, `delay`, `interval`, `ttl`, `maxAge`, `expiresIn`, `duration`...). Not reported: a `private` member, a
 declaration that is not exported, a type inside a function body, and a name that is a point in time or a count (the
-default `allowed` pattern: `offset*`, `atEpoch*`, `expireAt`, `*EpochSec`, `tokenBytes`). `allowed` replaces that pattern.
+default `allowed` pattern: `offset*`, `atEpoch*`, `expireAt`, `*EpochSec`). `allowed` replaces that pattern. A member with no
+annotation is read from a numeric literal value (`protected readonly delayMs = 1`).
 
 ```ts
 export declare class NoUnitSuffixedQuantityRule {
@@ -1004,12 +1006,13 @@ Source: `packages/dev-configs/src/linters/padding.ts`
 *class*
 
 `@venizia/prefer-execution-sleep`. A sleep written by hand, `new Promise((resolve) => setTimeout(resolve, ms))`, is
-`Execution.sleep({ ms })` (`@venizia/ignis-helpers/core`). The callback may be a short arrow, or a block with the one
+`Execution.sleep({ duration })` (`@venizia/ignis-helpers/core`). The callback may be a short arrow, or a block with the one
 `setTimeout(resolve, ms);` statement (or `return setTimeout(resolve, ms);`). A callback that does anything else is
 not a sleep.
 
-The fix replaces the expression and adds the import; `source` is where `Execution` comes from, `null` turns
-the fix off.
+The fix replaces the expression with `{ value: <delay>, unit: DurationUnits.MILLISECOND }` and adds the `Execution`
+import; it needs `DurationUnits` already imported as a value, and without it the finding is reported but not fixed.
+`source` is where `Execution` comes from, `null` turns the fix off.
 
 ```ts
 export declare class PreferExecutionSleepRule {
@@ -1017,7 +1020,7 @@ export declare class PreferExecutionSleepRule {
     static readonly DEFAULT_SOURCE = "@venizia/ignis-helpers/core";
     /** The `setTimeout(<resolve>, <delay>)` call a sleep callback consists of, or `undefined`. */
     private static delayOf;
-    /** `Execution.sleep({ ms })`, with the shorthand when the delay is a variable named `ms`. */
+    /** `Execution.sleep({ duration: { value: <delay>, unit: DurationUnits.MILLISECOND } })`, written with the names the file imports them as. */
     private static call;
     /**
      * Whether the file binds `Execution` to something else: an import from a module other than the helpers or the

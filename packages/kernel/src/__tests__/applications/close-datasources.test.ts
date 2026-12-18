@@ -1,5 +1,4 @@
 import { RESTApplication } from '#src/applications/rest';
-import { Rejection } from '@venizia/dev-configs/testing';
 import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/common/index';
 import { AbstractDataSource, DataSourceCloseDefaults } from '#src/datasources/index';
 import type { IDuration, TValueOrPromise } from '@venizia/ignis-helpers/common';
@@ -185,15 +184,13 @@ describe('RESTApplication.closeDataSources', () => {
   );
 
   test.each([-1, Infinity])(
-    'a timeout of %p ms is refused when the application stops',
-    async (value) => {
-      const application = buildApplication({
-        dataSourceCloseTimeout: { value, unit: DurationUnits.MILLISECOND },
-      });
-      application.dataSource(OrdersDataSource);
-      await application.registerDataSources();
-
-      await Rejection.expect({ task: application.stop(), message: /dataSourceCloseTimeout/ });
+    'a timeout of %p ms is refused when the application is constructed, so stop() never meets it',
+    (value) => {
+      expect(() => {
+        return buildApplication({
+          dataSourceCloseTimeout: { value, unit: DurationUnits.MILLISECOND },
+        });
+      }).toThrow(/configs\.dataSourceCloseTimeout/);
     },
   );
 

@@ -179,4 +179,19 @@ describe('stop() closes the datasources the application configured', () => {
 
     expect(client.closed).toBe(true);
   });
+
+  test.each([-1, Infinity])(
+    'a dataSourceCloseTimeout of %p is refused when the application is built, so start() and stop() never meet it',
+    (value) => {
+      expect(() => {
+        return new StopApplication({
+          scope: StopApplication.name,
+          config: {
+            ...CONFIGS,
+            dataSourceCloseTimeout: { value, unit: DurationUnits.MILLISECOND },
+          },
+        });
+      }).toThrow(/configs\.dataSourceCloseTimeout/);
+    },
+  );
 });

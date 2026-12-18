@@ -1,6 +1,7 @@
 /** Kafka Producer Integration Test */
 
 import { jsonSerializer, serializersFrom, stringSerializer } from '@platformatic/kafka';
+import { DurationUnits } from '#src/common/constants/duration';
 import { KafkaProducerHelper } from '../../modules/queue/kafka/index.ts';
 
 // --- Configuration - fill in your broker addresses and credentials ---
@@ -25,8 +26,8 @@ async function main() {
     bootstrapBrokers: BROKERS,
     serializers: { ...serializersFrom(jsonSerializer), key: stringSerializer },
     sasl: SASL,
-    connectTimeout: 60_000,
-    requestTimeout: 60_000,
+    connectTimeout: { value: 60, unit: DurationUnits.SECOND },
+    requestTimeout: { value: 60, unit: DurationUnits.SECOND },
     onBrokerConnect: () => {
       console.log(`[${CLIENT_ID}] Connected to Kafka.`);
     },

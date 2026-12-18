@@ -22,8 +22,7 @@ export declare abstract class BaseKafkaHelper<TClient extends Base<BaseOptions>>
     /** The longest delay a timer takes; a larger one fires at once. */
     private static readonly MAX_SHUTDOWN_TIMEOUT_MS;
     protected client: TClient;
-    /** Milliseconds. */
-    protected readonly shutdownTimeout: number;
+    protected readonly shutdownTimeout: IDuration;
     protected healthStatus: TKafkaHealthStatus;
     /** Per-broker connection state. Key = "host:port" */
     protected readonly connectedBrokers: Set<string>;
@@ -105,15 +104,19 @@ Source: `packages/helpers/src/modules/queue/kafka/base.ts`
 
 *interface*
 
-Connection options shared by every Kafka helper. `retryDelay` is an `IDuration`.
+Connection options shared by every Kafka helper. `retryDelay`, `connectTimeout` and `requestTimeout` are `IDuration`s.
 
 ```ts
-export interface IKafkaConnectionOptions extends Omit<ConnectionOptions, 'retryDelay'> {
+export interface IKafkaConnectionOptions extends Omit<ConnectionOptions, 'retryDelay' | 'connectTimeout' | 'requestTimeout'> {
     bootstrapBrokers: string[];
     clientId: string;
     retries?: number;
     /** @default KafkaDefaults.RETRY_DELAY */
     retryDelay?: IDuration;
+    /** How long a connection attempt waits; the client's own default when unset. */
+    connectTimeout?: IDuration;
+    /** How long a request waits for its answer; the client's own default when unset. */
+    requestTimeout?: IDuration;
 }
 ```
 
@@ -449,11 +452,11 @@ export declare class KafkaConsumerHelper<KeyType = string, ValueType = string, H
         messageHandler: TKafkaMessageCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
         doneHandler?: TKafkaMessageDoneCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
         errorHandler?: TKafkaMessageErrorCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
-        reconnectDelayMs: number;
+        reconnectDelay: IDuration;
         maxReconnectAttempts: number;
     }): Promise<void>;
     protected consumeMessages(opts: {
-        reconnectDelayMs: number;
+        reconnectDelay: IDuration;
         maxReconnectAttempts: number;
         errorHandler?: TKafkaMessageErrorCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
     }): AsyncGenerator<import("@platformatic/kafka").Message<KeyType, ValueType, HeaderKeyType, HeaderValueType>, void, any>;
@@ -469,7 +472,7 @@ export declare class KafkaConsumerHelper<KeyType = string, ValueType = string, H
     protected attemptReconnect(opts: {
         attempt: number;
         maxAttempts: number;
-        delayMs: number;
+        delay: IDuration;
         errorHandler?: TKafkaMessageErrorCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
     }): Promise<void>;
     protected rebuildClient(): Promise<void>;

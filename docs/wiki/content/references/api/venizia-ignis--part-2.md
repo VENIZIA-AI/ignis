@@ -480,6 +480,8 @@ The idle timeout of the server for one call: `Bun.serve` closes a request that s
 export declare class GRPCTimeoutGuard {
     /** `Bun.serve`'s own default `idleTimeout`. */
     static readonly DEFAULT_IDLE_TIMEOUT: IDuration;
+    /** The seconds of each `timeout` object already checked: a server's `idleTimeout` is one fixed object, so a call end reads it from here instead of converting it again. */
+    private static readonly SECONDS;
     /**
      * Lifts the idle timeout of this request, so a call may stay quiet for as long as its handler needs: the stream's on
      * the native gRPC port, the request's on the HTTP server. A request with no server behind it (`router.request` in a

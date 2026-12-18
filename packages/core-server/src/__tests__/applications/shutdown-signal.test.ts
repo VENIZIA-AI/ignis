@@ -84,7 +84,7 @@ class DrainApplication extends BaseApplication {
       });
     });
     this.getServer().get('/slow', async (context) => {
-      await Execution.sleep({ ms: 300 });
+      await Execution.sleep({ duration: { value: 300, unit: DurationUnits.MILLISECOND } });
 
       return context.text(String(this.get({ target: DrainService }).shutdownSignal.aborted));
     });
@@ -112,7 +112,7 @@ describe('the application shutdown signal', () => {
     const application = await start();
     const response = await fetch(urlOf({ application, path: '/events' }));
     const body = response.text();
-    await Execution.sleep({ ms: 100 });
+    await Execution.sleep({ duration: { value: 100, unit: DurationUnits.MILLISECOND } });
 
     const took = await timed(() => {
       return application.stop();
@@ -142,7 +142,7 @@ describe('the application shutdown signal', () => {
     };
 
     const signalsAlive = async () => {
-      await Execution.sleep({ ms: 50 });
+      await Execution.sleep({ duration: { value: 50, unit: DurationUnits.MILLISECOND } });
       Bun.gc(true);
 
       return heapStats().objectTypeCounts.AbortSignal ?? 0;
@@ -186,7 +186,7 @@ describe('the application shutdown signal', () => {
   test('a request that ends in time answers, and reads the signal aborted', async () => {
     const application = await start();
     const request = fetch(urlOf({ application, path: '/slow' }));
-    await Execution.sleep({ ms: 100 });
+    await Execution.sleep({ duration: { value: 100, unit: DurationUnits.MILLISECOND } });
 
     await application.stop();
 

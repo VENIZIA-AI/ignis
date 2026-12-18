@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-122 exports, 122 with TSDoc. 1047 more are re-exported from other entries (listed at the end).
+122 exports, 122 with TSDoc. 1046 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
 
@@ -397,7 +397,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `ServiceAssertionVerifierService`
 
-*class* - [Declaration](/references/api/venizia-ignis--part-3#serviceassertionverifierservice)
+*class* - [Declaration](/references/api/venizia-ignis--part-4#serviceassertionverifierservice)
 
 ## `ServiceAuthenticationStrategy`
 
@@ -668,7 +668,6 @@ The declarations are on 4 pages; each export below links to its own.
 - `Defaults` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `del` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `DiskHelper` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
-- `DurationAliases` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `DurationMultipliers` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `DurationUnits` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `ECDH` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)

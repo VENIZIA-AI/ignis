@@ -20,6 +20,7 @@ export class AstNodeTypes {
   static readonly RETURN_STATEMENT = 'ReturnStatement';
   static readonly CATCH_CLAUSE = 'CatchClause';
   static readonly SWITCH_CASE = 'SwitchCase';
+  static readonly TYPE_OPERATOR = 'TSTypeOperator';
   static readonly ARRAY_TYPE = 'TSArrayType';
   static readonly BLOCK_STATEMENT = 'BlockStatement';
   static readonly ARRAY_EXPRESSION = 'ArrayExpression';

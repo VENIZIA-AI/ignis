@@ -890,7 +890,8 @@ interface IVerificationData {
 
 interface IVerificationGenerationOptions {
   codeLength: number;       // all four fields required, no defaults
-  tokenBytes: number;
+  tokenLength: number;      // random bytes of the token, at least 16
+  tokenBytes?: never;       // renamed tokenLength; refused at compile time only
   codeExpiry: IDuration;
   tokenExpiry: IDuration;
 }

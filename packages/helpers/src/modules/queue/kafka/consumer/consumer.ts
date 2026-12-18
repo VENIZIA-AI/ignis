@@ -1,4 +1,4 @@
-import { DurationMultipliers, DurationUnits, type IDuration } from '#src/common/constants/duration';
+import { DurationMultipliers, type IDuration } from '#src/common/constants/duration';
 import { SizeMultipliers } from '#src/common/constants/size';
 import { getError } from '#src/modules/error/index';
 import { Parser } from '#src/modules/parser/index';
@@ -241,14 +241,15 @@ export class KafkaConsumerHelper<
     });
 
     if (this.onMessage) {
+      const reconnectDelay = opts.reconnectDelay ?? KafkaDefaults.RECONNECT_DELAY;
+      // Refuse a bad delay here, at start, rather than in the middle of a later reconnect.
+      DurationMultipliers.requireMilliseconds({ duration: reconnectDelay, name: 'reconnectDelay' });
+
       const loop = this.startConsumeLoop({
         messageHandler: this.onMessage,
         doneHandler: this.onMessageDone,
         errorHandler: this.onMessageError,
-        reconnectDelayMs: DurationMultipliers.requireMilliseconds({
-          duration: opts.reconnectDelay ?? KafkaDefaults.RECONNECT_DELAY,
-          name: 'reconnectDelay',
-        }),
+        reconnectDelay,
         maxReconnectAttempts: opts.maxReconnectAttempts ?? KafkaDefaults.MAX_RECONNECT_ATTEMPTS,
       }).finally(() => {
         // A finished loop (exhausted reconnects or shutdown) no longer reports stream errors; the listeners take over.
@@ -328,15 +329,14 @@ export class KafkaConsumerHelper<
     messageHandler: TKafkaMessageCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
     doneHandler?: TKafkaMessageDoneCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
     errorHandler?: TKafkaMessageErrorCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
-    // eslint-disable-next-line @venizia/no-unit-suffixed-quantity -- the base-unit number the loop sleeps, converted at the edge
-    reconnectDelayMs: number;
+    reconnectDelay: IDuration;
     maxReconnectAttempts: number;
   }): Promise<void> {
-    const { messageHandler, doneHandler, errorHandler, reconnectDelayMs, maxReconnectAttempts } =
+    const { messageHandler, doneHandler, errorHandler, reconnectDelay, maxReconnectAttempts } =
       opts;
 
     const messages = this.consumeMessages({
-      reconnectDelayMs,
+      reconnectDelay,
       maxReconnectAttempts,
       errorHandler,
     });
@@ -372,12 +372,11 @@ export class KafkaConsumerHelper<
   }
 
   protected async *consumeMessages(opts: {
-    // eslint-disable-next-line @venizia/no-unit-suffixed-quantity -- the base-unit number the loop sleeps, converted at the edge
-    reconnectDelayMs: number;
+    reconnectDelay: IDuration;
     maxReconnectAttempts: number;
     errorHandler?: TKafkaMessageErrorCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
   }) {
-    const { reconnectDelayMs, maxReconnectAttempts, errorHandler } = opts;
+    const { reconnectDelay, maxReconnectAttempts, errorHandler } = opts;
     let consecutiveErrors = 0;
 
     while (true) {
@@ -406,7 +405,7 @@ export class KafkaConsumerHelper<
       await this.attemptReconnect({
         attempt: consecutiveErrors,
         maxAttempts: maxReconnectAttempts,
-        delayMs: reconnectDelayMs,
+        delay: reconnectDelay,
         errorHandler,
       });
 
@@ -484,11 +483,14 @@ export class KafkaConsumerHelper<
   protected async attemptReconnect(opts: {
     attempt: number;
     maxAttempts: number;
-    // eslint-disable-next-line @venizia/no-unit-suffixed-quantity -- the base-unit number the reconnect sleeps, converted at the edge
-    delayMs: number;
+    delay: IDuration;
     errorHandler?: TKafkaMessageErrorCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
   }): Promise<void> {
-    const { attempt, maxAttempts, delayMs, errorHandler } = opts;
+    const { attempt, maxAttempts, delay, errorHandler } = opts;
+    const delayMs = DurationMultipliers.requireMilliseconds({
+      duration: delay,
+      name: 'reconnectDelay',
+    });
 
     this.logger.info(
       '[attemptReconnect] Reconnecting %d/%d in %dms | Topics: %j | ConnectedBrokers: %d',
@@ -498,7 +500,7 @@ export class KafkaConsumerHelper<
       this.consumeStartOptions?.topics,
       this.getConnectedBrokerCount(),
     );
-    await Execution.sleep({ ms: delayMs });
+    await Execution.sleep({ duration: delay });
 
     if (!this.consumeStartOptions) {
       return;
@@ -642,7 +644,7 @@ export class KafkaConsumerHelper<
       call: () => {
         return opts.client.close(true);
       },
-      timeout: { value: this.shutdownTimeout, unit: DurationUnits.MILLISECOND },
+      timeout: this.shutdownTimeout,
       message: '[closeOldClient] Timed out',
     });
   }

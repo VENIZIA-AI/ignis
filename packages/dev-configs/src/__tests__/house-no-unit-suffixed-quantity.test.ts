@@ -31,15 +31,28 @@ describe('@venizia/no-unit-suffixed-quantity', () => {
     ).toHaveLength(1);
     expect(
       flagged({
-        code: 'export class A { maxBytes: number; protected readonly delayMs = 1 as number }',
+        code: 'export class A { maxBytes: number; protected readonly delayMs = 1 }',
       }),
-    ).toHaveLength(1);
+    ).toHaveLength(2);
     expect(
       flagged({ code: 'export interface IOptions { scheduleMs?: readonly number[] }' }),
-    ).toHaveLength(0);
+    ).toHaveLength(1);
     expect(flagged({ code: 'export interface IOptions { scheduleMs?: number[] }' })).toHaveLength(
       1,
     );
+  });
+
+  test('reports a bare unit word, a SCREAMING_CASE constant and a window', () => {
+    expect(
+      flagged({
+        code: 'export interface IOptions { ms: number; secs?: number; retryWindow?: number }',
+      }),
+    ).toHaveLength(3);
+    expect(
+      flagged({
+        code: 'export class A { static readonly GRACE_MS = 1_000; static readonly MAX_SECONDS: number = 5 }',
+      }),
+    ).toHaveLength(2);
   });
 
   test('reports a time word with no unit in its name', () => {
@@ -64,7 +77,6 @@ describe('@venizia/no-unit-suffixed-quantity', () => {
       'export interface IOptions {',
       '  timeout?: IDuration;',
       '  maxSize?: ISize;',
-      '  tokenBytes?: number;',
       '  atEpochSec: number;',
       '  expireAt: number;',
       '  offsetMinutes: number;',

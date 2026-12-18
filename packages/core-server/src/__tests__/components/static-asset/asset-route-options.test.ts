@@ -1,5 +1,5 @@
 import { StaticAssetRouteOptions } from '#src/components/static-asset/controller/routes/options';
-import { SizeMultipliers } from '@venizia/ignis-helpers/common';
+import { SizeMultipliers, SizeUnits } from '@venizia/ignis-helpers/common';
 import { BodyLimits } from '@venizia/ignis-kernel';
 import { Hono } from 'hono';
 import type { MiddlewareHandler } from 'hono';
@@ -21,7 +21,10 @@ const buildApp = () => {
   const middleware = StaticAssetRouteOptions.appendBodyLimit({
     middleware: undefined,
     resolve: () => {
-      return StaticAssetRouteOptions.ceiling({ maxBytes: MAX_BYTES, maxFiles: MAX_FILES });
+      return StaticAssetRouteOptions.ceiling({
+        maxSize: { value: MAX_BYTES, unit: SizeUnits.BYTE },
+        maxFiles: MAX_FILES,
+      });
     },
   }) as unknown as MiddlewareHandler[];
 
@@ -61,7 +64,10 @@ describe('StaticAssetRouteOptions.appendBodyLimit', () => {
     const middleware = StaticAssetRouteOptions.appendBodyLimit({
       middleware: undefined,
       resolve: () => {
-        return StaticAssetRouteOptions.ceiling({ maxBytes: MAX_BYTES, maxFiles: MAX_FILES });
+        return StaticAssetRouteOptions.ceiling({
+          maxSize: { value: MAX_BYTES, unit: SizeUnits.BYTE },
+          maxFiles: MAX_FILES,
+        });
       },
     });
 
@@ -76,7 +82,10 @@ describe('StaticAssetRouteOptions.appendBodyLimit', () => {
     const list = StaticAssetRouteOptions.appendBodyLimit({
       middleware: [own],
       resolve: () => {
-        return StaticAssetRouteOptions.ceiling({ maxBytes: MAX_BYTES, maxFiles: MAX_FILES });
+        return StaticAssetRouteOptions.ceiling({
+          maxSize: { value: MAX_BYTES, unit: SizeUnits.BYTE },
+          maxFiles: MAX_FILES,
+        });
       },
     }) as unknown as MiddlewareHandler[];
 
@@ -102,7 +111,10 @@ describe('StaticAssetRouteOptions.appendBodyLimit', () => {
     const large = StaticAssetRouteOptions.appendBodyLimit({
       middleware: undefined,
       resolve: () => {
-        return StaticAssetRouteOptions.ceiling({ maxBytes: 20 * 1024 * 1024, maxFiles: 10 });
+        return StaticAssetRouteOptions.ceiling({
+          maxSize: { value: 20, unit: SizeUnits.MEGABYTE },
+          maxFiles: 10,
+        });
       },
     });
 
@@ -111,7 +123,10 @@ describe('StaticAssetRouteOptions.appendBodyLimit', () => {
     expect(
       SizeMultipliers.requireBytes({ size: BodyLimits.DEFAULT_MAX_SIZE, name: 'default' }),
     ).toBeLessThan(
-      StaticAssetRouteOptions.ceiling({ maxBytes: 20 * 1024 * 1024, maxFiles: 10 }).value,
+      StaticAssetRouteOptions.ceiling({
+        maxSize: { value: 20, unit: SizeUnits.MEGABYTE },
+        maxFiles: 10,
+      }).value,
     );
   });
 });

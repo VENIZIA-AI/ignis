@@ -7,6 +7,9 @@ export class GRPCTimeoutGuard {
   /** `Bun.serve`'s own default `idleTimeout`. */
   static readonly DEFAULT_IDLE_TIMEOUT: IDuration = { value: 10, unit: DurationUnits.SECOND };
 
+  /** The seconds of each `timeout` object already checked: a server's `idleTimeout` is one fixed object, so a call end reads it from here instead of converting it again. */
+  private static readonly SECONDS = new WeakMap<IDuration, number>();
+
   /**
    * Lifts the idle timeout of this request, so a call may stay quiet for as long as its handler needs: the stream's on
    * the native gRPC port, the request's on the HTTP server. A request with no server behind it (`router.request` in a
@@ -34,13 +37,17 @@ export class GRPCTimeoutGuard {
     /** Renamed `timeout`: the old key is refused at compile time only. */
     seconds?: never;
   }) {
-    GRPCTimeoutGuard.set({
-      context: opts.context,
-      seconds: DurationMultipliers.requireSeconds({
+    let seconds = GRPCTimeoutGuard.SECONDS.get(opts.timeout);
+
+    if (seconds === undefined) {
+      seconds = DurationMultipliers.requireSeconds({
         duration: opts.timeout,
         name: 'server.idleTimeout',
-      }),
-    });
+      });
+      GRPCTimeoutGuard.SECONDS.set(opts.timeout, seconds);
+    }
+
+    GRPCTimeoutGuard.set({ context: opts.context, seconds });
   }
 
   private static set<RouteEnv extends Env>(opts: { context: Context<RouteEnv>; seconds: number }) {

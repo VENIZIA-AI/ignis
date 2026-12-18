@@ -54,6 +54,8 @@ export declare abstract class AbstractNetworkFetchableHelper<V extends TFetcherV
     protected guardEngine?: IFetchGuard;
     /** The base a relative call url is joined to; unset, a call url must be absolute. */
     protected baseURL?: string;
+    /** `defaults.timeout` in milliseconds, converted once at construction. */
+    private readonly defaultTimeoutMs?;
     constructor(opts: {
         name: string;
         variant: V;
@@ -714,7 +716,9 @@ export declare class Execution {
      */
     static run<Result>(opts: TExecutionRunOptions<Result>): Result;
     static sleep(opts: {
-        ms: number;
+        duration: IDuration;
+        /** Renamed `duration`: the old key is refused at compile time only. */
+        ms?: never;
     }): Promise<void>;
     /**
      * Runs `call` and resolves with its result, or rejects with an `ApplicationError` when `timeout` passes first
