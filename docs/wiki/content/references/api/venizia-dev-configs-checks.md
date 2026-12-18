@@ -491,13 +491,13 @@ Source: `packages/dev-configs/src/checks/purity/run.ts`
 
 *interface*
 
-Outcome of probing one entry: `ok` is the verdict, `builtins` and `globals` are what made it fail, `size` is the bundle size in bytes.
+Outcome of probing one entry: `ok` is the verdict, `builtins` and `globals` are what made it fail, `size` is the bundle size.
 
 ```ts
 export interface IPurityResult {
     entry: string;
     ok: boolean;
-    size: number;
+    size: ISize;
     builtins: string[];
     globals: string[];
     /** Node-global reads that cannot throw in a browser. Reported, never fatal. */
@@ -525,8 +525,8 @@ export interface IPurityRowVerdict {
     label: string;
     entry: string;
     verdict: TPurityVerdict;
-    /** Bundle size, in bytes. */
-    size?: number;
+    /** Bundle size. */
+    size?: ISize;
     builtins?: string[];
     globals?: string[];
     guardedGlobals?: string[];
@@ -547,13 +547,14 @@ Time and counts of one test file from a JUnit report.
 export interface ITestFileWeight {
     label: string;
     file: string;
-    milliseconds: number;
+    /** Time of the file. */
+    time: IDuration;
     cases: number;
     assertions: number;
     skipped: number;
     slowestCase: string;
-    /** Time of the slowest case, in milliseconds. */
-    slowestTime: number;
+    /** Time of the slowest case. */
+    slowestTime: IDuration;
 }
 ```
 
@@ -589,8 +590,8 @@ Result of `TestWeightCheck.analyseJunit`: totals, per-package sums, the heaviest
 ```ts
 export interface ITestWeightReport {
     files: ITestFileWeight[];
-    /** Sum of the file times, in milliseconds. */
-    totalTime: number;
+    /** Sum of the file times. */
+    totalTime: IDuration;
     totalCases: number;
     totalAssertions: number;
     totalSkipped: number;
@@ -598,7 +599,7 @@ export interface ITestWeightReport {
         label: string;
         files: number;
         cases: number;
-        milliseconds: number;
+        time: IDuration;
     }>;
     /** Heaviest first. */
     heaviest: ITestFileWeight[];
@@ -607,7 +608,7 @@ export interface ITestWeightReport {
     /** Files that take under 100 ms, and what they cost together. */
     lightFiles: {
         count: number;
-        milliseconds: number;
+        time: IDuration;
     };
     /** The same suite and case name in more than one file. */
     sameNameAcrossFiles: Array<{

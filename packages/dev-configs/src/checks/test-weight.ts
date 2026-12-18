@@ -1,3 +1,5 @@
+import { UnitValue, type IDuration } from '../common/units';
+
 /**
  * Reads the JUnit report of `bun test --reporter=junit` and says where the test time and the test
  * count are: per file, per package, the heaviest files, duplicates by name, files that assert nothing,
@@ -16,30 +18,31 @@ export interface ITestWeightInput {
 export interface ITestFileWeight {
   label: string;
   file: string;
-  milliseconds: number;
+  /** Time of the file. */
+  time: IDuration;
   cases: number;
   assertions: number;
   skipped: number;
   slowestCase: string;
-  /** Time of the slowest case, in milliseconds. */
-  slowestTime: number;
+  /** Time of the slowest case. */
+  slowestTime: IDuration;
 }
 
 /** Result of `TestWeightCheck.analyseJunit`: totals, per-package sums, the heaviest files and the suspect ones. */
 export interface ITestWeightReport {
   files: ITestFileWeight[];
-  /** Sum of the file times, in milliseconds. */
-  totalTime: number;
+  /** Sum of the file times. */
+  totalTime: IDuration;
   totalCases: number;
   totalAssertions: number;
   totalSkipped: number;
-  perLabel: Array<{ label: string; files: number; cases: number; milliseconds: number }>;
+  perLabel: Array<{ label: string; files: number; cases: number; time: IDuration }>;
   /** Heaviest first. */
   heaviest: ITestFileWeight[];
   /** How many of the heaviest files hold 80% of the time. */
   filesFor80Percent: number;
   /** Files that take under 100 ms, and what they cost together. */
-  lightFiles: { count: number; milliseconds: number };
+  lightFiles: { count: number; time: IDuration };
   /** The same suite and case name in more than one file. */
   sameNameAcrossFiles: Array<{ name: string; files: string[] }>;
   zeroAssertionFiles: string[];
@@ -94,12 +97,12 @@ export class TestWeightCheck {
         files.push({
           label,
           file: match[1],
-          milliseconds: Number(match[5]) * 1000,
+          time: UnitValue.milliseconds(Number(match[5]) * 1000),
           cases: Number(match[2]),
           assertions: Number(match[3]),
           skipped: Number(match[4]),
           slowestCase: '',
-          slowestTime: 0,
+          slowestTime: UnitValue.milliseconds(0),
         });
       }
 
@@ -117,8 +120,8 @@ export class TestWeightCheck {
         const entry = byFile.get(match[4]);
         const milliseconds = Number(match[3]) * 1000;
 
-        if (entry && milliseconds > entry.slowestTime) {
-          entry.slowestTime = milliseconds;
+        if (entry && milliseconds > entry.slowestTime.value) {
+          entry.slowestTime = UnitValue.milliseconds(milliseconds);
           entry.slowestCase = caseName;
         }
 
@@ -130,26 +133,26 @@ export class TestWeightCheck {
     }
 
     const heaviest = [...files].sort((left, right) => {
-      return right.milliseconds - left.milliseconds;
+      return right.time.value - left.time.value;
     });
-    const totalTime = files.reduce((sum, entry) => {
-      return sum + entry.milliseconds;
+    const totalMilliseconds = files.reduce((sum, entry) => {
+      return sum + entry.time.value;
     }, 0);
 
     let accumulated = 0;
     let filesFor80Percent = 0;
 
     for (const entry of heaviest) {
-      accumulated += entry.milliseconds;
+      accumulated += entry.time.value;
       filesFor80Percent += 1;
 
-      if (accumulated >= totalTime * HEAVY_SHARE) {
+      if (accumulated >= totalMilliseconds * HEAVY_SHARE) {
         break;
       }
     }
 
     const light = files.filter((entry) => {
-      return entry.milliseconds < LIGHT_FILE_MILLISECONDS;
+      return entry.time.value < LIGHT_FILE_MILLISECONDS;
     });
     const labels = [
       ...new Set(
@@ -161,7 +164,7 @@ export class TestWeightCheck {
 
     return {
       files,
-      totalTime,
+      totalTime: UnitValue.milliseconds(totalMilliseconds),
       totalCases: files.reduce((sum, entry) => {
         return sum + entry.cases;
       }, 0),
@@ -182,18 +185,22 @@ export class TestWeightCheck {
           cases: own.reduce((sum, entry) => {
             return sum + entry.cases;
           }, 0),
-          milliseconds: own.reduce((sum, entry) => {
-            return sum + entry.milliseconds;
-          }, 0),
+          time: UnitValue.milliseconds(
+            own.reduce((sum, entry) => {
+              return sum + entry.time.value;
+            }, 0),
+          ),
         };
       }),
       heaviest,
       filesFor80Percent,
       lightFiles: {
         count: light.length,
-        milliseconds: light.reduce((sum, entry) => {
-          return sum + entry.milliseconds;
-        }, 0),
+        time: UnitValue.milliseconds(
+          light.reduce((sum, entry) => {
+            return sum + entry.time.value;
+          }, 0),
+        ),
       },
       sameNameAcrossFiles: [...names.entries()]
         .filter(([, where]) => {
@@ -228,12 +235,12 @@ export class TestWeightCheck {
     };
 
     const lines: string[] = [
-      `files ${report.files.length} | cases ${report.totalCases} | assertions ${report.totalAssertions} | skipped ${report.totalSkipped} | sum of file times ${seconds(report.totalTime)} s`,
+      `files ${report.files.length} | cases ${report.totalCases} | assertions ${report.totalAssertions} | skipped ${report.totalSkipped} | sum of file times ${seconds(report.totalTime.value)} s`,
     ];
 
     for (const row of report.perLabel) {
       lines.push(
-        `  ${row.label.padEnd(14)} files ${String(row.files).padStart(4)} cases ${String(row.cases).padStart(5)} time ${seconds(row.milliseconds).padStart(7)} s`,
+        `  ${row.label.padEnd(14)} files ${String(row.files).padStart(4)} cases ${String(row.cases).padStart(5)} time ${seconds(row.time.value).padStart(7)} s`,
       );
     }
 
@@ -243,14 +250,14 @@ export class TestWeightCheck {
 
     for (const entry of heaviestEntries) {
       lines.push(
-        `${entry.milliseconds.toFixed(0).padStart(8)} ms ${String(entry.cases).padStart(5)} cases  slowest ${entry.slowestTime.toFixed(0).padStart(7)} ms  ${entry.label}/${entry.file}`,
+        `${entry.time.value.toFixed(0).padStart(8)} ms ${String(entry.cases).padStart(5)} cases  slowest ${entry.slowestTime.value.toFixed(0).padStart(7)} ms  ${entry.label}/${entry.file}`,
       );
     }
 
     lines.push(
       '',
       `80% of the time is in the ${report.filesFor80Percent} heaviest files of ${report.files.length}`,
-      `files under ${LIGHT_FILE_MILLISECONDS} ms: ${report.lightFiles.count}, together ${seconds(report.lightFiles.milliseconds)} s`,
+      `files under ${LIGHT_FILE_MILLISECONDS} ms: ${report.lightFiles.count}, together ${seconds(report.lightFiles.time.value)} s`,
       `same suite and case name in more than one file: ${report.sameNameAcrossFiles.length}`,
     );
 
