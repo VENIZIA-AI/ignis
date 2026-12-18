@@ -51,7 +51,7 @@ describe('the keys renamed in 0.5.1 are refused under their old name', () => {
   });
 
   test('cacheTtlSeconds on the options of a secret helper', () => {
-    const built = { cacheTtlSeconds: 30 };
+    const built = { scope: 's', cacheTtlSeconds: 30 };
 
     // @ts-expect-error cacheTtlSeconds is now cacheTTLSeconds
     const refused: ISecretHelperOptions = built;

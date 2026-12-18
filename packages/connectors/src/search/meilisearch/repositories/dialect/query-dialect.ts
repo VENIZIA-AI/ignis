@@ -87,6 +87,7 @@ const UNSUPPORTED_TUNING_KNOBS = [
   'infix',
   'useCache',
   'cacheTTL',
+  'cacheTtl',
   'exhaustiveSearch',
   'pinnedHits',
   'hiddenHits',

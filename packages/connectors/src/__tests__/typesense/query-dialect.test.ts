@@ -833,6 +833,12 @@ describe('TypesenseQueryDialect.toWireParams - typed tuning', () => {
     },
   );
 
+  test('the old key cacheTtl is refused in engineParams, not sent', () => {
+    expect(() => {
+      return dialect.toWireParams({ query: { query: 'sho', engineParams: { cacheTtl: 60 } } });
+    }).toThrow(/renamed to 'cacheTTL'/i);
+  });
+
   test.each([0, -1, 1.5, Number.NaN, '8'])(
     'maxCandidates must be a positive integer, as a field and inside engineParams: %p',
     (bad) => {

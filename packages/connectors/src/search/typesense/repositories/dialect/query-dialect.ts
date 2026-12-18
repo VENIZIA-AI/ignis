@@ -196,6 +196,13 @@ class TuningWireKeys {
   /** The wire entry of one tuning key, in either spelling; throws before a request when a numeric value is not a non-negative integer. */
   static toWireEntry(opts: { key: string; value: unknown }): [string, unknown] {
     const { key, value } = opts;
+
+    if (key === 'cacheTtl') {
+      throw getError({
+        message: `[TypesenseQueryDialect][toWireParams] 'cacheTtl' is not a tuning key | Renamed to 'cacheTTL' in 0.5.1`,
+      });
+    }
+
     const field = TuningWireKeys.fieldOf(key) ?? key;
     const wireKey = TuningWireKeys.WIRE_BY_FIELD[field] ?? field;
 
