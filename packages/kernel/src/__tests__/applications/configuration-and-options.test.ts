@@ -6,6 +6,7 @@ import { configuration, provide } from '#src/decorators/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 import { BindingKey } from '#src/helpers/inversion/index';
+import { ArtifactIsolation } from '../support/artifact-isolation.ts';
 
 class TestApplication extends RESTApplication {
   readonly executionLog: string[] = [];
@@ -26,6 +27,8 @@ const buildApp = () => {
     config: { host: '127.0.0.1', port: 0, path: { base: '/', isStrict: false } },
   });
 };
+
+ArtifactIsolation.install();
 
 describe('@configuration ordering and topological sort', () => {
   test('executes diamond dependencies in topological order with name tie-breaking', async () => {
