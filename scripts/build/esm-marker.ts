@@ -23,7 +23,7 @@ const marker: {
   sideEffects?: boolean | Array<string>;
 } = {
   type: 'module',
-  // The sources import each other as `#src/...`; the package.json of the package maps that to `./src/*.ts`, and this
+  // The sources import each other as `#src/...`; the package.json of the package maps that to `./src/*.js`, and this
   // file, the nearest scope of every emitted file, maps it to the emitted `.js` beside it.
   imports: { '#src/*': './*.js' },
 };
