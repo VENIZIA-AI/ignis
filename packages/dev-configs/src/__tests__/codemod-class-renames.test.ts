@@ -51,11 +51,33 @@ describe('devz codemod class-renames: the rewrite', () => {
     }
   });
 
+  /** A downgrade takes 0.5.1 back to 0.5.0: a name 0.5.0 already exported must stay. */
+  test('--reverse leaves the names 0.5.0 introduced as they are', () => {
+    const names = [
+      ['trackableHeaders', 'TrackableHeadersSchema'],
+      ['countableHeaders', 'CountableHeadersSchema'],
+      ['defaultRequestHeaders', 'DefaultRequestHeadersSchema'],
+      ['TErrorResponse', 'TErrorOutput'],
+      ['IWebSocketServerOptions', 'TWebSocketServerOptions'],
+    ];
+
+    for (const [oldName, newName] of names) {
+      const row = ClassRenameTable.ROWS.find((candidate) => {
+        return candidate.newName === newName;
+      });
+      const source = `import { ${newName} } from '${row?.packages[0]}';\n${newName}.x();\n`;
+
+      expect(row?.oldName).toBe(oldName);
+      expect(rewrite(source, true).output).toBe(source);
+      expect(rewrite(source, true).changed).toBe(false);
+    }
+  });
+
   test('--reverse gives every new name back as the name 0.5.0 exported', () => {
     const seen = new Set<string>();
 
     for (const row of ClassRenameTable.ROWS) {
-      if (seen.has(row.newName)) {
+      if (seen.has(row.newName) || row.keptByReverse) {
         continue;
       }
 
