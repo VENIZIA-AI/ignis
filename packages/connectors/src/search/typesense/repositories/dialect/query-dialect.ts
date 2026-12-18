@@ -193,6 +193,11 @@ class TuningWireKeys {
       : undefined;
   }
 
+  /** Whether `toWireEntry` handles the key: a tuning key in either spelling, or the renamed `cacheTtl`, which it refuses. */
+  static isTuningKey(key: string): boolean {
+    return key === 'cacheTtl' || TuningWireKeys.fieldOf(key) !== undefined;
+  }
+
   /** The wire entry of one tuning key, in either spelling; throws before a request when a numeric value is not a non-negative integer. */
   static toWireEntry(opts: { key: string; value: unknown }): [string, unknown] {
     const { key, value } = opts;
@@ -412,7 +417,7 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
         continue;
       }
 
-      if (TuningWireKeys.fieldOf(key) !== undefined) {
+      if (TuningWireKeys.isTuningKey(key)) {
         setTuning(key, value, QUERY_SOURCE);
         continue;
       }
@@ -433,7 +438,7 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
         continue;
       }
 
-      if (TuningWireKeys.fieldOf(key) !== undefined) {
+      if (TuningWireKeys.isTuningKey(key)) {
         setTuning(key, value);
         continue;
       }
