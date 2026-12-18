@@ -20,7 +20,7 @@ export const applyMethodDecorator = (opts: {
 };
 
 /** Minimal repository stand-in: an uninitialised instance of the real repository class whose verbs are replaced by the ones the generated CRUD handlers call. */
-export const fakeCrudRepository = <Repository extends object>(opts: {
+export const fakeCRUDRepository = <Repository extends object>(opts: {
   repository: abstract new (...args: never[]) => Repository;
   records: Array<Record<string, unknown>>;
 }): Repository => {

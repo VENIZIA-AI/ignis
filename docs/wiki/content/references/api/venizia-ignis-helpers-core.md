@@ -145,7 +145,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `IBuildOptions`
 
-*interface* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#ibuildoptions)
+*interface* - [Declaration](/references/api/venizia-ignis-helpers-core--part-2#ibuildoptions)
 
 ## `IECDHEncryptedPayload`
 
@@ -377,7 +377,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `OpaqueUIDHelper`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-2#opaqueuidhelper)
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#opaqueuidhelper)
 
 ## `Parser`
 
@@ -553,7 +553,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `URLBuilder`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#urlbuilder)
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-4#urlbuilder)
 
 ## `URLFetchError`
 
@@ -567,7 +567,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-4#urlsafetydefaults)
 
-## `UrlSafetyErrors`
+## `URLSafetyErrors`
 
 *const* - [Declaration](/references/api/venizia-ignis-helpers-core--part-4#urlsafetyerrors)
 

@@ -142,7 +142,7 @@ const build = () => {
     scope: 'Fake',
     clock,
     timers,
-    cacheTtlSeconds: 100,
+    cacheTTLSeconds: 100,
     renewBeforeRatio: 0.5,
   });
 

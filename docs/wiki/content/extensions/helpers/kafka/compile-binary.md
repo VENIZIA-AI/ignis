@@ -8,7 +8,7 @@ difficulty: advanced
 
 `PlatformaticKafkaPlugin.build()` returns every Bun bundler plugin `@platformatic/kafka` needs to survive `bun build --compile`. Register them whenever you compile an application that imports a Kafka helper. Skip them, and the binary crashes on its first run.
 
-The old function names `platformaticKafkaPlugins()`, `platformaticWasmPlugin()` and `platformaticRequirePlugin()` are removed; `bun run devz codemod namespace-functions` moves your calls to `PlatformaticKafkaPlugin.build()`, `.buildWasmPlugin()` and `.buildRequirePlugin()`.
+The old function names `platformaticKafkaPlugins()`, `platformaticWASMPlugin()` and `platformaticRequirePlugin()` are removed; `bun run devz codemod namespace-functions` moves your calls to `PlatformaticKafkaPlugin.build()`, `.buildWASMPlugin()` and `.buildRequirePlugin()`.
 
 ```typescript
 // .configs/builders/compile.ts
@@ -46,7 +46,7 @@ if (!built.success) {
 
 | Crash | Plugin that prevents it |
 |---|---|
-| `ENOENT: no such file or directory, open '/$bunfs/dist/native.wasm'` | `PlatformaticKafkaPlugin.buildWasm()` |
+| `ENOENT: no such file or directory, open '/$bunfs/dist/native.wasm'` | `PlatformaticKafkaPlugin.buildWASM()` |
 | `Cannot find module 'ajv-draft-04' from '/$bunfs/root/index.js'` (2.8, 2.9) | `PlatformaticKafkaPlugin.buildRequire()` |
 | `Cannot find module 'mnemonist/lru-cache.js'` (2.17 to 2.20) | `PlatformaticKafkaPlugin.buildRequire()` |
 
@@ -65,7 +65,7 @@ const wasm = readFileSync(new URL('../dist/native.wasm', import.meta.url));
 
 `bun build --compile` embeds JavaScript modules only. Assets such as `native.wasm` never reach the executable, so `import.meta.url` resolves against the virtual `/$bunfs` filesystem and the read throws.
 
-`PlatformaticKafkaPlugin.buildWasm()` redirects the import to `@platformatic/wasm-utils/bundled`, the same API with the payload inlined as base64.
+`PlatformaticKafkaPlugin.buildWASM()` redirects the import to `@platformatic/wasm-utils/bundled`, the same API with the payload inlined as base64.
 
 ## Why the package lookup fails
 
@@ -95,7 +95,7 @@ The static import names the file the `require()` would load, so a sub-path a pac
 | 2.17-2.20 | `mnemonist/lru-cache.js` | dies at boot |
 | 2.21 and later | `mnemonist/lru-cache.js`, wrapped: the package falls back when it is missing | boots |
 
-Keep `PlatformaticKafkaPlugin.build()` on every version: the wasm read above needs `buildWasmPlugin()` too.
+Keep `PlatformaticKafkaPlugin.build()` on every version: the wasm read above needs `buildWASMPlugin()` too.
 
 > [!WARNING]
 > Installing `ajv-draft-04` as a direct dependency does not fix this. The defect is the resolution mechanism, not a missing package, so the second line fails identically.
@@ -114,7 +114,7 @@ The binary grows by roughly 76 KB for the base64 wasm module, plus the size of t
 
 ## Notes
 
-- **Register the pair, not the individual plugins.** `PlatformaticKafkaPlugin.build()` picks up any future addition without another edit to your compile script. `buildWasmPlugin()` and `buildRequirePlugin()` stay available for a build that needs one alone.
+- **Register the pair, not the individual plugins.** `PlatformaticKafkaPlugin.build()` picks up any future addition without another edit to your compile script. `buildWASMPlugin()` and `buildRequirePlugin()` stay available for a build that needs one alone.
 - **Upgrading `@platformatic/kafka` does not remove the need for the plugins.** Every release to date imports the default `@platformatic/wasm-utils` entrypoint, and 2.8.0 introduced the `createRequire` calls in a minor release.
 - **An unresolvable specifier now fails the build**, with Bun's own resolution error and `built.success === false`. That is the point of hoisting to a static import: you learn at build time instead of on the first run in production.
 - **Both plugins resolve relative to the importing module's own directory.** That works with hoisted and isolated `node_modules` layouts alike, and pins no package version.

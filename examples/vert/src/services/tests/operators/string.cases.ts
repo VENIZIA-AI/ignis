@@ -253,7 +253,7 @@ export class StringCases extends BaseTestCases {
     }
   }
 
-  async testJsonSpecialCharactersInValue(): Promise<void> {
+  async testJSONSpecialCharactersInValue(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[JSON-SPECIAL] JSON with special characters');
 

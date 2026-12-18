@@ -726,8 +726,8 @@ Source: `packages/kernel/src/controllers/common/constants.ts`
 Generic RPC decorator. Registers RPC config in metadata registry.
 
 ```ts
-export declare const rpc: <RpcRouteConfigType extends IRPCMetadata>(opts: {
-    configs: RpcRouteConfigType;
+export declare const rpc: <RPCRouteConfigType extends IRPCMetadata>(opts: {
+    configs: RPCRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
 

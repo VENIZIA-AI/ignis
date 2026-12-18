@@ -541,7 +541,7 @@ Use the centralized TypeScript configs:
   "compilerOptions": {
     "outDir": "dist",
     "rootDir": "src",
-    "baseUrl": "src",
+    "baseURL": "src",
     "paths": {
       "@/*": ["./*"]
     },

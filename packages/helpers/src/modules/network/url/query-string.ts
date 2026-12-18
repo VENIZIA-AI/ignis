@@ -51,7 +51,7 @@ export class QueryString {
       return nullish === 'skip' && (value === null || value === undefined);
     };
 
-    const isJson = nested === 'json';
+    const isJSON = nested === 'json';
 
     // A primitive only. `querystring` drops an object or a nested array to an empty value rather than
     // stringifying it, and a caller that passed one meant something this format cannot carry anyway.
@@ -70,7 +70,7 @@ export class QueryString {
         continue;
       }
 
-      if (isJson && typeof value === 'object' && value !== null) {
+      if (isJSON && typeof value === 'object' && value !== null) {
         parts.push(
           `${name}${QueryStringSeparators.ASSIGN}${encodeURIComponent(JSON.stringify(value))}`,
         );

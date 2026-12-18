@@ -9,6 +9,35 @@ description: "Every export of @venizia/ignis-helpers, from the built declaration
 
 Part 3 of 4 of [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers).
 
+## `IRedisSentinelHelperProps`
+
+*interface*
+
+Connection settings for Redis behind Sentinel. Top-level `username` and `password` are the data nodes' (master and replica) credentials; everything Sentinel-specific is in `sentinel`. Precedence (low -> high): the helper defaults, `redisOptions`, then the first-class fields; an auth field left unset falls back to `redisOptions`.
+
+```ts
+export interface IRedisSentinelHelperProps extends IRedisCredentials {
+    name: string;
+    /** The monitored group, which side to read, the Sentinel processes' own credentials and their addresses. `username` and `password` here are the Sentinel processes' (ioredis `sentinelUsername`, `sentinelPassword`), never the data nodes'. */
+    sentinel: IRedisCredentials & {
+        /** The group name in sentinel.conf (`sentinel monitor <masterName> ...`). Maps to ioredis `name`. */
+        masterName: string;
+        /** Connect to the master or to a replica. @default RedisSentinelRoles.MASTER */
+        role?: TRedisSentinelRole;
+        nodes: IRedisNode[];
+    };
+    /** @default 0 */
+    database?: number;
+    /** @default true */
+    autoConnect?: boolean;
+    /** Reconnect attempts: `0` never reconnects, `-1` never gives up; any other value is refused. @default RedisDefaults.MAX_RETRY (5) */
+    maxRetry?: number;
+    redisOptions?: Partial<RedisOptions>;
+}
+```
+
+Source: `packages/helpers/src/modules/redis/sentinel/types.ts`
+
 ## `IRedisSet`
 
 *interface*
@@ -169,7 +198,9 @@ export interface ISecretHelperOptions {
      *
      * @default 300
      */
-    cacheTtlSeconds?: number;
+    cacheTTLSeconds?: number;
+    /** Renamed to `cacheTTLSeconds` in 0.5.1. */
+    cacheTtlSeconds?: never;
     /**
      * Renew a lease at ttl * ratio; must be within (0, 1].
      *
@@ -335,7 +366,7 @@ export interface IStorageHelper {
     getMediaType(opts: {
         mimeType: string;
     }): string;
-    getMimeType(opts: {
+    getMIMEType(opts: {
         filename: string;
     }): string;
 }
@@ -400,7 +431,9 @@ interface IBaseSecretRegistration {
      *
      * @default 300
      */
-    cacheTtlSeconds?: number;
+    cacheTTLSeconds?: number;
+    /** Renamed to `cacheTTLSeconds` in 0.5.1. */
+    cacheTtlSeconds?: never;
 }
 ```
 
@@ -1414,59 +1447,3 @@ export declare const REDIS_HELPER_BRAND: unique symbol;
 ```
 
 Source: `packages/helpers/src/modules/redis/abstract.helper.ts`
-
-## `RedisClusterHelper`
-
-*class*
-
-Redis helper over an ioredis `Cluster`. `autoConnect: false` creates the client with `lazyConnect`; `clusterOptions` is applied last and overrides the defaults.
-
-```ts
-export declare class RedisClusterHelper extends AbstractRedisHelper<Cluster> {
-    private startupNodes;
-    private clusterOpts;
-    private ioredis;
-    constructor(opts: IRedisClusterHelperOptions);
-    duplicateClient(): Cluster;
-}
-```
-
-Source: `packages/helpers/src/modules/redis/cluster/cluster.helper.ts`
-
-## `RedisConcurrency`
-
-*class*
-
-Ceiling on a caller-sized fan-out over one connection; a burst larger than this queues rather than piles up.
-
-```ts
-export declare class RedisConcurrency {
-    static readonly PUBLISH_LIMIT = 32;
-}
-```
-
-Source: `packages/helpers/src/modules/redis/common/constants.ts`
-
-## `RedisConnection`
-
-*class*
-
-Static helpers for working with ioredis clients.
-
-```ts
-export declare class RedisConnection {
-    /** Resolves once the client reaches `ready`; rejects on the first client error or when `timeoutMs` elapses. */
-    static waitForReady(opts: {
-        client: TRedisClient;
-        timeoutMs?: number;
-    }): Promise<void>;
-    /** Kicks off connection for clients still parked in `wait` - duplicated clients inherit `lazyConnect` from their parent and never dial on their own. */
-    static ensureConnecting(opts: {
-        clients: TRedisClient[];
-        logger?: ILogger;
-        scope: string;
-    }): void;
-}
-```
-
-Source: `packages/helpers/src/modules/redis/connection/connection.ts`

@@ -96,7 +96,7 @@ export class EdgeCases extends BaseTestCases {
     }
   }
 
-  async testMalformedJsonPaths(): Promise<void> {
+  async testMalformedJSONPaths(): Promise<void> {
     this.context.logCase('[SECURITY] Malformed JSON Path Injection');
     // Try to inject SQL via JSON key: "jValue.metadata' OR 1=1 --"
 

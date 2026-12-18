@@ -18,7 +18,7 @@ logger.log = () => {
 };
 
 /** Reads a Hono Response body as a loosely-typed JSON object (Response.json() is `unknown`). */
-const readJson = async (res: Response): Promise<Record<string, any>> => {
+const readJSON = async (res: Response): Promise<Record<string, any>> => {
   const result = await res.json();
 
   return result as Record<string, any>;
@@ -69,7 +69,7 @@ describe('formatZodError — code/message pass-through from Zod', () => {
     });
     const res = await mount({ thrower: zodThrower(schema, { quantity: 1.23456 }) }).request('/x');
     expect(res.status).toBe(422);
-    const body = await readJson(res);
+    const body = await readJSON(res);
     expect(body.normalized.code).toBe('numeric.decimal.too_many_places');
     expect(body.message).toBe('Must not exceed 4 decimal places');
     expect(Array.isArray(body.details.cause)).toBe(true);
@@ -89,7 +89,7 @@ describe('formatZodError — code/message pass-through from Zod', () => {
       ), // issues[1]: custom code
     });
     const res = await mount({ thrower: zodThrower(schema, { quantity: 1.23456 }) }).request('/x');
-    const body = await readJson(res);
+    const body = await readJSON(res);
     expect(body.normalized.code).toBe('numeric.decimal.too_many_places');
     expect(body.message).toBe('Must not exceed 4 decimal places');
   });
@@ -98,7 +98,7 @@ describe('formatZodError — code/message pass-through from Zod', () => {
     const res = await mount({
       thrower: zodThrower(z.object({ vendorId: z.string() }), {}),
     }).request('/x');
-    const body = await readJson(res);
+    const body = await readJSON(res);
     expect(body.normalized.code).toBe('invalid_type');
     expect(typeof body.message).toBe('string');
     expect(body.message).not.toBe('ValidationError');
@@ -110,7 +110,7 @@ describe('formatZodError — code/message pass-through from Zod', () => {
     // a: missing → invalid_type (issues[0]); b: too short → too_small (issues[1])
     const schema = z.object({ a: z.string(), b: z.string().min(5) });
     const res = await mount({ thrower: zodThrower(schema, { b: 'x' }) }).request('/x');
-    const body = await readJson(res);
+    const body = await readJSON(res);
     expect(body.normalized.code).toBe('invalid_type');
     expect(body.details.cause).toHaveLength(2);
   });
@@ -123,7 +123,7 @@ describe('formatZodError — code/message pass-through from Zod', () => {
         throw e;
       },
     }).request('/x');
-    const body = await readJson(res);
+    const body = await readJSON(res);
     expect(body.message).toBe('ValidationError');
     expect(body.normalized.code).toBe(MessageCode.DEFAULT);
   });
@@ -135,7 +135,7 @@ describe('formatZodError — code/message pass-through from Zod', () => {
       },
     }).request('/x');
     expect(res.status).toBe(400);
-    const body = await readJson(res);
+    const body = await readJSON(res);
     expect(body.message).toBe('Nope');
     expect(body.normalized.code).toBe('domain.nope');
     expect(body.statusCode).toBe(400);
@@ -155,7 +155,7 @@ describe('formatZodError — code/message pass-through from Zod', () => {
       rootKey: 'error',
       thrower: zodThrower(schema, { quantity: 1 }),
     }).request('/x');
-    const body = await readJson(res);
+    const body = await readJSON(res);
     expect(body.error.normalized.code).toBe('x.y');
     expect(body.error.message).toBe('bad');
   });
@@ -189,28 +189,28 @@ describe('isDatabaseClientError — DB constraint errors map to HTTP 400', () =>
   test('listed code (23505 unique_violation) → 400 with its specific message', async () => {
     const res = await mount({ thrower: dbThrower({ code: '23505' }) }).request('/x');
     expect(res.status).toBe(400);
-    const body = await readJson(res);
+    const body = await readJSON(res);
     expect(body.message).toContain('Unique constraint violation');
   });
 
   test('newly added code (22007 invalid_datetime_format) → 400 with its specific message', async () => {
     const res = await mount({ thrower: dbThrower({ code: '22007' }) }).request('/x');
     expect(res.status).toBe(400);
-    const body = await readJson(res);
+    const body = await readJSON(res);
     expect(body.message).toContain('Invalid date/time format');
   });
 
   test('unlisted code in client class 23 → 400 with the fallback message', async () => {
     const res = await mount({ thrower: dbThrower({ code: '23999' }) }).request('/x');
     expect(res.status).toBe(400);
-    const body = await readJson(res);
+    const body = await readJSON(res);
     expect(body.message).toContain('Invalid database request');
   });
 
   test('unlisted code in client class 22 → 400 with the fallback message', async () => {
     const res = await mount({ thrower: dbThrower({ code: '22999' }) }).request('/x');
     expect(res.status).toBe(400);
-    const body = await readJson(res);
+    const body = await readJSON(res);
     expect(body.message).toContain('Invalid database request');
   });
 
@@ -219,7 +219,7 @@ describe('isDatabaseClientError — DB constraint errors map to HTTP 400', () =>
       thrower: dbThrower({ code: '42703', message: 'column "x" does not exist' }),
     }).request('/x', undefined, { NODE_ENV: 'development' });
     expect(res.status).toBe(500);
-    const body = await readJson(res);
+    const body = await readJSON(res);
     expect(body.message).toBe('column "x" does not exist');
   });
 
@@ -235,7 +235,7 @@ describe('isDatabaseClientError — DB constraint errors map to HTTP 400', () =>
       }),
     }).request('/x', undefined, { NODE_ENV: 'development' });
     expect(res.status).toBe(400);
-    const body = await readJson(res);
+    const body = await readJSON(res);
     expect(body.message).toContain('Unique constraint violation');
     expect(body.message).toContain('Detail:');
     expect(body.message).toContain('Table: users');
@@ -249,7 +249,7 @@ describe('isDatabaseClientError — DB constraint errors map to HTTP 400', () =>
       { NODE_ENV: 'development' },
     );
     expect(res.status).toBe(500);
-    const body = await readJson(res);
+    const body = await readJSON(res);
     expect(body.message).toBe('connection terminated');
   });
 
@@ -268,7 +268,7 @@ describe('isDatabaseClientError — DB constraint errors map to HTTP 400', () =>
       },
     }).request('/x', undefined, { NODE_ENV: 'development' });
     expect(res.status).toBe(400);
-    const body = await readJson(res);
+    const body = await readJSON(res);
     expect(body.message).toContain('Unique constraint violation');
     expect(body.message).toContain('Table: users');
     expect(body.message).toContain('Constraint: users_email_key');
@@ -284,7 +284,7 @@ describe('isDatabaseClientError — DB constraint errors map to HTTP 400', () =>
       },
     }).request('/x');
     expect(res.status).toBe(409);
-    const body = await readJson(res);
+    const body = await readJSON(res);
     expect(body.normalized.code).toBe('database.conflict');
   });
 
@@ -300,7 +300,7 @@ describe('isDatabaseClientError — DB constraint errors map to HTTP 400', () =>
       }),
     }).request('/x', undefined, { NODE_ENV: 'production' });
     expect(res.status).toBe(400);
-    const body = await readJson(res);
+    const body = await readJSON(res);
     expect(body.message).toBe('Unique constraint violation');
     expect(body.message).not.toContain('Detail:');
     expect(body.message).not.toContain('a@b.com');
@@ -314,7 +314,7 @@ describe('isDatabaseClientError — DB constraint errors map to HTTP 400', () =>
       thrower: dbThrower({ code: '42P01', message: 'relation "users" does not exist' }),
     }).request('/x', undefined, { NODE_ENV: 'production' });
     expect(res.status).toBe(500);
-    const body = await readJson(res);
+    const body = await readJSON(res);
     expect(body.message).toBe('Internal Server Error');
     expect(body.message).not.toContain('users');
   });
@@ -324,7 +324,7 @@ describe('isDatabaseClientError — DB constraint errors map to HTTP 400', () =>
       thrower: dbThrower({ message: 'connect ECONNREFUSED 10.0.0.5:5432' }),
     }).request('/x', undefined, { NODE_ENV: 'production' });
     expect(res.status).toBe(500);
-    const body = await readJson(res);
+    const body = await readJSON(res);
     expect(body.message).toBe('Internal Server Error');
     expect(body.message).not.toContain('10.0.0.5');
   });
@@ -340,7 +340,7 @@ describe('isDatabaseClientError — DB constraint errors map to HTTP 400', () =>
       },
     }).request('/x', undefined, { NODE_ENV: 'production' });
     expect(res.status).toBe(409);
-    const body = await readJson(res);
+    const body = await readJSON(res);
     expect(body.message).toBe('Email already in use');
     expect(body.normalized.code).toBe('user.email.taken');
   });
@@ -354,21 +354,21 @@ describe('isDatabaseClientError — DB constraint errors map to HTTP 400', () =>
       },
     }).request('/x', undefined, { NODE_ENV: 'development' });
     expect(res.status).toBe(500);
-    const body = await readJson(res);
+    const body = await readJSON(res);
     expect(body.message).toBe('grpc failure');
   });
 
   test('class 44 with_check_option_violation (44000) → 400 (updatable-view data error)', async () => {
     const res = await mount({ thrower: dbThrower({ code: '44000' }) }).request('/x');
     expect(res.status).toBe(400);
-    const body = await readJson(res);
+    const body = await readJSON(res);
     expect(body.message).toContain('check option');
   });
 
   test('class 22 JSON code (22032 invalid_json_text) → 400 with its specific message', async () => {
     const res = await mount({ thrower: dbThrower({ code: '22032' }) }).request('/x');
     expect(res.status).toBe(400);
-    const body = await readJson(res);
+    const body = await readJSON(res);
     expect(body.message).toContain('Invalid JSON');
   });
 
@@ -380,7 +380,7 @@ describe('isDatabaseClientError — DB constraint errors map to HTTP 400', () =>
       }),
     }).request('/x');
     expect(res.status).toBe(409);
-    const body = await readJson(res);
+    const body = await readJSON(res);
     expect(body.normalized.code).toBe('database.conflict');
     expect(body.message).toContain('retry');
     expect(body.message).not.toContain('serialize');
@@ -389,7 +389,7 @@ describe('isDatabaseClientError — DB constraint errors map to HTTP 400', () =>
   test('deadlock_detected (40P01) → 409 Conflict (retryable)', async () => {
     const res = await mount({ thrower: dbThrower({ code: '40P01' }) }).request('/x');
     expect(res.status).toBe(409);
-    const body = await readJson(res);
+    const body = await readJSON(res);
     expect(body.normalized.code).toBe('database.conflict');
   });
 
@@ -398,7 +398,7 @@ describe('isDatabaseClientError — DB constraint errors map to HTTP 400', () =>
       thrower: dbThrower({ code: '40001', message: 'could not serialize access' }),
     }).request('/x', undefined, { NODE_ENV: 'production' });
     expect(res.status).toBe(409);
-    const body = await readJson(res);
+    const body = await readJSON(res);
     expect(body.message).toContain('retry');
     expect(body.message).not.toContain('serialize');
   });
@@ -418,7 +418,7 @@ describe('AppErrorMiddleware - every response carries a normalized code', () => 
       },
     }).request('/x', undefined, { NODE_ENV: 'production' });
 
-    const body = await readJson(res);
+    const body = await readJSON(res);
 
     expect(body.normalized.code).toBe(MessageCode.DEFAULT);
     expect(body.normalized.code).toBe('core.system_error');
@@ -431,7 +431,7 @@ describe('AppErrorMiddleware - every response carries a normalized code', () => 
       },
     }).request('/x');
 
-    const body = await readJson(res);
+    const body = await readJSON(res);
 
     expect(res.status).toBe(409);
     expect(body.normalized.code).toBe(MessageCode.DEFAULT);
@@ -444,7 +444,7 @@ describe('AppErrorMiddleware - every response carries a normalized code', () => 
       },
     }).request('/x');
 
-    const body = await readJson(res);
+    const body = await readJSON(res);
 
     expect(body.normalized.code).toBe('core.repository.operation_not_allowed');
   });
@@ -458,7 +458,7 @@ describe('AppErrorMiddleware - every response carries a normalized code', () => 
       },
     }).request('/x', undefined, { NODE_ENV: 'production' });
 
-    const body = await readJson(res);
+    const body = await readJSON(res);
 
     expect(res.status).toBe(HTTP.ResultCodes.RS_4.Conflict);
     expect(body.normalized.code).toBe('database.conflict');
@@ -484,7 +484,7 @@ describe('AppErrorMiddleware — the NODE_ENV leak boundary', () => {
       NODE_ENV: nodeEnv,
     });
 
-    return readJson(res);
+    return readJSON(res);
   };
 
   // `dev` is the abbreviation deployments actually write; it means `development`.
@@ -532,7 +532,7 @@ describe('AppErrorMiddleware — the NODE_ENV leak boundary', () => {
     try {
       // No context env either - the handler has nothing at all to go on.
       const res = await mount({ thrower: leakyDatabaseThrower }).request('/x', undefined, {});
-      const body = await readJson(res);
+      const body = await readJSON(res);
 
       expect(body.message).toBe('Unique constraint violation');
       expect(body.message).not.toContain('a@b.com');
@@ -914,7 +914,7 @@ describe('database client errors - the message code', () => {
     }).request('/x');
 
     expect(res.status).toBe(409);
-    const body = await readJson(res);
+    const body = await readJSON(res);
     expect(body.normalized.code).toBe('app.user.email_taken');
   });
 });

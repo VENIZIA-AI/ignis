@@ -93,7 +93,7 @@ export class GRPCControllerRegistry {
     return rpcs !== undefined && rpcs.size > 0;
   }
 
-  addRpc(opts: { target: object; methodName: string | symbol; configs: IRPCMetadata }): void {
+  addRPC(opts: { target: object; methodName: string | symbol; configs: IRPCMetadata }): void {
     const { target, methodName, configs } = opts;
 
     // Copy-on-write, same reason as RESTControllerRegistry.addRoute: rpcs() walks the prototype chain, so mutating the Map it returns would leak a subclass's rpcs onto its base.

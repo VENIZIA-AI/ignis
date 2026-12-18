@@ -5,8 +5,8 @@ import { Spawn } from '@venizia/dev-configs/testing';
 /** Bun.build() can't run in-process here (plugin registration dies on unrelated node_modules reads once other suites are loaded); the probe runs in a child process, matching how a real binary compiles. */
 interface IProbeResult {
   success: boolean;
-  hasOnDiskWasmRead?: boolean;
-  hasInlinedWasm?: boolean;
+  hasOnDiskWASMRead?: boolean;
+  hasInlinedWASM?: boolean;
   hasRequireCall?: boolean;
   hasInlinedModule?: boolean;
   hasBareSpecifier?: boolean;
@@ -39,20 +39,20 @@ const runProbe = (opts: { fixture: string; args: string[] }): IProbeResult => {
   return JSON.parse(stdout.split('\n').at(-1) ?? '{}');
 };
 
-describe('platformaticWasmPlugin', () => {
+describe('platformaticWASMPlugin', () => {
   test('bundling without the plugin keeps the on-disk native.wasm read', () => {
     const result = runProbe({ fixture: 'wasm-plugin-probe', args: [] });
 
     expect(result.success).toBe(true);
-    expect(result.hasOnDiskWasmRead).toBe(true);
+    expect(result.hasOnDiskWASMRead).toBe(true);
   });
 
   test('the plugin redirects @platformatic/wasm-utils to its inlined bundled entrypoint', () => {
     const result = runProbe({ fixture: 'wasm-plugin-probe', args: ['--plugin'] });
 
     expect(result.success).toBe(true);
-    expect(result.hasOnDiskWasmRead).toBe(false);
-    expect(result.hasInlinedWasm).toBe(true);
+    expect(result.hasOnDiskWASMRead).toBe(false);
+    expect(result.hasInlinedWASM).toBe(true);
   });
 
   test('a compiled binary boots instead of dying with $bunfs ENOENT', () => {

@@ -29,7 +29,7 @@ import {
   RedisSingleHelper,
 } from '@venizia/ignis-helpers';
 import { cors } from 'hono/cors';
-import packageJson from './../package.json';
+import packageJSON from './../package.json';
 import { EnvironmentKeys } from './common';
 import { PostgresDataSource } from './datasources/postgres.datasource';
 import { GeneratedArtifacts } from './generated/artifacts';
@@ -68,7 +68,7 @@ export const beConfigs: IApplicationConfigs = {
 
 export class Application extends BaseApplication {
   override getAppInfo(): IApplicationInfo {
-    return packageJson;
+    return packageJSON;
   }
 
   // Static assets in this example are the DB-backed StaticAssetComponent (`/assets`, `/resources`,

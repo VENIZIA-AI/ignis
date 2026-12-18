@@ -206,14 +206,14 @@ class IncludeReadShopItemController extends CRUDControllerFactory.build({
   authorize: { action: 'read', resource: 'shop-item' },
 }) {}
 
-const OrderCrudController = CRUDControllerFactory.build({
+const OrderCRUDController = CRUDControllerFactory.build({
   repository: IncludeReadOrderRepository,
   routes: CRUDRoutes.READ,
   authorize: { action: 'read', resource: 'order' },
 });
 
 @controller({ path: '/orders' })
-class IncludeReadOrderController extends OrderCrudController {}
+class IncludeReadOrderController extends OrderCRUDController {}
 
 /** No authorize at all: a public catalog. */
 @controller({ path: '/public-orders' })
@@ -564,7 +564,7 @@ describe('an include through a CRUD controller asks the read permission of the r
     expect(JSON.stringify(rows)).toContain('500');
   });
 
-  const callRpc = async (opts: { path: string; isAnonymous?: boolean }) => {
+  const callRPC = async (opts: { path: string; isAnonymous?: boolean }) => {
     const headers: Record<string, string> = { 'content-type': 'application/json' };
 
     if (opts.isAnonymous) {
@@ -584,7 +584,7 @@ describe('an include through a CRUD controller asks the read permission of the r
   test('a guarded ConnectRPC method that reads an include without the grant is refused, and no statement runs', async () => {
     policy = ['p, User_1, order, read, allow'];
 
-    const result = await callRpc({ path: '/rpc-guarded' });
+    const result = await callRPC({ path: '/rpc-guarded' });
 
     expect(result.status).toBe(403);
     expect(result.body).toContain('permission_denied');
@@ -595,7 +595,7 @@ describe('an include through a CRUD controller asks the read permission of the r
   test('a public ConnectRPC method reads the include unchecked, with no user', async () => {
     policy = [];
 
-    const result = await callRpc({ path: '/rpc-public', isAnonymous: true });
+    const result = await callRPC({ path: '/rpc-public', isAnonymous: true });
 
     expect(result.status).toBe(200);
     expect(result.body).toContain('500');

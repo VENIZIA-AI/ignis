@@ -9,6 +9,62 @@ description: "Every export of @venizia/ignis-helpers, from the built declaration
 
 Part 4 of 4 of [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers).
 
+## `RedisClusterHelper`
+
+*class*
+
+Redis helper over an ioredis `Cluster`. `autoConnect: false` creates the client with `lazyConnect`; `clusterOptions` is applied last and overrides the defaults.
+
+```ts
+export declare class RedisClusterHelper extends AbstractRedisHelper<Cluster> {
+    private startupNodes;
+    private clusterOpts;
+    private ioredis;
+    constructor(opts: IRedisClusterHelperOptions);
+    duplicateClient(): Cluster;
+}
+```
+
+Source: `packages/helpers/src/modules/redis/cluster/cluster.helper.ts`
+
+## `RedisConcurrency`
+
+*class*
+
+Ceiling on a caller-sized fan-out over one connection; a burst larger than this queues rather than piles up.
+
+```ts
+export declare class RedisConcurrency {
+    static readonly PUBLISH_LIMIT = 32;
+}
+```
+
+Source: `packages/helpers/src/modules/redis/common/constants.ts`
+
+## `RedisConnection`
+
+*class*
+
+Static helpers for working with ioredis clients.
+
+```ts
+export declare class RedisConnection {
+    /** Resolves once the client reaches `ready`; rejects on the first client error or when `timeoutMs` elapses. */
+    static waitForReady(opts: {
+        client: TRedisClient;
+        timeoutMs?: number;
+    }): Promise<void>;
+    /** Kicks off connection for clients still parked in `wait` - duplicated clients inherit `lazyConnect` from their parent and never dial on their own. */
+    static ensureConnecting(opts: {
+        clients: TRedisClient[];
+        logger?: ILogger;
+        scope: string;
+    }): void;
+}
+```
+
+Source: `packages/helpers/src/modules/redis/connection/connection.ts`
+
 ## `RedisDefaults`
 
 *class*
@@ -1060,7 +1116,7 @@ export declare class URLGuard {
         policy?: IURLSafetyPolicy;
     }): Promise<void>;
     /** Both halves, in the order they must run: shape first, then the network. */
-    static assertReachableUrl(opts: {
+    static assertReachableURL(opts: {
         url: string;
         policy?: IURLSafetyPolicy;
     }): Promise<URL>;

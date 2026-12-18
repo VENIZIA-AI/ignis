@@ -330,13 +330,13 @@ const resolveVariantController = (opts: {
   const { entity, controllerName } = opts;
   const repositoryName = `${controllerName}Repository`;
   const VariantRepository = repositoryClassOf({ entity, name: repositoryName });
-  const VariantCrudController = CRUDControllerFactory.build({
+  const VariantCRUDController = CRUDControllerFactory.build({
     repository: VariantRepository,
     routes: { ...CRUDRoutes.READ, create: true, updateById: true },
   });
 
   @controllerDecorator({ path: '/variants' })
-  class VariantController extends VariantCrudController {}
+  class VariantController extends VariantCRUDController {}
 
   const repositoryInstance = new VariantRepository();
   const container = new Container();

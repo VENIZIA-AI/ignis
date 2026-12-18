@@ -124,7 +124,12 @@ export class ClassRenameTable {
       newName: 'StaticAssetCommitToken',
       packages: CORE_SERVER,
     },
-    { oldName: 'StaticAssetIngestUtility', newName: 'StaticAssetIngest', packages: CORE_SERVER },
+    {
+      oldName: 'StaticAssetIngestUtility',
+      newName: 'StaticAssetIngest',
+      packages: CORE_SERVER,
+      members: { fromUrl: 'fromURL' },
+    },
     {
       oldName: 'StaticAssetObjectLinkUtility',
       newName: 'StaticAssetObjectLink',
@@ -155,7 +160,12 @@ export class ClassRenameTable {
     { oldName: 'ReactOxlintConfigs', newName: 'ReactOxlintConfig', packages: DEV_CONFIGS },
     { oldName: 'BindingKeys', newName: 'BindingKey', packages: [...INVERSION, ...KERNEL] },
     { oldName: 'ArtifactBindingKeys', newName: 'ArtifactBindingKey', packages: KERNEL },
-    { oldName: 'FilterKeys', newName: 'FilterKey', packages: ['@venizia/ignis-filter', ...KERNEL] },
+    {
+      oldName: 'FilterKeys',
+      newName: 'FilterKey',
+      packages: ['@venizia/ignis-filter', ...KERNEL],
+      members: { isJsonPath: 'isJSONPath', parseJsonPath: 'parseJSONPath' },
+    },
     { oldName: 'OpenApiSchemas', newName: 'OpenAPISchema', packages: KERNEL },
     {
       oldName: 'OpenApiResponses',
@@ -165,17 +175,27 @@ export class ClassRenameTable {
     },
     { oldName: 'ResponseExtras', newName: 'ResponseExtra', packages: KERNEL },
     { oldName: 'HttpBodies', newName: 'HTTPBody', packages: HELPERS },
-    { oldName: 'HttpHeaders', newName: 'HTTPHeader', packages: HELPERS },
+    {
+      oldName: 'HttpHeaders',
+      newName: 'HTTPHeader',
+      packages: HELPERS,
+      members: { withJsonDefault: 'withJSONDefault' },
+    },
     { oldName: 'UrlSafetyRefusals', newName: 'URLSafetyRefusal', packages: HELPERS },
     {
       oldName: 'PlatformaticKafkaPlugins',
       newName: 'PlatformaticKafkaPlugin',
       packages: HELPERS,
-      members: { buildRequirePlugin: 'buildRequire', buildWasmPlugin: 'buildWasm' },
+      members: { buildRequirePlugin: 'buildRequire', buildWasmPlugin: 'buildWASM' },
     },
     // HTTP is uppercase in an identifier: the names that start with Http.
     { oldName: 'HttpRedirects', newName: 'HTTPRedirect', packages: HELPERS },
-    { oldName: 'HttpResponseReader', newName: 'HTTPResponseReader', packages: HELPERS },
+    {
+      oldName: 'HttpResponseReader',
+      newName: 'HTTPResponseReader',
+      packages: HELPERS,
+      members: { readJson: 'readJSON' },
+    },
     { oldName: 'HttpRetry', newName: 'HTTPRetry', packages: HELPERS },
     { oldName: 'HttpStatus', newName: 'HTTPStatus', packages: HELPERS },
     { oldName: 'IHttpRetryOptions', newName: 'IHTTPRetryOptions', packages: HELPERS },
@@ -365,7 +385,12 @@ export class ClassRenameTable {
       newName: 'PreferFrameworkAPIRule',
       packages: ['@venizia/dev-configs'],
     },
-    { oldName: 'JWKSUrlPolicy', newName: 'JWKSURLPolicy', packages: ['@venizia/ignis'] },
+    {
+      oldName: 'JWKSUrlPolicy',
+      newName: 'JWKSURLPolicy',
+      packages: ['@venizia/ignis'],
+      members: { assertUrl: 'assertURL' },
+    },
     {
       oldName: 'IUrlSafetyPolicy',
       newName: 'IURLSafetyPolicy',
@@ -558,7 +583,12 @@ export class ClassRenameTable {
       newName: 'ISharedBFFTransportOptions',
       packages: ['@venizia/ignis-worker'],
     },
-    { oldName: 'BffEnvelope', newName: 'BFFEnvelope', packages: ['@venizia/ignis-worker'] },
+    {
+      oldName: 'BffEnvelope',
+      newName: 'BFFEnvelope',
+      packages: ['@venizia/ignis-worker'],
+      members: { toSyntheticUrl: 'toSyntheticURL' },
+    },
     {
       oldName: 'IBffRequestEnvelope',
       newName: 'IBFFRequestEnvelope',
@@ -748,11 +778,13 @@ export class ClassRenameTable {
       oldName: 'UrlPolicy',
       newName: 'URLPolicy',
       packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+      members: { assertSafeUrl: 'assertSafeURL' },
     },
     {
       oldName: 'UrlGuard',
       newName: 'URLGuard',
       packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
+      members: { assertReachableUrl: 'assertReachableURL' },
     },
     {
       oldName: 'UrlFetchError',
@@ -799,6 +831,7 @@ export class ClassRenameTable {
       newName: 'TMIMETypes',
       packages: ['@venizia/ignis-helpers', '@venizia/ignis'],
     },
+    { oldName: 'UrlSafetyErrors', newName: 'URLSafetyErrors', packages: HELPERS },
     { oldName: 'CommitOutcomes', newName: 'CommitOutcome', packages: CONNECTORS },
     { oldName: 'UniqueKeys', newName: 'UniqueKey', packages: CONNECTORS },
     {
@@ -891,7 +924,11 @@ export class ClassRenameTable {
       oldName: 'RedactUtility',
       newName: 'Redact',
       packages: HELPERS,
-      members: { redactSecrets: 'secrets', redactUrlCredentials: 'urlCredentials' },
+      members: {
+        redactSecrets: 'secrets',
+        redactUrlCredentials: 'urlCredentials',
+        toJsonSafe: 'toJSONSafe',
+      },
     },
     { oldName: 'HookUtility', newName: 'QueueHook', packages: HELPERS },
     { oldName: 'LoggerConfigUtility', newName: 'LoggerConfig', packages: HELPERS },

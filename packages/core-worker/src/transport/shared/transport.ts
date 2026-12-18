@@ -313,7 +313,7 @@ export class SharedBFFTransport extends BaseHelper implements IBFFTransport {
     const envelope = await BFFEnvelope.encodeRequest({
       request: opts.request,
       id,
-      url: BFFEnvelope.toSyntheticUrl({ url: opts.request.url }),
+      url: BFFEnvelope.toSyntheticURL({ url: opts.request.url }),
     });
 
     return new Promise<Response>((resolve, reject) => {

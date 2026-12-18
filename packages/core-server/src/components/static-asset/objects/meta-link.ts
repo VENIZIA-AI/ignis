@@ -22,7 +22,7 @@ export class StaticAssetMetaLink {
     return {
       link,
       // The column is NOT NULL and a backend may report nothing.
-      mimetype: fileStat.metadata?.mimetype ?? helper.getMimeType({ filename: object.key }),
+      mimetype: fileStat.metadata?.mimetype ?? helper.getMIMEType({ filename: object.key }),
       size: fileStat.size,
       etag: fileStat.etag,
       metadata: fileStat.metadata,
@@ -45,7 +45,7 @@ export class StaticAssetMetaLink {
       object: {
         key: object.key,
         size: fileStat.size,
-        contentType: fileStat.metadata?.mimetype ?? helper.getMimeType({ filename: object.key }),
+        contentType: fileStat.metadata?.mimetype ?? helper.getMIMEType({ filename: object.key }),
       },
       link,
     };

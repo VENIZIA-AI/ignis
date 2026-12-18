@@ -1428,8 +1428,8 @@ Source: `packages/kernel/src/repositories/query-schemas/index.ts`
 PATCH route decorator. Equivalent to @api but automatically sets method to 'patch'.
 
 ```ts
-export declare const patch: <RestRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
-    configs: RestRouteConfigType;
+export declare const patch: <RESTRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
+    configs: RESTRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
 

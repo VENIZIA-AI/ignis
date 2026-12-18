@@ -18,7 +18,7 @@ import {
 } from '@venizia/ignis';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
 import { AppEnvs, Parser } from '@venizia/ignis-helpers';
-import packageJson from './../package.json';
+import packageJSON from './../package.json';
 
 // Application configurations
 export const appConfigs: IApplicationConfigs = {
@@ -41,7 +41,7 @@ export const appConfigs: IApplicationConfigs = {
 // Main Application class
 export class Application extends BaseApplication {
   override getAppInfo(): TValueOrPromise<IApplicationInfo> {
-    return packageJson;
+    return packageJSON;
   }
 
   staticConfigure(): void {

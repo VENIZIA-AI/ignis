@@ -30,7 +30,7 @@ type TRow = { id: string };
 
 const build = (opts?: { defaultLimit?: number; paths?: { count?: string } }) => {
   return new HTTPRepository<TRow>({
-    dataSource: new HTTPDataSource({ baseUrl: 'https://api.example.com' }),
+    dataSource: new HTTPDataSource({ baseURL: 'https://api.example.com' }),
     resource: 'tickets',
     ...opts,
   });
@@ -97,7 +97,7 @@ describe('an extra query rides beside the filter', () => {
 
     const calls = stubFetch({});
     const repository = new KeywordRepository({
-      dataSource: new HTTPDataSource({ baseUrl: 'https://api.example.com' }),
+      dataSource: new HTTPDataSource({ baseURL: 'https://api.example.com' }),
       resource: 'tickets',
     });
 

@@ -158,7 +158,7 @@ export class CombinedCases extends BaseTestCases {
     }
   }
 
-  async testJsonDeeplyNestedPath(): Promise<void> {
+  async testJSONDeeplyNestedPath(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[JSON-DEEP] Deeply nested JSON path: { "jValue.metadata.level": 3 }');
 
@@ -189,7 +189,7 @@ export class CombinedCases extends BaseTestCases {
     }
   }
 
-  async testJsonEmptyObject(): Promise<void> {
+  async testJSONEmptyObject(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[JSON-EMPTY-OBJ] JSON with empty object metadata');
 
@@ -218,7 +218,7 @@ export class CombinedCases extends BaseTestCases {
   // SECTION 9: SECURITY TESTS
   // ================================================================
 
-  async testSqlInjectionInValue(): Promise<void> {
+  async testSQLInjectionInValue(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase(`[SEC-SQL-VALUE] SQL injection in value: { tValue: "'; DROP TABLE--" }`);
 
@@ -248,7 +248,7 @@ export class CombinedCases extends BaseTestCases {
     }
   }
 
-  async testSqlInjectionInLikePattern(): Promise<void> {
+  async testSQLInjectionInLikePattern(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[SEC-SQL-LIKE] SQL injection in LIKE pattern');
 
@@ -279,7 +279,7 @@ export class CombinedCases extends BaseTestCases {
     }
   }
 
-  async testSqlInjectionInArrayValues(): Promise<void> {
+  async testSQLInjectionInArrayValues(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[SEC-SQL-ARRAY] SQL injection in array values');
 

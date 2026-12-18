@@ -24,7 +24,7 @@ export class PostgresFilterBuilder extends FilterBuilder {
     return PostgresQueryOperators.FNS;
   }
 
-  protected override buildJsonWhereCondition(opts: {
+  protected override buildJSONWhereCondition(opts: {
     key: string;
     value: unknown;
     columns: TTableColumns;
@@ -32,11 +32,11 @@ export class PostgresFilterBuilder extends FilterBuilder {
   }): SQL[] {
     const { key, value, columns, tableName } = opts;
 
-    const { column, path } = this.validateJsonColumn({
+    const { column, path } = this.validateJSONColumn({
       key,
       columns,
       tableName,
-      methodName: 'buildJsonWhereCondition',
+      methodName: 'buildJSONWhereCondition',
     });
 
     // The Drizzle column chunk is qualified or aliased like a plain key. `#>>` yields text, so a
@@ -47,7 +47,7 @@ export class PostgresFilterBuilder extends FilterBuilder {
 
     if (!operators) {
       const jsonExtraction = this.jsonNeedsNumericCast({
-        operators: this.toBareJsonOperators({ value }),
+        operators: this.toBareJSONOperators({ value }),
       })
         ? this.toSafeNumericCast({ column, pathSuffix })
         : sql.join([column, pathSuffix]);
@@ -55,7 +55,7 @@ export class PostgresFilterBuilder extends FilterBuilder {
       return [this.buildValueCondition({ column: jsonExtraction, value })];
     }
 
-    return this.buildJsonOperatorConditions({
+    return this.buildJSONOperatorConditions({
       jsonPath: sql.join([column, pathSuffix]),
       safeNumericCast: this.toSafeNumericCast({ column, pathSuffix }),
       operators,
@@ -69,7 +69,7 @@ export class PostgresFilterBuilder extends FilterBuilder {
     return sql.join([CAST_OPEN, column, pathSuffix, CAST_GUARD, column, pathSuffix, CAST_CLOSE]);
   }
 
-  protected override buildJsonOrderBy(opts: {
+  protected override buildJSONOrderBy(opts: {
     key: string;
     direction: TConstValue<typeof Sorts>;
     columns: TTableColumns;
@@ -77,11 +77,11 @@ export class PostgresFilterBuilder extends FilterBuilder {
   }): SQL {
     const { key, direction, columns, tableName } = opts;
 
-    const { column, path } = this.validateJsonColumn({
+    const { column, path } = this.validateJSONColumn({
       key,
       columns,
       tableName,
-      methodName: 'buildJsonOrderBy',
+      methodName: 'buildJSONOrderBy',
     });
 
     return sql.join([
@@ -92,12 +92,12 @@ export class PostgresFilterBuilder extends FilterBuilder {
     ]);
   }
 
-  protected override buildJsonOrderValue(opts: {
+  protected override buildJSONOrderValue(opts: {
     key: string;
     columns: TTableColumns;
     tableName: string;
   }): Pick<IOrderRecord, 'column' | 'expression'> {
-    const { column, path } = this.validateJsonColumn({ ...opts, methodName: 'buildJsonOrderBy' });
+    const { column, path } = this.validateJSONColumn({ ...opts, methodName: 'buildJSONOrderBy' });
 
     return {
       column,

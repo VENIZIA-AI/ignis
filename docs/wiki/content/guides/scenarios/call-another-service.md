@@ -22,12 +22,12 @@ export class BillingClient extends NativeFetchNetworkRequest {
   constructor() {
     super({
       name: 'BillingClient',
-      networkOptions: { baseUrl: AppEnvs.getRequired('APP_ENV_BILLING_URL') },
+      networkOptions: { baseURL: AppEnvs.getRequired('APP_ENV_BILLING_URL') },
     });
   }
 
   async getInvoice(opts: { id: string }) {
-    const url = this.getRequestUrl({ paths: ['invoices', opts.id] });
+    const url = this.getRequestURL({ paths: ['invoices', opts.id] });
     const { data } = await this.getNetworkService().get({
       url,
       timeout: 5_000,

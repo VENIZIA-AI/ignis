@@ -151,7 +151,7 @@ class TuningWireKeys {
     'numTypos',
     'dropTokensThreshold',
     'typoTokensThreshold',
-    'cacheTtl',
+    'cacheTTL',
   ]);
 
   /** Fields that must be a positive integer. */
@@ -171,7 +171,7 @@ class TuningWireKeys {
     textMatchType: 'text_match_type',
     rerankHybridMatches: 'rerank_hybrid_matches',
     useCache: 'use_cache',
-    cacheTtl: 'cache_ttl',
+    cacheTTL: 'cache_ttl',
     maxCandidates: 'max_candidates',
     sortBy: 'sort_by',
   };
@@ -193,9 +193,21 @@ class TuningWireKeys {
       : undefined;
   }
 
+  /** Whether `toWireEntry` handles the key: a tuning key in either spelling, or the renamed `cacheTtl`, which it refuses. */
+  static isTuningKey(key: string): boolean {
+    return key === 'cacheTtl' || TuningWireKeys.fieldOf(key) !== undefined;
+  }
+
   /** The wire entry of one tuning key, in either spelling; throws before a request when a numeric value is not a non-negative integer. */
   static toWireEntry(opts: { key: string; value: unknown }): [string, unknown] {
     const { key, value } = opts;
+
+    if (key === 'cacheTtl') {
+      throw getError({
+        message: `[TypesenseQueryDialect][toWireParams] 'cacheTtl' is not a tuning key | Renamed to 'cacheTTL' in 0.5.1`,
+      });
+    }
+
     const field = TuningWireKeys.fieldOf(key) ?? key;
     const wireKey = TuningWireKeys.WIRE_BY_FIELD[field] ?? field;
 
@@ -357,7 +369,7 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
     }
 
     // An empty selection (`[]`, or an object with no `true`) selects nothing in particular: the engine returns whole documents, so no include list is sent.
-    const included = fields ? SearchDialect.toFieldsCsv({ fields }) : '';
+    const included = fields ? SearchDialect.toFieldsCSV({ fields }) : '';
 
     if (included) {
       query.includeFields = included;
@@ -405,7 +417,7 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
         continue;
       }
 
-      if (TuningWireKeys.fieldOf(key) !== undefined) {
+      if (TuningWireKeys.isTuningKey(key)) {
         setTuning(key, value, QUERY_SOURCE);
         continue;
       }
@@ -426,7 +438,7 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
         continue;
       }
 
-      if (TuningWireKeys.fieldOf(key) !== undefined) {
+      if (TuningWireKeys.isTuningKey(key)) {
         setTuning(key, value);
         continue;
       }
@@ -517,13 +529,13 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
   }): string {
     const { field, nearVector, k, alpha, distanceThreshold, ef } = opts;
 
-    const vectorCsv = (nearVector ?? [])
+    const vectorCSV = (nearVector ?? [])
       .map((value) => {
         return this.escapeValue({ field, value });
       })
       .join(', ');
 
-    let clause = `${field}:([${vectorCsv}]`;
+    let clause = `${field}:([${vectorCSV}]`;
 
     if (k !== undefined) {
       clause += `, k: ${k}`;

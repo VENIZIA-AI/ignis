@@ -345,7 +345,7 @@ export class ErrorPrettier {
   }
 
   /** One line, so a log monitor keeps the error as ONE record instead of one per bullet. */
-  private static renderJson(opts: {
+  private static renderJSON(opts: {
     summary: IErrorSummary;
     messageCode?: string;
     extra?: unknown;
@@ -500,7 +500,7 @@ export class ErrorPrettier {
     const summary = this.summarize({ error, includeStack, maxStackFrames });
 
     if (this.resolveFormat(format) === LoggerFormats.JSON) {
-      return this.renderJson({ summary, messageCode, extra });
+      return this.renderJSON({ summary, messageCode, extra });
     }
 
     return this.renderText({ summary, messageCode, extra, inspectOptions });

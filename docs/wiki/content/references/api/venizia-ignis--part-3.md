@@ -307,7 +307,7 @@ export declare class JWKSURLPolicy {
      * Parses a JWKS URL and refuses it unless it is `https:`, or `http:` to a loopback host or an origin listed in
      * `jwks.trusted`. Only the host name goes into the message: a URL may carry credentials.
      */
-    static assertUrl(opts: {
+    static assertURL(opts: {
         scope: string;
         label: string;
         url: string;
@@ -340,7 +340,7 @@ Source: `packages/core-server/src/components/auth/authenticate/strategies/jwks/v
 
 *class*
 
-Verifies tokens against a remote JWKS fetched from `jwksUrl`. The key set is cached for `cacheTtlMs` (default 43_200_000 ms) with a `cooldownMs` refetch cooldown (default 30_000 ms).
+Verifies tokens against a remote JWKS fetched from `jwksURL`. The key set is cached for `cacheTTLMs` (default 43_200_000 ms) with a `cooldownMs` refetch cooldown (default 30_000 ms).
 
 ```ts
 export declare class JWKSVerifierTokenService<E extends Env = Env> extends AbstractJWKSTokenService<E> {

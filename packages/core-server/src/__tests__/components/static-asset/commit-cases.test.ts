@@ -104,9 +104,9 @@ const post = async (opts: { router: OpenAPIHono; path: string; body: unknown }) 
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(opts.body),
   });
-  const isJson = response.headers.get('content-type')?.includes('application/json') ?? false;
+  const isJSON = response.headers.get('content-type')?.includes('application/json') ?? false;
 
-  if (isJson) {
+  if (isJSON) {
     const body: unknown = await response.json();
 
     return { status: response.status, body };

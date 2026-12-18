@@ -53,7 +53,7 @@ export declare abstract class AbstractNetworkFetchableHelper<V extends TFetcherV
     protected hooks: IFetcherHooks;
     protected guardEngine?: IFetchGuard;
     /** The base a relative call url is joined to; unset, a call url must be absolute. */
-    protected baseUrl?: string;
+    protected baseURL?: string;
     constructor(opts: {
         name: string;
         variant: V;
@@ -63,12 +63,14 @@ export declare abstract class AbstractNetworkFetchableHelper<V extends TFetcherV
         /** The server half of the url guard (`URLGuard`); a call that passes `guard` needs it. */
         guardEngine?: IFetchGuard;
         /** A relative call url is joined to it (`URLBuilder.join`: no dot segment, stays under the base); an absolute call url is sent as it is. */
-        baseUrl?: string;
+        baseURL?: string;
+        /** Renamed to `baseURL` in 0.5.1. */
+        baseUrl?: never;
     });
     /** One exchange with the server: the request as the pipeline decided it, the answer in the pipeline's terms. */
     protected abstract exchange(opts: IFetchExchangeRequest, logger?: TFetcherLogger): Promise<IFetchExchange<RS>>;
     /** The url of a call with its `params` written into the query string. */
-    protected abstract buildUrl(opts: {
+    protected abstract buildURL(opts: {
         url: string;
         params?: Record<string, unknown>;
     }): string;
@@ -99,7 +101,7 @@ export declare abstract class AbstractNetworkFetchableHelper<V extends TFetcherV
     private runAttempt;
     /** The cap and the schema, once the status is accepted. */
     private finish;
-    private parseUrl;
+    private parseURL;
     /** The absolute target of a redirect; a `Location` that is not a url is a typed error, never a bare `TypeError`. */
     private resolveLocation;
     /** The whole call: retries around the attempts, and the one `onError` for the failure that ends it. */
@@ -282,15 +284,17 @@ Source: `packages/helpers/src/modules/base.ts`
 
 *class*
 
-Base of a client for one third-party HTTP API: holds the `baseUrl` and a fetcher, and builds request urls from path segments. `getRequestUrl` throws a 500 error when no base url is set.
+Base of a client for one third-party HTTP API: holds the `baseURL` and a fetcher, and builds request urls from path segments. `getRequestURL` throws a 500 error when no base url is set.
 
 ```ts
 export declare class BaseNetworkRequest<T extends TFetcherVariant> extends BaseHelper {
-    protected baseUrl: string;
+    protected baseURL: string;
     protected fetcher: IFetchable<T, IRequestOptions, TFetcherResponse<T>, TFetcherWorker<T>>;
     constructor(opts: {
         name: string;
-        baseUrl?: string;
+        baseURL?: string;
+        /** Renamed to `baseURL` in 0.5.1. */
+        baseUrl?: never;
         fetcher: IFetchable<T, IRequestOptions, TFetcherResponse<T>, TFetcherWorker<T>>;
     });
     /** The paths as one path: each with one leading slash. */
@@ -301,8 +305,10 @@ export declare class BaseNetworkRequest<T extends TFetcherVariant> extends BaseH
      * The url of a request: the base and the paths, checked by `URLBuilder.join`. A path may not be a dot segment, hide one,
      * carry a backslash or a control character; a relative base is resolved against the page.
      */
-    getRequestUrl(opts: {
-        baseUrl?: string;
+    getRequestURL(opts: {
+        baseURL?: string;
+        /** Renamed to `baseURL` in 0.5.1. */
+        baseUrl?: never;
         paths: Array<string>;
     }): string;
     getNetworkService(): IFetchable<T, IRequestOptions, TFetcherResponse<T>, TFetcherWorker<T>>;
@@ -876,7 +882,7 @@ export declare class HTTPHeader {
         layers: ReadonlyArray<TNullable<THTTPHeaders>>;
     }): Headers;
     /** `merge` under a JSON content type: the layers may replace it (any case) or remove it with `null`. */
-    static withJsonDefault(opts: {
+    static withJSONDefault(opts: {
         layers: ReadonlyArray<TNullable<THTTPHeaders>>;
     }): Headers;
     /**
@@ -1029,11 +1035,11 @@ export declare class HTTPResponseReader {
      * The body as JSON whatever its content type says, `null` for a 204 or an empty body: for a route that
      * answers JSON under a type a proxy rewrote. Errors as `readBody` does.
      */
-    static readJson(opts: {
+    static readJSON(opts: {
         response: Response;
         context: string;
     }): Promise<TJSONValue>;
-    private static parseJson;
+    private static parseJSON;
     /**
      * A body the server marked with `x-response-extra` carries `extra` beside its rows. `body` is what
      * the route answers without extras: the `{ count, data }` envelope when the count was asked for in
@@ -1133,23 +1139,3 @@ export interface IBuildInfo {
 ```
 
 Source: `packages/helpers/src/registries/build-info.registry.ts`
-
-## `IBuildOptions`
-
-*interface*
-
-Options for building a tree from `rootValue` by repeatedly calling `getChildren`.
-
-```ts
-export interface IBuildOptions<T> {
-    rootValue: T;
-    getChildren: (value: T) => TValueOrPromise<T[]>;
-    /**
-     * Identity for detecting repeats across the whole build, not just the current branch. A repeated
-     * key skips that branch without throwing - legitimate diamonds (shared descendants) are not cycles.
-     */
-    getKey: (value: T) => unknown;
-}
-```
-
-Source: `packages/helpers/src/modules/tree/common/types.ts`

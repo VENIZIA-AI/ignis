@@ -119,7 +119,7 @@ class ContentTypeTable {
 }
 ```
 
-The extension-to-content-type table lives on `ContentTypeTable` in `@venizia/ignis-helpers/common`, not on `BaseStorageHelper`. `getMimeType()` is a one-line delegate to `ContentTypeTable.resolve`.
+The extension-to-content-type table lives on `ContentTypeTable` in `@venizia/ignis-helpers/common`, not on `BaseStorageHelper`. `getMIMEType()` is a one-line delegate to `ContentTypeTable.resolve`.
 
 | Extension | MIME Type | Extension | MIME Type |
 |-----------|-----------|-----------|-----------|
@@ -149,18 +149,18 @@ Default folder nesting allowed by `isValidObjectKey()` and `upload()` when the c
 
 ### Methods
 
-#### getMimeType
+#### getMIMEType
 
 ```typescript
-getMimeType(opts: { filename: string }): string
+getMIMEType(opts: { filename: string }): string
 ```
 
 Takes the tail after the last dot, lowercases it, and looks it up in `ContentTypeTable.BY_EXTENSION`. `node:path` is deliberately not used, so the table stays reachable from the browser-pure `./common` subpath.
 
 ```typescript
-storage.getMimeType({ filename: 'photo.jpg' });    // 'image/jpeg'
-storage.getMimeType({ filename: 'data.csv' });     // 'text/csv'
-storage.getMimeType({ filename: 'unknown.xyz' });  // 'application/octet-stream'
+storage.getMIMEType({ filename: 'photo.jpg' });    // 'image/jpeg'
+storage.getMIMEType({ filename: 'data.csv' });     // 'text/csv'
+storage.getMIMEType({ filename: 'unknown.xyz' });  // 'application/octet-stream'
 ```
 
 **Returns:** content type string, or `'application/octet-stream'` if unrecognized.
@@ -321,7 +321,7 @@ writeStream(
 
 - **`getObjectStream` returns a web stream**, which is what a `Response` body wants. `range` includes `end`, exactly like the HTTP header. The base class does not implement it (a custom helper overrides it, or the call throws `is not supported by this helper`); `BunS3Helper` and `DiskHelper` each have a native ranged read.
 - **`getObjectStream` can require the content it reads.** `IStorageReadCondition` is `{ ifMatch?: string; versionId?: string }`: read only if the object still has this ETag, or read this exact version. Other content fails with `StorageErrors.PRECONDITION_FAILED` (`412`). `DiskHelper` has no ETag or versions, so it refuses a conditional read with an error.
-- **`writeStream` writes an object without its body landing in this process.** The base implementation buffers, which is the thing to avoid, so `BunS3Helper` overrides it and hands Bun the stream directly. `contentType` falls back to `getMimeType({ filename: object.key })`.
+- **`writeStream` writes an object without its body landing in this process.** The base implementation buffers, which is the thing to avoid, so `BunS3Helper` overrides it and hands Bun the stream directly. `contentType` falls back to `getMIMEType({ filename: object.key })`.
 
 ### Protected extension points (implemented per backend)
 
@@ -667,14 +667,14 @@ class S3Signature {
 - **`query` signs a canonical query string** - each key and value URI-encoded, sorted by key, joined with `&`, and appended to the returned `url`. Omitted or empty, the signature is byte-identical to before `query` existed.
 - **Used for bucket management and object tagging.** `getBuckets`, `createBucket`, `removeBucket`, `getObjectTags`, and `replaceObjectTags` on `BunS3Helper`. Tagging passes `query: { tagging: '' }` - the query string S3 expects on both a `GET`/`PUT` against an object's tag set.
 
-#### Tagging XML (S3Signature.buildTaggingXml / parseTaggingXml)
+#### Tagging XML (S3Signature.buildTaggingXML / parseTaggingXML)
 
 `Source ->` [`packages/helpers/src/modules/storage/bun-s3/s3-signature.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/bun-s3/s3-signature.ts)
 
 Bun's `S3Client` has no tagging method, so `BunS3Helper` reads and writes S3's tagging XML by hand rather than adding an XML dependency.
 
-- **`S3Signature.buildTaggingXml({ tags }): string`** - builds `<Tagging><TagSet><Tag><Key>..</Key><Value>..</Value></Tag>...</TagSet></Tagging>`, escaping `&`, `<`, `>`, `"`, and `'` in every key and value.
-- **`S3Signature.parseTaggingXml({ xml }): Record<string, string>`** - reads the same shape back, unescaping in the reverse order so a literal `&amp;` in the source never decodes twice. An empty `<TagSet/>` (or `<TagSet></TagSet>`) returns `{}`. A body missing a `<TagSet>`, or a `<Tag>` missing its `<Key>` or `<Value>`, throws via `getError` rather than returning a half-parsed object.
+- **`S3Signature.buildTaggingXML({ tags }): string`** - builds `<Tagging><TagSet><Tag><Key>..</Key><Value>..</Value></Tag>...</TagSet></Tagging>`, escaping `&`, `<`, `>`, `"`, and `'` in every key and value.
+- **`S3Signature.parseTaggingXML({ xml }): Record<string, string>`** - reads the same shape back, unescaping in the reverse order so a literal `&amp;` in the source never decodes twice. An empty `<TagSet/>` (or `<TagSet></TagSet>`) returns `{}`. A body missing a `<TagSet>`, or a `<Tag>` missing its `<Key>` or `<Value>`, throws via `getError` rather than returning a half-parsed object.
 - **Internal only.** Not exported from the package barrel.
 
 ## DiskHelper
@@ -797,7 +797,7 @@ async getStat(opts: IObjectLocation): Promise<IFileStat>
   size: number;          // fs stat size
   lastModified: Date;    // fs stat mtime
   metadata: {
-    mimetype: string;    // detected via getMimeType() from the key's extension
+    mimetype: string;    // detected via getMIMEType() from the key's extension
   };
 }
 ```
@@ -948,7 +948,7 @@ interface IStorageHelper {
   replaceObjectTags(opts: IObjectLocation & { tags: Record<string, string> }): Promise<void>;
 
   getMediaType(opts: { mimeType: string }): string;
-  getMimeType(opts: { filename: string }): string;
+  getMIMEType(opts: { filename: string }): string;
 }
 ```
 

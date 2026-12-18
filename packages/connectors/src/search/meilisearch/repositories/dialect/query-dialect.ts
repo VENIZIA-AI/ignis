@@ -86,6 +86,7 @@ const UNSUPPORTED_TUNING_KNOBS = [
   'numTypos',
   'infix',
   'useCache',
+  'cacheTTL',
   'cacheTtl',
   'exhaustiveSearch',
   'pinnedHits',
@@ -196,7 +197,7 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
     }
 
     // An empty selection (`[]`, or an object with no `true`) selects nothing in particular: the engine returns whole documents, so no include list is sent.
-    const requested = fields ? SearchDialect.toFieldsCsv({ fields }) : '';
+    const requested = fields ? SearchDialect.toFieldsCSV({ fields }) : '';
     const hidden = new Set(hiddenFields ?? []);
     const included = this.toIncludedFields({ requested, hidden, declared: capabilities?.fields });
 

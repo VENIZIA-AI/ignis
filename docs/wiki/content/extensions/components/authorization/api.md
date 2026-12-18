@@ -1521,10 +1521,10 @@ An array `authorize` creates one middleware per spec - all must pass.
 
 ### gRPC controllers
 
-`AbstractGRPCController.buildRpcMiddlewares()` injects middleware in the same order, reading `authorize` from `IRPCMetadata`:
+`AbstractGRPCController.buildRPCMiddlewares()` injects middleware in the same order, reading `authorize` from `IRPCMetadata`:
 
 ```typescript
-buildRpcMiddlewares(opts: { configs: IRPCMetadata }): TRPCMiddleware[] {
+buildRPCMiddlewares(opts: { configs: IRPCMetadata }): TRPCMiddleware[] {
   const mws = [];
   if (configs.authenticate) { /* 1. authenticate */ }
   if (configs.authorize) {                                                        // 2. authorize

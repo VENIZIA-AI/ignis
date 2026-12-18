@@ -37,7 +37,7 @@ export class ScopeJSONKey {
 
   /** `key` as a column and one member, or why the guard cannot hold a payload to it. */
   static parse(opts: { key: string }): IScopeJSONKey | { reason: string } {
-    const { columnName, path } = FilterKey.parseJsonPath(opts);
+    const { columnName, path } = FilterKey.parseJSONPath(opts);
 
     if (path.length !== 1) {
       return {
@@ -138,7 +138,7 @@ export class ScopeJSONKey {
         }
 
         return paths.flatMap((key): Array<TScopeJSONRead> => {
-          const { path } = FilterKey.parseJsonPath({ key });
+          const { path } = FilterKey.parseJSONPath({ key });
           const [first] = path;
 
           if (first !== member) {

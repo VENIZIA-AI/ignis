@@ -1,7 +1,7 @@
 import { HTTP } from '@/common/constants/http';
 import { getError } from '@/modules/error';
 import type { ApplicationError } from '@venizia/ignis-inversion';
-import { UrlSafetyErrors } from '@/modules/network/url/safety/common/errors';
+import { URLSafetyErrors } from '@/modules/network/url/safety/common/errors';
 import { URLSafetyDefaults } from '@/modules/network/url/safety/common/constants';
 
 /** The largest body a call accepts when it names no `maxBytes` of its own. */
@@ -12,7 +12,7 @@ export class BodyLimit {
   /** The one refusal of a body over the cap, with its own code (`core.url_safety.body_too_large`); `detail` says how it was found (declared, received, a client's own words). */
   static refuse(opts: { detail: string }): ApplicationError {
     return getError({
-      error: UrlSafetyErrors.BODY_TOO_LARGE,
+      error: URLSafetyErrors.BODY_TOO_LARGE,
       message: `[fetch] Body exceeds the cap | ${opts.detail}`,
     });
   }

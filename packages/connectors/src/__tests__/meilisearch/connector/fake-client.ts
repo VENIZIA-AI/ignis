@@ -81,7 +81,7 @@ export class FakeMeilisearchClient implements IMeilisearchClientLike {
     { statuses: string[]; error?: unknown; details?: Record<string, unknown> }
   >();
 
-  private nextTaskUid = 1;
+  private nextTaskUID = 1;
   private addDocumentsCallCount = 0;
 
   private readonly taskStatuses: string[];
@@ -115,14 +115,14 @@ export class FakeMeilisearchClient implements IMeilisearchClientLike {
   }
 
   private enqueue(details?: Record<string, unknown>): IFakeTask {
-    const taskUid = this.nextTaskUid++;
+    const taskUid = this.nextTaskUID++;
     this.tasks.set(taskUid, { statuses: [...this.taskStatuses], error: this.taskError, details });
 
     return { taskUid, status: 'enqueued' };
   }
 
   private enqueueFailed(): IFakeTask {
-    const taskUid = this.nextTaskUid++;
+    const taskUid = this.nextTaskUID++;
     this.tasks.set(taskUid, {
       statuses: ['failed'],
       error: { code: 'internal', message: 'batch failed' },

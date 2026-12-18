@@ -94,8 +94,8 @@ Source: `packages/kernel/src/applications/common/constants.ts`
 Server streaming RPC decorator. Equivalent to @rpc but automatically sets method to 'server_streaming'.
 
 ```ts
-export declare const serverStream: <RpcRouteConfigType extends Omit<IRPCMetadata, "method">>(opts: {
-    configs: RpcRouteConfigType;
+export declare const serverStream: <RPCRouteConfigType extends Omit<IRPCMetadata, "method">>(opts: {
+    configs: RPCRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
 

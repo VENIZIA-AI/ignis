@@ -135,7 +135,7 @@ logger.log = () => {
 };
 
 let server: Bun.Server<undefined>;
-let baseUrl: string;
+let baseURL: string;
 let dataSource: HTTPDataSource;
 let products: HTTPRepository<TItem>;
 
@@ -148,8 +148,8 @@ beforeAll(async () => {
   app.onError(new AppErrorMiddleware({ logger }).value());
   server = Bun.serve({ port: 0, fetch: app.fetch });
 
-  baseUrl = `http://127.0.0.1:${server.port}`;
-  dataSource = new HTTPDataSource({ baseUrl });
+  baseURL = `http://127.0.0.1:${server.port}`;
+  dataSource = new HTTPDataSource({ baseURL });
   products = new HTTPRepository<TItem>({ dataSource, resource: 'products' });
 });
 
@@ -231,7 +231,7 @@ describe('what is computed is what was asked for, plus the defaults', () => {
   });
 
   test('with x-request-count: true the body is { count, data, extra }, marked', async () => {
-    const response = await fetch(`${baseUrl}/products`, {
+    const response = await fetch(`${baseURL}/products`, {
       headers: { 'x-request-count': 'true', 'x-request-extra': '-counts,summary' },
     });
 

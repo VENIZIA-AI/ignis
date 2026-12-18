@@ -39,7 +39,7 @@ export declare class HTTPDataSource extends DataSourceRoot<IHTTPDataSourceSettin
     protected buildHeaders(opts: {
         token?: IAuthToken;
         requestHeaders?: Headers;
-        isJsonBody?: boolean;
+        isJSONBody?: boolean;
         isFormDataBody?: boolean;
     }): Headers;
     /**
@@ -48,7 +48,7 @@ export declare class HTTPDataSource extends DataSourceRoot<IHTTPDataSourceSettin
      * be written (a bigint in an object) is a 400 naming the parameter.
      */
     private writeQueryParameter;
-    buildUrl(opts: {
+    buildURL(opts: {
         paths: Array<string>;
         query?: Record<string, unknown>;
     }): string;
@@ -73,7 +73,7 @@ export declare class HTTPDataSource extends DataSourceRoot<IHTTPDataSourceSettin
      * The body as JSON, `null` when there is none; a body that is not JSON is the server's fault, named
      * as such. Its content stays out of the message, which a relaying server may pass to its clients.
      */
-    protected readJsonBody(opts: {
+    protected readJSONBody(opts: {
         response: Response;
         url: string;
         verb: string;
@@ -467,7 +467,7 @@ Settings of the HTTP datasource: where to send, which headers and token to attac
 ```ts
 export interface IHTTPDataSourceSettings {
     /** An absolute URL, or a path from the page origin (`/api`). A path-relative one is refused. */
-    baseUrl: string;
+    baseURL: string;
     /** The server's `error.rootKey`: an error envelope wrapped under it is unwrapped before it is read. */
     errorRootKey?: string;
     /** Sent on every request. `x-request-count` is refused - the connector owns it. */

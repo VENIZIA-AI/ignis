@@ -60,7 +60,7 @@ const configureWith = async (opts: { name: string; service: object }) => {
 
   const controller = new ProbeController({ scope: 'ProbeController', path: '/grpc' });
   controller.service = opts.service;
-  controller.connectRpcModule = buildModule();
+  controller.connectRPCModule = buildModule();
 
   await controller.configure();
 };

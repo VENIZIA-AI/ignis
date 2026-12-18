@@ -18,7 +18,7 @@ import { z } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getDroppedRouteDecorators } from '@venizia/ignis-kernel';
-import { applyMethodDecorator, fakeCrudRepository } from './fixtures';
+import { applyMethodDecorator, fakeCRUDRepository } from './fixtures';
 
 const okResponse = OpenAPIResponse.json({
   schema: z.object({ hit: z.string() }),
@@ -186,13 +186,13 @@ class RouteOrderSubscriberRepository extends DefaultCRUDRepository<
   typeof RouteOrderSubscriber.schema
 > {}
 
-const SubscriberCrudController = CRUDControllerFactory.build({
+const SubscriberCRUDController = CRUDControllerFactory.build({
   repository: RouteOrderSubscriberRepository,
   routes: { ...CRUDRoutes.READ, create: true, updateById: true, deleteById: true },
 });
 
 @controller({ path: '/subscribers' })
-class RouteOrderSubscriberController extends SubscriberCrudController {
+class RouteOrderSubscriberController extends SubscriberCRUDController {
   unsubscribe(context: TRouteContext) {
     return context.json({ hit: 'unsubscribe' }, HTTP.ResultCodes.RS_2.Ok);
   }
@@ -205,13 +205,13 @@ applyMethodDecorator({
 });
 
 // The shape consumer apps use to hand-write an id endpoint: the generated findById is disabled and a decorator route takes its place, while the generated static routes (/count) stay enabled.
-const CountOnlyCrudController = CRUDControllerFactory.build({
+const CountOnlyCRUDController = CRUDControllerFactory.build({
   repository: RouteOrderSubscriberRepository,
   routes: { count: true },
 });
 
 @controller({ path: '/subscribers' })
-class RouteOrderCountOnlyController extends CountOnlyCrudController {
+class RouteOrderCountOnlyController extends CountOnlyCRUDController {
   customFindById(context: TRouteContext) {
     return context.json({ hit: 'customFindById' }, HTTP.ResultCodes.RS_2.Ok);
   }
@@ -318,7 +318,7 @@ describe('Route registration - decorator, imperative, fluent', () => {
 
   test('a static decorator route wins over an inherited CRUD param route on the same path segment', async () => {
     const restController = new RouteOrderSubscriberController(
-      fakeCrudRepository({
+      fakeCRUDRepository({
         repository: RouteOrderSubscriberRepository,
         records: [{ id: 1, email: 'a@b.c' }],
       }),
@@ -334,7 +334,7 @@ describe('Route registration - decorator, imperative, fluent', () => {
 
   test('a decorator PARAM route does NOT swallow the generated static routes of its CRUD base', async () => {
     const restController = new RouteOrderCountOnlyController(
-      fakeCrudRepository({
+      fakeCRUDRepository({
         repository: RouteOrderSubscriberRepository,
         records: [{ id: 1, email: 'a@b.c' }],
       }),

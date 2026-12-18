@@ -1,4 +1,4 @@
-import { defineIncludeJsonOrderCases } from './include-json-order-cases';
+import { defineIncludeJSONOrderCases } from './include-json-order-cases';
 import { defineIncludeStatementNewCases } from './include-statement-new-cases';
 import { defineIncludeRefusalCases } from './include-statement-refusal-cases';
 import { defineIncludeRowCases } from './include-statement-row-cases';
@@ -13,5 +13,5 @@ export const defineIncludeStatementCases = (context: IIncludeContext) => {
   defineIncludeValueCases(context);
   defineIncludeStatementNewCases(context);
   defineIncludeRefusalCases(context);
-  defineIncludeJsonOrderCases(context);
+  defineIncludeJSONOrderCases(context);
 };

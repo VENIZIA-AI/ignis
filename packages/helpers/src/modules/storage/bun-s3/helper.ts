@@ -346,7 +346,7 @@ export class BunS3Helper extends BaseStorageHelper {
       audience: S3Audiences.BROWSER,
     });
 
-    return S3Signature.buildPresignedUrl({
+    return S3Signature.buildPresignedURL({
       method: HTTP.Methods.PUT,
       endpoint,
       path: `${pathPrefix}/${object.key}`,
@@ -401,7 +401,7 @@ export class BunS3Helper extends BaseStorageHelper {
       });
     }
 
-    return S3Signature.parseTaggingXml({ xml: body });
+    return S3Signature.parseTaggingXML({ xml: body });
   }
 
   override async replaceObjectTags(
@@ -412,7 +412,7 @@ export class BunS3Helper extends BaseStorageHelper {
       bucket: opts.bucket,
       object: opts.object,
       query: { tagging: '' },
-      body: S3Signature.buildTaggingXml({ tags: opts.tags }),
+      body: S3Signature.buildTaggingXML({ tags: opts.tags }),
     });
 
     if (!response.ok) {

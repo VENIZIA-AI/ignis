@@ -252,7 +252,7 @@ export class OperatorsCases extends BaseTestCases {
   // ----------------------------------------------------------------
   // CASE 12: Combined JSON + regular filter
   // ----------------------------------------------------------------
-  async case12CombinedJsonAndRegularFilter(): Promise<void> {
+  async case12CombinedJSONAndRegularFilter(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 12] Combined filter: group + jValue.priority > 2');
 

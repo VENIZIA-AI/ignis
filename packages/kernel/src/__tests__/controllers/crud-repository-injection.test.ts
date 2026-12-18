@@ -45,19 +45,19 @@ const buildContainer = () => {
   return container;
 };
 
-const ItemCrudController = CRUDControllerFactory.build({
+const ItemCRUDController = CRUDControllerFactory.build({
   repository: InjectionProbeItemRepository,
   routes: CRUDRoutes.READ,
 });
 
 @controllerDecorator({ path: '/items' })
-class ItemController extends ItemCrudController {}
+class ItemController extends ItemCRUDController {}
 
 @controllerDecorator({ path: '/items' })
-class ExplicitItemController extends ItemCrudController {
+class ExplicitItemController extends ItemCRUDController {
   constructor(
     @inject({ key: repositoryKey({ name: 'ExplicitProbeRepository' }) })
-    repository: ConstructorParameters<typeof ItemCrudController>[0],
+    repository: ConstructorParameters<typeof ItemCRUDController>[0],
   ) {
     super(repository);
   }
@@ -65,7 +65,7 @@ class ExplicitItemController extends ItemCrudController {
 
 /** A second subclass of the same generated base with no constructor: the explicit sibling above must not have rewritten what the base injects. */
 @controllerDecorator({ path: '/items' })
-class SiblingItemController extends ItemCrudController {}
+class SiblingItemController extends ItemCRUDController {}
 
 const countThrough = async (opts: { controller: ItemController }) => {
   const router = await opts.controller.configure();

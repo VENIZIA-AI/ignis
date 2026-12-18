@@ -164,7 +164,7 @@ export const createFakeClient = (behavior: IFakeBehavior = {}) => {
     };
   };
 
-  const collectionsApi = {
+  const collectionsAPI = {
     create: async (schema: CollectionCreateSchema) => {
       record('collections.create', schema);
       maybeThrow('collections.create');
@@ -179,7 +179,7 @@ export const createFakeClient = (behavior: IFakeBehavior = {}) => {
     },
   };
 
-  const collectionApi = (name: string) => {
+  const collectionAPI = (name: string) => {
     return {
       retrieve: async () => {
         record('collections.retrieve', name);
@@ -211,11 +211,11 @@ export const createFakeClient = (behavior: IFakeBehavior = {}) => {
     };
   };
 
-  function collections(): typeof collectionsApi;
-  function collections(name: string): ReturnType<typeof collectionApi>;
+  function collections(): typeof collectionsAPI;
+  function collections(name: string): ReturnType<typeof collectionAPI>;
 
   function collections(name?: string) {
-    return name === undefined ? collectionsApi : collectionApi(name);
+    return name === undefined ? collectionsAPI : collectionAPI(name);
   }
 
   const aliases = (name?: string) => {

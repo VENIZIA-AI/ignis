@@ -43,7 +43,7 @@ type TTransportKind =
 
 let application: Application;
 let noteService: NoteService;
-let apiUrl = '';
+let apiURL = '';
 let nativeAddress = '';
 
 const transportOf = (opts: { kind: TTransportKind; token?: string }): Transport => {
@@ -59,10 +59,10 @@ const transportOf = (opts: { kind: TTransportKind; token?: string }): Transport 
 
   switch (opts.kind) {
     case TransportKinds.CONNECT: {
-      return createConnectTransport({ baseUrl: apiUrl, httpVersion: '1.1', interceptors });
+      return createConnectTransport({ baseUrl: apiURL, httpVersion: '1.1', interceptors });
     }
     case TransportKinds.GRPC_WEB: {
-      return createGrpcWebTransport({ baseUrl: apiUrl, httpVersion: '1.1', interceptors });
+      return createGrpcWebTransport({ baseUrl: apiURL, httpVersion: '1.1', interceptors });
     }
     case TransportKinds.NATIVE: {
       return createGrpcTransport({ baseUrl: `http://${nativeAddress}`, interceptors });
@@ -149,7 +149,7 @@ beforeAll(async () => {
       key: NoteService.name,
     }),
   });
-  apiUrl = `http://${HOST}:${application.getServerPort()}/api/grpc`;
+  apiURL = `http://${HOST}:${application.getServerPort()}/api/grpc`;
 
   const address = application.get({ key: GRPCBindingKeys.GRPC_NATIVE_LISTENER }).getAddress();
   nativeAddress = `${HOST}:${address?.port}`;
@@ -430,7 +430,7 @@ describe('bidirectional stream', () => {
   });
 
   test('the application port refuses it: it needs HTTP/2', async () => {
-    const response = await fetch(`${apiUrl}/notes.v1.NotesService/SyncNotes`, {
+    const response = await fetch(`${apiURL}/notes.v1.NotesService/SyncNotes`, {
       method: HTTP.Methods.POST,
       headers: { [HTTP.Headers.CONTENT_TYPE]: 'application/connect+proto' },
       body: new Uint8Array(),
@@ -461,7 +461,7 @@ describe('the example clients', () => {
   });
 
   test('the browser client: sign in, unary and server stream over gRPC-Web', async () => {
-    const web = new NotesWebClient({ baseUrl: apiUrl });
+    const web = new NotesWebClient({ baseUrl: apiURL });
     await web.signIn({ username: 'bob', password: PASSWORD });
 
     const notes = await collect(web.watchNotes({ follow: false }));

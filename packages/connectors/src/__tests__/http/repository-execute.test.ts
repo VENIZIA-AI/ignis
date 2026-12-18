@@ -42,7 +42,7 @@ const SignUpAnswer = z.object({ id: z.string(), email: z.string() });
 class AuthRepository extends HTTPRepository {
   constructor() {
     super({
-      dataSource: new HTTPDataSource({ baseUrl: 'https://api.example.com' }),
+      dataSource: new HTTPDataSource({ baseURL: 'https://api.example.com' }),
       resource: 'auth',
     });
   }

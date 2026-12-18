@@ -7,7 +7,7 @@ import { ApplicationError, ErrorScopes } from '@venizia/ignis-inversion';
  * retries on failure has to tell that apart from a host that timed out, or it retries a rejection
  * and turns the guard into a repeat scanner.
  */
-export const UrlSafetyErrors = {
+export const URLSafetyErrors = {
   URL_REFUSED: {
     message: { text: 'Url refused by the safety policy', code: 'core.url_safety.url_refused' },
     statusCode: HTTP.ResultCodes.RS_4.BadRequest,
@@ -67,7 +67,7 @@ export class URLFetchError<R = Response> extends ApplicationError {
 }
 
 declare module '@venizia/ignis-inversion' {
-  interface IErrorKeyRegistry extends TRegisterErrors<typeof UrlSafetyErrors> {}
+  interface IErrorKeyRegistry extends TRegisterErrors<typeof URLSafetyErrors> {}
 }
 
 /** Telling a url-guard refusal from a failure worth another attempt. */
@@ -78,8 +78,8 @@ export class URLSafetyRefusal {
 
     return (
       ApplicationError.isApplicationError(error) &&
-      (error.normalized.code === UrlSafetyErrors.URL_REFUSED.message.code ||
-        error.normalized.code === UrlSafetyErrors.BODY_TOO_LARGE.message.code)
+      (error.normalized.code === URLSafetyErrors.URL_REFUSED.message.code ||
+        error.normalized.code === URLSafetyErrors.BODY_TOO_LARGE.message.code)
     );
   }
 
@@ -89,7 +89,7 @@ export class URLSafetyRefusal {
 
     return (
       ApplicationError.isApplicationError(error) &&
-      error.normalized.code === UrlSafetyErrors.BODY_TOO_LARGE.message.code
+      error.normalized.code === URLSafetyErrors.BODY_TOO_LARGE.message.code
     );
   }
 }

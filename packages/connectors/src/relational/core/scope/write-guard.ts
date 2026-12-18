@@ -246,7 +246,7 @@ export class ScopeWriteGuard {
   private static constraintKey(opts: { key: string }): { constraint: string } | { reason: string } {
     const { key } = opts;
 
-    if (!FilterKey.isJsonPath({ key })) {
+    if (!FilterKey.isJSONPath({ key })) {
       return { constraint: key };
     }
 

@@ -47,7 +47,7 @@ const fakeContext = <TInput>(input: TInput) => {
 
   return {
     context: context as any,
-    getJsonStatus: () => {
+    getJSONStatus: () => {
       return jsonStatus;
     },
   };
@@ -342,10 +342,10 @@ describe('SearchControllerFactory - scope', () => {
       context: fakeContext({ mode: SearchModes.KEYWORD, query: 'foo', queryBy: ['title'] }).context,
     });
 
-    const { context, getJsonStatus } = fakeContext({ mode: SearchModes.RAW, params: { q: '*' } });
+    const { context, getJSONStatus } = fakeContext({ mode: SearchModes.RAW, params: { q: '*' } });
     await controller['search']({ context });
 
     expect(lastFilterBy(dataSource)).toBeUndefined();
-    expect(getJsonStatus()).toBe(HTTP.ResultCodes.RS_2.Ok);
+    expect(getJSONStatus()).toBe(HTTP.ResultCodes.RS_2.Ok);
   });
 });

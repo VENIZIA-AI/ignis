@@ -26,7 +26,7 @@ export class SqliteFilterBuilder extends FilterBuilder {
     return SqliteQueryOperators.FNS;
   }
 
-  protected override validateJsonColumn(opts: {
+  protected override validateJSONColumn(opts: {
     key: string;
     columns: TTableColumns;
     tableName: string;
@@ -34,7 +34,7 @@ export class SqliteFilterBuilder extends FilterBuilder {
   }): { column: TTableColumns[string]; path: string[] } {
     const { tableName, methodName } = opts;
 
-    const validated = super.validateJsonColumn(opts);
+    const validated = super.validateJSONColumn(opts);
 
     SqliteJSONPath.assertNotBlob({
       column: validated.column,
@@ -54,7 +54,7 @@ export class SqliteFilterBuilder extends FilterBuilder {
     return false;
   }
 
-  protected override buildJsonWhereCondition(opts: {
+  protected override buildJSONWhereCondition(opts: {
     key: string;
     value: unknown;
     columns: TTableColumns;
@@ -62,11 +62,11 @@ export class SqliteFilterBuilder extends FilterBuilder {
   }): SQL[] {
     const { key, value, columns, tableName } = opts;
 
-    const { column, path } = this.validateJsonColumn({
+    const { column, path } = this.validateJSONColumn({
       key,
       columns,
       tableName,
-      methodName: 'buildJsonWhereCondition',
+      methodName: 'buildJSONWhereCondition',
     });
 
     const extraction = sql.join(SqliteJSONPath.toExtractionChunks({ column, path }));
@@ -79,14 +79,14 @@ export class SqliteFilterBuilder extends FilterBuilder {
 
     // Both arguments are the same expression: `json_extract` is already
     // typed, so the inherited walk has no cast variant to switch to.
-    return this.buildJsonOperatorConditions({
+    return this.buildJSONOperatorConditions({
       jsonPath: extraction,
       safeNumericCast: extraction,
       operators,
     });
   }
 
-  protected override buildJsonOrderBy(opts: {
+  protected override buildJSONOrderBy(opts: {
     key: string;
     direction: TConstValue<typeof Sorts>;
     columns: TTableColumns;
@@ -94,11 +94,11 @@ export class SqliteFilterBuilder extends FilterBuilder {
   }): SQL {
     const { key, direction, columns, tableName } = opts;
 
-    const { column, path } = this.validateJsonColumn({
+    const { column, path } = this.validateJSONColumn({
       key,
       columns,
       tableName,
-      methodName: 'buildJsonOrderBy',
+      methodName: 'buildJSONOrderBy',
     });
 
     const chunks = SqliteJSONPath.toExtractionChunks({ column, path });
@@ -107,12 +107,12 @@ export class SqliteFilterBuilder extends FilterBuilder {
     return sql.join(chunks);
   }
 
-  protected override buildJsonOrderValue(opts: {
+  protected override buildJSONOrderValue(opts: {
     key: string;
     columns: TTableColumns;
     tableName: string;
   }): Pick<IOrderRecord, 'column' | 'expression'> {
-    const { column, path } = this.validateJsonColumn({ ...opts, methodName: 'buildJsonOrderBy' });
+    const { column, path } = this.validateJSONColumn({ ...opts, methodName: 'buildJSONOrderBy' });
 
     return {
       column,

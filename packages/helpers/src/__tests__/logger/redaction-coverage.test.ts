@@ -178,7 +178,7 @@ describe('a long string is capped, and says how long it was', () => {
   const base64 = 'A'.repeat(5000);
 
   test('the marker carries the original length', () => {
-    const rs = Redact.toJsonSafe({
+    const rs = Redact.toJSONSafe({
       value: { image: `data:image/png;base64,${base64}` },
     }) as {
       image: string;
@@ -189,13 +189,13 @@ describe('a long string is capped, and says how long it was', () => {
   });
 
   test('a short string is untouched', () => {
-    expect(Redact.toJsonSafe({ value: { name: 'ordinary' } })).toEqual({ name: 'ordinary' });
+    expect(Redact.toJSONSafe({ value: { name: 'ordinary' } })).toEqual({ name: 'ordinary' });
   });
 
   /** A stack trace is the whole reason the line is being read. */
   test('a stack is never capped', () => {
     const stack = `Error: boom\n${'    at somewhere (file.ts:1:1)\n'.repeat(200)}`;
-    const rs = Redact.toJsonSafe({ value: { stack } }) as { stack: string };
+    const rs = Redact.toJSONSafe({ value: { stack } }) as { stack: string };
 
     expect(rs.stack).toBe(stack);
   });
@@ -205,7 +205,7 @@ describe('a long string is capped, and says how long it was', () => {
     process.env.APP_ENV_LOGGER_DO_REDACT = 'false';
 
     try {
-      expect((Redact.toJsonSafe({ value: { blob: base64 } }) as { blob: string }).blob).toContain(
+      expect((Redact.toJSONSafe({ value: { blob: base64 } }) as { blob: string }).blob).toContain(
         '[truncated',
       );
     } finally {
@@ -218,7 +218,7 @@ describe('a long string is capped, and says how long it was', () => {
     process.env.APP_ENV_LOGGER_MAX_STRING_LENGTH = '0';
 
     try {
-      expect((Redact.toJsonSafe({ value: { blob: base64 } }) as { blob: string }).blob).toBe(
+      expect((Redact.toJSONSafe({ value: { blob: base64 } }) as { blob: string }).blob).toBe(
         base64,
       );
     } finally {

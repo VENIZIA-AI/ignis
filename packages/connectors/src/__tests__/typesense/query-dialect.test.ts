@@ -762,7 +762,7 @@ describe('TypesenseQueryDialect.toWireParams - typed tuning', () => {
         textMatchType: 'max_weight',
         rerankHybridMatches: true,
         useCache: true,
-        cacheTtl: 120,
+        cacheTTL: 120,
         maxCandidates: 8,
       } as ITypesenseSearchQuery,
     });
@@ -817,7 +817,7 @@ describe('TypesenseQueryDialect.toWireParams - typed tuning', () => {
     expect(wire).toEqual({ q: 'sho' });
   });
 
-  test.each(['numTypos', 'dropTokensThreshold', 'typoTokensThreshold', 'cacheTtl'])(
+  test.each(['numTypos', 'dropTokensThreshold', 'typoTokensThreshold', 'cacheTTL'])(
     '%s must be a non-negative integer, as a field and inside engineParams',
     (key) => {
       for (const bad of [-1, 1.5, Number.NaN, '2']) {
@@ -832,6 +832,12 @@ describe('TypesenseQueryDialect.toWireParams - typed tuning', () => {
       }
     },
   );
+
+  test('the old key cacheTtl is refused in engineParams, not sent', () => {
+    expect(() => {
+      return dialect.toWireParams({ query: { query: 'sho', engineParams: { cacheTtl: 60 } } });
+    }).toThrow(/renamed to 'cacheTTL'/i);
+  });
 
   test.each([0, -1, 1.5, Number.NaN, '8'])(
     'maxCandidates must be a positive integer, as a field and inside engineParams: %p',

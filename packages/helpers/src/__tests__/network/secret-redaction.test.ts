@@ -291,20 +291,20 @@ describe('APP_ENV_LOGGER_DO_REDACT=false - the reveal kill-switch', () => {
     });
   });
 
-  test('force: true strips Redact.urlCredentials and masks toJsonSafe with the switch set to false', () => {
+  test('force: true strips Redact.urlCredentials and masks toJSONSafe with the switch set to false', () => {
     const url = 'postgresql://app:s3cr3t@db:5432/main';
 
     flip('false', () => {
       expect(Redact.urlCredentials({ url, force: true })).not.toContain('s3cr3t');
       expect(Redact.urlCredentials({ url })).toBe(url);
 
-      const safe = Redact.toJsonSafe({ value: { apiKey: 'k-live' }, force: true }) as {
+      const safe = Redact.toJSONSafe({ value: { apiKey: 'k-live' }, force: true }) as {
         apiKey: string;
       };
 
       expect(safe.apiKey).toBe(REDACTED);
       expect(
-        (Redact.toJsonSafe({ value: { apiKey: 'k-live' } }) as { apiKey: string }).apiKey,
+        (Redact.toJSONSafe({ value: { apiKey: 'k-live' } }) as { apiKey: string }).apiKey,
       ).toBe('k-live');
     });
   });

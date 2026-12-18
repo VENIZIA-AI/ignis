@@ -1127,7 +1127,9 @@ export interface ITypesenseTuning {
     rerankHybridMatches?: boolean;
     useCache?: boolean;
     /** Seconds a cached result is served. */
-    cacheTtl?: number;
+    cacheTTL?: number;
+    /** Renamed to `cacheTTL` in 0.5.1. */
+    cacheTtl?: never;
     /** How many candidate documents Typesense considers for a typo or prefix match; a positive integer. */
     maxCandidates?: number;
     /**

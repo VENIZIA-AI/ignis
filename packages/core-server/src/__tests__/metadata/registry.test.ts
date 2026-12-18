@@ -50,22 +50,22 @@ applyMethodDecorator({
 
 // Same shape, gRPC branch.
 class RegistryBaseRPCController {
-  baseRpc() {}
+  baseRPC() {}
 }
 
 class RegistryChildRPCController extends RegistryBaseRPCController {
-  childRpc() {}
+  childRPC() {}
 }
 
 applyMethodDecorator({
-  decorator: unary({ configs: { name: 'BaseRpc' } }),
+  decorator: unary({ configs: { name: 'BaseRPC' } }),
   target: RegistryBaseRPCController.prototype,
-  methodName: 'baseRpc',
+  methodName: 'baseRPC',
 });
 applyMethodDecorator({
-  decorator: unary({ configs: { name: 'ChildRpc' } }),
+  decorator: unary({ configs: { name: 'ChildRPC' } }),
   target: RegistryChildRPCController.prototype,
-  methodName: 'childRpc',
+  methodName: 'childRPC',
 });
 
 // --- Model / repository / datasource metadata ------------------------------------------------
@@ -138,15 +138,15 @@ describe('MetadataRegistry - routes', () => {
   });
 
   test('a subclass rpc does NOT leak back onto its base class', () => {
-    const baseRpcs = registry.controllers.grpc.rpcs({
+    const baseRPCs = registry.controllers.grpc.rpcs({
       target: RegistryBaseRPCController.prototype,
     });
-    const childRpcs = registry.controllers.grpc.rpcs({
+    const childRPCs = registry.controllers.grpc.rpcs({
       target: RegistryChildRPCController.prototype,
     });
 
-    expect(Array.from(baseRpcs?.keys() ?? [])).toEqual(['baseRpc']);
-    expect(Array.from(childRpcs?.keys() ?? [])).toEqual(['baseRpc', 'childRpc']);
+    expect(Array.from(baseRPCs?.keys() ?? [])).toEqual(['baseRPC']);
+    expect(Array.from(childRPCs?.keys() ?? [])).toEqual(['baseRPC', 'childRPC']);
   });
 
   test('re-registering the same method overwrites instead of accumulating', () => {

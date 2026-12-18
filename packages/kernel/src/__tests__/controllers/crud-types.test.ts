@@ -54,13 +54,13 @@ describe('CRUDControllerFactory.build - the row types come from the repository c
   });
 
   test('this.repository is typed with the row of the repository class', () => {
-    const CrudController = CRUDControllerFactory.build({
+    const CRUDController = CRUDControllerFactory.build({
       repository: WidgetRepository,
       routes: { find: true },
     });
 
     @controller({ path: '/widgets' })
-    class WidgetController extends CrudController {
+    class WidgetController extends CRUDController {
       names(): Promise<unknown> {
         // Typed: the filter is checked against IWidget, and `row` is IWidget.
         return this.repository.findOne({ filter: { where: { name: 'a' } } });
@@ -90,13 +90,13 @@ describe('CRUDControllerFactory.build - the row types come from the repository c
       }
     }
 
-    const CrudController = CRUDControllerFactory.build({
+    const CRUDController = CRUDControllerFactory.build({
       repository: WidgetRepository,
       routes: { find: true },
     });
 
     @controller({ path: '/widgets' })
-    class WidgetController extends CrudController {}
+    class WidgetController extends CRUDController {}
 
     // @ts-expect-error a structural fake is not an AbstractRepository
     const instance = new WidgetController(new LooksLikeARepository());

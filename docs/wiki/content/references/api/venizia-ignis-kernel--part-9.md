@@ -285,7 +285,7 @@ One entry in the caller allowlist: the JWKS url, or that url plus settings for t
 
 ```ts
 export type TServiceCallerEntry = string | {
-    jwksUrl: string;
+    jwksURL: string;
     /** Widens the accepted age for THIS caller only. Falls back to the service-wide setting. */
     acceptMaxAgeSeconds?: number;
 };
@@ -400,8 +400,8 @@ Source: `packages/kernel/src/controllers/context/context.ts`
 Unary RPC decorator. Equivalent to @rpc but automatically sets method to 'unary'.
 
 ```ts
-export declare const unary: <RpcRouteConfigType extends Omit<IRPCMetadata, "method">>(opts: {
-    configs: RpcRouteConfigType;
+export declare const unary: <RPCRouteConfigType extends Omit<IRPCMetadata, "method">>(opts: {
+    configs: RPCRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
 

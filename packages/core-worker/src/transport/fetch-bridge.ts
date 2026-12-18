@@ -53,7 +53,7 @@ export class BFFFetchBridge {
    * Bun does NOT disturb it, so the unit tests pass either way and cannot guard this. The browser is
    * where this code runs, so the browser is the behaviour to write for.
    */
-  private static resolveRequestUrl(input: RequestInfo | URL): string {
+  private static resolveRequestURL(input: RequestInfo | URL): string {
     if (typeof input === 'string') {
       return new URL(input, globalThis.location?.href).href;
     }
@@ -78,7 +78,7 @@ export class BFFFetchBridge {
     if (prefixes.length === 0) {
       throw getError({
         message:
-          '[installBffFetch] Invalid basePath | At least one non-empty path prefix is required',
+          '[installBFFFetch] Invalid basePath | At least one non-empty path prefix is required',
       });
     }
 
@@ -118,14 +118,14 @@ export class BFFFetchBridge {
     if (Object.getOwnPropertyDescriptor(previousFetch, BFFFetchBridge.BRIDGE_MARKER)) {
       throw getError({
         message:
-          '[installBffFetch] A BFF fetch bridge is already installed | Uninstall it first, or pass every prefix to a single install',
+          '[installBFFFetch] A BFF fetch bridge is already installed | Uninstall it first, or pass every prefix to a single install',
       });
     }
 
     const networkFetch = previousFetch.bind(carrier);
 
     const bridged = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-      const url = new URL(BFFFetchBridge.resolveRequestUrl(input));
+      const url = new URL(BFFFetchBridge.resolveRequestURL(input));
       const { pathname } = url;
       const isOwnOrigin = origins === undefined || origins.has(url.origin);
       const isOwnPath = prefixes.some((prefix) => {

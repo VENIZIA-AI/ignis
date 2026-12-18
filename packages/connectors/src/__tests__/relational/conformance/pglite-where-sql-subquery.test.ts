@@ -44,7 +44,7 @@ class WhereSQLDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite> {
     super({
       name: WhereSQLDataSource.name,
       config: {},
-      schema: { WhereSQLOrder: orderTable, WhereSqlTag: tagTable },
+      schema: { WhereSQLOrder: orderTable, WhereSQLTag: tagTable },
     });
 
     this.client = opts.client;

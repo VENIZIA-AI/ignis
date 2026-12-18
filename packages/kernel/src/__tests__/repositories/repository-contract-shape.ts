@@ -24,14 +24,14 @@ import type {
 } from '@/repository';
 
 /** The transport. `configure()` is the only required METHOD; `name`/`settings`/`schema` are declared fields a subclass assigns. */
-class HTTPDataSource extends AbstractDataSource<{ baseUrl: string }> {
+class HTTPDataSource extends AbstractDataSource<{ baseURL: string }> {
   override name = 'http';
-  override settings: { baseUrl: string };
+  override settings: { baseURL: string };
   override schema = {} as never;
 
-  constructor(opts: { baseUrl: string }) {
+  constructor(opts: { baseURL: string }) {
     super({ scope: HTTPDataSource.name });
-    this.settings = { baseUrl: opts.baseUrl };
+    this.settings = { baseURL: opts.baseURL };
   }
 
   async configure(): Promise<void> {}
@@ -41,7 +41,7 @@ type TTicket = { id: string; title: string };
 
 /** The repository, on the READ contract rather than the 12-member abstract class. */
 class TicketAPI implements IReadableRepository<TTicket, {}> {
-  dataSource = new HTTPDataSource({ baseUrl: 'https://api.example.com' });
+  dataSource = new HTTPDataSource({ baseURL: 'https://api.example.com' });
 
   async count(_opts: { where: TWhere<TTicket>; options?: {} }): Promise<TCount> {
     return { count: 0 };

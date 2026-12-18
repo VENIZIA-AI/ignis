@@ -10,19 +10,19 @@ interface IProductDocument {
   secret?: string;
 }
 
-const assertDefaultSearchSatisfiesICrudRepository = (
+const assertDefaultSearchSatisfiesICRUDRepository = (
   repo: DefaultSearchRepository<IProductDocument>,
 ): ICRUDRepository<IProductDocument> => {
   return repo;
 };
 
 describe('DefaultSearchRepository satisfies ICRUDRepository (type-level, compile-time only)', () => {
-  test('assignment compiles - see assertDefaultSearchSatisfiesICrudRepository above', () => {
+  test('assignment compiles - see assertDefaultSearchSatisfiesICRUDRepository above', () => {
     const dataSource = new FakeSearchDataSource({ name: 'icrud-conformance-ds', config: {} });
     const repo = new DefaultSearchRepository<IProductDocument>(dataSource, {
       entityClass: ProductDocument,
     });
 
-    expect(assertDefaultSearchSatisfiesICrudRepository(repo)).toBe(repo);
+    expect(assertDefaultSearchSatisfiesICRUDRepository(repo)).toBe(repo);
   });
 });

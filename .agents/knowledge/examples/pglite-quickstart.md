@@ -23,7 +23,7 @@ The example exists to make that visible: only the datasource is PGlite-aware.
   TAnyDataSourceSchema, {}, PGlite>`. Leaving it off makes `getClient()` return `pg.Pool` and the
   assignment in `configure()` fails to typecheck.
 - **`CRUDControllerFactory.build` needs no constructor on the subclass** - the factory
-  injects the repository class name at parameter 0 itself; `NoteController extends BaseCrudController {}` is
+  injects the repository class name at parameter 0 itself; `NoteController extends BaseCRUDController {}` is
   the whole class body.
 - **Real migrations, applied in-process** - `src/migration.ts` is a drizzle-kit config with
   `driver: 'pglite'` and a data directory as `dbCredentials.url`; `migrate()` from

@@ -94,7 +94,7 @@ const thrownBy = async (opts: { failure: () => never; env: string }): Promise<un
 
   const controller = new ProbeController({ scope: 'ProbeController', path: '/grpc' });
   controller.service = {};
-  controller.connectRpcModule = module;
+  controller.connectRPCModule = module;
   await controller.configure();
   await controller.getRouter().request('/probe', { method: 'POST' }, { NODE_ENV: opts.env });
 

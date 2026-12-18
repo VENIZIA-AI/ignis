@@ -26,7 +26,7 @@ export class JWKSURLPolicy {
    * Parses a JWKS URL and refuses it unless it is `https:`, or `http:` to a loopback host or an origin listed in
    * `jwks.trusted`. Only the host name goes into the message: a URL may carry credentials.
    */
-  static assertUrl(opts: { scope: string; label: string; url: string; trusted?: unknown }): URL {
+  static assertURL(opts: { scope: string; label: string; url: string; trusted?: unknown }): URL {
     const { scope, label, url } = opts;
 
     let parsed: URL;

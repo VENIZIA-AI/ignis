@@ -128,10 +128,10 @@ describe('InProcessBFFTransport drives a real app.fetch()', () => {
  */
 describe('InProcessBFFTransport mirrors what the envelope does', () => {
   test('the handler sees the synthetic origin, whatever origin the caller built against', async () => {
-    const seenUrls: string[] = [];
+    const seenURLs: string[] = [];
     const transport = new InProcessBFFTransport({
       handler: async (request) => {
-        seenUrls.push(request.url);
+        seenURLs.push(request.url);
 
         return new Response('ok', { status: 200 });
       },
@@ -139,7 +139,7 @@ describe('InProcessBFFTransport mirrors what the envelope does', () => {
 
     await transport.fetch({ request: new Request('http://the-page.test/hello?q=1') });
 
-    expect(seenUrls).toEqual(['http://ignis.internal/hello?q=1']);
+    expect(seenURLs).toEqual(['http://ignis.internal/hello?q=1']);
   });
 
   test('a response body is buffered, so a stream that fails is the transport failing', async () => {

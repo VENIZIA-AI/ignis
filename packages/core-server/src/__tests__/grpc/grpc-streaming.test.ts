@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { connect as connectTcp } from 'node:net';
+import { connect as connectTCP } from 'node:net';
 import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError, Execution } from '@venizia/ignis-helpers/core';
@@ -421,7 +421,7 @@ describe('gRPC streaming on the application port', () => {
         '',
         '',
       ].join('\r\n');
-      const socket = connectTcp({ host: '127.0.0.1', port: application.getServerPort() });
+      const socket = connectTCP({ host: '127.0.0.1', port: application.getServerPort() });
       let answer = '';
       socket.on('data', (chunk) => {
         answer += chunk.toString();

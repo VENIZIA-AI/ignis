@@ -25,7 +25,7 @@ const stubFetch = (spec: { body?: unknown; contentRange?: string; status?: numbe
 
 const build = (paths?: { count?: string; findOne?: string }) => {
   return new HTTPRepository<{ id: string }>({
-    dataSource: new HTTPDataSource({ baseUrl: 'https://api.example.com' }),
+    dataSource: new HTTPDataSource({ baseURL: 'https://api.example.com' }),
     resource: 'tickets',
     paths,
   });

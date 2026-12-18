@@ -57,7 +57,7 @@ export class EdgeCases extends BaseTestCases {
   // ----------------------------------------------------------------
   // CASE 13: Error - Non-JSON column
   // ----------------------------------------------------------------
-  async case13ErrorNonJsonColumn(): Promise<void> {
+  async case13ErrorNonJSONColumn(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 13] Error: JSON path on non-JSON column');
 
@@ -165,7 +165,7 @@ export class EdgeCases extends BaseTestCases {
   // ----------------------------------------------------------------
   // CASE 15: Security - SQL injection in path
   // ----------------------------------------------------------------
-  async case15SecuritySqlInjectionInPath(): Promise<void> {
+  async case15SecuritySQLInjectionInPath(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 15] Security: SQL injection in path rejected');
 
@@ -226,7 +226,7 @@ export class EdgeCases extends BaseTestCases {
   // ----------------------------------------------------------------
   // CASE 16: Security - SQL injection in value
   // ----------------------------------------------------------------
-  async case16SecuritySqlInjectionInValue(): Promise<void> {
+  async case16SecuritySQLInjectionInValue(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 16] Security: SQL injection in value safely stored');
 

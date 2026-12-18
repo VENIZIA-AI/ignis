@@ -76,7 +76,7 @@ Use consistent prefixes based on function purpose:
 | Prefix | Purpose | Examples |
 |--------|---------|----------|
 | `generate*` | Create column definitions / schemas | `PostgresIdEnricher.generateColumnDefs()`, `PostgresTzEnricher.generateColumnDefs()` |
-| `build*` | Construct complex objects | `buildValueCondition()`, `buildJsonOrderBy()` |
+| `build*` | Construct complex objects | `buildValueCondition()`, `buildJSONOrderBy()` |
 | `to*` | Convert/transform data | `Parser.toCamelCase()`, `Parser.toBoolean()` |
 | `is*` | Boolean validation/check | `ApplicationError.isApplicationError()`, `Parser.isRecord()`, `Execution.isPromiseLike()` |
 | `has*` | Boolean ownership check | `hasBucket()`, `hasPermission()` |
@@ -104,7 +104,7 @@ const tzCols = PostgresTzEnricher.generateColumnDefs();
 
 // Builders - construct complex query objects
 const condition = buildValueCondition(column, value);
-const orderBy = buildJsonOrderBy(schema, path, direction);
+const orderBy = buildJSONOrderBy(schema, path, direction);
 
 // Converters - transform data types
 const camelCase = Parser.toCamelCase({ input: 'snake_case' });

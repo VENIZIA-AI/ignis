@@ -8,7 +8,7 @@ export class SecurityCases extends BaseTestCases {
   // ----------------------------------------------------------------
   // CASE 14: SQL injection in filter (security test)
   // ----------------------------------------------------------------
-  async case14SqlInjectionInFilter(): Promise<void> {
+  async case14SQLInjectionInFilter(): Promise<void> {
     this.context.logCase('[CASE 14] SQL injection attempts should be safely handled');
 
     const sqlInjectionPayloads = [
@@ -22,7 +22,7 @@ export class SecurityCases extends BaseTestCases {
       let passedAll = true;
 
       for (const payload of sqlInjectionPayloads) {
-        const isSafe = await this.isSqlInjectionPayloadSafe({ payload });
+        const isSafe = await this.isSQLInjectionPayloadSafe({ payload });
 
         if (!isSafe) {
           passedAll = false;
@@ -37,7 +37,7 @@ export class SecurityCases extends BaseTestCases {
     }
   }
 
-  private async isSqlInjectionPayloadSafe(opts: { payload: string }): Promise<boolean> {
+  private async isSQLInjectionPayloadSafe(opts: { payload: string }): Promise<boolean> {
     const { payload } = opts;
     const repo = this.context.productRepository;
 
@@ -212,7 +212,7 @@ export class SecurityCases extends BaseTestCases {
   // ----------------------------------------------------------------
   // CASE 29: SQL Injection in Order Clause
   // ----------------------------------------------------------------
-  async case29SqlInjectionInOrderClause(): Promise<void> {
+  async case29SQLInjectionInOrderClause(): Promise<void> {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 29] SQL injection attempts in order clause');
 
@@ -286,7 +286,7 @@ export class SecurityCases extends BaseTestCases {
   // ----------------------------------------------------------------
   // CASE 30: SQL Injection in Fields Array
   // ----------------------------------------------------------------
-  async case30SqlInjectionInFieldsArray(): Promise<void> {
+  async case30SQLInjectionInFieldsArray(): Promise<void> {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 30] SQL injection attempts in fields selection');
 
@@ -366,7 +366,7 @@ export class SecurityCases extends BaseTestCases {
   // ----------------------------------------------------------------
   // CASE 31: SQL Injection in Include/Relation
   // ----------------------------------------------------------------
-  async case31SqlInjectionInIncludeRelation(): Promise<void> {
+  async case31SQLInjectionInIncludeRelation(): Promise<void> {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 31] SQL injection attempts in include/relation');
 

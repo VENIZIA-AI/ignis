@@ -6,7 +6,7 @@ import { getError } from '@/modules/error';
 import { lookup } from 'node:dns/promises';
 import type { IFetchGuardHop, IFetchGuardRoute } from '../../http-request/fetcher/common/guard';
 import { URLSafetyDefaults } from './common/constants';
-import { UrlSafetyErrors } from './common/errors';
+import { URLSafetyErrors } from './common/errors';
 import type { IURLSafetyPolicy } from './common/types';
 import { URLPolicy } from './policy';
 
@@ -34,7 +34,7 @@ class URLGuardRoute implements IFetchGuardRoute {
 
     if (this.isFirstHop) {
       // The first url: its shape, then its origin decides whether the chain starts trusted.
-      target = URLPolicy.assertSafeUrl({ url, policy });
+      target = URLPolicy.assertSafeURL({ url, policy });
       this.isChainTrusted = URLPolicy.isTrustedOrigin({ origin: target.origin, policy });
       this.isFirstHop = false;
     } else {
@@ -43,7 +43,7 @@ class URLGuardRoute implements IFetchGuardRoute {
 
       this.isChainTrusted =
         this.isChainTrusted && URLPolicy.isTrustedOrigin({ origin: parsed.origin, policy });
-      target = URLPolicy.assertSafeUrl({ url, policy, isTrustedAllowed: this.isChainTrusted });
+      target = URLPolicy.assertSafeURL({ url, policy, isTrustedAllowed: this.isChainTrusted });
     }
 
     const addresses = await this.resolve({
@@ -107,7 +107,7 @@ export class URLGuard {
 
     if (!addresses.length) {
       throw getError({
-        error: UrlSafetyErrors.URL_REFUSED,
+        error: URLSafetyErrors.URL_REFUSED,
         message: `[assertPublicHost] Host resolves to nothing | host: ${hostname}`,
       });
     }
@@ -121,7 +121,7 @@ export class URLGuard {
 
     if (offender) {
       throw getError({
-        error: UrlSafetyErrors.URL_REFUSED,
+        error: URLSafetyErrors.URL_REFUSED,
         message: `[assertPublicHost] Host resolves to a non-public address | host: ${hostname} | address: ${offender.address}`,
       });
     }
@@ -146,8 +146,8 @@ export class URLGuard {
   }
 
   /** Both halves, in the order they must run: shape first, then the network. */
-  static async assertReachableUrl(opts: { url: string; policy?: IURLSafetyPolicy }): Promise<URL> {
-    const parsed = URLPolicy.assertSafeUrl(opts);
+  static async assertReachableURL(opts: { url: string; policy?: IURLSafetyPolicy }): Promise<URL> {
+    const parsed = URLPolicy.assertSafeURL(opts);
     await URLGuard.assertPublicHost({
       hostname: parsed.hostname,
       trusted: URLPolicy.isTrustedOrigin({ origin: parsed.origin, policy: opts.policy }),

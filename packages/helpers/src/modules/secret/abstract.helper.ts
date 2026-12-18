@@ -53,11 +53,11 @@ const MIN_RENEW_DELAY_MS = 1_000;
 // Bounded exponential backoff for the renewal retry loop when Vault is unreachable.
 const BACKOFF_BASE_MS = 1_000;
 
-/** Base for secrets providers: caches bundles for `cacheTtlSeconds`, tracks leases and renews them at `renewBeforeRatio` of their TTL, and notifies rotation handlers. Subclasses implement `fetchRaw`, `renewRaw` and `revokeRaw`. The constructor throws when `renewBeforeRatio` is outside (0, 1]. */
+/** Base for secrets providers: caches bundles for `cacheTTLSeconds`, tracks leases and renews them at `renewBeforeRatio` of their TTL, and notifies rotation handlers. Subclasses implement `fetchRaw`, `renewRaw` and `revokeRaw`. The constructor throws when `renewBeforeRatio` is outside (0, 1]. */
 export abstract class AbstractSecretHelper extends BaseHelper implements ISecretHelper {
   protected readonly clock: IClock;
   protected readonly timers: ITimerAdapter;
-  protected readonly cacheTtlSeconds: number;
+  protected readonly cacheTTLSeconds: number;
   protected readonly renewBeforeRatio: number;
 
   private readonly cache = new Map<string, ICacheEntry>();
@@ -73,7 +73,7 @@ export abstract class AbstractSecretHelper extends BaseHelper implements ISecret
     super({ scope: opts.scope, identifier: opts.identifier });
     this.clock = opts.clock ?? DEFAULT_CLOCK;
     this.timers = opts.timers ?? DEFAULT_TIMERS;
-    this.cacheTtlSeconds = opts.cacheTtlSeconds ?? DEFAULT_CACHE_TTL_SECONDS;
+    this.cacheTTLSeconds = opts.cacheTTLSeconds ?? DEFAULT_CACHE_TTL_SECONDS;
 
     const ratio = opts.renewBeforeRatio ?? DEFAULT_RENEW_BEFORE_RATIO;
 
@@ -206,7 +206,7 @@ export abstract class AbstractSecretHelper extends BaseHelper implements ISecret
   private writeCache(opts: { path: string; value: Record<string, string> }): void {
     this.cache.set(opts.path, {
       value: opts.value,
-      expiresAt: this.clock.now() + this.cacheTtlSeconds * 1000,
+      expiresAt: this.clock.now() + this.cacheTTLSeconds * 1000,
     });
   }
 

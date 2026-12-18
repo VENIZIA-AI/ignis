@@ -10,11 +10,11 @@ export interface IIncludeContext {
   target: 'pglite' | 'libsql' | 'pg' | 'postgres-js';
   /** SQLite: the statement keeps each level's order inside `json_group_array` (the server reads it) instead of numbering the rows. */
   isOrderInAggregate?: boolean;
-  /** A new database with `setup` run in it. `parseJson` is installed as the driver's own JSON parser (PostgreSQL only). `casing` goes to Drizzle. */
+  /** A new database with `setup` run in it. `parseJSON` is installed as the driver's own JSON parser (PostgreSQL only). `casing` goes to Drizzle. */
   open(opts: {
     schema: Record<string, unknown>;
     setup: string;
-    parseJson?: (text: string) => unknown;
+    parseJSON?: (text: string) => unknown;
     casing?: 'snake_case';
   }): Promise<{ db: any; close(): Promise<void> }>;
 }

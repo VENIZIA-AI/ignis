@@ -451,7 +451,7 @@ Adds the Postgres operator table and `#>>`/`#>` JSON-path syntax to the neutral 
 ```ts
 export declare class PostgresFilterBuilder extends FilterBuilder {
     protected get operators(): TQueryOperatorHandlers;
-    protected buildJsonWhereCondition(opts: {
+    protected buildJSONWhereCondition(opts: {
         key: string;
         value: unknown;
         columns: TTableColumns;
@@ -459,13 +459,13 @@ export declare class PostgresFilterBuilder extends FilterBuilder {
     }): SQL[];
     /** One flat fragment: every nested `SQL` level costs a render pass. */
     private toSafeNumericCast;
-    protected buildJsonOrderBy(opts: {
+    protected buildJSONOrderBy(opts: {
         key: string;
         direction: TConstValue<typeof Sorts>;
         columns: TTableColumns;
         tableName: string;
     }): SQL;
-    protected buildJsonOrderValue(opts: {
+    protected buildJSONOrderValue(opts: {
         key: string;
         columns: TTableColumns;
         tableName: string;

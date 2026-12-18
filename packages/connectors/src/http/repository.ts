@@ -465,7 +465,7 @@ export class HTTPRepository<E extends object = object, P extends object = Partia
     if (!parsed.success) {
       throw FetchSchemaError.fromZod({
         status: result.status,
-        url: this.dataSource.buildUrl({ paths }),
+        url: this.dataSource.buildURL({ paths }),
         error: parsed.error,
       });
     }

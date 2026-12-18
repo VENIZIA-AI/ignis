@@ -40,7 +40,7 @@ Exhaustive reference for `BaseNetworkRequest` and its fetchers, the TCP/TLS clie
 - [`packages/helpers/src/modules/network/udp-socket/network-udp-client.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/udp-socket/network-udp-client.ts) - `NetworkUdpClient`, `INetworkUdpClientProps`
 - [`packages/helpers/src/modules/network/url/safety/policy.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/url/safety/policy.ts) - `URLPolicy`
 - [`packages/helpers/src/modules/network/url/safety/guard.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/url/safety/guard.ts) - `URLGuard`
-- [`packages/helpers/src/modules/network/url/safety/common/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/url/safety/common) - `IURLSafetyPolicy`, `URLSafetyDefaults`, `URLSchemes`, `UrlSafetyErrors`
+- [`packages/helpers/src/modules/network/url/safety/common/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/url/safety/common) - `IURLSafetyPolicy`, `URLSafetyDefaults`, `URLSchemes`, `URLSafetyErrors`
 - [`packages/helpers/src/modules/execution/cancellation.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/execution/cancellation.ts) - `Cancellation`
 - [`packages/helpers/src/common/redact.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/redact.ts) - `Redact.secrets`, `Redact.urlCredentials`
 - [`packages/helpers/src/common/constants/http.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/http.ts) - `HTTP.Methods`, `THTTPMethod`
@@ -87,7 +87,7 @@ Base class for HTTP request helpers. Holds a base URL and delegates to an `IFetc
 ```typescript
 constructor(opts: {
   name: string;
-  baseUrl?: string;
+  baseURL?: string;
   fetcher: IFetchable<T, IRequestOptions, TFetcherResponse<T>>;
 })
 ```
@@ -95,40 +95,40 @@ constructor(opts: {
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `name` | `string` | Helper name, used as both `scope` and `identifier` for logging |
-| `baseUrl` | `string` | Base URL prepended to request paths. Defaults to `''` |
+| `baseURL` | `string` | Base URL prepended to request paths. Defaults to `''` |
 | `fetcher` | `IFetchable` | The underlying HTTP fetcher implementation |
 
 #### Methods
 
-##### `getRequestUrl(opts)`
+##### `getRequestURL(opts)`
 
 Builds a full URL by combining a base URL with path segments, through [`URLBuilder.join`](#urlbuilder). Throws if no base URL is available, or a path is refused.
 
 ```typescript
-getRequestUrl(opts: {
-  baseUrl?: string;
+getRequestURL(opts: {
+  baseURL?: string;
   paths: Array<string>;
 }): string
 ```
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `baseUrl` | `string` | Overrides the instance's base URL; falls back to `this.baseUrl` |
+| `baseURL` | `string` | Overrides the instance's base URL; falls back to `this.baseURL` |
 | `paths` | `string[]` | Path segments to append. Each is prefixed with `/` if missing. A dot segment (`..`, `%2e%2e`), a backslash and a control character are refused with a `400` |
 
-An explicit empty `baseUrl` does **not** fall back - it throws.
+An explicit empty `baseURL` does **not** fall back - it throws.
 
 **Refuses (400):** a path that is a dot segment or hides one, or carries a backslash or a control character; the message starts with `[<client name>] A request path must stay under the base path`. The base may not carry a `?` or a `#` (500).
 
-**Throws:** `ApplicationError` (via `getError`, `statusCode: 500`) with message `'[getRequestUrl] Invalid configuration for third party request base url!'` when both `opts.baseUrl` and `this.baseUrl` resolve to empty.
+**Throws:** `ApplicationError` (via `getError`, `statusCode: 500`) with message `'[getRequestURL] Invalid configuration for third party request base url!'` when both `opts.baseURL` and `this.baseURL` resolve to empty.
 
 **Example:**
 
 ```typescript
-client.getRequestUrl({ paths: ['v1', 'users', '123'] });
+client.getRequestURL({ paths: ['v1', 'users', '123'] });
 // => 'https://api.example.com/v1/users/123'
 
-client.getRequestUrl({ baseUrl: 'https://other.api.com', paths: ['health'] });
+client.getRequestURL({ baseURL: 'https://other.api.com', paths: ['health'] });
 // => 'https://other.api.com/health'
 ```
 
@@ -388,7 +388,7 @@ An axios config where `body` is sent as axios `data`, plus [`IRequestOptions`](#
 > [!NOTE]
 > - **`maxBytes` is `maxContentLength` in axios.** Axios stops the read when the body crosses it, with its own error, not the cap's message.
 > - **HTTPS gets a shared `https.Agent`** with certificate verification ON and keep-alive. Pass `rejectUnauthorized: false` only when you mean to accept an unverified certificate. A caller `httpsAgent` wins.
-> - **A guarded call accepts only an allowlist of plain-data request options**, per call and in `defaultConfigs`: `withCredentials`, `responseType` (not `stream`), `responseEncoding`, `xsrfCookieName`, `xsrfHeaderName`, `withXSRFToken`, `maxContentLength`, `maxBodyLength`, `maxRate`, `decompress`, `transitional` and `rejectUnauthorized` (never `false`; neither is `rejectUnauthorized: false` on the fetcher). Any other key is refused with a message that names it. That covers an agent, `socketPath`, `lookup`, `transport`, `proxy`, `httpVersion`, `http2Options`, a custom `adapter` and any option axios adds later. Functions are refused too: `transformRequest`, `transformResponse`, `paramsSerializer`, `formSerializer` and the progress callbacks run with the axios config as `this` and could rewrite the url or the socket. `auth` (axios re-applies it after a cross-origin redirect) and `baseURL` / `allowAbsoluteUrls` (axios combines urls) are refused, and so is an `AxiosNetworkRequest` built with `baseUrl`: a guarded call needs one absolute url, so use an `AxiosFetcher` without `baseUrl`, or a `NativeFetcher`. pass `Authorization` in `headers`, one absolute `url`, and transform the body and the answer yourself.
+> - **A guarded call accepts only an allowlist of plain-data request options**, per call and in `defaultConfigs`: `withCredentials`, `responseType` (not `stream`), `responseEncoding`, `xsrfCookieName`, `xsrfHeaderName`, `withXSRFToken`, `maxContentLength`, `maxBodyLength`, `maxRate`, `decompress`, `transitional` and `rejectUnauthorized` (never `false`; neither is `rejectUnauthorized: false` on the fetcher). Any other key is refused with a message that names it. That covers an agent, `socketPath`, `lookup`, `transport`, `proxy`, `httpVersion`, `http2Options`, a custom `adapter` and any option axios adds later. Functions are refused too: `transformRequest`, `transformResponse`, `paramsSerializer`, `formSerializer` and the progress callbacks run with the axios config as `this` and could rewrite the url or the socket. `auth` (axios re-applies it after a cross-origin redirect) and `baseURL` / `allowAbsoluteUrls` (axios combines urls) are refused, and so is an `AxiosNetworkRequest` built with `baseURL`: a guarded call needs one absolute url, so use an `AxiosFetcher` without `baseURL`, or a `NativeFetcher`. pass `Authorization` in `headers`, one absolute `url`, and transform the body and the answer yourself.
 > - **A guarded call never uses the shared agent.** It gets an agent of its own whose `lookup` answers only the vetted addresses, with keep-alive off, destroyed after the exchange: no pin outlives the call, and the certificate is still verified for the name you asked for. A test pins SNI, certificate verification and the environment proxy on a real TLS server.
 
 ---
@@ -405,7 +405,7 @@ Pre-configured HTTP client using Axios. Import only from the sub-path - `import 
 interface IAxiosNetworkRequestOptions {
   name: string;
   networkOptions: Omit<AxiosRequestConfig, 'baseURL' | 'headers' | 'timeout'> & {
-    baseUrl?: string;
+    baseURL?: string;
     headers?: Record<string, string>;
     timeout?: number;
   };
@@ -421,7 +421,7 @@ interface IAxiosNetworkRequestOptions {
 | `withCredentials` | `true` |
 | `timeout` | `60000` (1 minute), per attempt |
 
-`validateStatus` is gone: a status outside 2xx throws a `URLFetchError`; use `acceptStatus` per call. `networkOptions.baseUrl` maps to Axios's `baseURL`.
+`validateStatus` is gone: a status outside 2xx throws a `URLFetchError`; use `acceptStatus` per call. `networkOptions.baseURL` maps to Axios's `baseURL`.
 
 ---
 
@@ -481,7 +481,7 @@ Pre-configured HTTP client using native `fetch`. Exported from the root barrel -
 interface INativeFetchNetworkRequestOptions {
   name: string;
   networkOptions: RequestInit & {
-    baseUrl?: string;
+    baseURL?: string;
     queryString?: IQueryStringOptions;
   };
   defaults?: IFetcherDefaults;
@@ -739,7 +739,7 @@ static newInstance(
 ```typescript
 class BaseNetworkTCPClient<
   SocketClientOptions extends PlainConnectionOptions | TlsConnectionOptions,
-  SocketClientType extends PlainSocketClient | TlsSocketClient,
+  SocketClientType extends PlainSocketClient | TLSSocketClient,
 > extends BaseHelper
 ```
 
@@ -1070,7 +1070,7 @@ interface ITCPSocketServerOptions<
 ```typescript
 interface INetworkTCPClientProps<
   SocketClientOptions extends PlainConnectionOptions | TlsConnectionOptions,
-  SocketClientType extends PlainSocketClient | TlsSocketClient,
+  SocketClientType extends PlainSocketClient | TLSSocketClient,
 > {
   identifier: string;
   scope?: string;
@@ -1167,14 +1167,14 @@ Passed as `guard` on a fetcher call or in the fetcher's `defaults`. Every field 
 
 | Method | Signature | Does |
 |---|---|---|
-| `assertSafeUrl` | `(opts: { url: string; policy?: IURLSafetyPolicy }): URL` | Parses and checks the url. Returns the parsed `URL`, or throws |
+| `assertSafeURL` | `(opts: { url: string; policy?: IURLSafetyPolicy }): URL` | Parses and checks the url. Returns the parsed `URL`, or throws |
 | `resolveTrustedOrigins` | `(opts: { scope: string; trusted?: unknown; label?: string }): ReadonlySet<string>` | Validates a list of trusted origins and returns it as a set; throws a configuration error naming the bad entry |
 | `isMetadataAddress` | `(opts: { address: string }): boolean` | `true` for a cloud metadata address (`169.254.0.0/16`, `100.100.100.200`, `fd00:ec2::254`, `fe80::/10`) |
 | `isLoopbackHost` | `(opts: { hostname: string }): boolean` | `true` for `localhost`, `127.0.0.0/8` and `::1`, as the URL parser writes them |
 | `isNonPublicAddress` | `(opts: { address: string }): boolean` | `true` for any address an untrusted url must never reach. Takes an IP literal only: a domain name answers `true` |
 | `readHostAddress` | `(opts: { hostname: string }): string` | Strips the brackets off an IPv6 literal - `[::1]` becomes `::1` |
 
-`assertSafeUrl` checks, in this order: a malformed url (refused); a url that carries a username or a password (always, no policy flag; an empty `https://@host/` has none and passes); the policy's `hosts` (a leftover `allowedHosts` or an invalid trusted entry throws a configuration error); a trusted origin, which returns here; `hosts.strict`, which refuses any other origin; a scheme outside `allowedSchemes`; and a literal address that is not public.
+`assertSafeURL` checks, in this order: a malformed url (refused); a url that carries a username or a password (always, no policy flag; an empty `https://@host/` has none and passes); the policy's `hosts` (a leftover `allowedHosts` or an invalid trusted entry throws a configuration error); a trusted origin, which returns here; `hosts.strict`, which refuses any other origin; a scheme outside `allowedSchemes`; and a literal address that is not public.
 
 `isNonPublicAddress` fails closed. An address it cannot parse counts as non-public, because a guard that fails open on a string it does not understand is not a guard. It covers loopback, the private v4 ranges, carrier-grade NAT, link-local (`169.254.0.0/16`, the metadata address), benchmarking, multicast, and the v6 equivalents. It also unwraps both spellings of an IPv4-mapped v6 address, because `new URL` rewrites `::ffff:169.254.169.254` into the hex form and a dotted-quad check alone would read green.
 
@@ -1185,21 +1185,21 @@ An IPv6 literal is expanded to its eight 16-bit groups before it is classified, 
 | Method | Signature | Does |
 |---|---|---|
 | `assertPublicHost` | `(opts: { hostname: string; policy? }): Promise<void>` | Resolves the host and rejects if **any** address is non-public |
-| `assertReachableUrl` | `(opts: { url: string; policy? }): Promise<URL>` | Both halves, in the order they must run: shape, then network |
+| `assertReachableURL` | `(opts: { url: string; policy? }): Promise<URL>` | Both halves, in the order they must run: shape, then network |
 | `resolvePublicAddresses` | `(opts: { hostname: string; trusted?; policy?; signal? }): Promise<string[]>` | The vetted addresses of a host |
 
 `assertPublicHost` checks every resolved address, not the first. A host can publish one public A record beside an internal one. Called on their own, these only check: the address can change before your own connect, so send through a fetcher with `guard`.
 
 ### URLBuilder
 
-`URLBuilder.join({ baseUrl, paths, scope, origin? })` returns the `URL` of a request and is the one place a base and path segments are joined: `BaseNetworkRequest.getRequestUrl` and the connectors' `HTTPDataSource` both use it.
+`URLBuilder.join({ baseURL, paths, scope, origin? })` returns the `URL` of a request and is the one place a base and path segments are joined: `BaseNetworkRequest.getRequestURL` and the connectors' `HTTPDataSource` both use it.
 
 | Method | Does |
 |---|---|
 | `join` | Checks the base and the paths, joins them, resolves a relative base (`/api`) against `origin` (the page's, by default) and refuses a result that leaves the base's origin or path |
 | `assertBase` | The base is absolute or a path from the origin, and carries no `?` or `#` |
 | `assertPaths` | No path is a dot segment, hides one (`%2e%2e`, `.%2e`, a trailing space, a `?` or `#` after the dots), or carries a backslash, `%5c` or a control character |
-| `toText` | `baseUrl` (no trailing slash) and each path with one leading slash |
+| `toText` | `baseURL` (no trailing slash) and each path with one leading slash |
 
 A `?` or `#` inside a path segment is not escaped: it starts the query or the fragment, as it always did (use `params` for a query, or `%3F` and `%23` for the characters themselves). A `%` that is not an escape (`100%`) is written `%25`; a valid escape (`%20`) is left alone. A double slash (`a//b`) is not refused: it cannot leave the base.
 
@@ -1310,7 +1310,7 @@ const response = await fetcher.get({ url, guard: policy, signal: controller.sign
 
 ### Telling a refusal from a retryable failure
 
-A refusal carries `core.url_safety.url_refused` (`UrlSafetyErrors.URL_REFUSED`), except a body over the cap: that one carries `core.url_safety.body_too_large` (`UrlSafetyErrors.BODY_TOO_LARGE`, status 413). `URLPolicy.isRefusedError({ error })` is true for both; `URLSafetyRefusal.isBodyTooLarge({ error })` tells the oversized body from a refused address.
+A refusal carries `core.url_safety.url_refused` (`URLSafetyErrors.URL_REFUSED`), except a body over the cap: that one carries `core.url_safety.body_too_large` (`URLSafetyErrors.BODY_TOO_LARGE`, status 413). `URLPolicy.isRefusedError({ error })` is true for both; `URLSafetyRefusal.isBodyTooLarge({ error })` tells the oversized body from a refused address.
 
 A refused url is refused forever. A bad scheme, a non-public address, an origin outside a strict trusted list, a malformed url, too many hops, an oversized body - retrying any of those repeats the same rejection and turns your retry loop into a repeat scanner. Drop the work instead.
 

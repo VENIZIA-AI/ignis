@@ -2,11 +2,11 @@ import { APIReferenceComponent, BaseApplication, type IApplicationInfo } from '@
 import AutoArtifacts from '@venizia/ignis-boot/auto';
 import { LoggerFactory } from '@venizia/ignis-helpers';
 import { WinstonLogger } from '@venizia/ignis-helpers/winston';
-import packageJson from '../package.json';
+import packageJSON from '../package.json';
 
 export class Application extends BaseApplication {
   getAppInfo(): IApplicationInfo {
-    return packageJson;
+    return packageJSON;
   }
 
   staticConfigure() {}

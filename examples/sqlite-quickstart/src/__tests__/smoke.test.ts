@@ -23,11 +23,11 @@ const NoteListResponse = z.object({
 
 describe('sqlite-quickstart', () => {
   let application: Application;
-  let baseUrl = '';
+  let baseURL = '';
   let noteId = '';
 
   const post = (opts: { path: string; body: object }) => {
-    return fetch(`${baseUrl}${opts.path}`, {
+    return fetch(`${baseURL}${opts.path}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(opts.body),
@@ -51,7 +51,7 @@ describe('sqlite-quickstart', () => {
     application.init();
     await application.start();
 
-    baseUrl = `http://${HOST}:${application.getServerPort()}/api`;
+    baseURL = `http://${HOST}:${application.getServerPort()}/api`;
   });
 
   afterAll(async () => {
@@ -59,7 +59,7 @@ describe('sqlite-quickstart', () => {
   });
 
   test('GET /health answers', async () => {
-    const response = await fetch(`${baseUrl}/health`);
+    const response = await fetch(`${baseURL}/health`);
     expect(response.status).toBe(200);
   });
 
@@ -74,7 +74,7 @@ describe('sqlite-quickstart', () => {
   });
 
   test('GET /notes/:id returns the note', async () => {
-    const response = await fetch(`${baseUrl}/notes/${noteId}`);
+    const response = await fetch(`${baseURL}/notes/${noteId}`);
     expect(response.status).toBe(200);
     const payload = await response.json();
     expect(NoteResponse.parse(payload).data.id).toBe(noteId);
@@ -85,7 +85,7 @@ describe('sqlite-quickstart', () => {
     expect(created.status).toBe(201);
 
     const filter = encodeURIComponent(JSON.stringify({ include: [{ relation: 'comments' }] }));
-    const response = await fetch(`${baseUrl}/notes?filter=${filter}`);
+    const response = await fetch(`${baseURL}/notes?filter=${filter}`);
     expect(response.status).toBe(200);
 
     const payload = await response.json();
@@ -98,18 +98,18 @@ describe('sqlite-quickstart', () => {
   });
 
   test('DELETE /notes/:id removes the note', async () => {
-    const deleted = await fetch(`${baseUrl}/notes/${noteId}`, { method: 'DELETE' });
+    const deleted = await fetch(`${baseURL}/notes/${noteId}`, { method: 'DELETE' });
     expect(deleted.status).toBe(200);
 
     // A missing id is not an error: the read answers 200 with an empty envelope.
-    const response = await fetch(`${baseUrl}/notes/${noteId}`);
+    const response = await fetch(`${baseURL}/notes/${noteId}`);
     expect(response.status).toBe(200);
     const payload = await response.json();
     expect(payload).toEqual({ count: 0, data: null });
   });
 
   test('GET /doc/openapi.json serves the API description', async () => {
-    const response = await fetch(`${baseUrl}/doc/openapi.json`);
+    const response = await fetch(`${baseURL}/doc/openapi.json`);
     expect(response.status).toBe(200);
   });
 });

@@ -412,8 +412,8 @@ Source: `packages/kernel/src/controllers/common/schemas.ts`
 DELETE route decorator. Equivalent to @api but automatically sets method to 'delete'.
 
 ```ts
-export declare const del: <RestRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
-    configs: RestRouteConfigType;
+export declare const del: <RESTRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
+    configs: RESTRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
 
@@ -736,8 +736,8 @@ Source: `packages/kernel/src/controllers/common/constants.ts`
 GET route decorator. Equivalent to @api but automatically sets method to 'get'.
 
 ```ts
-export declare const get: <RestRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
-    configs: RestRouteConfigType;
+export declare const get: <RESTRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
+    configs: RESTRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
 

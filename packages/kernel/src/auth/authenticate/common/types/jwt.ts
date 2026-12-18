@@ -147,10 +147,10 @@ export interface IJWKSVerifierVerifyOptions extends IJWTVerifyOptions {
   algorithms: string[];
 }
 
-/** Options of a JWKS verifier, which checks tokens against the key set served at `jwksUrl`. */
+/** Options of a JWKS verifier, which checks tokens against the key set served at `jwksURL`. */
 export interface IJWKSVerifierOptions {
   mode: typeof JWKSModes.VERIFIER;
-  jwksUrl: string;
+  jwksURL: string;
 
   /** The `iss` and `aud` required on every verified token. */
   claims: IJWTClaimsOptions;
@@ -168,7 +168,9 @@ export interface IJWKSVerifierOptions {
    *
    * @default 43_200_000
    */
-  cacheTtlMs?: number;
+  cacheTTLMs?: number;
+  /** Renamed to `cacheTTLMs` in 0.5.1. */
+  cacheTtlMs?: never;
 
   /**
    * Minimum wait between refetches of the key set, in ms (30 seconds).

@@ -200,7 +200,7 @@ this.bind({ key: BindingKey.build<ThirdPartyApiClient>({ key: 'services.ApiClien
     const config = container.get({ key: BindingKey.build<IConfig>({ key: 'configs.api' }) });
     return new ThirdPartyApiClient({
       apiKey: config.apiKey,
-      baseUrl: config.baseUrl,
+      baseURL: config.baseURL,
     });
   });
 ```
@@ -215,7 +215,7 @@ export class ApiClientProvider implements IProvider<ThirdPartyApiClient> {
     const config = container.get({ key: BindingKey.build<IConfig>({ key: 'configs.api' }) });
     const client = new ThirdPartyApiClient({
       apiKey: config.apiKey,
-      baseUrl: config.baseUrl,
+      baseURL: config.baseURL,
     });
     client.connect();
     return client;

@@ -6,7 +6,7 @@
 import { HTTP } from '@/common/constants';
 import { getError } from '@/modules/error';
 import { URLSafetyDefaults, URLSchemes } from './common/constants';
-import { UrlSafetyErrors, URLSafetyRefusal } from './common/errors';
+import { URLSafetyErrors, URLSafetyRefusal } from './common/errors';
 import type { IURLSafetyPolicy } from './common/types';
 
 /** Everything about a url that can be decided without touching the network. */
@@ -414,7 +414,7 @@ export class URLPolicy {
    * A hostname that RESOLVES to a private address passes here on purpose - `URLGuard` catches that,
    * and this half runs where `node:dns` does not exist.
    */
-  static assertSafeUrl(opts: {
+  static assertSafeURL(opts: {
     url: string;
     policy?: IURLSafetyPolicy;
     /** `false` judges a trusted origin like any other (a guarded fetcher call passes it once a hop of the chain was untrusted). @default true */
@@ -431,21 +431,21 @@ export class URLPolicy {
       parsed = new URL(url);
     } catch {
       throw getError({
-        error: UrlSafetyErrors.URL_REFUSED,
-        message: `[assertSafeUrl] Malformed url | url: ${url}`,
+        error: URLSafetyErrors.URL_REFUSED,
+        message: `[assertSafeURL] Malformed url | url: ${url}`,
       });
     }
 
     // Before the trusted check: an origin carries no credentials, so `http://user:pw@vault` has a trusted origin.
     if (parsed.username !== '' || parsed.password !== '') {
       throw getError({
-        error: UrlSafetyErrors.URL_REFUSED,
+        error: URLSafetyErrors.URL_REFUSED,
         message:
-          '[assertSafeUrl] Url carries a username or a password | credentials do not belong in a url',
+          '[assertSafeURL] Url carries a username or a password | credentials do not belong in a url',
       });
     }
 
-    const { trusted, strict } = URLPolicy.readHosts({ policy, scope: 'assertSafeUrl' });
+    const { trusted, strict } = URLPolicy.readHosts({ policy, scope: 'assertSafeURL' });
 
     // A trusted origin carries its own scheme and may be private: it skips the scheme and address checks below.
     if (trusted.has(parsed.origin)) {
@@ -454,15 +454,15 @@ export class URLPolicy {
       }
     } else if (strict) {
       throw getError({
-        error: UrlSafetyErrors.URL_REFUSED,
-        message: `[assertSafeUrl] Origin is not trusted | origin: ${parsed.origin}`,
+        error: URLSafetyErrors.URL_REFUSED,
+        message: `[assertSafeURL] Origin is not trusted | origin: ${parsed.origin}`,
       });
     }
 
     if (!allowedSchemes.includes(parsed.protocol)) {
       throw getError({
-        error: UrlSafetyErrors.URL_REFUSED,
-        message: `[assertSafeUrl] Disallowed scheme | scheme: ${parsed.protocol} | allowed: ${allowedSchemes.join(', ')}`,
+        error: URLSafetyErrors.URL_REFUSED,
+        message: `[assertSafeURL] Disallowed scheme | scheme: ${parsed.protocol} | allowed: ${allowedSchemes.join(', ')}`,
       });
     }
 
@@ -474,8 +474,8 @@ export class URLPolicy {
       URLPolicy.isNonPublicAddress({ address })
     ) {
       throw getError({
-        error: UrlSafetyErrors.URL_REFUSED,
-        message: `[assertSafeUrl] Url points at a non-public address | address: ${address}`,
+        error: URLSafetyErrors.URL_REFUSED,
+        message: `[assertSafeURL] Url points at a non-public address | address: ${address}`,
       });
     }
 

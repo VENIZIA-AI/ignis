@@ -34,13 +34,13 @@ class RecordingRepository extends StubRepository {
 }
 
 const open = async () => {
-  const CrudController = CRUDControllerFactory.build({
+  const CRUDController = CRUDControllerFactory.build({
     repository: RecordingRepository,
     routes: { deleteBy: true },
   });
 
   @controller({ path: '/items' })
-  class DeleteByController extends CrudController {}
+  class DeleteByController extends CRUDController {}
 
   const repositoryInstance = new RecordingRepository('x');
   const container = new Container();

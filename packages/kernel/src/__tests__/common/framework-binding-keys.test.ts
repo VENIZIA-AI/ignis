@@ -64,7 +64,7 @@ const issuerOptions: IJWKSIssuerOptions = {
 };
 const verifierOptions: IJWKSVerifierOptions = {
   mode: JWKSModes.VERIFIER,
-  jwksUrl: 'https://identity.example.com/certs',
+  jwksURL: 'https://identity.example.com/certs',
   claims,
   verify: { algorithms: [JWKSAlgorithms.ES256] },
 };

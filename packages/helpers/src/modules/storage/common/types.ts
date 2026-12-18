@@ -232,5 +232,5 @@ export interface IStorageHelper {
   replaceObjectTags(opts: IObjectLocation & { tags: Record<string, string> }): Promise<void>;
 
   getMediaType(opts: { mimeType: string }): string;
-  getMimeType(opts: { filename: string }): string;
+  getMIMEType(opts: { filename: string }): string;
 }

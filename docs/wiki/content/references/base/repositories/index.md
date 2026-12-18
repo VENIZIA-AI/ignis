@@ -179,7 +179,7 @@ type TProduct = { id: string; name: string };
 @datasource()
 export class CatalogDataSource extends HTTPDataSource {
   constructor() {
-    super({ name: 'catalog', baseUrl: 'https://catalog.internal/api' });
+    super({ name: 'catalog', baseURL: 'https://catalog.internal/api' });
   }
 }
 
@@ -288,7 +288,7 @@ A browser app's headers and token change while it runs. Give the datasource hook
 
 ```typescript
 new HTTPDataSource({
-  baseUrl: '/api',
+  baseURL: '/api',
   errorRootKey: 'error',
   resolvers: {
     headers: () => ({ 'x-locale': session.locale }),
@@ -300,7 +300,7 @@ new HTTPDataSource({
 
 | Setting | Meaning |
 |---|---|
-| `baseUrl` | An absolute URL, or a path from the page origin (`/api`) |
+| `baseURL` | An absolute URL, or a path from the page origin (`/api`) |
 | `errorRootKey` | The server's `error.rootKey`. Without it, a wrapped error envelope reads as `core.system_error`. |
 | `headers` | Sent on every request. |
 | `resolvers.headers` | Headers for this request. Wins over `headers`. |
@@ -308,7 +308,7 @@ new HTTPDataSource({
 | `onUnauthorized` | Runs on a 401; `true` retries once, `false` lets it stand. It gets the call's `context` (the same object the resolvers got, for every send of the call, so a session map may key on it) and `{ attempt }` as a second argument: 1, or 2 for the retry's own 401, when its answer is ignored and the 401 stands. A call whose `signal` aborted meanwhile is not retried. |
 | `fetch` | What sends a request: `(url, init) => Promise<Response>` |
 
-A path-relative `baseUrl` (`api`) is refused: it would follow the current route. So is one with a `?` or `#`: the request paths would end up inside the query.
+A path-relative `baseURL` (`api`) is refused: it would follow the current route. So is one with a `?` or `#`: the request paths would end up inside the query.
 
 `fetch` is the platform `fetch` when unset, looked up on each call. Name one to route through a test double, a proxy or an instrumented client.
 
@@ -338,13 +338,13 @@ Without `shouldQueryRange`, `find` with `extra` answers `{ data, extra }`; asked
 
 The connector's readers are exported for a client that talks to the same server, from `@venizia/ignis-helpers`, so that client needs no connector: `HTTPResponseReader.parseContentRange({ header })`, `HTTPResponseReader.readErrorEnvelope({ body, rootKey })`, `HTTPResponseReader.readError({ response, rootKey })` and `HTTPResponseReader.toApplicationError({ response, context, rootKey })`. The last one is the connector's own error mapping: the status, the normalized code, args and text (`HTTP <status>` when the server sent none), `extra` with `requestId` and the relayed `upstreamRequestIds`, and `details.cause` as `cause`. `context` is your log prefix, for example `[Client][read] 404 | /tickets`; it leads `message` (`context | server text`). Leave `context` out and `message` is the server's own text alone (`HTTP <status>` when it sent none), for a client that shows `message` to users.
 
-The same class reads a success body (`readBody` and `readJson` answer a `TJSONValue`, never `any`):
+The same class reads a success body (`readBody` and `readJSON` answer a `TJSONValue`, never `any`):
 
 - `HTTPResponseReader.readText({ response, maxBytes? })`: the text, `''` for a 204, an empty body or no body; the read fails at `maxBytes` (the one reader the fetchers use too).
 - `HTTPResponseReader.fromFetchError({ error, context?, rootKey })`: `toApplicationError` for a fetcher's refused answer; it reads the body the `URLFetchError` kept.
 - `HTTPResponseReader.readBody({ response, context })`: reads by content type. `null` for a 204 or an empty body; the parsed value when the type names JSON (`application/json`, `application/problem+json`); the text for any other type (`text/plain`, `text/csv`).
 - `HTTPResponseReader.readFile({ response })`: a download as `{ blob, filename?, contentType? }`, the filename from `Content-Disposition` (`filename*` first). A non-2xx answer throws the server's `ApplicationError` (message = its own text), so an error page is never saved as a file: `HTTPResponseReader.readFile({ response: await dataSource.request({ paths }) })`.
-- `HTTPResponseReader.readJson({ response, context })`: `null` for a 204 or an empty body, else the parsed value whatever the content type says. `HTTPDataSource` reads through it.
+- `HTTPResponseReader.readJSON({ response, context })`: `null` for a 204 or an empty body, else the parsed value whatever the content type says. `HTTPDataSource` reads through it.
 
 A body that claims JSON and is not is a `502` whose message is `context`, the size of the body and its content type, never its content (a relaying server may pass the message on). `context` is where it happened, as for `toApplicationError`. Turning `null` into `[]` for a list stays with the client.
 

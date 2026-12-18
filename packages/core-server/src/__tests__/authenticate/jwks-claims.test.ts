@@ -17,7 +17,7 @@ const REFUSED = /Invalid or expired token/;
 let privateKey: CryptoKey;
 let issuerOptions: IJWKSIssuerOptions;
 let server: ReturnType<typeof Bun.serve>;
-let jwksUrl: string;
+let jwksURL: string;
 
 const buildIssuer = (overrides?: Record<string, unknown>) => {
   return new JWKSIssuerTokenService({ ...issuerOptions, ...overrides });
@@ -26,7 +26,7 @@ const buildIssuer = (overrides?: Record<string, unknown>) => {
 const buildVerifier = (overrides?: Record<string, unknown>) => {
   return new JWKSVerifierTokenService({
     mode: 'verifier',
-    jwksUrl,
+    jwksURL,
     claims: CLAIMS,
     verify: { algorithms: ['ES256'] },
     ...overrides,
@@ -94,7 +94,7 @@ beforeAll(async () => {
       return Response.json(jwks);
     },
   });
-  jwksUrl = `http://localhost:${server.port}/certs`;
+  jwksURL = `http://localhost:${server.port}/certs`;
 });
 
 afterAll(async () => {
@@ -231,14 +231,14 @@ describe('JWKS verifier', () => {
 
 describe('JWKS key confusion', () => {
   test('an HS256 token signed with the public key as the HMAC secret is refused', async () => {
-    const publicPem = issuerOptions.keys.public as string;
+    const publicPEM = issuerOptions.keys.public as string;
     const jwt = new SignJWT({ userId: 1, roles: [] })
       .setProtectedHeader({ alg: 'HS256', kid: 'test-kid' })
       .setIssuer('identity')
       .setAudience('inventory')
       .setIssuedAt()
       .setExpirationTime('1h');
-    const forged = await jwt.sign(new TextEncoder().encode(publicPem));
+    const forged = await jwt.sign(new TextEncoder().encode(publicPEM));
 
     await Rejection.expect({
       task: buildVerifier().verify({ type: 'Bearer', token: forged }),
@@ -292,7 +292,7 @@ describe('a JWKS that redirects is not followed', () => {
     const redirecting = Bun.serve({
       port: 0,
       fetch: () => {
-        return Response.redirect(jwksUrl, 302);
+        return Response.redirect(jwksURL, 302);
       },
     });
 
@@ -300,7 +300,7 @@ describe('a JWKS that redirects is not followed', () => {
       const token = await buildIssuer().generate({ payload: payload() });
       const direct = buildVerifier();
       const behindRedirect = buildVerifier({
-        jwksUrl: `http://localhost:${redirecting.port}/certs`,
+        jwksURL: `http://localhost:${redirecting.port}/certs`,
       });
 
       const result = await direct.verify({ type: 'Bearer', token });

@@ -732,17 +732,17 @@ describe('NativeFetcher with a guard - a trusted host name is pinned, and never 
     expect(error.message).toContain('resolves to nothing');
   });
 
-  test('assertReachableUrl accepts a trusted private origin and refuses an untrusted one', async () => {
+  test('assertReachableURL accepts a trusted private origin and refuses an untrusted one', async () => {
     lookupMock.mockResolvedValue(answer('10.20.0.7'));
 
-    const parsed = await URLGuard.assertReachableUrl({
+    const parsed = await URLGuard.assertReachableURL({
       url: 'http://vault.corp.test:8200/x',
       policy: trustedPolicy,
     });
 
     expect(parsed.hostname).toBe('vault.corp.test');
     const result = await rejectionOf(
-      URLGuard.assertReachableUrl({ url: 'http://other.corp.test/x', policy: trustedPolicy }),
+      URLGuard.assertReachableURL({ url: 'http://other.corp.test/x', policy: trustedPolicy }),
     );
     expect(
       URLPolicy.isRefusedError({

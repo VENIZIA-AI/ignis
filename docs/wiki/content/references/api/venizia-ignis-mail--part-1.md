@@ -1232,11 +1232,11 @@ export declare class MailTransportProvider extends BaseProvider<TGetMailTranspor
     value(_container: Container): TGetMailTransportFn;
     private createNodemailerTransport;
     private createMailgunTransport;
-    private createAmazonSesTransport;
+    private createAmazonSESTransport;
     private createCustomTransport;
     private isNodemailerOptions;
     private isMailgunOptions;
-    private isAmazonSesOptions;
+    private isAmazonSESOptions;
     private isCustomOptions;
 }
 ```

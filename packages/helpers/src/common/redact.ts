@@ -221,7 +221,7 @@ export class Redact {
    * Redacts every secret-looking KEY (not value shape - buffers/typed arrays are summarized, not
    * serialized). `APP_ENV_LOGGER_DO_REDACT=false` makes this the identity function.
    *
-   * `depth` bounds the walk, exactly as {@link Redact.toJsonSafe} already does. It defaults to
+   * `depth` bounds the walk, exactly as {@link Redact.toJSONSafe} already does. It defaults to
    * `Infinity` for callers that really do want the whole graph, but the logger passes its own bound:
    * rendering only inspects a handful of levels, so walking to `Infinity` did work whose result was
    * thrown away - 12x on a deep graph, and a `RangeError` on a very deep chain.
@@ -257,7 +257,7 @@ export class Redact {
   }
 
   /** Projects a value into something `JSON.stringify` can render: it answers `[Circular]` for the WHOLE payload when one cycle sits anywhere inside it, so cycles must be broken per-branch first. `depth` bounds the walk the way `util.inspect` does - a log argument may hold a live connector or request context, whose graph is effectively unbounded. The projection itself is unconditional: `APP_ENV_LOGGER_DO_REDACT=false` turns off the key masking, never the structural pass. `force: true` keeps the key masking on whatever the switch says; the projection stays lossy, as in {@link Redact.secrets}. */
-  static toJsonSafe(opts: { value: unknown; depth?: number; force?: boolean }): unknown {
+  static toJSONSafe(opts: { value: unknown; depth?: number; force?: boolean }): unknown {
     return deepSanitize(opts.value, {
       seen: new WeakSet<object>(),
       doRedact: isRedactionEnabled(opts.force),

@@ -70,7 +70,7 @@ const VERIFIER = (overrides?: Record<string, unknown>) => {
     standard: JOSEStandards.JWKS,
     options: {
       mode: JWKSModes.VERIFIER,
-      jwksUrl: 'https://identity.example.com/certs',
+      jwksURL: 'https://identity.example.com/certs',
       claims: CLAIMS,
       verify: { algorithms: ['ES256'] },
       ...overrides,

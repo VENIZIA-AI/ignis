@@ -138,7 +138,7 @@ const mount = async (opts: {
   return server;
 };
 
-const postJson = (router: OpenAPIHono, path: string, body: unknown, headers = {}) => {
+const postJSON = (router: OpenAPIHono, path: string, body: unknown, headers = {}) => {
   return router.request(path, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...headers },
@@ -153,7 +153,7 @@ const upload = async (opts: {
   fileName: string;
   headers?: Record<string, string>;
 }) => {
-  const response = await postJson(
+  const response = await postJSON(
     opts.router,
     '/assets/upload-policy',
     { files: [{ fileName: opts.fileName }] },
@@ -171,7 +171,7 @@ describe('the upload-validate route', () => {
     const helper = new FakeStorageHelper();
     const router = await mount({ helper, directUpload: ALLOW });
 
-    const response = await postJson(router, '/assets/upload-validate', { commitToken: 'x.y' });
+    const response = await postJSON(router, '/assets/upload-validate', { commitToken: 'x.y' });
 
     expect(response.status).toBe(404);
   });
@@ -185,7 +185,7 @@ describe('the upload-validate route', () => {
     });
     const policy = await upload({ router, helper, fileName: 'orders.xlsx' });
 
-    const response = await postJson(router, '/assets/upload-validate', {
+    const response = await postJSON(router, '/assets/upload-validate', {
       commitToken: policy.commitToken,
     });
 
@@ -217,7 +217,7 @@ describe('the upload-validate route', () => {
       headers: { 'x-user': 'user-a' },
     });
 
-    const response = await postJson(
+    const response = await postJSON(
       router,
       '/assets/upload-validate',
       { commitToken: policy.commitToken },
@@ -267,7 +267,7 @@ describe('the upload-validate route', () => {
     const policy = await upload({ router, helper, fileName: 'orders.xlsx' });
     isOpen = false;
 
-    const response = await postJson(router, '/assets/upload-validate', {
+    const response = await postJSON(router, '/assets/upload-validate', {
       commitToken: policy.commitToken,
     });
 
@@ -297,7 +297,7 @@ describe('the upload-validate route', () => {
       headers: { 'x-user': 'user-a' },
     });
 
-    const response = await postJson(
+    const response = await postJSON(
       router,
       '/assets/upload-validate',
       { commitToken: policy.commitToken },
@@ -319,14 +319,14 @@ describe('the upload-validate route', () => {
       routes: { uploadValidate: { use: false } },
     });
 
-    const response = await postJson(router, '/assets/upload-validate', { commitToken: 'x.y' });
+    const response = await postJSON(router, '/assets/upload-validate', { commitToken: 'x.y' });
 
     expect(response.status).toBe(404);
   });
 });
 
 const commitWith = (router: OpenAPIHono, commitToken: string | undefined, headers = {}) => {
-  return postJson(router, '/assets/upload-commit', { commitToken }, headers);
+  return postJSON(router, '/assets/upload-commit', { commitToken }, headers);
 };
 
 const validateAs = async (opts: {
@@ -334,7 +334,7 @@ const validateAs = async (opts: {
   commitToken: string;
   headers?: Record<string, string>;
 }) => {
-  const response = await postJson(
+  const response = await postJSON(
     opts.router,
     '/assets/upload-validate',
     { commitToken: opts.commitToken },
@@ -453,7 +453,7 @@ describe('commit takes the validated token', () => {
     const policy = await upload({ router, helper, fileName: 'orders.xlsx' });
     policyKey.value = policy.objectName;
 
-    const response = await postJson(router, '/assets/upload-validate', {
+    const response = await postJSON(router, '/assets/upload-validate', {
       commitToken: policy.commitToken,
     });
     const answer = await response.json();
@@ -606,19 +606,19 @@ describe('a per-route path override', () => {
       },
     });
 
-    const overriddenPolicy = await postJson(router, '/assets/ask-policy', {
+    const overriddenPolicy = await postJSON(router, '/assets/ask-policy', {
       files: [{ fileName: 'orders.xlsx' }],
     });
-    const defaultPolicy = await postJson(router, '/assets/upload-policy', {
+    const defaultPolicy = await postJSON(router, '/assets/upload-policy', {
       files: [{ fileName: 'orders.xlsx' }],
     });
     const result = await overriddenPolicy.json();
     const [policy] = result as Array<{ objectName: string; commitToken: string }>;
     helper.seedObject({ bucket: 'uploads', key: policy.objectName });
-    const overriddenValidate = await postJson(router, '/assets/check-file', {
+    const overriddenValidate = await postJSON(router, '/assets/check-file', {
       commitToken: policy.commitToken,
     });
-    const defaultValidate = await postJson(router, '/assets/upload-validate', {
+    const defaultValidate = await postJSON(router, '/assets/upload-validate', {
       commitToken: policy.commitToken,
     });
 

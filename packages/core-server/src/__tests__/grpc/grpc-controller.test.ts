@@ -257,30 +257,30 @@ describe('BaseGRPCController', () => {
     expect(typeof ctrl.definitions['Duplicate'].handler).toBe('function');
   });
 
-  test('registerRpcsFromRegistry should route through bindRoute', () => {
+  test('registerRPCsFromRegistry should route through bindRoute', () => {
     class TestCtrl extends BaseGRPCController {
       async binding() {}
 
-      async myRpcMethod(opts: any) {
+      async myRPCMethod(opts: any) {
         return { result: opts.request.input };
       }
     }
 
-    registry.controllers.grpc.addRpc({
+    registry.controllers.grpc.addRPC({
       target: TestCtrl.prototype,
-      methodName: 'myRpcMethod',
-      configs: { name: 'MyRpc', method: GRPC.Methods.UNARY },
+      methodName: 'myRPCMethod',
+      configs: { name: 'MyRPC', method: GRPC.Methods.UNARY },
     });
 
     const ctrl = new TestCtrl({ scope: 'TestCtrl', path: '/grpc' });
-    ctrl['registerRpcsFromRegistry']();
+    ctrl['registerRPCsFromRegistry']();
 
-    expect(ctrl.definitions['MyRpc']).toBeDefined();
-    expect(typeof ctrl.definitions['MyRpc'].handler).toBe('function');
-    expect(ctrl.definitions['MyRpc'].configs.method).toBe('unary');
+    expect(ctrl.definitions['MyRPC']).toBeDefined();
+    expect(typeof ctrl.definitions['MyRPC'].handler).toBe('function');
+    expect(ctrl.definitions['MyRPC'].configs.method).toBe('unary');
   });
 
-  test('configure should call binding and registerRpcsFromRegistry', async () => {
+  test('configure should call binding and registerRPCsFromRegistry', async () => {
     let hasCalledBinding = false;
 
     class TestCtrl extends BaseGRPCController {
@@ -299,7 +299,7 @@ describe('BaseGRPCController', () => {
       }
     }
 
-    registry.controllers.grpc.addRpc({
+    registry.controllers.grpc.addRPC({
       target: TestCtrl.prototype,
       methodName: 'decoratedMethod',
       configs: { name: 'DecoratedMethod', method: GRPC.Methods.UNARY },
@@ -307,9 +307,9 @@ describe('BaseGRPCController', () => {
 
     const ctrl = new TestCtrl({ scope: 'TestCtrl', path: '/grpc' });
 
-    // configure calls GRPCRequestAdapter.build, which requires @connectrpc/connect, so binding and registerRpcsFromRegistry are tested directly.
+    // configure calls GRPCRequestAdapter.build, which requires @connectrpc/connect, so binding and registerRPCsFromRegistry are tested directly.
     await ctrl['binding']();
-    ctrl['registerRpcsFromRegistry']();
+    ctrl['registerRPCsFromRegistry']();
 
     expect(hasCalledBinding).toBe(true);
 
@@ -415,7 +415,7 @@ describe('BaseGRPCController - ConnectRPC module handed over through the options
     const { module, calls } = buildFakeModule();
     const ctrl = new TestCtrl({ scope: 'TestCtrl', path: '/grpc' });
     ctrl.service = {};
-    ctrl.connectRpcModule = module;
+    ctrl.connectRPCModule = module;
 
     await ctrl.configure();
 
@@ -445,7 +445,7 @@ describe('BaseGRPCController - interceptors from the component options', () => {
     const ctrl = new TestCtrl({ scope: 'TestCtrl', path: '/grpc' });
 
     ctrl.interceptors = interceptors;
-    ctrl.connectRpcModule = {
+    ctrl.connectRPCModule = {
       connect: {
         createContextKey: connect.createContextKey,
         createContextValues: connect.createContextValues,

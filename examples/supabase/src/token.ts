@@ -1,5 +1,5 @@
 import { EnvironmentKeys } from '@/common/environments';
-import { getJwtClaims } from '@/common/jwt-claims';
+import { getJWTClaims } from '@/common/jwt-claims';
 import { JWSTokenService } from '@venizia/ignis';
 import type { IJWTTokenPayload } from '@venizia/ignis';
 import { AppEnvs, Parser } from '@venizia/ignis-helpers';
@@ -31,7 +31,7 @@ export const mintToken = async (opts: { subject: string; role?: string }): Promi
     getTokenExpiresFn: () => {
       return expiresIn;
     },
-    claims: getJwtClaims(),
+    claims: getJWTClaims(),
   });
 
   const payload: IJWTTokenPayload = { userId: subject, roles: [], role };

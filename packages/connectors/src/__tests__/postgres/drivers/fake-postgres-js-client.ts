@@ -73,7 +73,7 @@ export class FakeSQL {
 }
 
 /** The verbs `PostgresJsDriver` checks, stated as a guard so a fake can be handed over as a `Sql`. */
-const isSql = (value: unknown): value is Sql => {
+const isSQL = (value: unknown): value is Sql => {
   return DuckTyping.hasMembers({
     value,
     members: { reserve: 'function', unsafe: 'function' },
@@ -81,10 +81,10 @@ const isSql = (value: unknown): value is Sql => {
 };
 
 /** A fake client the driver accepts as a real `Sql`. */
-export const createFakeSql = (opts?: { failOn?: string; command?: string }): FakeSQL & Sql => {
+export const createFakeSQL = (opts?: { failOn?: string; command?: string }): FakeSQL & Sql => {
   const sql = new FakeSQL(opts);
 
-  if (!isSql(sql)) {
+  if (!isSQL(sql)) {
     throw new Error('[FakeSQL] Lacks reserve() or unsafe()');
   }
 

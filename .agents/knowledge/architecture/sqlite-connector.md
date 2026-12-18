@@ -151,14 +151,14 @@ different SQL.
   `'ÉCOLE' LIKE 'é%'` is false. Never set `PRAGMA case_sensitive_like=ON`.
 - **JSON is `json_extract(col, '$."a"[0]')`**, not `#>>`. `SqliteFilterBuilder` supplies five of the
   ten `FilterBuilder` seam members and inherits the rest: the three mandatory ones (`operators`,
-  `buildJsonWhereCondition`, `buildJsonOrderBy`) plus two optional overrides.
-  `validateJsonColumn()` narrows rather than replaces the neutral check - it calls `super` and then
+  `buildJSONWhereCondition`, `buildJSONOrderBy`) plus two optional overrides.
+  `validateJSONColumn()` narrows rather than replaces the neutral check - it calls `super` and then
   `SqliteJSONPath.assertNotBlob`, because Drizzle reports `dataType: 'json'` for
   `blob(name, { mode: 'json' })` too, and SQLite reads a BLOB argument to a json function as JSONB
   while Drizzle stores JSON text. `jsonNeedsNumericCast()` returns `false`: `json_extract` hands
   back the value in its own type, so there is no cast to apply.
 - **Updates compose `json_set`**, with the path and the value bound rather than interpolated.
-  `SqliteUpdateBuilder` overrides the single abstract `composeJsonSet()` on the neutral
+  `SqliteUpdateBuilder` overrides the single abstract `composeJSONSet()` on the neutral
   `RelationalUpdateBuilder` and inherits the split and the path validation.
 - **NULL sorts LOW.** `order: ['score ASC']` returns NULLs first and `DESC` returns them last, the
   opposite of Postgres, where NULL compares greater than every value.

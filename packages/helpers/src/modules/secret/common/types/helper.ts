@@ -39,7 +39,9 @@ export interface ISecretHelperOptions {
    *
    * @default 300
    */
-  cacheTtlSeconds?: number;
+  cacheTTLSeconds?: number;
+  /** Renamed to `cacheTTLSeconds` in 0.5.1. */
+  cacheTtlSeconds?: never;
   /**
    * Renew a lease at ttl * ratio; must be within (0, 1].
    *

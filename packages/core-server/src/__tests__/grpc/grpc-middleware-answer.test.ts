@@ -19,7 +19,7 @@ const call = async (middlewares: TRPCMiddleware[]) => {
   const ran: string[] = [];
 
   class GreeterController extends BaseGRPCController {
-    override buildRpcMiddlewares() {
+    override buildRPCMiddlewares() {
       return middlewares;
     }
 

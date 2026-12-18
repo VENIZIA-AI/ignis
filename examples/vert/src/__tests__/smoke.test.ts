@@ -98,7 +98,7 @@ describe('vert', async () => {
     const configurationCode = `SMOKE_${suffix}`;
 
     let application: Application;
-    let baseUrl = '';
+    let baseURL = '';
 
     const repository = <T>(opts: { name: string }) => {
       return application.get<T>({
@@ -110,7 +110,7 @@ describe('vert', async () => {
     };
 
     const post = (opts: { path: string; body: object; headers?: Record<string, string> }) => {
-      return fetch(`${baseUrl}${opts.path}`, {
+      return fetch(`${baseURL}${opts.path}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', ...opts.headers },
         body: JSON.stringify(opts.body),
@@ -219,7 +219,7 @@ describe('vert', async () => {
       });
       application.init();
       await application.start();
-      baseUrl = `http://${HOST}:${application.getServerPort()}${beConfigs.path.base}`;
+      baseURL = `http://${HOST}:${application.getServerPort()}${beConfigs.path.base}`;
 
       for (const username of [reader, outsider]) {
         const response = await post({
@@ -262,7 +262,7 @@ describe('vert', async () => {
     });
 
     test('GET /health-check answers', async () => {
-      const response = await fetch(`${baseUrl}/health-check`);
+      const response = await fetch(`${baseURL}/health-check`);
       expect(response.status).toBe(200);
     });
 
@@ -284,26 +284,26 @@ describe('vert', async () => {
       const { data } = ConfigurationResponse.parse(createdBody);
 
       const readerHeaders = await bearer({ username: reader });
-      const read = await fetch(`${baseUrl}/configurations/${data.id}`, {
+      const read = await fetch(`${baseURL}/configurations/${data.id}`, {
         headers: readerHeaders,
       });
       expect(read.status).toBe(200);
       const readBody = await read.json();
       expect(ConfigurationResponse.parse(readBody).data.code).toBe(configurationCode);
 
-      const anonymous = await fetch(`${baseUrl}/configurations/${data.id}`);
+      const anonymous = await fetch(`${baseURL}/configurations/${data.id}`);
       expect(anonymous.status).toBe(401);
     });
 
     test('Casbin allows the reader and forbids the outsider', async () => {
-      const routeUrl = `${baseUrl}/authz-example/configurations`;
+      const routeURL = `${baseURL}/authz-example/configurations`;
 
       const readerHeaders = await bearer({ username: reader });
-      const allowed = await fetch(routeUrl, { headers: readerHeaders });
+      const allowed = await fetch(routeURL, { headers: readerHeaders });
       expect(allowed.status).toBe(200);
 
       const outsiderHeaders = await bearer({ username: outsider });
-      const forbidden = await fetch(routeUrl, { headers: outsiderHeaders });
+      const forbidden = await fetch(routeURL, { headers: outsiderHeaders });
       expect(forbidden.status).toBe(403);
     });
 

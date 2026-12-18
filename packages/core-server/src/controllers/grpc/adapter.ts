@@ -280,7 +280,7 @@ export class GRPCRequestAdapter<
   }
 
   /**
-   * Runs the pre-built auth middlewares (`AbstractGRPCController.buildRpcMiddlewares`) in order. Each one must call
+   * Runs the pre-built auth middlewares (`AbstractGRPCController.buildRPCMiddlewares`) in order. Each one must call
    * `next()` to pass the call on; one that answers, or does neither, ends it.
    */
   private async passMiddlewares(opts: {
@@ -309,7 +309,7 @@ export class GRPCRequestAdapter<
    * ConnectRPC drops a handler whose name the service does not declare, and a handler of another kind than the service's
    * fails only when called: both are refused at boot.
    */
-  private assertDeclaredRpcs() {
+  private assertDeclaredRPCs() {
     const service: unknown = this.options.controller.service;
 
     if (!Parser.isRecord(service) || !('methods' in service) || !Array.isArray(service.methods)) {
@@ -489,7 +489,7 @@ export class GRPCRequestAdapter<
       });
 
     if (opts.controller.service) {
-      adapter.assertDeclaredRpcs();
+      adapter.assertDeclaredRPCs();
       adapter.registerService({ router: connectRouter });
 
       if (nativeRouter) {

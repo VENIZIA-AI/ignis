@@ -13,7 +13,7 @@ import {
   JWSAuthenticationStrategy,
 } from '@venizia/ignis';
 import { AppEnvs, Parser } from '@venizia/ignis-helpers';
-import { getJwtClaims } from '@/common/jwt-claims';
+import { getJWTClaims } from '@/common/jwt-claims';
 import appInfo from '../package.json';
 
 export class Application extends BaseApplication {
@@ -37,7 +37,7 @@ export class Application extends BaseApplication {
       standard: JOSEStandards.JWS,
       options: {
         jwtSecret: AppEnvs.getRequired(EnvironmentKeys.APP_ENV_JWT_SECRET),
-        claims: getJwtClaims(),
+        claims: getJWTClaims(),
         getTokenExpiresFn: () => {
           return AppEnvs.get(EnvironmentKeys.APP_ENV_JWT_EXPIRES_IN, {
             transform: (raw) => {

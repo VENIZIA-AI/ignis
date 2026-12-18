@@ -136,7 +136,7 @@ export class GreeterController extends BaseGRPCController {
 }
 ```
 
-Decorator-based RPCs are auto-discovered during `configure()` via `registerRpcsFromRegistry()`. The `binding()` method can be left empty if all routes use decorators.
+Decorator-based RPCs are auto-discovered during `configure()` via `registerRPCsFromRegistry()`. The `binding()` method can be left empty if all routes use decorators.
 
 #### 2. `defineRoute()` -- Imperative
 
@@ -192,7 +192,7 @@ If you register a handler with the same `name` as an existing one, it overwrites
 The `configure()` method on `AbstractGRPCController` is idempotent (guarded by `isConfigured` flag). It runs the following steps in order:
 
 1. **`binding()`** -- Your override, registers imperative/fluent routes
-2. **`registerRpcsFromRegistry()`** -- Discovers decorator-based RPCs from `MetadataRegistry` and calls `bindRoute()` for each
+2. **`registerRPCsFromRegistry()`** -- Discovers decorator-based RPCs from `MetadataRegistry` and calls `bindRoute()` for each
 3. **`GRPCRequestAdapter.build()`** -- Creates one Hono route per RPC and mounts them on `this.router`
 
 ## RPC Decorators
@@ -280,7 +280,7 @@ interface IRPCRegistration<RouteEnv extends Env = Env> {
 
 ### `TRPCMiddleware`
 
-Pre-built middleware function for gRPC auth enforcement, created by `AbstractGRPCController.buildRpcMiddlewares()`.
+Pre-built middleware function for gRPC auth enforcement, created by `AbstractGRPCController.buildRPCMiddlewares()`.
 
 ```typescript
 type TRPCMiddleware<RouteEnv extends Env = Env> = (

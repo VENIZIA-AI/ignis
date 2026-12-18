@@ -258,8 +258,8 @@ describe('OpaqueUIDHelper - isAvailable', () => {
   test('an async check redraws the same way, and awaits every verdict', async () => {
     const rejected: Array<string> = [];
 
-    const opaqueUidHelper = new OpaqueUIDHelper();
-    const id = await opaqueUidHelper.nextId({
+    const opaqueUIDHelper = new OpaqueUIDHelper();
+    const id = await opaqueUIDHelper.nextId({
       isAvailable: async (candidate) => {
         if (rejected.length < 3) {
           rejected.push(candidate);
@@ -279,8 +279,8 @@ describe('OpaqueUIDHelper - isAvailable', () => {
     let failure: unknown;
 
     try {
-      const opaqueUidHelper = new OpaqueUIDHelper();
-      await opaqueUidHelper.nextId({
+      const opaqueUIDHelper = new OpaqueUIDHelper();
+      await opaqueUIDHelper.nextId({
         isAvailable: async () => {
           return false;
         },
@@ -297,8 +297,8 @@ describe('OpaqueUIDHelper - isAvailable', () => {
     // The switch to the async path happens on the first pending verdict, whenever that arrives.
     let call = 0;
 
-    const opaqueUidHelper = new OpaqueUIDHelper();
-    const id = await opaqueUidHelper.nextId({
+    const opaqueUIDHelper = new OpaqueUIDHelper();
+    const id = await opaqueUIDHelper.nextId({
       isAvailable: () => {
         call += 1;
 

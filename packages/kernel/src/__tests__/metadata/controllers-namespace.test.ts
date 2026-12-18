@@ -148,18 +148,18 @@ describe('MetadataRegistry.controllers', () => {
     class First extends Base {}
     class Second extends Base {}
     const unary = { name: 'Base', method: GRPC.Methods.UNARY };
-    controllers.grpc.addRpc({ target: Base.prototype, methodName: 'base', configs: unary });
-    controllers.grpc.addRpc({
+    controllers.grpc.addRPC({ target: Base.prototype, methodName: 'base', configs: unary });
+    controllers.grpc.addRPC({
       target: First.prototype,
       methodName: 'first',
       configs: { name: 'First', method: GRPC.Methods.UNARY },
     });
-    controllers.grpc.addRpc({
+    controllers.grpc.addRPC({
       target: Second.prototype,
       methodName: 'second',
       configs: { name: 'Second', method: GRPC.Methods.UNARY },
     });
-    controllers.grpc.addRpc({
+    controllers.grpc.addRPC({
       target: Second.prototype,
       methodName: 'second',
       configs: { name: 'Again', method: GRPC.Methods.UNARY },

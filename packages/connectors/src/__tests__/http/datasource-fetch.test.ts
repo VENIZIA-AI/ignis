@@ -14,7 +14,7 @@ const ok = () => {
 describe('the sender of an HTTPDataSource', () => {
   test('without one, the platform fetch is used, looked up per call', async () => {
     const seen: string[] = [];
-    const dataSource = new HTTPDataSource({ baseUrl: 'https://api.example.com/v1' });
+    const dataSource = new HTTPDataSource({ baseURL: 'https://api.example.com/v1' });
 
     globalThis.fetch = (async (url: string) => {
       seen.push(url);
@@ -30,7 +30,7 @@ describe('the sender of an HTTPDataSource', () => {
   test('a named sender gets the URL and the request, and the platform fetch is not touched', async () => {
     const calls: Array<{ url: string; init: RequestInit }> = [];
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com/v1',
+      baseURL: 'https://api.example.com/v1',
       headers: { 'x-app': 'a' },
       fetch: async (url, init) => {
         calls.push({ url, init });
@@ -61,7 +61,7 @@ describe('the sender of an HTTPDataSource', () => {
   test('the 401 retry goes through the named sender too', async () => {
     let attempt = 0;
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com/v1',
+      baseURL: 'https://api.example.com/v1',
       onUnauthorized: () => {
         return true;
       },

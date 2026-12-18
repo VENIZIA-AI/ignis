@@ -43,7 +43,7 @@ export class MailTransportProvider extends BaseProvider<TGetMailTransportFn> {
         }
 
         case MailProviders.AMAZON_SES: {
-          return this.createAmazonSesTransport(options);
+          return this.createAmazonSESTransport(options);
         }
 
         case MailProviders.CUSTOM: {
@@ -91,9 +91,9 @@ export class MailTransportProvider extends BaseProvider<TGetMailTransportFn> {
     });
   }
 
-  private createAmazonSesTransport(options: TMailOptions): AmazonSESTransportHelper {
-    if (this.isAmazonSesOptions(options)) {
-      this.logger.for(this.createAmazonSesTransport.name).info('Initializing Amazon SES transport');
+  private createAmazonSESTransport(options: TMailOptions): AmazonSESTransportHelper {
+    if (this.isAmazonSESOptions(options)) {
+      this.logger.for(this.createAmazonSESTransport.name).info('Initializing Amazon SES transport');
 
       return new AmazonSESTransportHelper({ config: options.config, module: options.module });
     }
@@ -140,7 +140,7 @@ export class MailTransportProvider extends BaseProvider<TGetMailTransportFn> {
     return options.provider === MailProviders.MAILGUN && 'config' in options;
   }
 
-  private isAmazonSesOptions(options: TMailOptions): options is IAmazonSESMailOptions {
+  private isAmazonSESOptions(options: TMailOptions): options is IAmazonSESMailOptions {
     return options.provider === MailProviders.AMAZON_SES && 'config' in options;
   }
 

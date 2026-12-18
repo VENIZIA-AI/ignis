@@ -245,7 +245,7 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
     modules: [ROOT, COMMON],
     oldName: 'toJsonSafe',
     className: 'Redact',
-    method: 'toJsonSafe',
+    method: 'toJSONSafe',
     params: [],
     keepsOptions: true,
   },
@@ -466,7 +466,7 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
     modules: [KAFKA],
     oldName: 'platformaticWasmPlugin',
     className: 'PlatformaticKafkaPlugin',
-    method: 'buildWasm',
+    method: 'buildWASM',
     params: [],
   },
   {

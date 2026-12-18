@@ -86,7 +86,7 @@ Create `tsconfig.json` in your project root:
 }
 ```
 
-> **Note:** The `extends` field pulls in all TypeScript configuration from `@venizia/dev-configs/tsconfig.common.json`, which includes decorator support, strict mode, and ES2025 target settings. `tsc` reads it, but Bun ignores an `extends` that names a package - so the three options that change the emitted code, `experimentalDecorators`, `emitDecoratorMetadata` and `useDefineForClassFields`, are restated here. Without them `bun run` drops `@inject` silently. `paths` stands alone, with no `baseUrl`. Keep `tsconfig.json` at the project root: Bun, your editor and oxlint only look for it there.
+> **Note:** The `extends` field pulls in all TypeScript configuration from `@venizia/dev-configs/tsconfig.common.json`, which includes decorator support, strict mode, and ES2025 target settings. `tsc` reads it, but Bun ignores an `extends` that names a package - so the three options that change the emitted code, `experimentalDecorators`, `emitDecoratorMetadata` and `useDefineForClassFields`, are restated here. Without them `bun run` drops `@inject` silently. `paths` stands alone, with no `baseURL`. Keep `tsconfig.json` at the project root: Bun, your editor and oxlint only look for it there.
 
 ### Module settings
 
@@ -187,7 +187,7 @@ Create `src/application.ts` - this is where you configure and register all your 
 ```typescript
 import { BaseApplication, IApplicationConfigs, IApplicationInfo, APIReferenceComponent, TValueOrPromise } from '@venizia/ignis';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
-import packageJson from '../package.json';
+import packageJSON from '../package.json';
 
 // Define application configurations
 export const appConfigs: IApplicationConfigs = {
@@ -201,7 +201,7 @@ export class Application extends BaseApplication {
   // Required: Tell the framework about your app (used for API docs)
   override getAppInfo(): TValueOrPromise<IApplicationInfo> {
     // Option 1: Read from package.json (recommended for consistency)
-    return packageJson;
+    return packageJSON;
 
     // Option 2: Static app info (if package.json doesn't have correct fields)
     // return {

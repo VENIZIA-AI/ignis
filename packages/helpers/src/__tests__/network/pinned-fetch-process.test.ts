@@ -12,7 +12,7 @@ import tls from 'node:tls';
 
 const CHILD = join(import.meta.dir, 'fixtures', 'pinned-child.ts');
 const PACKAGE_DIR = join(import.meta.dir, '..', '..', '..');
-const hasOpenSsl = Bun.which('openssl') !== null;
+const hasOpenSSL = Bun.which('openssl') !== null;
 
 const runChild = async (env: Record<string, string>) => {
   const child = Bun.spawn(['bun', 'test', '--max-concurrency=6', CHILD], {
@@ -31,7 +31,7 @@ const runChild = async (env: Record<string, string>) => {
 };
 
 describe('pinned https keeps SNI and certificate verification', () => {
-  test.skipIf(!hasOpenSsl)(
+  test.skipIf(!hasOpenSSL)(
     'the handshake names the host, the certificate is checked for it, and nothing else is trusted',
     async () => {
       const directory = mkdtempSync(join(tmpdir(), 'pinned-tls-'));

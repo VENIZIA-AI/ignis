@@ -378,7 +378,7 @@ export class MailTransportProvider extends BaseProvider<TGetMailTransportFn> {
         }
 
         case MailProviders.AMAZON_SES: {
-          return this.createAmazonSesTransport(options);
+          return this.createAmazonSESTransport(options);
         }
 
         case MailProviders.CUSTOM: {
@@ -400,7 +400,7 @@ export class MailTransportProvider extends BaseProvider<TGetMailTransportFn> {
   // the transport helper, throwing MailErrors.INVALID_CONFIGURATION on mismatch.
   private createNodemailerTransport(options: TMailOptions): NodemailerTransportHelper { /* ... */ }
   private createMailgunTransport(options: TMailOptions): MailgunTransportHelper { /* ... */ }
-  private createAmazonSesTransport(options: TMailOptions): AmazonSESTransportHelper { /* ... */ }
+  private createAmazonSESTransport(options: TMailOptions): AmazonSESTransportHelper { /* ... */ }
   private createCustomTransport(options: TMailOptions): IMailTransport { /* ... */ }
 }
 ```

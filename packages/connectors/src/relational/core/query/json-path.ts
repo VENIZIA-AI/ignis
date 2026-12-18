@@ -8,11 +8,11 @@ export const JSON_PATH_PATTERN = /^[a-zA-Z_][a-zA-Z0-9_-]*$|^\d+$/;
 export class JSONPath {
   // The one reader of a key, shared with the request guard: see `FilterKey`.
   static is(opts: { key: string }): boolean {
-    return FilterKey.isJsonPath(opts);
+    return FilterKey.isJSONPath(opts);
   }
 
   static parse(opts: { key: string }): { columnName: string; path: string[] } {
-    return FilterKey.parseJsonPath(opts);
+    return FilterKey.parseJSONPath(opts);
   }
 
   /** @throws Error if any path component is invalid. */

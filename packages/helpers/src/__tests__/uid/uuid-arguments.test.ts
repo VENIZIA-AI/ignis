@@ -152,7 +152,7 @@ describe('a v4 generator ignores whatever it is called with', () => {
 describe('the native v4 path never forwards an argument', () => {
   // Node's `crypto.randomUUID(options)` validates its argument, so `['a'].map(uuidV4)` threw there.
   // Bun ignores it, which is why this is simulated rather than observed.
-  const prototypeRandomUuid = Object.getOwnPropertyDescriptor(
+  const prototypeRandomUUID = Object.getOwnPropertyDescriptor(
     Object.getPrototypeOf(crypto),
     'randomUUID',
   );
@@ -181,7 +181,7 @@ describe('the native v4 path never forwards an argument', () => {
       return callWith({ generator: generate, args });
     });
 
-    expect(prototypeRandomUuid).toBeDefined();
+    expect(prototypeRandomUUID).toBeDefined();
     expect(received.length).toBe(STRAY_ARGUMENTS.length);
     expect(
       received.every((count) => {

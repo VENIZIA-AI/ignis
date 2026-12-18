@@ -19,11 +19,11 @@ everything that must judge the same key (a request guard), so they cannot disagr
 ```ts
 export declare class FilterKey {
     /** A key with a `.` or a `[` is a JSON path into a column (`meta.tags[0]`), not a column name. */
-    static isJsonPath(opts: {
+    static isJSONPath(opts: {
         key: string;
     }): boolean;
     /** Splits a JSON path on dots and brackets, dropping the empty parts: `[meta].pin`, `.meta.pin` and `meta.pin` all read `meta`, then `pin`. */
-    static parseJsonPath(opts: {
+    static parseJSONPath(opts: {
         key: string;
     }): {
         columnName: string;

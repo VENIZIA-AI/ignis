@@ -688,7 +688,7 @@ Type narrowing uses four private guards, each checking `provider === X && 'confi
 ```typescript
 private isNodemailerOptions(options: TMailOptions): options is INodemailerMailOptions
 private isMailgunOptions(options: TMailOptions): options is IMailgunMailOptions
-private isAmazonSesOptions(options: TMailOptions): options is IAmazonSESMailOptions
+private isAmazonSESOptions(options: TMailOptions): options is IAmazonSESMailOptions
 private isCustomOptions(options: TMailOptions): options is ICustomMailOptions
 ```
 

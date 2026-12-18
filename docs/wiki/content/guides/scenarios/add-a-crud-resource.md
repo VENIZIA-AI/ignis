@@ -115,13 +115,13 @@ Create `src/controllers/note.controller.ts`:
 import { controller, CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis';
 import { NoteRepository } from '../repositories/note.repository';
 
-const NoteCrudController = CRUDControllerFactory.build({
+const NoteCRUDController = CRUDControllerFactory.build({
   repository: NoteRepository,
   routes: { ...CRUDRoutes.READ, create: true, updateById: true, deleteById: true },
 });
 
 @controller({ path: '/notes' })
-export class NoteController extends NoteCrudController {}
+export class NoteController extends NoteCRUDController {}
 ```
 
 ### 6. Create the migration

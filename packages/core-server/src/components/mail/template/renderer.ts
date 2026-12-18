@@ -162,7 +162,7 @@ export class MailTemplateRenderer {
     return MailTemplateRenderer.renderNodes({
       nodes: MailTemplateRenderer.parse({ template }),
       scopes: [data],
-      isHtml: format === MailTemplateFormats.HTML,
+      isHTML: format === MailTemplateFormats.HTML,
       missing,
       onEmpty,
     });
@@ -171,11 +171,11 @@ export class MailTemplateRenderer {
   private static renderNodes(opts: {
     nodes: TNode[];
     scopes: unknown[];
-    isHtml: boolean;
+    isHTML: boolean;
     missing: TMailTemplateMissing;
     onEmpty?: (key: string) => void;
   }): string {
-    const { nodes, scopes, isHtml, missing, onEmpty } = opts;
+    const { nodes, scopes, isHTML, missing, onEmpty } = opts;
     let out = '';
 
     for (const node of nodes) {
@@ -200,7 +200,7 @@ export class MailTemplateRenderer {
             ? MailTemplateRenderer.renderNodes({
                 nodes: node.children,
                 scopes,
-                isHtml,
+                isHTML,
                 missing,
                 onEmpty,
               })
@@ -219,7 +219,7 @@ export class MailTemplateRenderer {
           out += MailTemplateRenderer.renderNodes({
             nodes: node.children,
             scopes: [...scopes, item],
-            isHtml,
+            isHTML,
             missing,
             onEmpty,
           });
@@ -252,7 +252,7 @@ export class MailTemplateRenderer {
       }
 
       // `{{{key}}}` inserts as it is; `{{key}}` is escaped for HTML.
-      out += isHtml && !node.isRaw ? Bun.escapeHTML(String(value)) : String(value);
+      out += isHTML && !node.isRaw ? Bun.escapeHTML(String(value)) : String(value);
     }
 
     return out;

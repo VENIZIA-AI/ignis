@@ -38,7 +38,7 @@ describe('#1256: the refresh hook hears of the second 401', () => {
     const heard: Array<number | undefined> = [];
 
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com',
+      baseURL: 'https://api.example.com',
       onUnauthorized: (_context: IHTTPRequestContext, { attempt }) => {
         heard.push(attempt);
 
@@ -61,7 +61,7 @@ describe('#1256: the refresh hook hears of the second 401', () => {
     const heard: Array<number | undefined> = [];
 
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com',
+      baseURL: 'https://api.example.com',
       onUnauthorized: (_context, { attempt }) => {
         heard.push(attempt);
 
@@ -83,7 +83,7 @@ describe('#1256: the refresh hook hears of the second 401', () => {
     let heard = 0;
 
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com',
+      baseURL: 'https://api.example.com',
       onUnauthorized: () => {
         heard += 1;
 
@@ -103,7 +103,7 @@ describe('the 401 that stands is read like any other error', () => {
     stub([401]);
 
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com',
+      baseURL: 'https://api.example.com',
       errorRootKey: 'error',
       onUnauthorized: () => {
         return true;
@@ -122,7 +122,7 @@ describe('the 401 that stands is read like any other error', () => {
     const sent = stub([401]);
 
     await Rejection.expect({
-      task: new HTTPDataSource({ baseUrl: 'https://api.example.com' }).read({ paths: ['t'] }),
+      task: new HTTPDataSource({ baseURL: 'https://api.example.com' }).read({ paths: ['t'] }),
       message: /401/,
     });
 
@@ -138,7 +138,7 @@ describe('the retry sends the same body', () => {
     form.set('file', new Blob(['x']), 'a.txt');
 
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com',
+      baseURL: 'https://api.example.com',
       onUnauthorized: () => {
         return true;
       },
@@ -159,7 +159,7 @@ describe('abort during the refresh', () => {
     const reason = new Error('user left');
 
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com',
+      baseURL: 'https://api.example.com',
       onUnauthorized: () => {
         controller.abort(reason);
 
@@ -183,7 +183,7 @@ describe("an abort during the refresh rejects with the caller's reason, whatever
     const reason = new Error('user left');
 
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com',
+      baseURL: 'https://api.example.com',
       onUnauthorized: () => {
         controller.abort(reason);
 
@@ -206,7 +206,7 @@ describe("an abort during the refresh rejects with the caller's reason, whatever
     let heard = 0;
 
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com',
+      baseURL: 'https://api.example.com',
       onUnauthorized: () => {
         heard += 1;
 

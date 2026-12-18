@@ -39,7 +39,7 @@ describe('the 401 retry re-resolves the token and rebuilds every header', () => 
     const tokens = ['stale', 'fresh'];
 
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com',
+      baseURL: 'https://api.example.com',
       onUnauthorized: () => {
         return true;
       },
@@ -61,7 +61,7 @@ describe('the 401 retry re-resolves the token and rebuilds every header', () => 
     const attempts = stubFetch([{ status: 401 }, { status: 200, contentRange: 'items 0-0/1' }]);
 
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com',
+      baseURL: 'https://api.example.com',
       onUnauthorized: () => {
         return true;
       },
@@ -83,7 +83,7 @@ describe('the 401 retry re-resolves the token and rebuilds every header', () => 
     const attempts = stubFetch([{ status: 401 }, { status: 200, contentRange: 'items 0-0/1' }]);
 
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com',
+      baseURL: 'https://api.example.com',
       onUnauthorized: () => {
         return true;
       },
@@ -105,7 +105,7 @@ describe('the 401 retry re-resolves the token and rebuilds every header', () => 
 
   test('no retry without the hook - one attempt, and it throws', async () => {
     const attempts = stubFetch([{ status: 401 }]);
-    const dataSource = new HTTPDataSource({ baseUrl: 'https://api.example.com' });
+    const dataSource = new HTTPDataSource({ baseURL: 'https://api.example.com' });
 
     await Rejection.expect({
       task: dataSource.read({ paths: ['tickets'] }),
@@ -121,7 +121,7 @@ describe('an explicit token is never overridden by a lookup', () => {
     let resolverCalls = 0;
 
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com',
+      baseURL: 'https://api.example.com',
       authToken: { value: 'explicit' },
       resolvers: {
         authToken: () => {
@@ -140,7 +140,7 @@ describe('an explicit token is never overridden by a lookup', () => {
 
   test('no token sends no authorization header', async () => {
     const attempts = stubFetch([{ status: 200, contentRange: 'items 0-0/1' }]);
-    const dataSource = new HTTPDataSource({ baseUrl: 'https://api.example.com' });
+    const dataSource = new HTTPDataSource({ baseURL: 'https://api.example.com' });
 
     await dataSource.read({ paths: ['tickets'] });
 
@@ -154,7 +154,7 @@ describe('the recovery hook decides, not the transport', () => {
     let asked = 0;
 
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com',
+      baseURL: 'https://api.example.com',
       onUnauthorized: () => {
         asked += 1;
 
@@ -175,7 +175,7 @@ describe('the recovery hook decides, not the transport', () => {
     const attempts = stubFetch([{ status: 401 }]);
 
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com',
+      baseURL: 'https://api.example.com',
       onUnauthorized: () => {
         return true;
       },
@@ -194,7 +194,7 @@ describe('the recovery hook decides, not the transport', () => {
     let stored = 'stale';
 
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com',
+      baseURL: 'https://api.example.com',
       resolvers: {
         authToken: () => {
           return { value: stored };
@@ -229,14 +229,14 @@ describe('x-request-count belongs to the connector', () => {
 
     test(`a caller value is refused: ${JSON.stringify(entries)}`, () => {
       expect(() => {
-        return new HTTPDataSource({ baseUrl: 'https://api.example.com', headers });
+        return new HTTPDataSource({ baseURL: 'https://api.example.com', headers });
       }).toThrow(/x-request-count is owned by HTTPDataSource/);
     });
   }
 
   test('untouched, the default stands', async () => {
     const attempts = stubFetch([{ status: 200, contentRange: 'items 0-0/1' }]);
-    const dataSource = new HTTPDataSource({ baseUrl: 'https://api.example.com' });
+    const dataSource = new HTTPDataSource({ baseURL: 'https://api.example.com' });
 
     await dataSource.read({ paths: ['tickets'] });
 
@@ -247,7 +247,7 @@ describe('x-request-count belongs to the connector', () => {
     const attempts = stubFetch([{ status: 200, contentRange: 'items 0-0/1' }]);
 
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com',
+      baseURL: 'https://api.example.com',
       headers: new Headers({ 'x-tenant': 'acme' }),
     });
 
@@ -269,7 +269,7 @@ describe('request() answers raw, with auth and retry intact', () => {
       });
     }) as never;
 
-    const dataSource = new HTTPDataSource({ baseUrl: 'https://api.example.com' });
+    const dataSource = new HTTPDataSource({ baseURL: 'https://api.example.com' });
     const response = await dataSource.request({ paths: ['reports', 'export'] });
 
     expect(response.headers.get('content-disposition')).toContain('export.csv');
@@ -281,7 +281,7 @@ describe('request() answers raw, with auth and retry intact', () => {
     const attempts = stubFetch([{ status: 401 }, { status: 200 }]);
 
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com',
+      baseURL: 'https://api.example.com',
       authToken: { value: 'export-token' },
       onUnauthorized: () => {
         return true;
@@ -296,7 +296,7 @@ describe('request() answers raw, with auth and retry intact', () => {
 
   test('it does not throw on a non-2xx', async () => {
     stubFetch([{ status: 404 }]);
-    const dataSource = new HTTPDataSource({ baseUrl: 'https://api.example.com' });
+    const dataSource = new HTTPDataSource({ baseURL: 'https://api.example.com' });
 
     const result = await dataSource.request({ paths: ['nope'] });
     expect(result.status).toBe(404);
@@ -309,7 +309,7 @@ describe('resolvers.headers runs on every send', () => {
     let locale = 'en';
 
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com',
+      baseURL: 'https://api.example.com',
       resolvers: {
         headers: () => {
           return { 'x-locale': locale };
@@ -333,7 +333,7 @@ describe('resolvers.headers runs on every send', () => {
     let merchant = 'before';
 
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com',
+      baseURL: 'https://api.example.com',
       resolvers: {
         headers: () => {
           return { 'x-merchant-id': merchant };
@@ -359,7 +359,7 @@ describe('resolvers.headers runs on every send', () => {
     const attempts = stubFetch([{ status: 200 }]);
 
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com',
+      baseURL: 'https://api.example.com',
       authToken: { value: 'owned' },
       headers: { 'x-a': 'configured', 'x-b': 'configured', 'x-c': 'configured' },
       resolvers: {
@@ -381,7 +381,7 @@ describe('resolvers.headers runs on every send', () => {
     const attempts = stubFetch([{ status: 200, contentRange: 'items 0-0/1' }]);
 
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com',
+      baseURL: 'https://api.example.com',
       headers: { 'x-tenant': 'acme' },
       resolvers: {
         headers: () => {
@@ -399,7 +399,7 @@ describe('resolvers.headers runs on every send', () => {
     const attempts = stubFetch([{ status: 200 }]);
 
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com',
+      baseURL: 'https://api.example.com',
       resolvers: {
         headers: () => {
           return { 'X-Request-Count': 'true' };
@@ -421,7 +421,7 @@ describe('the hooks are told which request they serve', () => {
     const seen: Array<{ hook: string; context: IHTTPRequestContext }> = [];
 
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com',
+      baseURL: 'https://api.example.com',
       resolvers: {
         headers: (context) => {
           seen.push({ hook: 'headers', context });
@@ -470,7 +470,7 @@ describe('the hooks are told which request they serve', () => {
     const attempts: number[] = [];
 
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com',
+      baseURL: 'https://api.example.com',
       resolvers: {
         headers: (context) => {
           seen.push({ hook: 'headers', context });
@@ -514,7 +514,7 @@ describe('the hooks are told which request they serve', () => {
     const contexts: IHTTPRequestContext[] = [];
 
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com',
+      baseURL: 'https://api.example.com',
       resolvers: {
         authToken: (context) => {
           contexts.push(context);
@@ -541,7 +541,7 @@ describe('the hooks are told which request they serve', () => {
     let refreshes = 0;
 
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com',
+      baseURL: 'https://api.example.com',
       resolvers: {
         authToken: (context) => {
           return isPublic(context) ? undefined : { value: 'session' };
@@ -570,7 +570,7 @@ describe('the hooks are told which request they serve', () => {
     const attempts = stubFetch([{ status: 200, contentRange: 'items 0-0/1' }]);
 
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com',
+      baseURL: 'https://api.example.com',
       resolvers: {
         authToken: (context) => {
           return context.paths[0] === 'auth' ? undefined : { value: 'session' };
@@ -593,7 +593,7 @@ describe('a removed hook setting is refused when the datasource is built', () =>
   for (const { name, replacement } of removedSettings) {
     test(`${name}, spread into the settings`, () => {
       const settings = {
-        baseUrl: 'https://api.example.com',
+        baseURL: 'https://api.example.com',
         [name]: () => {
           return undefined;
         },
@@ -621,7 +621,7 @@ describe('a throwing hook fails the request with its own error', () => {
       const attempts = stubFetch([{ status: 200, contentRange: 'items 0-0/1' }]);
 
       const dataSource = new HTTPDataSource({
-        baseUrl: 'https://api.example.com',
+        baseURL: 'https://api.example.com',
         resolvers,
       });
 
@@ -655,7 +655,7 @@ describe('Content-Range is read in every shape a server sends', () => {
   for (const { header, expected } of cases) {
     test(`"${header}"`, async () => {
       stubFetch([{ status: 200, contentRange: header }]);
-      const dataSource = new HTTPDataSource({ baseUrl: 'https://api.example.com' });
+      const dataSource = new HTTPDataSource({ baseURL: 'https://api.example.com' });
 
       const rs = await dataSource.read({ paths: ['tickets'] });
 
@@ -671,7 +671,7 @@ describe('Content-Range is read in every shape a server sends', () => {
 describe('a failed read names the path, never the host or the query', () => {
   test('431 says the URL is too long, and the message stays short', async () => {
     stubFetch([{ status: 431 }]);
-    const dataSource = new HTTPDataSource({ baseUrl: 'https://api.example.com' });
+    const dataSource = new HTTPDataSource({ baseURL: 'https://api.example.com' });
     const ids = Array.from({ length: 500 }, (_, index) => {
       return `00000000-0000-0000-0000-${String(index).padStart(12, '0')}`;
     });
@@ -699,7 +699,7 @@ describe('a failed read names the path, never the host or the query', () => {
 
   test('any other failure names the path alone - a relaying server would leak the rest', async () => {
     stubFetch([{ status: 500 }]);
-    const dataSource = new HTTPDataSource({ baseUrl: 'https://internal.example.com/v1' });
+    const dataSource = new HTTPDataSource({ baseURL: 'https://internal.example.com/v1' });
 
     await Rejection.expect({
       task: dataSource.read({
@@ -728,7 +728,7 @@ describe('a caller that names one header twice gets the last value, not a joined
   for (const [label, headers] of twice) {
     test(`${label} sends the last one`, async () => {
       const attempts = stubFetch([{ status: 200, contentRange: 'items 0-0/1' }]);
-      const dataSource = new HTTPDataSource({ baseUrl: 'https://api.example.com', headers });
+      const dataSource = new HTTPDataSource({ baseURL: 'https://api.example.com', headers });
 
       await dataSource.read({ paths: ['tickets'] });
 
@@ -740,7 +740,7 @@ describe('a caller that names one header twice gets the last value, not a joined
   test('a Headers instance arrives already joined, and is passed through', async () => {
     const attempts = stubFetch([{ status: 200, contentRange: 'items 0-0/1' }]);
     const dataSource = new HTTPDataSource({
-      baseUrl: 'https://api.example.com',
+      baseURL: 'https://api.example.com',
       headers: new Headers([
         ['X-Tenant', 'north'],
         ['x-tenant', 'south'],
@@ -753,7 +753,7 @@ describe('a caller that names one header twice gets the last value, not a joined
   });
 });
 
-describe('a relative baseUrl resolves against the page or worker that runs it', () => {
+describe('a relative baseURL resolves against the page or worker that runs it', () => {
   // Bun has no `location`; the stub stands in for a page, and the descriptor goes back after each test.
   const originalLocation = Object.getOwnPropertyDescriptor(globalThis, 'location');
 
@@ -775,14 +775,14 @@ describe('a relative baseUrl resolves against the page or worker that runs it', 
     Reflect.deleteProperty(globalThis, 'location');
   });
 
-  test('an absolute baseUrl is unchanged, with or without a location', () => {
-    const dataSource = new HTTPDataSource({ baseUrl: 'https://api.example.com/v1' });
-    expect(dataSource.buildUrl({ paths: ['products'], query: { limit: 5 } })).toBe(
+  test('an absolute baseURL is unchanged, with or without a location', () => {
+    const dataSource = new HTTPDataSource({ baseURL: 'https://api.example.com/v1' });
+    expect(dataSource.buildURL({ paths: ['products'], query: { limit: 5 } })).toBe(
       'https://api.example.com/v1/products?limit=5',
     );
 
     stubLocation({ href: 'http://localhost:5173/app/' });
-    expect(dataSource.buildUrl({ paths: ['products'] })).toBe(
+    expect(dataSource.buildURL({ paths: ['products'] })).toBe(
       'https://api.example.com/v1/products',
     );
   });
@@ -794,14 +794,14 @@ describe('a relative baseUrl resolves against the page or worker that runs it', 
     try {
       expect('canParse' in URL).toBe(false);
 
-      const absolute = new HTTPDataSource({ baseUrl: 'https://api.example.com/v1' });
-      expect(absolute.buildUrl({ paths: ['products'] })).toBe(
+      const absolute = new HTTPDataSource({ baseURL: 'https://api.example.com/v1' });
+      expect(absolute.buildURL({ paths: ['products'] })).toBe(
         'https://api.example.com/v1/products',
       );
 
       stubLocation({ href: 'http://localhost:5173/app/' });
-      const relative = new HTTPDataSource({ baseUrl: '/api' });
-      expect(relative.buildUrl({ paths: ['products'] })).toBe('http://localhost:5173/api/products');
+      const relative = new HTTPDataSource({ baseURL: '/api' });
+      expect(relative.buildURL({ paths: ['products'] })).toBe('http://localhost:5173/api/products');
     } finally {
       if (canParse) {
         Object.defineProperty(URL, 'canParse', canParse);
@@ -809,41 +809,41 @@ describe('a relative baseUrl resolves against the page or worker that runs it', 
     }
   });
 
-  test("a scheme-less '//host' baseUrl takes the page's scheme", () => {
+  test("a scheme-less '//host' baseURL takes the page's scheme", () => {
     stubLocation({ href: 'https://shop.example.com/app/' });
-    const dataSource = new HTTPDataSource({ baseUrl: '//api.example.com/v1' });
+    const dataSource = new HTTPDataSource({ baseURL: '//api.example.com/v1' });
 
-    expect(dataSource.buildUrl({ paths: ['products'] })).toBe(
+    expect(dataSource.buildURL({ paths: ['products'] })).toBe(
       'https://api.example.com/v1/products',
     );
   });
 
-  test('a path-relative baseUrl is refused: on a page it would follow the current route', () => {
-    for (const baseUrl of ['api', './api', 'localhost:3000']) {
+  test('a path-relative baseURL is refused: on a page it would follow the current route', () => {
+    for (const baseURL of ['api', './api', 'localhost:3000']) {
       expect(() => {
-        return new HTTPDataSource({ baseUrl });
+        return new HTTPDataSource({ baseURL });
       }).toThrow(/neither absolute nor a path from the origin/);
     }
   });
 
   test("'/api' resolves against the page's origin", () => {
     stubLocation({ href: 'http://localhost:5173/app/notes?tab=1' });
-    const dataSource = new HTTPDataSource({ baseUrl: '/api' });
+    const dataSource = new HTTPDataSource({ baseURL: '/api' });
 
-    expect(dataSource.buildUrl({ paths: ['products'], query: { limit: 5 } })).toBe(
+    expect(dataSource.buildURL({ paths: ['products'], query: { limit: 5 } })).toBe(
       'http://localhost:5173/api/products?limit=5',
     );
   });
 
-  test('with no location (a server), a relative baseUrl fails naming the baseUrl and the fix', () => {
+  test('with no location (a server), a relative baseURL fails naming the baseURL and the fix', () => {
     // A server has no location; remove any the runtime defines so the case does not depend on it.
     Reflect.deleteProperty(globalThis, 'location');
-    const dataSource = new HTTPDataSource({ baseUrl: '/api' });
+    const dataSource = new HTTPDataSource({ baseURL: '/api' });
 
     expect(() => {
-      return dataSource.buildUrl({ paths: ['products'] });
+      return dataSource.buildURL({ paths: ['products'] });
     }).toThrow(
-      "[http] Relative baseUrl '/api' needs a page or worker location to resolve against, and there is none here | Pass an absolute baseUrl such as 'https://api.example.com'",
+      "[http] Relative baseURL '/api' needs a page or worker location to resolve against, and there is none here | Pass an absolute baseURL such as 'https://api.example.com'",
     );
   });
 });

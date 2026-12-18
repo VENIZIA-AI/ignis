@@ -23,7 +23,9 @@ export interface IDotenvVaultHelperOptions {
    *
    * @default 300
    */
-  cacheTtlSeconds?: number;
+  cacheTTLSeconds?: number;
+  /** Renamed to `cacheTTLSeconds` in 0.5.1. */
+  cacheTtlSeconds?: never;
   clock?: IClock;
   timers?: ITimerAdapter;
   /** Injection seam for tests; production decrypts via @dotenvx/dotenvx. */
@@ -40,7 +42,7 @@ export class DotenvVaultHelper extends AbstractSecretHelper {
     super({
       scope: DotenvVaultHelper.name,
       identifier: opts.identifier,
-      cacheTtlSeconds: opts.cacheTtlSeconds,
+      cacheTTLSeconds: opts.cacheTTLSeconds,
       clock: opts.clock,
       timers: opts.timers,
     });

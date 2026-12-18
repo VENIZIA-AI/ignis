@@ -74,7 +74,9 @@ export interface IHashiCorpVaultHelperOptions {
     endpoint: string;
     auth: TVaultAuth;
     identifier?: string;
-    cacheTtlSeconds?: number;
+    cacheTTLSeconds?: number;
+    /** Renamed to `cacheTTLSeconds` in 0.5.1. */
+    cacheTtlSeconds?: never;
     renewBeforeRatio?: number;
     clock?: IClock;
     timers?: ITimerAdapter;

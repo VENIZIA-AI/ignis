@@ -9,7 +9,7 @@ import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { ModelFactory } from '@/relational/postgres/models';
 import { PGliteDefaultRepository } from './pglite-repositories';
 import {
-  defineScopeWriteJsonCases,
+  defineScopeWriteJSONCases,
   type IJSONRow,
   type IJSONScopeContext,
   type TJSONScopeMode,
@@ -159,7 +159,7 @@ const context: IJSONScopeContext = {
   },
 };
 
-defineScopeWriteJsonCases({
+defineScopeWriteJSONCases({
   engine: 'PGlite',
   context: () => {
     return context;

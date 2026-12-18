@@ -13,7 +13,7 @@ const assertType = <Check extends true>(): Check | undefined => {
 };
 
 // Emits the DDL the table definition implies, so a real insert exercises the column modifiers.
-const createTableSql = (table: SQLiteTable) => {
+const createTableSQL = (table: SQLiteTable) => {
   const config = getTableConfig(table);
   const columns = config.columns.map((column) => {
     const notNull = column.notNull ? ' NOT NULL' : '';
@@ -27,7 +27,7 @@ const createTableSql = (table: SQLiteTable) => {
 
 const open = (table: SQLiteTable) => {
   const sqlite = new Database(':memory:');
-  sqlite.run(createTableSql(table));
+  sqlite.run(createTableSQL(table));
 
   return { sqlite, db: drizzle(sqlite) };
 };

@@ -689,7 +689,7 @@ export abstract class FilterBuilder extends BaseHelper {
     if (JSONPath.is({ key })) {
       this.assertKnownOperators({ value, key });
 
-      return this.buildJsonWhereCondition({ key, value, columns, tableName });
+      return this.buildJSONWhereCondition({ key, value, columns, tableName });
     }
 
     // An OWN column only: `constructor` or `toString` on the columns object is the prototype's function, not a column.
@@ -874,8 +874,8 @@ export abstract class FilterBuilder extends BaseHelper {
       }
 
       if (JSONPath.is({ key })) {
-        const node = this.buildJsonOrderBy({ key, direction, columns, tableName });
-        const extraction = this.buildJsonOrderValue({ key, columns, tableName });
+        const node = this.buildJSONOrderBy({ key, direction, columns, tableName });
+        const extraction = this.buildJSONOrderValue({ key, columns, tableName });
 
         if (extraction) {
           OrderRecords.addNode({ node, record: { ...extraction, direction } });
@@ -1101,7 +1101,7 @@ export abstract class FilterBuilder extends BaseHelper {
   }
 
   /**
-   * Protected, not private: an engine overriding `buildJsonWhereCondition` must tell an operator
+   * Protected, not private: an engine overriding `buildJSONWhereCondition` must tell an operator
    * object from a bare value, and cannot reach the base's own walk to do it.
    */
   protected isOperatorObject(opts: { value: unknown }): boolean {
@@ -1132,7 +1132,7 @@ export abstract class FilterBuilder extends BaseHelper {
   /**
    * Builds a SQL condition for a simple value (null, array, or
    * equality). Protected for the same reason as `isOperatorObject`: an
-   * overridden `buildJsonWhereCondition` needs the bare-value branch.
+   * overridden `buildJSONWhereCondition` needs the bare-value branch.
    */
   protected buildValueCondition(opts: { column: AnyColumn | SQL; value: unknown }): SQL {
     const { column, value } = opts;
@@ -1165,7 +1165,7 @@ export abstract class FilterBuilder extends BaseHelper {
   private toGroupedCondition(opts: { operand: unknown; condition: SQL }): SQL {
     const { operand, condition } = opts;
 
-    return this.holdsSql({ value: operand }) ? sql`(${condition}\n)` : condition;
+    return this.holdsSQL({ value: operand }) ? sql`(${condition}\n)` : condition;
   }
 
   /** The condition an operator gave, grouped as `toGroupedCondition` says; a subquery operator already stands in its own brackets. */
@@ -1177,12 +1177,12 @@ export abstract class FilterBuilder extends BaseHelper {
   }
 
   /** Whether an operand, or an item of a list at any depth, is SQL rather than a value, a column or a parameter. */
-  private holdsSql(opts: { value: unknown }): boolean {
+  private holdsSQL(opts: { value: unknown }): boolean {
     const { value } = opts;
 
     if (Array.isArray(value)) {
       return value.some((item) => {
-        return this.holdsSql({ value: item });
+        return this.holdsSQL({ value: item });
       });
     }
 
@@ -1288,11 +1288,11 @@ export abstract class FilterBuilder extends BaseHelper {
     tableName: string;
   }): Error {
     const { clause, key, tableName } = opts;
-    const isJson = JSONPath.is({ key });
-    const method = isJson
+    const isJSON = JSONPath.is({ key });
+    const method = isJSON
       ? clause === 'where'
-        ? 'buildJsonWhereCondition'
-        : 'buildJsonOrderBy'
+        ? 'buildJSONWhereCondition'
+        : 'buildJSONOrderBy'
       : clause === 'where'
         ? 'toWhere'
         : 'toOrderBy';
@@ -1300,11 +1300,11 @@ export abstract class FilterBuilder extends BaseHelper {
     return this.columnNotFoundMessage({
       method,
       tableName,
-      key: isJson ? JSONPath.parse({ key }).columnName : key,
+      key: isJSON ? JSONPath.parse({ key }).columnName : key,
     });
   }
 
-  protected validateJsonColumn(opts: {
+  protected validateJSONColumn(opts: {
     key: string;
     columns: TTableColumns;
     tableName: string;
@@ -1376,7 +1376,7 @@ export abstract class FilterBuilder extends BaseHelper {
    * Emits the engine JSON extraction for one where key. Abstract because the syntax is
    * engine-owned: a default would hand the next engine one branch's SQL with no compile error.
    */
-  protected abstract buildJsonWhereCondition(opts: {
+  protected abstract buildJSONWhereCondition(opts: {
     key: string;
     value: unknown;
     columns: TTableColumns;
@@ -1387,7 +1387,7 @@ export abstract class FilterBuilder extends BaseHelper {
    * A bare JSON operand IS its operator equivalent - `isOperatorObject` counts an array
    * as primitive, so `[10, 20]` must take the same cast `{ inq: [10, 20] }` does.
    */
-  protected toBareJsonOperators(opts: { value: unknown }): Record<string, unknown> {
+  protected toBareJSONOperators(opts: { value: unknown }): Record<string, unknown> {
     const { value } = opts;
 
     return Array.isArray(value) ? { [QueryOperators.INQ]: value } : { [QueryOperators.EQ]: value };
@@ -1398,7 +1398,7 @@ export abstract class FilterBuilder extends BaseHelper {
    * `{ not: { gt: 50 } }` (-> `text > integer`) and over-casts the extraction `like` shares in
    * `{ gte: 1, like: '%a%' }` (-> `numeric ~~ text`).
    */
-  protected buildJsonOperatorConditions(opts: {
+  protected buildJSONOperatorConditions(opts: {
     jsonPath: string | SQL;
     safeNumericCast: string | SQL;
     operators: Record<string, unknown>;
@@ -1419,7 +1419,7 @@ export abstract class FilterBuilder extends BaseHelper {
         const nestedOperators = this.toOperatorObject({ value: operand });
 
         if (nestedOperators) {
-          const nested = this.buildJsonOperatorConditions({
+          const nested = this.buildJSONOperatorConditions({
             jsonPath,
             safeNumericCast,
             operators: nestedOperators,
@@ -1432,7 +1432,7 @@ export abstract class FilterBuilder extends BaseHelper {
         // The choice must come from `jsonNeedsNumericCast`, never a bare `typeof`: an engine that
         // neutralises the cast by overriding the predicate would still be cast through this branch.
         const negatedExtraction = this.jsonNeedsNumericCast({
-          operators: this.toBareJsonOperators({ value: operand }),
+          operators: this.toBareJSONOperators({ value: operand }),
         })
           ? safeNumericCast
           : jsonPath;
@@ -1447,7 +1447,7 @@ export abstract class FilterBuilder extends BaseHelper {
 
       if (!opFn) {
         throw getError({
-          message: `[FilterBuilder][buildJsonOperatorConditions] Invalid query operator | operator: '${op}'`,
+          message: `[FilterBuilder][buildJSONOperatorConditions] Invalid query operator | operator: '${op}'`,
         });
       }
 
@@ -1467,9 +1467,9 @@ export abstract class FilterBuilder extends BaseHelper {
 
   /**
    * Emits the engine's JSON extraction for one order key.
-   * Abstract for the same reason as `buildJsonWhereCondition`.
+   * Abstract for the same reason as `buildJSONWhereCondition`.
    */
-  protected abstract buildJsonOrderBy(opts: {
+  protected abstract buildJSONOrderBy(opts: {
     key: string;
     direction: TConstValue<typeof Sorts>;
     columns: TTableColumns;
@@ -1477,10 +1477,10 @@ export abstract class FilterBuilder extends BaseHelper {
   }): SQL;
 
   /**
-   * The extraction `buildJsonOrderBy` sorts by, without its direction, and the column it reads. An engine that gives it
+   * The extraction `buildJSONOrderBy` sorts by, without its direction, and the column it reads. An engine that gives it
    * lets an include repeat the order outside a level; one that does not has its JSON orders left unrecorded.
    */
-  protected buildJsonOrderValue(_opts: {
+  protected buildJSONOrderValue(_opts: {
     key: string;
     columns: TTableColumns;
     tableName: string;

@@ -147,7 +147,7 @@ export declare class ErrorPrettier {
     /** `JSON.stringify` throws on a cycle, and `format` runs inside the error handler - a throw there turns a handled failure into an unhandled one. `Redact.secrets` breaks cycles on its own, but it is switched off by `APP_ENV_LOGGER_DO_REDACT=false`, so structural safety cannot lean on it. A repeated reference reads as `[Circular]` too: the first occurrence still carries the data. */
     private static safeStringify;
     /** One line, so a log monitor keeps the error as ONE record instead of one per bullet. */
-    private static renderJson;
+    private static renderJSON;
     private static renderText;
     /** Renders {@link summarize}. `text` returns a block whose newlines survive `%s`; `json` returns one line. */
     static format(opts: {
@@ -643,11 +643,13 @@ interface IBaseSecretRegistration {
      *
      * @default 300
      */
-    cacheTtlSeconds?: number;
+    cacheTTLSeconds?: number;
+    /** Renamed to `cacheTTLSeconds` in 0.5.1. */
+    cacheTtlSeconds?: never;
 }
 
 /** The helper options a registration's `config` fills; the registration owns the identifier, the cache TTL and the renewal ratio. */
-type TRegistrationConfig<Options> = Omit<Options, 'identifier' | 'cacheTtlSeconds' | 'renewBeforeRatio'>;
+type TRegistrationConfig<Options> = Omit<Options, 'identifier' | 'cacheTTLSeconds' | 'renewBeforeRatio'>;
 ```
 
 Source: `packages/helpers/src/modules/secret/common/types/registration.ts`
@@ -745,11 +747,13 @@ interface IBaseSecretRegistration {
      *
      * @default 300
      */
-    cacheTtlSeconds?: number;
+    cacheTTLSeconds?: number;
+    /** Renamed to `cacheTTLSeconds` in 0.5.1. */
+    cacheTtlSeconds?: never;
 }
 
 /** The helper options a registration's `config` fills; the registration owns the identifier, the cache TTL and the renewal ratio. */
-type TRegistrationConfig<Options> = Omit<Options, 'identifier' | 'cacheTtlSeconds' | 'renewBeforeRatio'>;
+type TRegistrationConfig<Options> = Omit<Options, 'identifier' | 'cacheTTLSeconds' | 'renewBeforeRatio'>;
 ```
 
 Source: `packages/helpers/src/modules/secret/common/types/registration.ts`
@@ -805,7 +809,7 @@ Source: `packages/helpers/src/modules/storage/common/types.ts`
 Options of a TCP client. `createClientFn` opens the socket, so one client type serves plain and TLS.
 
 ```ts
-export interface INetworkTCPClientProps<SocketClientOptions extends PlainConnectionOptions | TlsConnectionOptions, SocketClientType extends PlainSocketClient | TlsSocketClient> {
+export interface INetworkTCPClientProps<SocketClientOptions extends PlainConnectionOptions | TlsConnectionOptions, SocketClientType extends PlainSocketClient | TLSSocketClient> {
     identifier: string;
     scope?: string;
     options: SocketClientOptions;
@@ -1453,35 +1457,6 @@ Options for `RedisSentinelHelper`: connection props, lifecycle callbacks and an 
 
 ```ts
 export interface IRedisSentinelHelperOptions extends IRedisSentinelHelperProps, IRedisHelperCallbacks, IRedisModuleOption {
-}
-```
-
-Source: `packages/helpers/src/modules/redis/sentinel/types.ts`
-
-## `IRedisSentinelHelperProps`
-
-*interface*
-
-Connection settings for Redis behind Sentinel. Top-level `username` and `password` are the data nodes' (master and replica) credentials; everything Sentinel-specific is in `sentinel`. Precedence (low -> high): the helper defaults, `redisOptions`, then the first-class fields; an auth field left unset falls back to `redisOptions`.
-
-```ts
-export interface IRedisSentinelHelperProps extends IRedisCredentials {
-    name: string;
-    /** The monitored group, which side to read, the Sentinel processes' own credentials and their addresses. `username` and `password` here are the Sentinel processes' (ioredis `sentinelUsername`, `sentinelPassword`), never the data nodes'. */
-    sentinel: IRedisCredentials & {
-        /** The group name in sentinel.conf (`sentinel monitor <masterName> ...`). Maps to ioredis `name`. */
-        masterName: string;
-        /** Connect to the master or to a replica. @default RedisSentinelRoles.MASTER */
-        role?: TRedisSentinelRole;
-        nodes: IRedisNode[];
-    };
-    /** @default 0 */
-    database?: number;
-    /** @default true */
-    autoConnect?: boolean;
-    /** Reconnect attempts: `0` never reconnects, `-1` never gives up; any other value is refused. @default RedisDefaults.MAX_RETRY (5) */
-    maxRetry?: number;
-    redisOptions?: Partial<RedisOptions>;
 }
 ```
 

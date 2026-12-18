@@ -213,7 +213,7 @@ export class HTTPResponseReader {
       return text;
     }
 
-    return HTTPResponseReader.parseJson({ text, response, context });
+    return HTTPResponseReader.parseJSON({ text, response, context });
   }
 
   /**
@@ -247,7 +247,7 @@ export class HTTPResponseReader {
    * The body as JSON whatever its content type says, `null` for a 204 or an empty body: for a route that
    * answers JSON under a type a proxy rewrote. Errors as `readBody` does.
    */
-  static async readJson(opts: { response: Response; context: string }): Promise<TJSONValue> {
+  static async readJSON(opts: { response: Response; context: string }): Promise<TJSONValue> {
     const { response, context } = opts;
     const text = await HTTPResponseReader.readText({ response });
 
@@ -255,10 +255,10 @@ export class HTTPResponseReader {
       return null;
     }
 
-    return HTTPResponseReader.parseJson({ text, response, context });
+    return HTTPResponseReader.parseJSON({ text, response, context });
   }
 
-  private static parseJson(opts: {
+  private static parseJSON(opts: {
     text: string;
     response: Response;
     context: string;

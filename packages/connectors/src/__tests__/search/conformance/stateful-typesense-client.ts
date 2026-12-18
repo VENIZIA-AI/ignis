@@ -191,7 +191,7 @@ export class StatefulFakeTypesenseClient implements ITypesenseClientLike {
     create(schema: CollectionCreateSchema): Promise<CollectionSchema>;
     retrieve(): Promise<CollectionSchema[]>;
   };
-  collections(collectionName: string): ReturnType<StatefulFakeTypesenseClient['collectionApi']>;
+  collections(collectionName: string): ReturnType<StatefulFakeTypesenseClient['collectionAPI']>;
   collections(collectionName?: string): unknown {
     if (collectionName === undefined) {
       return {
@@ -209,13 +209,13 @@ export class StatefulFakeTypesenseClient implements ITypesenseClientLike {
       };
     }
 
-    return this.collectionApi(collectionName);
+    return this.collectionAPI(collectionName);
   }
 
-  private collectionApi(name: string) {
+  private collectionAPI(name: string) {
     const self = this;
 
-    const documentsApi = {
+    const documentsAPI = {
       /** Typesense's create is create-only: a duplicate id is a 409, not a replace. */
       async create(document: unknown) {
         const collection = self.requireCollection(name);
@@ -313,7 +313,7 @@ export class StatefulFakeTypesenseClient implements ITypesenseClientLike {
       },
     };
 
-    const documentApi = (documentId: string) => {
+    const documentAPI = (documentId: string) => {
       return {
         async retrieve() {
           const document = self.requireCollection(name).documents.get(documentId);
@@ -353,7 +353,7 @@ export class StatefulFakeTypesenseClient implements ITypesenseClientLike {
 
     return {
       documents: ((documentId?: string) => {
-        return documentId === undefined ? documentsApi : documentApi(documentId);
+        return documentId === undefined ? documentsAPI : documentAPI(documentId);
       }) as never,
 
       async retrieve() {

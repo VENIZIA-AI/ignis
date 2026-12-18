@@ -15,9 +15,9 @@ const readMember = (chunk: unknown, name: string): unknown => {
 
 /** Renders a Drizzle SQL fragment into `{ sql, params }` exactly as the driver would receive it. */
 const render = (fragment: unknown): { sql: string; params: unknown[] } => {
-  const getSql = readMember(fragment, 'getSQL');
+  const getSQL = readMember(fragment, 'getSQL');
   const query: unknown =
-    typeof getSql === 'function' ? Reflect.apply(getSql, fragment, []) : fragment;
+    typeof getSQL === 'function' ? Reflect.apply(getSQL, fragment, []) : fragment;
   const chunks = readMember(query, 'queryChunks');
 
   if (!Array.isArray(chunks)) {

@@ -21,10 +21,10 @@ export class UpdateBuilder extends RelationalUpdateBuilder {
    * bound parameter arrives as untyped text. Safe only because the base has already run every path
    * component through `JSONPath.validateComponents`, whose pattern admits no quote.
    */
-  protected override composeJsonSet(opts: { target: SQL; path: string[]; value: unknown }): SQL {
+  protected override composeJSONSet(opts: { target: SQL; path: string[]; value: unknown }): SQL {
     const { target, path, value } = opts;
 
-    const valueLiteral = sql.raw(this.serializeJsonValue(value));
+    const valueLiteral = sql.raw(this.serializeJSONValue(value));
 
     if (path.length === 1) {
       return sql`jsonb_set(${target}, ${this.toPathLiteral({ path })}, ${valueLiteral}, true)`;
@@ -61,7 +61,7 @@ export class UpdateBuilder extends RelationalUpdateBuilder {
   }
 
   /** Serializes a JavaScript value to a PostgreSQL JSONB literal. */
-  private serializeJsonValue(value: unknown): string {
+  private serializeJSONValue(value: unknown): string {
     if (value === null) {
       return "'null'::jsonb";
     }

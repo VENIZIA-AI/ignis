@@ -226,8 +226,8 @@ export class AuthenticateComponent extends BaseComponent {
       case JWKSModes.VERIFIER: {
         const verifierOpts = jwksOptions;
 
-        if (!verifierOpts.jwksUrl) {
-          throw getError({ message: '[defineJWKSAuth] jwksUrl is required for verifier mode' });
+        if (!verifierOpts.jwksURL) {
+          throw getError({ message: '[defineJWKSAuth] jwksURL is required for verifier mode' });
         }
 
         AbstractBearerTokenService.resolveClaimsConfig({
@@ -235,10 +235,10 @@ export class AuthenticateComponent extends BaseComponent {
           options: verifierOpts,
         });
 
-        JWKSURLPolicy.assertUrl({
+        JWKSURLPolicy.assertURL({
           scope: 'defineJWKSAuth',
-          label: 'jwksUrl',
-          url: verifierOpts.jwksUrl,
+          label: 'jwksURL',
+          url: verifierOpts.jwksURL,
           trusted: verifierOpts.jwks?.trusted,
         });
 
@@ -302,10 +302,10 @@ export class AuthenticateComponent extends BaseComponent {
     const callerEntries = Object.entries(serviceOptions.callers ?? {});
 
     for (const [caller, entry] of callerEntries) {
-      JWKSURLPolicy.assertUrl({
+      JWKSURLPolicy.assertURL({
         scope: 'defineServiceAuth',
-        label: `callers[${JSON.stringify(caller)}].jwksUrl`,
-        url: typeof entry === 'string' ? entry : entry.jwksUrl,
+        label: `callers[${JSON.stringify(caller)}].jwksURL`,
+        url: typeof entry === 'string' ? entry : entry.jwksURL,
         trusted: serviceOptions.jwks?.trusted,
       });
     }

@@ -8,7 +8,7 @@ describe('HTTPWire.toRequestBody', () => {
 
     expect(HTTPWire.toRequestBody({ body: 'text' })).toEqual({
       payload: 'text',
-      isJson: false,
+      isJSON: false,
       isFormData: false,
     });
     expect(HTTPWire.toRequestBody({ body: form })).toMatchObject({
@@ -27,7 +27,7 @@ describe('HTTPWire.toRequestBody', () => {
     expect(result).toEqual(new Uint8Array([1, 2]).buffer);
     expect(HTTPWire.toRequestBody({ body: { a: 1 } })).toEqual({
       payload: '{"a":1}',
-      isJson: true,
+      isJSON: true,
       isFormData: false,
     });
   });

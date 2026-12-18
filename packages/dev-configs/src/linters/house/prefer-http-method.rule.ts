@@ -15,7 +15,7 @@ class HTTPMethodSites {
 
   /** A property beside `method` that makes its object a route config or a request, not a table of method names. */
   static readonly REQUEST_KEYS: ReadonlySet<string> = new Set([
-    'baseUrl',
+    'baseURL',
     'body',
     'configs',
     'data',
@@ -36,7 +36,7 @@ class HTTPMethodSites {
   static readonly SENDERS: ReadonlySet<string> = new Set(['execute', 'request', 'send']);
 
   /** The properties that say where a request goes. */
-  static readonly TARGET_KEYS: ReadonlySet<string> = new Set(['baseUrl', 'path', 'paths', 'url']);
+  static readonly TARGET_KEYS: ReadonlySet<string> = new Set(['baseURL', 'path', 'paths', 'url']);
 
   /** HTTP clients that send a method as written: in a file that imports one, a request call is not the framework's. */
   static readonly FOREIGN_CLIENTS: ReadonlySet<string> = new Set([

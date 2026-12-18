@@ -404,7 +404,7 @@ export declare class GRPCRequestAdapter<RouteEnv extends Env = Env, RouteSchema 
     private close;
     private toAnswer;
     /**
-     * Runs the pre-built auth middlewares (`AbstractGRPCController.buildRpcMiddlewares`) in order. Each one must call
+     * Runs the pre-built auth middlewares (`AbstractGRPCController.buildRPCMiddlewares`) in order. Each one must call
      * `next()` to pass the call on; one that answers, or does neither, ends it.
      */
     private passMiddlewares;
@@ -412,7 +412,7 @@ export declare class GRPCRequestAdapter<RouteEnv extends Env = Env, RouteSchema 
      * ConnectRPC drops a handler whose name the service does not declare, and a handler of another kind than the service's
      * fails only when called: both are refused at boot.
      */
-    private assertDeclaredRpcs;
+    private assertDeclaredRPCs;
     private decoratorOf;
     /** Registers every RPC of the controller on the ConnectRPC router, each wrapped into ConnectRPC's `(request, context) => response`. */
     private registerService;
@@ -714,7 +714,7 @@ Every field is optional: a partially-filled binding falls back to the component 
 ```typescript
 import { APIReferenceBindingKeys, type BaseApplication, type IAPIReferenceOptions } from '@venizia/ignis';
 
-export const bindApiReference = (application: BaseApplication) => {
+export const bindAPIReference = (application: BaseApplication) => {
   application
     .bind({ key: APIReferenceBindingKeys.API_REFERENCE_OPTIONS })
     .toValue({ restOptions: { base: { path: '/docs' }, ui: { type: 'swagger' } } });
@@ -863,7 +863,7 @@ without that optional peer still type-checks and the real module can be passed i
 
 ```ts
 export interface IConnectNodeModule {
-    universalRequestFromNodeRequest(request: Http2ServerRequest, response: Http2ServerResponse, parsedJsonBody: undefined, contextValues: ContextValues): UniversalServerRequest;
+    universalRequestFromNodeRequest(request: Http2ServerRequest, response: Http2ServerResponse, parsedJSONBody: undefined, contextValues: ContextValues): UniversalServerRequest;
     universalResponseToNodeResponse(universalResponse: UniversalServerResponse, response: Http2ServerResponse): Promise<void>;
 }
 ```

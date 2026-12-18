@@ -16,21 +16,21 @@ export type TRouterFactory = <
  * constructed, so the registration precedes the first router. Not exported from the package.
  */
 export class RouterFactories {
-  private static openApi?: TRouterFactory;
+  private static openAPI?: TRouterFactory;
 
   /** Called once by the OpenAPI layer at module load. A second call replaces the first. */
-  static registerOpenApi(opts: { factory: TRouterFactory }): void {
-    this.openApi = opts.factory;
+  static registerOpenAPI(opts: { factory: TRouterFactory }): void {
+    this.openAPI = opts.factory;
   }
 
   /** A test seam: back to the plain-`Hono` default. */
   static reset(): void {
-    this.openApi = undefined;
+    this.openAPI = undefined;
   }
 
   /** True once the OpenAPI layer registered itself, i.e. `create` builds an `OpenAPIHono`. */
-  static isOpenApiRegistered(): boolean {
-    return this.openApi !== undefined;
+  static isOpenAPIRegistered(): boolean {
+    return this.openAPI !== undefined;
   }
 
   private static createPlain<
@@ -44,7 +44,7 @@ export class RouterFactories {
   static create<AppEnv extends Env, AppSchema extends Schema, BasePath extends string>(opts: {
     strict: boolean;
   }): Hono<AppEnv, AppSchema, BasePath> {
-    const factory: TRouterFactory = this.openApi ?? RouterFactories.createPlain;
+    const factory: TRouterFactory = this.openAPI ?? RouterFactories.createPlain;
 
     return factory<AppEnv, AppSchema, BasePath>({ strict: opts.strict });
   }

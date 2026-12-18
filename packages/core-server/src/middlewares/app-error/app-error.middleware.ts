@@ -31,16 +31,16 @@ export class AppErrorMiddleware extends BaseAppErrorMiddleware {
         ((formatOpts) => {
           return ErrorPrettier.format(formatOpts);
         }),
-      logUrl:
-        opts?.logUrl ??
+      logURL:
+        opts?.logURL ??
         ((urlOpts) => {
-          return AppErrorMiddleware.readCallUrl(urlOpts);
+          return AppErrorMiddleware.readCallURL(urlOpts);
         }),
     });
   }
 
   /** The host is whatever the caller sent: it is bounded, cleaned, and used in the log line only. */
-  private static readCallUrl(opts: { context: Context }): string {
+  private static readCallURL(opts: { context: Context }): string {
     const { context } = opts;
 
     if (!GRPCNativeCallStore.read({ env: context.env })) {

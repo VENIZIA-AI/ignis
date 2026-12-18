@@ -107,9 +107,9 @@ export class MailMessage {
   static assertText(opts: { message: IMailMessage }): void {
     const { text, html } = opts.message;
     const isTextValid = text === undefined || text === null || typeof text === 'string';
-    const isHtmlValid = html === undefined || html === null || typeof html === 'string';
+    const isHTMLValid = html === undefined || html === null || typeof html === 'string';
 
-    if (isTextValid && isHtmlValid) {
+    if (isTextValid && isHTMLValid) {
       return;
     }
 

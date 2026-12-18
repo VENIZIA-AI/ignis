@@ -4,7 +4,7 @@ import { controller, CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis';
 const BASE_PATH = '/articles';
 
 /** Generates GET /count, GET /, GET /find-one, GET /:id, POST /, PATCH /:id, PATCH /, DELETE /:id, DELETE /. */
-const BaseCrudController = CRUDControllerFactory.build({
+const BaseCRUDController = CRUDControllerFactory.build({
   repository: ArticleRepository,
   routes: {
     ...CRUDRoutes.READ,
@@ -17,4 +17,4 @@ const BaseCrudController = CRUDControllerFactory.build({
 });
 
 @controller({ path: BASE_PATH })
-export class ArticleController extends BaseCrudController {}
+export class ArticleController extends BaseCRUDController {}

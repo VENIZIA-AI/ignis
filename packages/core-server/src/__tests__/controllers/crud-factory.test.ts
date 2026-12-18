@@ -15,7 +15,7 @@ import {
 import type { TAnyObjectSchema, TCRUDRoutes } from '@venizia/ignis-kernel';
 import { z } from '@hono/zod-openapi';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { fakeCrudRepository } from './fixtures';
+import { fakeCRUDRepository } from './fixtures';
 
 class CRUDFactoryDataSource extends BasePostgresDataSource<{}> {
   configure(): void {
@@ -66,7 +66,7 @@ const mountedRoutes = (opts: { router: { routes: Array<{ method: string; path: s
 
 describe('CRUDControllerFactory.build - generated routes', () => {
   test('mounts the nine CRUD routes, with /count and /find-one ahead of the /:id param route', async () => {
-    const AccountCrudController = CRUDControllerFactory.build({
+    const AccountCRUDController = CRUDControllerFactory.build({
       repository: CRUDFactoryAccountRepository,
       routes: {
         ...CRUDRoutes.READ,
@@ -79,10 +79,10 @@ describe('CRUDControllerFactory.build - generated routes', () => {
     });
 
     @controller({ path: '/accounts' })
-    class AccountController extends AccountCrudController {}
+    class AccountController extends AccountCRUDController {}
 
     const restController = new AccountController(
-      fakeCrudRepository({ repository: CRUDFactoryAccountRepository, records: [] }),
+      fakeCRUDRepository({ repository: CRUDFactoryAccountRepository, records: [] }),
     );
     await restController.configure();
 
@@ -108,16 +108,16 @@ describe('CRUDControllerFactory.build - generated routes', () => {
   });
 
   test('CRUDRoutes.READ registers only the four read routes', async () => {
-    const ReadCrudController = CRUDControllerFactory.build({
+    const ReadCRUDController = CRUDControllerFactory.build({
       repository: CRUDFactoryAccountRepository,
       routes: CRUDRoutes.READ,
     });
 
     @controller({ path: '/accounts' })
-    class ReadController extends ReadCrudController {}
+    class ReadController extends ReadCRUDController {}
 
     const restController = new ReadController(
-      fakeCrudRepository({ repository: CRUDFactoryAccountRepository, records: [] }),
+      fakeCRUDRepository({ repository: CRUDFactoryAccountRepository, records: [] }),
     );
     await restController.configure();
 
@@ -127,16 +127,16 @@ describe('CRUDControllerFactory.build - generated routes', () => {
   });
 
   test('a listed route exists and an unlisted one does not', async () => {
-    const ListedCrudController = CRUDControllerFactory.build({
+    const ListedCRUDController = CRUDControllerFactory.build({
       repository: CRUDFactoryAccountRepository,
       routes: { count: true, create: true },
     });
 
     @controller({ path: '/accounts' })
-    class ListedController extends ListedCrudController {}
+    class ListedController extends ListedCRUDController {}
 
     const restController = new ListedController(
-      fakeCrudRepository({ repository: CRUDFactoryAccountRepository, records: [] }),
+      fakeCRUDRepository({ repository: CRUDFactoryAccountRepository, records: [] }),
     );
     await restController.configure();
 
@@ -146,15 +146,15 @@ describe('CRUDControllerFactory.build - generated routes', () => {
   });
 
   test('no routes map mounts no route', async () => {
-    const BareCrudController = CRUDControllerFactory.build({
+    const BareCRUDController = CRUDControllerFactory.build({
       repository: CRUDFactoryAccountRepository,
     });
 
     @controller({ path: '/accounts' })
-    class BareController extends BareCrudController {}
+    class BareController extends BareCRUDController {}
 
     const restController = new BareController(
-      fakeCrudRepository({ repository: CRUDFactoryAccountRepository, records: [] }),
+      fakeCRUDRepository({ repository: CRUDFactoryAccountRepository, records: [] }),
     );
     await restController.configure();
 
@@ -164,28 +164,28 @@ describe('CRUDControllerFactory.build - generated routes', () => {
   test('defining the controller twice for one repository yields independent classes and routers', async () => {
     const routes = { count: true, create: true } satisfies TCRUDRoutes;
 
-    const FirstCrudController = CRUDControllerFactory.build({
+    const FirstCRUDController = CRUDControllerFactory.build({
       repository: CRUDFactoryAccountRepository,
       routes,
     });
-    const SecondCrudController = CRUDControllerFactory.build({
+    const SecondCRUDController = CRUDControllerFactory.build({
       repository: CRUDFactoryAccountRepository,
       routes,
     });
 
-    expect(FirstCrudController).not.toBe(SecondCrudController);
+    expect(FirstCRUDController).not.toBe(SecondCRUDController);
 
     @controller({ path: '/accounts' })
-    class FirstController extends FirstCrudController {}
+    class FirstController extends FirstCRUDController {}
 
     @controller({ path: '/accounts' })
-    class SecondController extends SecondCrudController {}
+    class SecondController extends SecondCRUDController {}
 
     const first = new FirstController(
-      fakeCrudRepository({ repository: CRUDFactoryAccountRepository, records: [] }),
+      fakeCRUDRepository({ repository: CRUDFactoryAccountRepository, records: [] }),
     );
     const second = new SecondController(
-      fakeCrudRepository({ repository: CRUDFactoryAccountRepository, records: [] }),
+      fakeCRUDRepository({ repository: CRUDFactoryAccountRepository, records: [] }),
     );
     await first.configure();
     await second.configure();
@@ -200,16 +200,16 @@ describe('CRUDControllerFactory.build - generated routes', () => {
 
 describe('CRUDControllerFactory.build - request schemas', () => {
   test('GET /:id accepts a numeric id from the path (params arrive as strings)', async () => {
-    const AccountCrudController = CRUDControllerFactory.build({
+    const AccountCRUDController = CRUDControllerFactory.build({
       repository: CRUDFactoryAccountRepository,
       routes: { findById: true },
     });
 
     @controller({ path: '/accounts' })
-    class AccountController extends AccountCrudController {}
+    class AccountController extends AccountCRUDController {}
 
     const restController = new AccountController(
-      fakeCrudRepository({
+      fakeCRUDRepository({
         repository: CRUDFactoryAccountRepository,
         records: [{ id: 7, email: 'a@b.c' }],
       }),
@@ -225,16 +225,16 @@ describe('CRUDControllerFactory.build - request schemas', () => {
   });
 
   test('GET /:id accepts a string id when the entity id is text', async () => {
-    const DocumentCrudController = CRUDControllerFactory.build({
+    const DocumentCRUDController = CRUDControllerFactory.build({
       repository: CRUDFactoryDocumentRepository,
       routes: { findById: true },
     });
 
     @controller({ path: '/documents' })
-    class DocumentController extends DocumentCrudController {}
+    class DocumentController extends DocumentCRUDController {}
 
     const restController = new DocumentController(
-      fakeCrudRepository({
+      fakeCRUDRepository({
         repository: CRUDFactoryDocumentRepository,
         records: [{ id: 'doc-1', title: 'x' }],
       }),
@@ -254,16 +254,16 @@ describe('CRUDControllerFactory.build - request schemas', () => {
       id: z.string().openapi({ param: { name: 'id', in: 'path' } }),
     });
 
-    const OverriddenCrudController = CRUDControllerFactory.build({
+    const OverriddenCRUDController = CRUDControllerFactory.build({
       repository: CRUDFactoryAccountRepository,
       routes: { findById: { request: { params: paramsSchema } } },
     });
 
     @controller({ path: '/accounts' })
-    class OverriddenController extends OverriddenCrudController {}
+    class OverriddenController extends OverriddenCRUDController {}
 
     const restController = new OverriddenController(
-      fakeCrudRepository({
+      fakeCRUDRepository({
         repository: CRUDFactoryAccountRepository,
         records: [{ id: 'ext-1', email: 'a@b.c' }],
       }),
@@ -279,28 +279,28 @@ describe('CRUDControllerFactory.build - request schemas', () => {
   });
 
   test('the count route honors isStrict.requestSchema for its where param', async () => {
-    const StrictCrudController = CRUDControllerFactory.build({
+    const StrictCRUDController = CRUDControllerFactory.build({
       repository: CRUDFactoryAccountRepository,
       isStrict: { path: true, requestSchema: true },
       routes: { count: true },
     });
-    const LooseCrudController = CRUDControllerFactory.build({
+    const LooseCRUDController = CRUDControllerFactory.build({
       repository: CRUDFactoryAccountRepository,
       isStrict: { path: true, requestSchema: false },
       routes: { count: true },
     });
 
     @controller({ path: '/accounts' })
-    class StrictController extends StrictCrudController {}
+    class StrictController extends StrictCRUDController {}
 
     @controller({ path: '/accounts' })
-    class LooseController extends LooseCrudController {}
+    class LooseController extends LooseCRUDController {}
 
     const strict = new StrictController(
-      fakeCrudRepository({ repository: CRUDFactoryAccountRepository, records: [] }),
+      fakeCRUDRepository({ repository: CRUDFactoryAccountRepository, records: [] }),
     );
     const loose = new LooseController(
-      fakeCrudRepository({ repository: CRUDFactoryAccountRepository, records: [] }),
+      fakeCRUDRepository({ repository: CRUDFactoryAccountRepository, records: [] }),
     );
     await strict.configure();
     await loose.configure();
@@ -329,7 +329,7 @@ describe('CRUDControllerFactory.build - bulk where in the query or the body', ()
   const buildBulkController = async () => {
     const calls: Array<{ verb: string; where: unknown; data?: unknown }> = [];
     const recordingRepository = Object.assign(
-      fakeCrudRepository({ repository: CRUDFactoryAccountRepository, records: [] }),
+      fakeCRUDRepository({ repository: CRUDFactoryAccountRepository, records: [] }),
       {
         updateBy: async (updateOpts: { where: unknown; data: unknown }) => {
           calls.push({ verb: 'updateBy', where: updateOpts.where, data: updateOpts.data });
@@ -344,13 +344,13 @@ describe('CRUDControllerFactory.build - bulk where in the query or the body', ()
       },
     );
 
-    const BulkCrudController = CRUDControllerFactory.build({
+    const BulkCRUDController = CRUDControllerFactory.build({
       repository: CRUDFactoryAccountRepository,
       routes: { updateBy: true, deleteBy: true },
     });
 
     @controller({ path: '/accounts' })
-    class BulkController extends BulkCrudController {}
+    class BulkController extends BulkCRUDController {}
 
     const restController = new BulkController(recordingRepository);
     await restController.configure();

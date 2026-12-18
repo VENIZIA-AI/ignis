@@ -92,7 +92,7 @@ describe('BFFFetchBridge.install', () => {
    * disturbed on `new Request(original)` (`bodyUsed` flips to `true`, `text()` then throws
    * "body stream already read"), while Bun leaves it readable - so this assertion passes under the
    * test runner whichever way the bridge resolves the URL. The browser is where the difference
-   * bites, and `resolveRequestUrl` is what avoids it there.
+   * bites, and `resolveRequestURL` is what avoids it there.
    */
   test('a passed-through Request keeps a readable body', async () => {
     const { transport } = createRecordingTransport();

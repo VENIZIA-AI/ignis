@@ -40,13 +40,13 @@ class VariantSearchRepository extends DefaultSearchRepository<
   TSearchDocument<ISearchCollectionDefinition>
 > {}
 
-const VariantCrudController = CRUDControllerFactory.build({
+const VariantCRUDController = CRUDControllerFactory.build({
   repository: VariantSearchRepository,
   routes: { ...CRUDRoutes.READ, create: true, updateById: true },
 });
 
 @controller({ path: '/variants' })
-class VariantController extends VariantCrudController {}
+class VariantController extends VariantCRUDController {}
 
 const openRoutes = async () => {
   const dataSource = new VariantSearchDataSource({ name: 'crud-body-search-ds', config: {} });

@@ -62,10 +62,10 @@ type TDatabaseClientError = ReturnType<typeof DatabaseErrorHandler.isDatabaseCli
  *
  * Redaction is not optional here. This runs on `extra`, which is whatever a throw site chose to
  * attach - `getError({ extra: { apiKey } })` is a shape applications write - and in a Worker this
- * fragment lands in the browser console. `toJsonSafe` masks secret-shaped keys; a hand-rolled
+ * fragment lands in the browser console. `toJSONSafe` masks secret-shaped keys; a hand-rolled
  * `JSON.stringify` does not, and the server path has always redacted.
  *
- * The BigInt replacer stays: `toJsonSafe` leaves BigInt intact and `JSON.stringify` refuses it, so
+ * The BigInt replacer stays: `toJSONSafe` leaves BigInt intact and `JSON.stringify` refuses it, so
  * without this a single BigInt would collapse the whole fragment to the marker below. Anything else
  * it refuses yields that marker rather than a throw - this is the last-resort error handler, where a
  * throw turns a handled failure into an unhandled one.
@@ -77,7 +77,7 @@ const renderValue = (opts: { value: unknown }): string => {
     return value;
   }
 
-  const safe = Redact.toJsonSafe({ value });
+  const safe = Redact.toJSONSafe({ value });
 
   try {
     return JSON.stringify(safe) ?? String(value);
@@ -127,7 +127,7 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
 
   /** Replaces {@link renderErrorForLog} - `@venizia/ignis` passes `ErrorPrettier`, which reaches `node:util` and so cannot live here. */
   private readonly formatErrorOverride?: TErrorLogFormatter;
-  private readonly logUrlOverride?: TErrorLogURLReader;
+  private readonly logURLOverride?: TErrorLogURLReader;
 
   constructor(opts?: {
     logger?: ILogger;
@@ -137,7 +137,7 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
     environment?: () => string | undefined;
     formatError?: TErrorLogFormatter;
     /** @internal The URL a log line names; the request's own without it. */
-    logUrl?: TErrorLogURLReader;
+    logURL?: TErrorLogURLReader;
   }) {
     // `new.target`, not a literal: a subclass logs under its own name, so `@venizia/ignis`'s
     // `AppErrorMiddleware` keeps the scope it has always logged under.
@@ -148,7 +148,7 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
     this.unexpectedStackFrames = opts?.unexpectedStackFrames ?? DEFAULT_UNEXPECTED_STACK_FRAMES;
     this.environment = opts?.environment;
     this.formatErrorOverride = opts?.formatError;
-    this.logUrlOverride = opts?.logUrl;
+    this.logURLOverride = opts?.logURL;
 
     if (opts?.logger) {
       this.logger = opts.logger;
@@ -252,7 +252,7 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
           env,
           context.req.path,
           context.req.method,
-          this.readLogUrl({ context }),
+          this.readLogURL({ context }),
           this.formatError({ error }),
         );
       } else {
@@ -459,8 +459,8 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
   }
 
   /** The URL a log line names. */
-  private readLogUrl(opts: { context: Context }): string {
-    return this.logUrlOverride?.(opts) ?? opts.context.req.url;
+  private readLogURL(opts: { context: Context }): string {
+    return this.logURLOverride?.(opts) ?? opts.context.req.url;
   }
 
   /** The one place a thrown error reaches the log - called once the status is known, so it carries it. */
@@ -480,7 +480,7 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
       requestId,
       statusCode,
       context.req.method,
-      this.readLogUrl({ context }),
+      this.readLogURL({ context }),
       this.formatError({
         error,
         // The default code means "no code" - logging it on every error would be a noise line.
@@ -542,7 +542,7 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
       return this.pickCorrelationIds({ extra: error.extra });
     }
 
-    const safe = Redact.toJsonSafe({ value: error.extra, force: isProduction });
+    const safe = Redact.toJSONSafe({ value: error.extra, force: isProduction });
 
     // A value `context.json` would refuse (a BigInt) becomes text here, so the authored status survives it.
     try {

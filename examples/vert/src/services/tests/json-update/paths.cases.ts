@@ -59,7 +59,7 @@ export class PathsCases extends BaseTestCases {
   // ----------------------------------------------------------------
   // CASE 2: Simple JSON path update
   // ----------------------------------------------------------------
-  async case2UpdateByIdSimpleJsonPath(): Promise<void> {
+  async case2UpdateByIdSimpleJSONPath(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 2] Simple JSON path: jValue.theme');
 
@@ -111,7 +111,7 @@ export class PathsCases extends BaseTestCases {
   // ----------------------------------------------------------------
   // CASE 3: Nested JSON path update
   // ----------------------------------------------------------------
-  async case3UpdateByIdNestedJsonPath(): Promise<void> {
+  async case3UpdateByIdNestedJSONPath(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 3] Nested JSON path: jValue.settings.display.fontSize');
 

@@ -27,7 +27,7 @@ const DEFAULT_API_REFERENCE_OPTIONS: IAPIReferenceOptions = {
 };
 
 /** Joins rest path segments into a single absolute path (no empty or duplicated separators). */
-const joinRestPath = (segments: Array<string | undefined>): string => {
+const joinRESTPath = (segments: Array<string | undefined>): string => {
   const joined = segments
     .filter((segment): segment is string => {
       return Boolean(segment);
@@ -74,11 +74,11 @@ export class APIReferenceComponent extends BaseComponent {
       isOptional: true,
     });
 
-    const defaultRestOptions = DEFAULT_API_REFERENCE_OPTIONS.restOptions!;
+    const defaultRESTOptions = DEFAULT_API_REFERENCE_OPTIONS.restOptions!;
     const restOptions = {
-      base: { ...defaultRestOptions.base, ...boundOptions?.restOptions?.base },
-      doc: { ...defaultRestOptions.doc, ...boundOptions?.restOptions?.doc },
-      ui: { ...defaultRestOptions.ui, ...boundOptions?.restOptions?.ui },
+      base: { ...defaultRESTOptions.base, ...boundOptions?.restOptions?.base },
+      doc: { ...defaultRESTOptions.doc, ...boundOptions?.restOptions?.doc },
+      ui: { ...defaultRESTOptions.ui, ...boundOptions?.restOptions?.ui },
     };
 
     // A fresh explorer object per application: mutating the bound one (or the module default) leaks this application's info/servers into every later application in the process.
@@ -107,8 +107,8 @@ export class APIReferenceComponent extends BaseComponent {
       ];
     }
 
-    const docPath = joinRestPath([restOptions.base.path, restOptions.doc.path]);
-    const uiPath = joinRestPath([restOptions.base.path, restOptions.ui.path]);
+    const docPath = joinRESTPath([restOptions.base.path, restOptions.doc.path]);
+    const uiPath = joinRESTPath([restOptions.base.path, restOptions.ui.path]);
 
     rootRouter.doc(docPath, {
       ...explorer,
@@ -130,7 +130,7 @@ export class APIReferenceComponent extends BaseComponent {
       uiProviderFactory.register({ type: uiType });
     }
 
-    const docUrl = joinRestPath([configs.path.base, docPath]);
+    const docURL = joinRESTPath([configs.path.base, docPath]);
     const uiProvider = uiProviderFactory.getProvider({ type: uiType });
 
     rootRouter.get(uiPath, async (context: Context, next: Next) => {
@@ -138,7 +138,7 @@ export class APIReferenceComponent extends BaseComponent {
         context,
         {
           title: appInfo.name,
-          url: docUrl,
+          url: docURL,
           ...(boundOptions?.uiConfig ?? {}),
         },
         next,

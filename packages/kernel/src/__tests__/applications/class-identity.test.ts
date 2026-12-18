@@ -224,7 +224,7 @@ class IdentityModel extends AbstractEntity {
 
 describe('@repository injects its datasource by the class, so a pinned key survives a renamed class', () => {
   test('a pinned datasource named zz is injected with no @inject on the repository', async () => {
-    @datasource({ binding: { namespace: BindingNamespaces.DATASOURCE, key: 'ApiDataSource' } })
+    @datasource({ binding: { namespace: BindingNamespaces.DATASOURCE, key: 'APIDataSource' } })
     class zz extends AbstractDataSource {
       constructor() {
         super({ scope: 'zz' });
@@ -246,7 +246,7 @@ describe('@repository injects its datasource by the class, so a pinned key survi
 
     expect(
       application.isBound({
-        key: BindingKey.build<unknown>({ key: 'datasources.ApiDataSource' }),
+        key: BindingKey.build<unknown>({ key: 'datasources.APIDataSource' }),
       }),
     ).toBe(true);
     expect(resolved.dataSource).toBeInstanceOf(zz);
@@ -268,7 +268,7 @@ describe('@repository injects its datasource by the class, so a pinned key survi
 
     const application = buildApplication();
     application.dataSource(zz, {
-      binding: { namespace: BindingNamespaces.DATASOURCE, key: 'ApiDataSource' },
+      binding: { namespace: BindingNamespaces.DATASOURCE, key: 'APIDataSource' },
     });
     application.repository(ww);
 

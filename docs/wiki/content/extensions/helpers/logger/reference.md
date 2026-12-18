@@ -16,7 +16,7 @@ Several functions on this page moved into classes. The old function names are re
 | `resolveLoggerColorize(opts)` | `LoggerConfig.resolveColorize(opts)` |
 | `formatLogMessage(opts)` | `LogFormat.message(opts)` |
 | `defineCustomLogger(opts)` | `WinstonLoggerFactory.defineCustomLogger(opts)` |
-| `defineJsonLoggerFormatter(opts)`, `defineLogFormatter(opts)`, `definePrettyLoggerFormatter(opts)` | `WinstonFormatFactory.json(opts)`, `.log(opts)`, `.pretty(opts)` |
+| `defineJSONLoggerFormatter(opts)`, `defineLogFormatter(opts)`, `definePrettyLoggerFormatter(opts)` | `WinstonFormatFactory.json(opts)`, `.log(opts)`, `.pretty(opts)` |
 | `resolveDefaultTransportOptions()` | `WinstonLoggerFactory.resolveDefaultTransportOptions()` |
 | `deepSplat()` | `WinstonFormatFactory.deepSplat()` |
 | `ApplicationLogger.get('scope')`, `.get({ scope: 'scope' })` | `LoggerFactory.getLogger(['scope'])`; `ApplicationLogger` is removed |

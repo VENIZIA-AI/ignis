@@ -99,13 +99,13 @@ class FakeSESClient {
 }
 
 // The seam is invoked from the base constructor, before subclass fields exist, so the double to hand back is parked in module scope and picked up by the override.
-let nextSmtpTransporter: FakeSMTPTransporter;
+let nextSMTPTransporter: FakeSMTPTransporter;
 let nextMailgunClient: FakeMailgunMessagesClient;
-let nextSesClient: FakeSESClient;
+let nextSESClient: FakeSESClient;
 
 class TestableNodemailerTransport extends NodemailerTransportHelper {
   protected override buildTransporter(): INodemailerTransporter {
-    return nextSmtpTransporter;
+    return nextSMTPTransporter;
   }
 }
 
@@ -118,7 +118,7 @@ class TestableMailgunTransport extends MailgunTransportHelper {
 class TestableAmazonSESTransport extends AmazonSESTransportHelper {
   protected override buildClient(): TAmazonSESClient {
     return {
-      client: nextSesClient,
+      client: nextSESClient,
       SendEmailCommand: FakeSendEmailCommand,
       GetAccountCommand: FakeGetAccountCommand,
     };
@@ -126,10 +126,10 @@ class TestableAmazonSESTransport extends AmazonSESTransportHelper {
 }
 
 const buildNodemailerTransport = (behaviour?: { sendError?: Error; verifyError?: Error }) => {
-  nextSmtpTransporter = new FakeSMTPTransporter(behaviour ?? {});
+  nextSMTPTransporter = new FakeSMTPTransporter(behaviour ?? {});
   const helper = new TestableNodemailerTransport({ config: { host: 'localhost', port: 1025 } });
 
-  return { helper, fakeTransporter: nextSmtpTransporter };
+  return { helper, fakeTransporter: nextSMTPTransporter };
 };
 
 const buildMailgunTransport = (behaviour?: { createError?: Error }) => {
@@ -141,11 +141,11 @@ const buildMailgunTransport = (behaviour?: { createError?: Error }) => {
   return { helper, fakeClient: nextMailgunClient };
 };
 
-const buildSesTransport = (behaviour?: { sendError?: Error; sendingEnabled?: boolean }) => {
-  nextSesClient = new FakeSESClient(behaviour ?? {});
+const buildSESTransport = (behaviour?: { sendError?: Error; sendingEnabled?: boolean }) => {
+  nextSESClient = new FakeSESClient(behaviour ?? {});
   const helper = new TestableAmazonSESTransport({ config: { region: 'us-east-1' } });
 
-  return { helper, fakeClient: nextSesClient };
+  return { helper, fakeClient: nextSESClient };
 };
 
 describe('MailgunTransportHelper - configuration', () => {
@@ -291,7 +291,7 @@ describe('NodemailerTransportHelper', () => {
 
 describe('AmazonSESTransportHelper - configuration', () => {
   test('a missing region fails at CONFIGURE time, not at the first send', async () => {
-    nextSesClient = new FakeSESClient();
+    nextSESClient = new FakeSESClient();
 
     const error = await catchApplicationError(() => {
       return new TestableAmazonSESTransport({ config: wrongShape({}) });
@@ -302,7 +302,7 @@ describe('AmazonSESTransportHelper - configuration', () => {
   });
 
   test('the configuration error never echoes credentials back', async () => {
-    nextSesClient = new FakeSESClient();
+    nextSESClient = new FakeSESClient();
 
     const error = await catchApplicationError(() => {
       return new TestableAmazonSESTransport({
@@ -320,7 +320,7 @@ describe('AmazonSESTransportHelper - configuration', () => {
 
 describe('AmazonSESTransportHelper - send', () => {
   test('maps recipients and reply-to onto the SendEmailCommand, using a real raw MIME body', async () => {
-    const { helper, fakeClient } = buildSesTransport();
+    const { helper, fakeClient } = buildSESTransport();
 
     const result = await helper.send({
       from: 'sender@example.com',
@@ -356,7 +356,7 @@ describe('AmazonSESTransportHelper - send', () => {
   });
 
   test('embeds an attachment as a base64-encoded MIME part, with no nodemailer peer installed', async () => {
-    const { helper, fakeClient } = buildSesTransport();
+    const { helper, fakeClient } = buildSESTransport();
 
     const result = await helper.send({
       to: 'a@b.com',
@@ -375,7 +375,7 @@ describe('AmazonSESTransportHelper - send', () => {
   });
 
   test('a comma-separated `to` string becomes multiple SES recipients, not one malformed address', async () => {
-    const { helper, fakeClient } = buildSesTransport();
+    const { helper, fakeClient } = buildSESTransport();
 
     const result = await helper.send({
       to: 'a@b.com, b@b.com',
@@ -389,7 +389,7 @@ describe('AmazonSESTransportHelper - send', () => {
   });
 
   test('a non-ASCII display name is RFC 2047 encoded, the address itself stays ASCII', async () => {
-    const { helper, fakeClient } = buildSesTransport();
+    const { helper, fakeClient } = buildSESTransport();
 
     const result = await helper.send({
       from: '"Nguyễn Văn A" <no-reply@example.com>',
@@ -419,7 +419,7 @@ describe('AmazonSESTransportHelper - send', () => {
   });
 
   test('a long non-ASCII subject splits into multiple encoded-words without cutting a character in half', async () => {
-    const { helper, fakeClient } = buildSesTransport();
+    const { helper, fakeClient } = buildSESTransport();
     // 30 four-byte code points (120 UTF-8 bytes) forces at least 3 encoded-words at 45 bytes per
     // chunk - if a chunk boundary lands mid-character, decoding that chunk alone yields a
     // replacement character (U+FFFD) instead of the original emoji.
@@ -444,7 +444,7 @@ describe('AmazonSESTransportHelper - send', () => {
   });
 
   test('a long recipient list is folded so no physical line exceeds the SES 1000-byte cap', async () => {
-    const { helper, fakeClient } = buildSesTransport();
+    const { helper, fakeClient } = buildSESTransport();
     const recipients = Array.from({ length: 50 }, (_, index) => {
       return `recipient${index}@example.com`;
     });
@@ -466,7 +466,7 @@ describe('AmazonSESTransportHelper - send', () => {
   });
 
   test('a single recipient address with no natural break point is never split mid-address by folding', async () => {
-    const { helper, fakeClient } = buildSesTransport();
+    const { helper, fakeClient } = buildSESTransport();
     // 133 characters, no space anywhere - long enough to force a fold decision but with no
     // natural break point, unlike a comma-separated list. Folding must leave this on one
     // physical line rather than force a break through the middle of an atomic address.
@@ -489,7 +489,7 @@ describe('AmazonSESTransportHelper - send', () => {
   });
 
   test('an inline `cid` attachment nests under multipart/related, not multipart/mixed, so mail clients render it inline', async () => {
-    const { helper, fakeClient } = buildSesTransport();
+    const { helper, fakeClient } = buildSESTransport();
 
     const result = await helper.send({
       to: 'a@b.com',
@@ -510,7 +510,7 @@ describe('AmazonSESTransportHelper - send', () => {
   });
 
   test('a regular attachment alongside an inline `cid` attachment keeps mixed and related separate', async () => {
-    const { helper, fakeClient } = buildSesTransport();
+    const { helper, fakeClient } = buildSESTransport();
 
     const result = await helper.send({
       to: 'a@b.com',
@@ -532,7 +532,7 @@ describe('AmazonSESTransportHelper - send', () => {
   });
 
   test('an attachment declared `encoding: "base64"` is not encoded a second time', async () => {
-    const { helper, fakeClient } = buildSesTransport();
+    const { helper, fakeClient } = buildSESTransport();
     const originalBytes = Buffer.from('Hello World!', 'utf-8');
     const preEncoded = originalBytes.toString('base64');
 
@@ -561,7 +561,7 @@ describe('AmazonSESTransportHelper - send', () => {
   });
 
   test('a provider failure is reported as a failed result, not thrown', async () => {
-    const { helper } = buildSesTransport({ sendError: new Error('MessageRejected') });
+    const { helper } = buildSESTransport({ sendError: new Error('MessageRejected') });
 
     const result = await helper.send({ to: 'a@b.com', subject: 'Hi', text: 'body' });
 
@@ -573,7 +573,7 @@ describe('AmazonSESTransportHelper - send', () => {
 describe('AmazonSESTransportHelper - header injection defense', () => {
   /** Negative control: a well-formed bcc still sends, and still never appears as a header. */
   test('a valid bcc reaches BccAddresses and no Bcc header is written', async () => {
-    const { helper, fakeClient } = buildSesTransport();
+    const { helper, fakeClient } = buildSESTransport();
 
     const result = await helper.send({
       to: 'a@b.com',
@@ -589,7 +589,7 @@ describe('AmazonSESTransportHelper - header injection defense', () => {
   });
 
   test('a CRLF smuggled into an attachment filename is rejected', async () => {
-    const { helper } = buildSesTransport();
+    const { helper } = buildSESTransport();
 
     const result = await helper.send({
       to: 'a@b.com',
@@ -609,7 +609,7 @@ describe('AmazonSESTransportHelper - header injection defense', () => {
   });
 
   test('a legitimate reply-to address with no control characters still sends', async () => {
-    const { helper, fakeClient } = buildSesTransport();
+    const { helper, fakeClient } = buildSESTransport();
 
     const result = await helper.send({
       to: 'a@b.com',
@@ -625,21 +625,21 @@ describe('AmazonSESTransportHelper - header injection defense', () => {
 
 describe('AmazonSESTransportHelper - verify and close', () => {
   test('an enabled sending account verifies true', async () => {
-    const { helper } = buildSesTransport({ sendingEnabled: true });
+    const { helper } = buildSESTransport({ sendingEnabled: true });
 
     const result = await helper.verify();
     expect(result).toBe(true);
   });
 
   test('a disabled sending account verifies false', async () => {
-    const { helper } = buildSesTransport({ sendingEnabled: false });
+    const { helper } = buildSESTransport({ sendingEnabled: false });
 
     const result = await helper.verify();
     expect(result).toBe(false);
   });
 
   test('a failed verification resolves false instead of throwing', async () => {
-    const { helper, fakeClient } = buildSesTransport();
+    const { helper, fakeClient } = buildSESTransport();
 
     fakeClient.send = async () => {
       throw new Error('AccessDenied');
@@ -650,7 +650,7 @@ describe('AmazonSESTransportHelper - verify and close', () => {
   });
 
   test('close() releases the underlying client', async () => {
-    const { helper, fakeClient } = buildSesTransport();
+    const { helper, fakeClient } = buildSESTransport();
 
     await helper.close();
     expect(fakeClient.destroyed).toBe(true);

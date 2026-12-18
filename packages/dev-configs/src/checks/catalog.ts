@@ -75,8 +75,8 @@ export class CatalogCheck {
   static async find(opts: ICatalogOptions = {}): Promise<ICatalogReport> {
     const { root = process.cwd(), globs = [], presetPrefix, pinned = [] } = opts;
     const result = await Bun.file(join(root, 'package.json')).text();
-    const rootJson: IManifest = JSON.parse(result);
-    const catalog: Record<string, string> = rootJson.workspaces?.catalog ?? {};
+    const rootJSON: IManifest = JSON.parse(result);
+    const catalog: Record<string, string> = rootJSON.workspaces?.catalog ?? {};
 
     if (Object.keys(catalog).length === 0) {
       return { problems: [], entries: 0, referenced: 0, noCatalog: true };

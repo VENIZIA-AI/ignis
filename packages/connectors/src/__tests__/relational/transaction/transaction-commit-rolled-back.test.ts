@@ -9,7 +9,7 @@ import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { createFakePool } from '../../postgres/drivers/fake-pg-client';
-import { createFakeSql } from '../../postgres/drivers/fake-postgres-js-client';
+import { createFakeSQL } from '../../postgres/drivers/fake-postgres-js-client';
 import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 // A PGlite instance starts a Postgres in WebAssembly. Set only on the files whose tests CI logs showed over the
@@ -112,7 +112,7 @@ describe('the command tag each driver reports', () => {
   });
 
   test('postgres-js: `command` of the RowList', async () => {
-    const sql = createFakeSql({ command: 'ROLLBACK' });
+    const sql = createFakeSQL({ command: 'ROLLBACK' });
     const driver = new PostgresJsDriver({ client: sql });
     const connection = await driver.acquire({ schema: {} });
     const result = await connection.execute({ statement: 'COMMIT' });

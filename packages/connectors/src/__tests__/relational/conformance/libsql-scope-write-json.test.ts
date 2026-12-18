@@ -10,7 +10,7 @@ import { LibSQLDriver } from '@/relational/sqlite/drivers/libsql';
 import { BaseSqliteEntity } from '@/relational/sqlite/models';
 import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
 import {
-  defineScopeWriteJsonCases,
+  defineScopeWriteJSONCases,
   type IJSONRow,
   type IJSONScopeContext,
   type TJSONScopeMode,
@@ -172,7 +172,7 @@ const context: IJSONScopeContext = {
   },
 };
 
-defineScopeWriteJsonCases({
+defineScopeWriteJSONCases({
   engine: 'libsql',
   context: () => {
     return context;

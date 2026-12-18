@@ -344,7 +344,7 @@ what stops a mistyped `title.tier` compiling to a `json_extract` that silently r
 ```ts
 export declare class SqliteFilterBuilder extends FilterBuilder {
     protected get operators(): TQueryOperatorHandlers;
-    protected validateJsonColumn(opts: {
+    protected validateJSONColumn(opts: {
         key: string;
         columns: TTableColumns;
         tableName: string;
@@ -359,19 +359,19 @@ export declare class SqliteFilterBuilder extends FilterBuilder {
      * to repair. Postgres needs a cast only because `#>>` is always text.
      */
     protected jsonNeedsNumericCast(): boolean;
-    protected buildJsonWhereCondition(opts: {
+    protected buildJSONWhereCondition(opts: {
         key: string;
         value: unknown;
         columns: TTableColumns;
         tableName: string;
     }): SQL[];
-    protected buildJsonOrderBy(opts: {
+    protected buildJSONOrderBy(opts: {
         key: string;
         direction: TConstValue<typeof Sorts>;
         columns: TTableColumns;
         tableName: string;
     }): SQL;
-    protected buildJsonOrderValue(opts: {
+    protected buildJSONOrderValue(opts: {
         key: string;
         columns: TTableColumns;
         tableName: string;
@@ -620,7 +620,7 @@ export declare class SqliteUpdateBuilder extends RelationalUpdateBuilder {
      * survive `sql.raw`. `json(...)` is what keeps an object, an array or `true` from being stored as
      * a JSON string.
      */
-    protected composeJsonSet(opts: {
+    protected composeJSONSet(opts: {
         target: SQL;
         path: string[];
         value: unknown;

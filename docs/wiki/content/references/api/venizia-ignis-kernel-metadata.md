@@ -532,7 +532,7 @@ export declare class GRPCControllerRegistry {
     has(opts: {
         target: object;
     }): boolean;
-    addRpc(opts: {
+    addRPC(opts: {
         target: object;
         methodName: string | symbol;
         configs: IRPCMetadata;

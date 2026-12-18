@@ -28,7 +28,7 @@ export class StaticAssetServe {
   } {
     const { helper, object } = opts;
     const candidate = helper
-      .getMimeType({ filename: object.key })
+      .getMIMEType({ filename: object.key })
       .toLowerCase()
       .split(';')[0]
       .trim();

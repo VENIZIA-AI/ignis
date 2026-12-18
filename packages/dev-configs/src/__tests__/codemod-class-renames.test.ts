@@ -423,6 +423,11 @@ const UTILITY_RENAMES: ReadonlyArray<[string, string, string, string, string]> =
   ],
   ['SearchResponseUtility', 'SearchResponse', '@venizia/ignis-connectors', 'isResponse', 'is'],
   ['GrpcStatusUtility', 'GRPCStatus', '@venizia/ignis', 'fromHttp', 'fromHTTP'],
+  ['RedactUtility', 'Redact', '@venizia/ignis-helpers', 'toJsonSafe', 'toJSONSafe'],
+  ['FilterKeys', 'FilterKey', '@venizia/ignis-filter', 'parseJsonPath', 'parseJSONPath'],
+  ['UrlPolicy', 'URLPolicy', '@venizia/ignis-helpers', 'assertSafeUrl', 'assertSafeURL'],
+  ['HttpHeaders', 'HTTPHeader', '@venizia/ignis-helpers', 'withJsonDefault', 'withJSONDefault'],
+  ['HttpResponseReader', 'HTTPResponseReader', '@venizia/ignis-helpers', 'readJson', 'readJSON'],
   ['OpenApiResponses', 'OpenAPIResponse', '@venizia/ignis-kernel', 'htmlResponse', 'html'],
   ['OpenApiResponses', 'OpenAPIResponse', '@venizia/ignis-kernel', 'errorResponses', 'errors'],
   [
@@ -430,7 +435,7 @@ const UTILITY_RENAMES: ReadonlyArray<[string, string, string, string, string]> =
     'PlatformaticKafkaPlugin',
     '@venizia/ignis-helpers',
     'buildWasmPlugin',
-    'buildWasm',
+    'buildWASM',
   ],
   [
     'RelationDeclarations',

@@ -51,7 +51,7 @@ describe('an undefined tuning value is not given', () => {
     'textMatchType',
     'rerankHybridMatches',
     'useCache',
-    'cacheTtl',
+    'cacheTTL',
     'maxCandidates',
     'sortBy',
     'sort_by',

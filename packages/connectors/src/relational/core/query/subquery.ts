@@ -3,7 +3,7 @@ import { getError } from '@venizia/ignis-helpers/core';
 import type { SQL, SQLWrapper } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
 
-const isSqlWrapper = (value: unknown): value is SQLWrapper => {
+const isSQLWrapper = (value: unknown): value is SQLWrapper => {
   return (
     typeof value === 'object' &&
     value !== null &&
@@ -24,7 +24,7 @@ export class Subquery {
   }): SQL {
     const { column, value, operator, isNegated } = opts;
 
-    if (!isSqlWrapper(value)) {
+    if (!isSQLWrapper(value)) {
       throw getError({
         statusCode: HTTP.ResultCodes.RS_4.BadRequest,
         message: `[FilterBuilder][${operator}] Expected a Drizzle SQL subquery | Got: ${value === null ? 'null' : typeof value}`,

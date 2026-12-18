@@ -295,13 +295,13 @@ Source: `packages/helpers/src/modules/redis/abstract.helper.ts`
 
 *class*
 
-Base for secrets providers: caches bundles for `cacheTtlSeconds`, tracks leases and renews them at `renewBeforeRatio` of their TTL, and notifies rotation handlers. Subclasses implement `fetchRaw`, `renewRaw` and `revokeRaw`. The constructor throws when `renewBeforeRatio` is outside (0, 1].
+Base for secrets providers: caches bundles for `cacheTTLSeconds`, tracks leases and renews them at `renewBeforeRatio` of their TTL, and notifies rotation handlers. Subclasses implement `fetchRaw`, `renewRaw` and `revokeRaw`. The constructor throws when `renewBeforeRatio` is outside (0, 1].
 
 ```ts
 export declare abstract class AbstractSecretHelper extends BaseHelper implements ISecretHelper {
     protected readonly clock: IClock;
     protected readonly timers: ITimerAdapter;
-    protected readonly cacheTtlSeconds: number;
+    protected readonly cacheTTLSeconds: number;
     protected readonly renewBeforeRatio: number;
     private readonly cache;
     private readonly leases;
@@ -694,7 +694,7 @@ Source: `packages/helpers/src/modules/logger/base.ts`
 TCP or TLS client that opens its socket through `createClientFn`, reports connect, data, close and error to the `on*` callbacks, and reconnects when enabled.
 
 ```ts
-export declare class BaseNetworkTCPClient<SocketClientOptions extends PlainConnectionOptions | TlsConnectionOptions, SocketClientType extends PlainSocketClient | TlsSocketClient> extends BaseHelper {
+export declare class BaseNetworkTCPClient<SocketClientOptions extends PlainConnectionOptions | TlsConnectionOptions, SocketClientType extends PlainSocketClient | TLSSocketClient> extends BaseHelper {
     protected client?: SocketClientType | null;
     protected options: SocketClientOptions;
     protected reconnect?: boolean;
@@ -829,7 +829,7 @@ export declare abstract class BaseStorageHelper extends BaseHelper implements IS
         scope: string;
         identifier: string;
     });
-    getMimeType(opts: {
+    getMIMEType(opts: {
         filename: string;
     }): string;
     static readonly DEFAULT_MAX_FOLDER_DEPTH = 2;

@@ -12,7 +12,7 @@ handler with the Hono context in ConnectRPC's context values.
 - Application port: the router is built with `grpc: false` (`Bun.serve` sends no trailers). The answer goes through
   `context.newResponse`, so headers set by earlier middleware are kept.
 - Native port: a second ConnectRPC router (gRPC protocol only) and the [native listener](/architecture/grpc-native-port.md).
-- Order inside a call: interceptors, then `authenticate` and `authorize` (built by `buildRpcMiddlewares`), then the
+- Order inside a call: interceptors, then `authenticate` and `authorize` (built by `buildRPCMiddlewares`), then the
   controller method with `{ request, context, rpc }`. A gate that returns a `Response` or skips `next()` ends the call.
 - RPC routes carry `BodyLimits.stream()`: the application body limit and the request spy leave the body alone;
   ConnectRPC enforces `limits.messageSize` per message (default 5 MiB; ConnectRPC's own default is 4 GiB).

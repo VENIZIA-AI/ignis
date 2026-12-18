@@ -36,7 +36,7 @@ const logRequest = async (url: string): Promise<string> => {
   return JSON.stringify(
     captured.map((args) => {
       return args.map((arg) => {
-        return Redact.toJsonSafe({ value: arg });
+        return Redact.toJSONSafe({ value: arg });
       });
     }),
   );

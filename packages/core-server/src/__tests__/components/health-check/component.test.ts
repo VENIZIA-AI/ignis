@@ -10,7 +10,7 @@ import { HealthCheckController } from '@/components/health-check/controller';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { beforeAll, describe, expect, test } from 'bun:test';
-import { readJson, wrongShape } from '../../helpers/json-shape';
+import { readJSON, wrongShape } from '../../helpers/json-shape';
 
 /** Applies a method decorator with the legacy call shape `tsc` emits for every consumer app: bun does not resolve the `extends` chain carrying `experimentalDecorators`, so decorator SYNTAX inside this package compiles with TC39 semantics, the decorators reject that shape, and the route is silently dropped. */
 const applyMethodDecorator = (opts: {
@@ -104,7 +104,7 @@ describe('HealthCheckComponent — routes', () => {
     });
     expect(response.status).toBe(200);
 
-    const body = await readJson<{ type: string; message: string; date: string }>(response);
+    const body = await readJSON<{ type: string; message: string; date: string }>(response);
     expect(body.type).toBe('PONG');
     expect(body.message).toBe('hello');
     expect(typeof body.date).toBe('string');

@@ -26,7 +26,7 @@ const CALLEE = 'pricing';
 
 let signer: ServiceAssertionSignerService;
 let jwksServer: ReturnType<typeof Bun.serve>;
-let jwksUrl: string;
+let jwksURL: string;
 
 /** `@inject` is dropped by bun's transpiler, so options are passed positionally. */
 const buildSigner = (options: IServiceAuthOptions): ServiceAssertionSignerService => {
@@ -57,7 +57,7 @@ const freezeClock = () => {
 const calleeOptions = (overrides?: Partial<IServiceAuthOptions>): IServiceAuthOptions => {
   return {
     name: CALLEE,
-    callers: { [CALLER]: jwksUrl },
+    callers: { [CALLER]: jwksURL },
     resolvePrincipal: async () => {
       return { userId: 1 };
     },
@@ -95,7 +95,7 @@ beforeAll(async () => {
       return Response.json(jwks);
     },
   });
-  jwksUrl = `http://localhost:${jwksServer.port}/svc-certs`;
+  jwksURL = `http://localhost:${jwksServer.port}/svc-certs`;
 });
 
 afterAll(async () => {
@@ -309,7 +309,7 @@ describe('the callee decides the window, per caller', () => {
 
     // Same token, this caller granted more slack by the CALLEE's config.
     const generous = buildVerifier(
-      calleeOptions({ callers: { [CALLER]: { jwksUrl, acceptMaxAgeSeconds: 600 } } }),
+      calleeOptions({ callers: { [CALLER]: { jwksURL, acceptMaxAgeSeconds: 600 } } }),
     );
 
     const result2 = await generous.verify({ token, method: 'GET', path: '/v1/api/x' });
@@ -334,7 +334,7 @@ describe('the callee decides the window, per caller', () => {
 
     return expect(
       buildVerifier(
-        calleeOptions({ callers: { someoneElse: { jwksUrl, acceptMaxAgeSeconds: 600 } } }),
+        calleeOptions({ callers: { someoneElse: { jwksURL, acceptMaxAgeSeconds: 600 } } }),
       ).verify({ token, method: 'GET', path: '/v1/api/x' }),
     ).rejects.toThrow(/not allowed/);
   });

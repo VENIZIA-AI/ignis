@@ -37,11 +37,11 @@ const refusal = (task: () => unknown): string => {
   throw new Error('expected a refusal');
 };
 
-const assertUrl = (url: string, trusted?: unknown) => {
-  return JWKSURLPolicy.assertUrl({ scope: SCOPE, label: 'jwksUrl', url, trusted });
+const assertURL = (url: string, trusted?: unknown) => {
+  return JWKSURLPolicy.assertURL({ scope: SCOPE, label: 'jwksURL', url, trusted });
 };
 
-describe('JWKSURLPolicy.assertUrl', () => {
+describe('JWKSURLPolicy.assertURL', () => {
   test.each([
     'https://identity.example.com/certs',
     'https://identity-service:8443/certs',
@@ -54,7 +54,7 @@ describe('JWKSURLPolicy.assertUrl', () => {
     'http://2130706433/certs',
     'http://0177.0.0.1/certs',
   ])('%s is accepted with no list', (url) => {
-    expect(assertUrl(url).href).toBe(new URL(url).href);
+    expect(assertURL(url).href).toBe(new URL(url).href);
   });
 
   test.each([
@@ -70,7 +70,7 @@ describe('JWKSURLPolicy.assertUrl', () => {
     'http://167772161/certs',
   ])('%s is refused with no list, naming the origin and the key to set', (url) => {
     const message = refusal(() => {
-      return assertUrl(url);
+      return assertURL(url);
     });
 
     expect(message).toContain('uses http:');
@@ -82,19 +82,19 @@ describe('JWKSURLPolicy.assertUrl', () => {
     const trusted = ['http://identity-service', 'http://10.0.0.5:8080', 'http://[fd00::1]:8443'];
 
     expect(() => {
-      return assertUrl('http://identity-service/certs', trusted);
+      return assertURL('http://identity-service/certs', trusted);
     }).not.toThrow();
     expect(() => {
-      return assertUrl('http://IDENTITY-SERVICE:80/certs', trusted);
+      return assertURL('http://IDENTITY-SERVICE:80/certs', trusted);
     }).not.toThrow();
     expect(() => {
-      return assertUrl('http://10.0.0.5:8080/certs', trusted);
+      return assertURL('http://10.0.0.5:8080/certs', trusted);
     }).not.toThrow();
     expect(() => {
-      return assertUrl('http://[fd00::1]:8443/certs', trusted);
+      return assertURL('http://[fd00::1]:8443/certs', trusted);
     }).not.toThrow();
     expect(() => {
-      return assertUrl('http://[FD00:0:0:0:0:0:0:1]:8443/certs', trusted);
+      return assertURL('http://[FD00:0:0:0:0:0:0:1]:8443/certs', trusted);
     }).not.toThrow();
   });
 
@@ -117,32 +117,32 @@ describe('JWKSURLPolicy.assertUrl', () => {
 
     expect(
       refusal(() => {
-        return assertUrl(url, trusted);
+        return assertURL(url, trusted);
       }),
     ).toContain('is not trusted');
   });
 
   test('each port is its own entry: one without a port is port 80, not every port', () => {
     expect(() => {
-      return assertUrl('http://identity-service:80/certs', ['http://identity-service']);
+      return assertURL('http://identity-service:80/certs', ['http://identity-service']);
     }).not.toThrow();
     expect(
       refusal(() => {
-        return assertUrl('http://identity-service:9/certs', ['http://identity-service']);
+        return assertURL('http://identity-service:9/certs', ['http://identity-service']);
       }),
     ).toContain('is not trusted');
     expect(() => {
-      return assertUrl('http://identity-service:9/certs', ['http://identity-service:9']);
+      return assertURL('http://identity-service:9/certs', ['http://identity-service:9']);
     }).not.toThrow();
   });
 
   test('a listed https origin changes nothing: https needs no entry, and http to that host is another origin', () => {
     expect(() => {
-      return assertUrl('https://anything.example/certs', ['http://identity-service']);
+      return assertURL('https://anything.example/certs', ['http://identity-service']);
     }).not.toThrow();
     expect(
       refusal(() => {
-        return assertUrl('http://cdn.example.com/certs', ['https://cdn.example.com']);
+        return assertURL('http://cdn.example.com/certs', ['https://cdn.example.com']);
       }),
     ).toContain('is not trusted');
   });
@@ -150,7 +150,7 @@ describe('JWKSURLPolicy.assertUrl', () => {
   test('an entry never turns another scheme on', () => {
     expect(
       refusal(() => {
-        return assertUrl('ftp://identity-service/certs', ['http://identity-service']);
+        return assertURL('ftp://identity-service/certs', ['http://identity-service']);
       }),
     ).toContain('must use https');
   });
@@ -163,7 +163,7 @@ describe('JWKSURLPolicy.assertUrl', () => {
   ])('the scheme of %s is refused', (url) => {
     expect(
       refusal(() => {
-        return assertUrl(url);
+        return assertURL(url);
       }),
     ).toContain('must use https');
   });
@@ -171,23 +171,23 @@ describe('JWKSURLPolicy.assertUrl', () => {
   test('an https URL still refuses a bad jwks.trusted list', () => {
     expect(
       refusal(() => {
-        return assertUrl('https://identity.example.com/certs', ['garbage']);
+        return assertURL('https://identity.example.com/certs', ['garbage']);
       }),
     ).toContain('jwks.trusted holds');
   });
 
   test('a string that is not a URL is refused, naming the key', () => {
     const message = refusal(() => {
-      return assertUrl('not a url');
+      return assertURL('not a url');
     });
 
-    expect(message).toContain('jwksUrl is not a valid URL');
+    expect(message).toContain('jwksURL is not a valid URL');
     expect(message).not.toContain('not a url');
   });
 
   test('a refusal never carries the credentials of the URL', () => {
     const message = refusal(() => {
-      return assertUrl('http://admin:hunter2@evil.example/certs');
+      return assertURL('http://admin:hunter2@evil.example/certs');
     });
 
     expect(message).not.toContain('hunter2');
@@ -202,7 +202,7 @@ describe('JWKSURLPolicy.assertUrl', () => {
     'http://[fd00::1]:0/certs',
   ])('%s (port 0) is refused, whatever the entries', (url) => {
     const message = refusal(() => {
-      return assertUrl(url, ['http://10.0.0.5', 'http://identity-service', 'http://[fd00::1]']);
+      return assertURL(url, ['http://10.0.0.5', 'http://identity-service', 'http://[fd00::1]']);
     });
 
     expect(message).toContain('uses port 0');
@@ -210,11 +210,11 @@ describe('JWKSURLPolicy.assertUrl', () => {
 
   test('loopback stays allowed with an unrelated entry, which never opens another host', () => {
     expect(() => {
-      return assertUrl('http://127.0.0.1:3000/certs', ['http://10.0.0.5']);
+      return assertURL('http://127.0.0.1:3000/certs', ['http://10.0.0.5']);
     }).not.toThrow();
     expect(
       refusal(() => {
-        return assertUrl('http://10.0.0.6/certs', ['http://10.0.0.5']);
+        return assertURL('http://10.0.0.6/certs', ['http://10.0.0.5']);
       }),
     ).toContain('is not trusted');
   });
@@ -288,7 +288,7 @@ const verifier = (overrides?: Record<string, unknown>) => {
     standard: JOSEStandards.JWKS,
     options: {
       mode: JWKSModes.VERIFIER,
-      jwksUrl: 'https://identity.example.com/certs',
+      jwksURL: 'https://identity.example.com/certs',
       claims: { issuer: 'identity', audience: 'inventory' },
       verify: { algorithms: ['ES256'] },
       ...overrides,
@@ -345,7 +345,7 @@ describe('the JWKS verifier configuration', () => {
 
   test('an http URL to an origin that is not trusted refuses to boot', async () => {
     const message = await boot({
-      jwtOptions: verifier({ jwksUrl: 'http://identity-service:3000/certs' }),
+      jwtOptions: verifier({ jwksURL: 'http://identity-service:3000/certs' }),
     });
 
     expect(message).toContain('uses http:');
@@ -354,7 +354,7 @@ describe('the JWKS verifier configuration', () => {
 
   test('an http URL to an origin named in jwks.trusted boots', async () => {
     const jwtOptions = verifier({
-      jwksUrl: 'http://identity-service:3000/certs',
+      jwksURL: 'http://identity-service:3000/certs',
       jwks: { trusted: ['http://identity-service:3000'] },
     });
 
@@ -364,14 +364,14 @@ describe('the JWKS verifier configuration', () => {
 
   test('an http URL to loopback boots', async () => {
     const result3 = await boot({
-      jwtOptions: verifier({ jwksUrl: 'http://127.0.0.1:3000/certs' }),
+      jwtOptions: verifier({ jwksURL: 'http://127.0.0.1:3000/certs' }),
     });
     expect(result3).toBeNull();
   });
 
   test('an origin entry with a port boots a URL on that port', async () => {
     const jwtOptions = verifier({
-      jwksUrl: 'http://identity-service:3000/certs',
+      jwksURL: 'http://identity-service:3000/certs',
       jwks: { trusted: ['http://identity-service:3000'] },
     });
 
@@ -383,10 +383,10 @@ describe('the JWKS verifier configuration', () => {
     const trusted = ['http://10.0.0.5:8080' as const];
 
     const listedPort = await boot({
-      jwtOptions: verifier({ jwksUrl: 'http://10.0.0.5:8080/certs', jwks: { trusted } }),
+      jwtOptions: verifier({ jwksURL: 'http://10.0.0.5:8080/certs', jwks: { trusted } }),
     });
     const otherPort = await boot({
-      jwtOptions: verifier({ jwksUrl: 'http://10.0.0.5:9090/certs', jwks: { trusted } }),
+      jwtOptions: verifier({ jwksURL: 'http://10.0.0.5:9090/certs', jwks: { trusted } }),
     });
 
     expect(listedPort).toBeNull();
@@ -395,7 +395,7 @@ describe('the JWKS verifier configuration', () => {
 
   test('an entry that is not an exact origin refuses to boot', async () => {
     const jwtOptions = verifier({
-      jwksUrl: 'http://10.0.0.5:3000/certs',
+      jwksURL: 'http://10.0.0.5:3000/certs',
       jwks: { trusted: ['http://10.0.0.0/8'] },
     });
 
@@ -415,7 +415,7 @@ describe('the service-assertion callers', () => {
       serviceOptions: service({ callers: { commerce: 'http://commerce:3000/svc-certs' } }),
     });
 
-    expect(message).toContain('callers["commerce"].jwksUrl');
+    expect(message).toContain('callers["commerce"].jwksURL');
     expect(message).toContain('jwks.trusted');
   });
 
@@ -423,7 +423,7 @@ describe('the service-assertion callers', () => {
     const message = await boot({
       serviceOptions: service({
         callers: {
-          commerce: { jwksUrl: 'http://commerce:3000/svc-certs', acceptMaxAgeSeconds: 60 },
+          commerce: { jwksURL: 'http://commerce:3000/svc-certs', acceptMaxAgeSeconds: 60 },
         },
       }),
     });
@@ -465,7 +465,7 @@ describe('the second check, before each fetch', () => {
   test('a JWKS verifier built with a URL the policy refuses fails at its first use, naming the host', async () => {
     const jwksService = new JWKSVerifierTokenService({
       mode: 'verifier',
-      jwksUrl: 'http://identity-service:3000/certs',
+      jwksURL: 'http://identity-service:3000/certs',
       claims: { issuer: 'identity', audience: 'inventory' },
       verify: { algorithms: ['ES256'] },
     } as never);

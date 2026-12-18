@@ -25,8 +25,8 @@ const buildConfigs = (opts?: { isStrict?: boolean }): IApplicationConfigs => {
 };
 
 /** What loading the REST controller module does, restored after a test that cleared it. */
-const registerOpenApi = (): void => {
-  RouterFactories.registerOpenApi({
+const registerOpenAPI = (): void => {
+  RouterFactories.registerOpenAPI({
     factory: ({ strict }) => {
       return new OpenAPIHono({ strict });
     },
@@ -39,7 +39,7 @@ describe('RESTApplication routers', () => {
   });
 
   afterEach(() => {
-    registerOpenApi();
+    registerOpenAPI();
   });
 
   test('are plain Hono, not OpenAPIHono, while the OpenAPI layer is not loaded', () => {
@@ -52,7 +52,7 @@ describe('RESTApplication routers', () => {
   });
 
   test('are OpenAPIHono once the OpenAPI layer registered itself', () => {
-    registerOpenApi();
+    registerOpenAPI();
 
     const application = new RouterApplication({ scope: 'openapi', config: buildConfigs() });
 
@@ -78,11 +78,11 @@ describe('RESTApplication routers', () => {
 
   for (const isStrict of [true, false]) {
     test(`pass isStrict=${isStrict} to the router, plain or OpenAPI`, async () => {
-      for (const withOpenApi of [false, true]) {
+      for (const withOpenAPI of [false, true]) {
         RouterFactories.reset();
 
-        if (withOpenApi) {
-          registerOpenApi();
+        if (withOpenAPI) {
+          registerOpenAPI();
         }
 
         const application = new RouterApplication({
@@ -94,7 +94,7 @@ describe('RESTApplication routers', () => {
         });
         const response = await application.getServer().request('/path/');
 
-        expect(response.status, `withOpenApi=${withOpenApi}`).toBe(isStrict ? 404 : 200);
+        expect(response.status, `withOpenAPI=${withOpenAPI}`).toBe(isStrict ? 404 : 200);
       }
     });
   }
@@ -113,7 +113,7 @@ describe('the REST controller module', () => {
   test('leaves a program that loaded it with OpenAPIHono routers', () => {
     // `AbstractRESTController` is imported at the top of this file, so the layer is registered here.
     expect(AbstractRESTController).toBeDefined();
-    expect(RouterFactories.isOpenApiRegistered()).toBe(true);
+    expect(RouterFactories.isOpenAPIRegistered()).toBe(true);
 
     const application = new RouterApplication({ scope: 'loaded', config: buildConfigs() });
 
