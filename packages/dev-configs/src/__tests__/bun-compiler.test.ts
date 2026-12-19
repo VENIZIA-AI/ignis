@@ -115,6 +115,7 @@ describe('BunCompiler.compile', () => {
     const output = fakeOutput([
       { level: 'warning', message: 'own warning', position: { file: 'src/a.ts' } },
       { level: 'warning', message: 'dep warning', position: { file: 'node_modules/x/index.js' } },
+      { level: 'warn', message: 'own warn', position: { file: 'src/b.ts' } },
       { level: 'info', message: 'not a warning' },
     ]);
     build.mockResolvedValue(output);
@@ -130,6 +131,7 @@ describe('BunCompiler.compile', () => {
         }),
       ).toEqual([
         '[BunCompiler] warning: own warning',
+        '[BunCompiler] warning: own warn',
         '[BunCompiler] 1 more warning(s) from node_modules; read `logs` of the result to see them',
       ]);
     } finally {

@@ -31,6 +31,9 @@ export type TBunCompilerBuildOptions = Omit<Bun.BuildConfig, TOwnedBuildKeys>;
 /** Any other `compile` setting of Bun, `aot` included, with Bun's own type. `target` and `outfile` are top-level options. */
 export type TBunCompilerCompileOptions = Omit<Bun.CompileBuildOptions, 'target' | 'outfile'>;
 
+/** Bun's types name the warning level `warning`; the build of Bun 1.5 reports `warn`. Both count. */
+const WARNING_LEVELS = new Set<string>(['warning', 'warn']);
+
 /** A warning of the project's own code is printed in full; one from `node_modules` only counts. */
 const isDependencyLog = (log: Bun.BuildOutput['logs'][number]): boolean => {
   return 'position' in log && Boolean(log.position?.file.includes('node_modules'));
@@ -120,7 +123,7 @@ export class BunCompiler {
     }
 
     const warnings = built.logs.filter((log) => {
-      return log.level === 'warning';
+      return WARNING_LEVELS.has(log.level);
     });
     const own = warnings.filter((log) => {
       return !isDependencyLog(log);
