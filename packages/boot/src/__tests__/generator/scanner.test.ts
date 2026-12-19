@@ -230,15 +230,49 @@ describe('ArtifactScanner - declaration files', () => {
   });
 });
 
-describe('ArtifactScanner - a file the parser cannot read', () => {
-  const staged: string[] = [];
+const staged: string[] = [];
 
-  afterAll(() => {
-    for (const directory of staged) {
-      rmSync(directory, { recursive: true, force: true });
-    }
+afterAll(() => {
+  for (const directory of staged) {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+describe('ArtifactScanner - exports that are not the local class', () => {
+  const names = (source: string): string[] => {
+    const root = mkdtempSync(join(tmpdir(), 'boot-exports-'));
+    staged.push(root);
+    mkdirSync(join(root, 'services'), { recursive: true });
+    writeFileSync(
+      join(root, 'services', 'a.service.ts'),
+      "import { service } from '@venizia/ignis-kernel';\n\n" + source,
+    );
+
+    return ArtifactScanner.getInstance()
+      .scan({ root })
+      .map((artifact) => {
+        return artifact.className;
+      });
+  };
+
+  test('export type { X } does not export the class as a value', () => {
+    expect(names('@service()\nclass X {}\nexport type { X };\n')).toEqual([]);
   });
 
+  test('export { type X } does not export the class as a value', () => {
+    expect(names('@service()\nclass X {}\nexport { type X };\n')).toEqual([]);
+  });
+
+  test("export { X } from './other' does not export the local class", () => {
+    expect(names("@service()\nclass X {}\nexport { X } from './other';\n")).toEqual([]);
+  });
+
+  test('export { X } of a local class still counts', () => {
+    expect(names('@service()\nclass X {}\nexport { X };\n')).toEqual(['X']);
+  });
+});
+
+describe('ArtifactScanner - a file the parser cannot read', () => {
   const stage = (): string => {
     const root = mkdtempSync(join(tmpdir(), 'boot-syntax-'));
     staged.push(root);

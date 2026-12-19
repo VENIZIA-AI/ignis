@@ -19,6 +19,31 @@ const rewrite = (source: string) => {
   return IgnisArtifactsPlugin.rewriteGroups({ filePath: GROUPS_FILE, source });
 };
 
+describe('rewriteGroups - file start', () => {
+  const GROUP =
+    "import { ArtifactGroup } from '@venizia/ignis-kernel';\nexport const Own = ArtifactGroup.application();\n";
+
+  test('the added imports come after a shebang line', () => {
+    const output = rewrite('#!/usr/bin/env bun\n' + GROUP);
+
+    expect(output.startsWith('#!/usr/bin/env bun\nimport ')).toBe(true);
+    expect(() => {
+      return new Bun.Transpiler({ loader: 'ts' }).transformSync(output);
+    }).not.toThrow();
+  });
+
+  test('the added imports come after a byte order mark', () => {
+    const mark = String.fromCodePoint(0xfeff);
+    const output = rewrite(mark + GROUP);
+
+    expect(output.startsWith(mark + 'import ')).toBe(true);
+  });
+
+  test('a file with no shebang still gets them first', () => {
+    expect(rewrite(GROUP).startsWith('import ')).toBe(true);
+  });
+});
+
 describe('rewriteGroups - layouts and refusals', () => {
   test('a multi-line define with a trailing comma stays valid TypeScript', () => {
     const output = rewrite(

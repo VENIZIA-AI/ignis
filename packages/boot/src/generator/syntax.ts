@@ -50,7 +50,7 @@ export interface IExportClause {
   /** The module it re-exports from; undefined for `export { a }` of a local name. */
   source?: string;
   kind: TExportClauseKind;
-  names: Array<{ exported: string; local: string }>;
+  names: Array<{ exported: string; local: string; isTypeOnly: boolean }>;
 }
 
 /** The one place that parses a source file and reads its statements, so the scanner and the plugin share one idea of a class, an import and an export. */
@@ -222,6 +222,7 @@ export class SourceSyntax {
             return {
               exported: SourceSyntax.nameOf(element.exported),
               local: SourceSyntax.nameOf(element.local),
+              isTypeOnly: element.exportKind === 'type',
             };
           }),
         },

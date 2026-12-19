@@ -11,6 +11,8 @@ import { ArtifactSources } from './sources.ts';
 export class IgnisArtifactsPlugin {
   static readonly NAME = 'ignis-artifacts';
   static readonly VIRTUAL = 'ignis:artifacts';
+
+  private static readonly FILE_START = /^\u{FEFF}?(?:#![^\r\n]*(?:\r\n|[\r\n]))?/u;
   static readonly EXPORT_NAME = 'GeneratedArtifacts';
 
   /** `@venizia/ignis-boot/auto`, from source or from `dist/esm` - replaced at build time by a static re-export of the virtual module. */
@@ -269,7 +271,14 @@ export class IgnisArtifactsPlugin {
       rewritten = rewritten.slice(0, edit.at) + edit.text + rewritten.slice(edit.at);
     }
 
-    return imports.length > 0 ? `${imports.join('\n')}\n${rewritten}` : rewritten;
+    if (imports.length === 0) {
+      return rewritten;
+    }
+
+    // Imports go after a byte order mark and a shebang line: both must stay first.
+    const head = IgnisArtifactsPlugin.FILE_START.exec(rewritten)?.[0] ?? '';
+
+    return `${head}${imports.join('\n')}\n${rewritten.slice(head.length)}`;
   }
 
   /** A text test for a file worth parsing for decorated classes: an IGNIS stereotype decorator call. */
