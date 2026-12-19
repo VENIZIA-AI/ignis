@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import ts from 'typescript';
 import { CodemodCommand } from '../cli/codemod';
 import { QuantityOptionTable, QuantityOptionsCodemod } from '../cli/codemod/quantity-options';
@@ -45,17 +45,28 @@ export declare function restore(opts: IRestore): void;
 export declare function expire(opts: IExpire): void;
 export declare function sleep(opts: ISleep): void;
 export declare function compute(opts: IOptions): number;
+export interface IMixed { cacheTTL?: IDuration; cacheTTLSeconds?: never; cacheTTLMs?: never }
+export declare function mixed(opts: IMixed): void;
+export declare function anyOf(opts: IRestore | IExpire): void;
 `;
 
 /** A type of the project itself with the same key names: it must stay untouched. */
 const OWN_TYPES = `
 export interface IOwn { timeoutMs?: number; shutdownTimeout?: number }
 export declare function own(opts: IOwn): void;
+export declare function either(opts: import('@venizia/ignis-helpers').IOptions | IOwn): void;
 `;
 
 const FILE = '/virtual/src/file.ts';
 
+/** A folder of the project that is called like an IGNIS one: it is not IGNIS. */
+const LOOKALIKE = `
+export interface ILook { timeout?: { value: number; unit: 'millisecond' }; timeoutMs?: never }
+export declare function look(opts: ILook): void;
+`;
+
 const FILES = new Map<string, string>([
+  ['/virtual/packages/helpers/index.d.ts', LOOKALIKE],
   ['/virtual/node_modules/@venizia/ignis-helpers/index.d.ts', HELPERS_STUB],
   ['/virtual/src/own.d.ts', OWN_TYPES],
 ]);
@@ -95,7 +106,9 @@ const programOf = (source: string) => {
         ? '/virtual/node_modules/@venizia/ignis-helpers/index.d.ts'
         : name === './own'
           ? '/virtual/src/own.d.ts'
-          : undefined;
+          : name === './lookalike'
+            ? '/virtual/packages/helpers/index.d.ts'
+            : undefined;
 
       return {
         resolvedModule:
@@ -121,7 +134,7 @@ const rewrite = (source: string) => {
 };
 
 const IMPORT =
-  "import { compute, configure, expire, own, restore, sleep } from '@venizia/ignis-helpers';\n";
+  "import { anyOf, compute, configure, expire, mixed, restore, sleep } from '@venizia/ignis-helpers';\nimport { either, own } from './own';\nimport { look } from './lookalike';\n";
 
 const DURATION_IMPORT = "import { DurationUnits } from '@venizia/ignis-helpers/common';\n";
 
@@ -293,6 +306,32 @@ describe('devz codemod quantity-options: what it leaves alone', () => {
     expect(rewrite(source).output).toBe(source);
   });
 
+  test('three levels of nested options give one consistent edit and nothing is listed on the second run', () => {
+    const first = rewrite(
+      `${IMPORT}configure({ timeoutMs: compute({ timeoutMs: compute({ maxBytes: 1, shutdownTimeout: 2 }), maxBytes: 3 }) });\n`,
+    );
+
+    expect(first.output).toContain(
+      'timeout: { value: compute({ timeout: { value: compute({ maxSize: { value: 1, unit: SizeUnits.BYTE }, shutdownTimeout: { value: 2, unit: DurationUnits.MILLISECOND } }), unit: DurationUnits.MILLISECOND }, maxSize: { value: 3, unit: SizeUnits.BYTE } }), unit: DurationUnits.MILLISECOND }',
+    );
+
+    const second = rewrite(first.output);
+
+    expect(second.changed).toBe(false);
+    expect(second.manual).toEqual([]);
+  });
+
+  test('a second run on a file with a rewritten and a listed option lists only the one left', () => {
+    const first = rewrite(
+      `${IMPORT}declare const wait: number;\nconfigure({ timeoutMs: 5, shutdownTimeout: wait });\n`,
+    );
+    const second = rewrite(first.output);
+
+    expect(first.manual).toHaveLength(1);
+    expect(second.changed).toBe(false);
+    expect(second.manual).toHaveLength(1);
+  });
+
   test('a second run changes nothing', () => {
     const first = rewrite(
       `${IMPORT}configure({ timeoutMs: 5, maxBytes: 9, shutdownTimeout: 1000, scheduleMs: [1] });\nsleep({ ms: 3 });\n`,
@@ -303,6 +342,85 @@ describe('devz codemod quantity-options: what it leaves alone', () => {
     expect(second.changed).toBe(false);
     expect(second.output).toBe(first.output);
     expect(second.manual).toEqual([]);
+  });
+});
+
+describe('devz codemod quantity-options: review findings', () => {
+  test('a key renamed by hand keeps the unit of the old key', () => {
+    const result = rewrite(`${IMPORT}restore({ timeout: 5 });\n`);
+
+    expect(result.output).toContain('timeout: { value: 5, unit: DurationUnits.SECOND }');
+  });
+
+  test('a key that replaces old keys of different units is listed and left', () => {
+    const source = `${IMPORT}mixed({ cacheTTL: 60 });\n`;
+    const result = rewrite(source);
+
+    expect(result.output).toBe(source);
+    expect(result.manual[0].reason).toContain('replaces old keys of different units');
+  });
+
+  test('an object that may be a type of the project is left alone', () => {
+    const source = `${IMPORT}either({ timeoutMs: 5, shutdownTimeout: 1000 });\n`;
+
+    expect(rewrite(source).output).toBe(source);
+  });
+
+  test('an object checked against two IGNIS types is listed, not guessed', () => {
+    const source = `${IMPORT}anyOf({ seconds: 60 });\n`;
+    const result = rewrite(source);
+
+    expect(result.output).toBe(source);
+    expect(result.manual[0].reason).toContain('more than one IGNIS option type');
+  });
+
+  test('a folder of the project called like an IGNIS package is not IGNIS', () => {
+    const source = `${IMPORT}look({ timeoutMs: 5 });\n`;
+
+    expect(rewrite(source).output).toBe(source);
+  });
+
+  test('a comment between the key and the value, and one inside a list, stay', () => {
+    const result = rewrite(
+      `${IMPORT}configure({ timeoutMs: /* five seconds */ 5000 });\nconfigure({ scheduleMs: [\n  100, // first\n  200,\n] });\n`,
+    );
+
+    expect(result.output).toContain('timeout: /* five seconds */ { value: 5000');
+    expect(result.output).toContain('unit: DurationUnits.MILLISECOND }, // first');
+  });
+
+  test('a key the object already has is not written twice', () => {
+    const source = `${IMPORT}configure({ timeout: { value: 1, unit: 'second' }, timeoutMs: 5 });\n`;
+    const result = rewrite(source);
+
+    expect(result.output).toBe(source);
+    expect(result.manual[0].reason).toContain('merge them by hand');
+  });
+
+  test('a shorthand and a value that can be undefined at a key that kept its name are listed', () => {
+    const source = `${IMPORT}declare const wait: number;\ndeclare const maybe: number | undefined;\nconfigure({ shutdownTimeout: wait, idleTimeout: maybe });\nconst shutdownTimeout = 5;\nconfigure({ shutdownTimeout });\n`;
+    const result = rewrite(source);
+
+    expect(result.output).toBe(source);
+    expect(result.manual).toHaveLength(3);
+  });
+
+  test('the count holds the options inside the value too', () => {
+    const result = rewrite(`${IMPORT}configure({ timeoutMs: compute({ maxBytes: 10 }) });\n`);
+
+    expect(result.rewritten).toBe(2);
+  });
+
+  test('with no import in the file, the new one goes after a directive and before the code', () => {
+    const result = rewrite(
+      "'use client';\ndeclare function configure(opts: import('@venizia/ignis-helpers').IOptions): void;\nconfigure({ timeoutMs: 5 });\n",
+    );
+
+    expect(
+      result.output.startsWith(
+        "'use client';\nimport { DurationUnits } from '@venizia/ignis-helpers/common';\n\ndeclare function",
+      ),
+    ).toBe(true);
   });
 });
 
@@ -342,9 +460,15 @@ describe('devz codemod quantity-options: imports', () => {
 });
 
 describe('devz codemod quantity-options: the table', () => {
-  /** Every key IGNIS retired with a "Renamed `x`" note in its type has a row, so the codemod and the types cannot drift. */
+  /** Every key IGNIS retired with a "Renamed x" note in its type has a row, so the codemod and the types cannot drift. */
   test('has a row for every retired quantity key the IGNIS types document', () => {
-    const packages = join(process.cwd(), '..');
+    let root = process.cwd();
+
+    while (!existsSync(join(root, 'packages', 'helpers')) && dirname(root) !== root) {
+      root = dirname(root);
+    }
+
+    const packages = join(root, 'packages');
     const sources = new Bun.Glob('*/src/**/*.ts').scanSync({ cwd: packages, absolute: true });
     const retired: Array<{ oldKey: string; newKey: string }> = [];
 
@@ -354,11 +478,16 @@ describe('devz codemod quantity-options: the table', () => {
       }
 
       const text = readFileSync(file, 'utf8');
+      const declarations = text.matchAll(/(\w+)\??: never;/g);
 
-      const found = text.matchAll(/Renamed `(\w+)`[^\n]*\n\s*(\w+)\??: never;/g);
+      for (const declaration of declarations) {
+        const before = text.slice(0, declaration.index);
+        const note = before.slice(before.lastIndexOf('/**'));
+        const renamed = /Renamed `(\w+)`/.exec(note);
 
-      for (const match of found) {
-        retired.push({ oldKey: match[2], newKey: match[1] });
+        if (renamed && !note.includes('*/\n\n')) {
+          retired.push({ oldKey: declaration[1], newKey: renamed[1] });
+        }
       }
     }
 
@@ -387,6 +516,23 @@ describe('devz codemod quantity-options: the command', () => {
     });
 
     expect(code).toBe(2);
+  });
+
+  test('--write with --check, an unknown option and --all with a path are refused', async () => {
+    const both = await CodemodCommand.run({
+      root: process.cwd(),
+      args: ['quantity-options', '--write', '--check', 'src'],
+    });
+    const unknown = await CodemodCommand.run({
+      root: process.cwd(),
+      args: ['quantity-options', '--nope'],
+    });
+    const all = await CodemodCommand.run({
+      root: process.cwd(),
+      args: ['quantity-options', '--write', '--all', 'src'],
+    });
+
+    expect([both, unknown, all]).toEqual([2, 2, 2]);
   });
 
   test('--write without a path is refused', async () => {

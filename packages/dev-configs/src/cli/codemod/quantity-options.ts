@@ -1,5 +1,5 @@
-import { readFileSync, writeFileSync } from 'node:fs';
-import { relative, resolve } from 'node:path';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
 import type ts from 'typescript';
 import { BindingKeysCommand } from './binding-keys';
 import { CodemodFile } from './files';
@@ -38,6 +38,9 @@ a positional argument, or .js files: run your typecheck and tests afterwards.
   --help     print this text and exit
 
 There is no --reverse.`;
+
+/** The mark a file may start with: the program's text has none. */
+const BYTE_ORDER_MARK = String.fromCodePoint(0xfeff);
 
 /** A usage error: nothing was read or written. */
 const USAGE_ERROR_CODE = 2;
@@ -122,6 +125,7 @@ export class QuantityOptionTable {
       ['acquireTimeoutMs', 'acquireTimeout'],
       ['poolAcquireTimeoutMs', 'poolAcquireTimeout'],
       ['cacheTTLMs', 'cacheTTL'],
+      ['cacheTtlMs', 'cacheTTL'],
       ['cooldownMs', 'cooldown'],
       ['cacheMaxAgeMs', 'cacheMaxAge'],
       ['reconnectDelayMs', 'reconnectDelay'],
@@ -215,9 +219,20 @@ const DURATION_LITERAL = QuantityUnits.MILLISECOND.kind;
 
 const SIZE_LITERAL = QuantityUnits.BYTE.kind;
 
-/** A declaration of an IGNIS package: its folder in node_modules, or a package folder of the IGNIS repository itself. */
-const IGNIS_DECLARATION =
-  /[\\/]@venizia[\\/]|[\\/]packages[\\/](?:helpers|kernel|core-server|core-worker|connectors|boot)[\\/]/;
+/** The packages whose types the codemod reads: a declaration of any other package is the project's own. */
+const IGNIS_PACKAGE_NAMES = new Set([
+  '@venizia/ignis',
+  '@venizia/ignis-helpers',
+  '@venizia/ignis-kernel',
+  '@venizia/ignis-boot',
+  '@venizia/ignis-connectors',
+  '@venizia/ignis-worker',
+  '@venizia/ignis-inversion',
+  '@venizia/ignis-filter',
+]);
+
+/** Where an IGNIS package is installed, for a declaration file with no package.json above it. */
+const IGNIS_INSTALLED = /[\\/]node_modules[\\/]@venizia[\\/]ignis(?:-[a-z-]+)?[\\/]/;
 
 interface IEdit {
   start: number;
@@ -320,9 +335,81 @@ export class QuantityOptionsCodemod {
     );
   }
 
-  /** Whether the symbol is declared in an IGNIS package. */
+  private static readonly IGNIS_FILES = new Map<string, boolean>();
+
+  /** Whether the file belongs to an IGNIS package: the nearest package.json that has a name says, else where it is installed. */
+  private static isIgnisFile(opts: { fileName: string }): boolean {
+    const { fileName } = opts;
+    const known = QuantityOptionsCodemod.IGNIS_FILES.get(fileName);
+
+    if (known !== undefined) {
+      return known;
+    }
+
+    let directory = dirname(fileName);
+    let answer = IGNIS_INSTALLED.test(fileName);
+
+    for (;;) {
+      const manifest = join(directory, 'package.json');
+      const name = existsSync(manifest) ? QuantityOptionsCodemod.nameOf({ manifest }) : undefined;
+
+      if (name !== undefined) {
+        answer = IGNIS_PACKAGE_NAMES.has(name);
+        break;
+      }
+
+      const parent = dirname(directory);
+
+      if (parent === directory) {
+        break;
+      }
+
+      directory = parent;
+    }
+
+    QuantityOptionsCodemod.IGNIS_FILES.set(fileName, answer);
+
+    return answer;
+  }
+
+  /** The name a package.json carries, or undefined when it has none or is not JSON. */
+  private static nameOf(opts: { manifest: string }): string | undefined {
+    try {
+      const parsed: unknown = JSON.parse(readFileSync(opts.manifest, 'utf8'));
+
+      return typeof parsed === 'object' &&
+        parsed !== null &&
+        'name' in parsed &&
+        typeof parsed.name === 'string'
+        ? parsed.name
+        : undefined;
+      // eslint-disable-next-line @venizia/no-silent-catch -- a package.json that is not JSON has no name to read; the parse error text is not the user's to act on
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** Whether every declaration of the symbol is in an IGNIS package. */
   private static isIgnisSymbol(opts: { symbol: ts.Symbol }): boolean {
-    return IGNIS_DECLARATION.test(opts.symbol.declarations?.[0]?.getSourceFile().fileName ?? '');
+    const declarations = opts.symbol.declarations ?? [];
+
+    return (
+      declarations.length > 0 &&
+      declarations.every((declaration) => {
+        return QuantityOptionsCodemod.isIgnisFile({
+          fileName: declaration.getSourceFile().fileName,
+        });
+      })
+    );
+  }
+
+  /** Whether the symbol is declared `key?: never`. */
+  private static isRetired(opts: { typescript: TTypeScript; symbol: ts.Symbol }): boolean {
+    const { typescript, symbol } = opts;
+
+    return (symbol.declarations ?? []).some((declaration) => {
+      return QuantityOptionsCodemod.isNeverDeclaration({ typescript, declaration });
+    });
   }
 
   /** The edit that brings the units in: into the braces of an import from the common entry, else one new import after the last. */
@@ -356,9 +443,21 @@ export class QuantityOptionsCodemod {
     const lastImport = declarations[declarations.length - 1];
     const text = `import { ${specifiers.join(', ')} } from '${UNIT_IMPORT_MODULE}';`;
 
-    return lastImport
-      ? { start: lastImport.end, end: lastImport.end, text: `\n${text}` }
-      : { start: 0, end: 0, text: `${text}\n\n` };
+    if (lastImport) {
+      return { start: lastImport.end, end: lastImport.end, text: `\n${text}` };
+    }
+
+    // No import yet: the first statement that is not a directive ('use client'), so a shebang, a triple-slash line and a directive stay first.
+    const first = sourceFile.statements.find((statement) => {
+      return !(
+        typescript.isExpressionStatement(statement) &&
+        typescript.isStringLiteral(statement.expression)
+      );
+    });
+
+    return first
+      ? { start: first.getStart(sourceFile), end: first.getStart(sourceFile), text: `${text}\n\n` }
+      : { start: sourceFile.end, end: sourceFile.end, text: `\n${text}\n` };
   }
 
   /**
@@ -430,6 +529,33 @@ export class QuantityOptionsCodemod {
       return `{ value: ${render(expression)}, unit: ${name.local}.${unit.member} }`;
     };
 
+    let rewritten = 0;
+
+    const nameOf = (property: ts.ObjectLiteralElementLike): string | undefined => {
+      const { name } = property;
+
+      return name && (typescript.isIdentifier(name) || typescript.isStringLiteral(name))
+        ? name.text
+        : undefined;
+    };
+
+    /** The rename of a key: only its name is replaced, so a comment between the key and the value stays. */
+    const renameKey = (opts2: { property: TProperty; newKey: string }): void => {
+      const { property, newKey } = opts2;
+
+      if (typescript.isShorthandPropertyAssignment(property)) {
+        place({
+          start: property.getStart(sourceFile),
+          end: property.end,
+          text: `${newKey}: ${property.name.text}`,
+        });
+
+        return;
+      }
+
+      place({ start: property.name.getStart(sourceFile), end: property.name.end, text: newKey });
+    };
+
     const rewriteRetired = (retiredOpts: {
       property: TProperty;
       expression: ts.Expression;
@@ -440,7 +566,6 @@ export class QuantityOptionsCodemod {
       const row = QuantityOptionTable.RENAMED.find((candidate) => {
         return candidate.oldKey === key && owner.getProperty(candidate.newKey) !== undefined;
       });
-      const start = property.getStart(sourceFile);
 
       if (!row) {
         list(
@@ -460,16 +585,33 @@ export class QuantityOptionsCodemod {
         return;
       }
 
+      const collides = property.parent.properties.some((other) => {
+        const otherName = nameOf(other);
+
+        return (
+          other !== property &&
+          otherName !== undefined &&
+          (otherName === row.newKey ||
+            QuantityOptionTable.RENAMED.some((candidate) => {
+              return candidate.oldKey === otherName && candidate.newKey === row.newKey;
+            }))
+        );
+      });
+
+      if (collides) {
+        list(
+          property,
+          `"${key}" is now "${row.newKey}", which this object already has (or has under another old name): merge them by hand`,
+        );
+
+        return;
+      }
+
       const { unit } = row;
 
       if (!unit) {
-        place({
-          start,
-          end: property.end,
-          text: typescript.isShorthandPropertyAssignment(property)
-            ? `${row.newKey}: ${key}`
-            : `${row.newKey}: ${render(property.initializer)}`,
-        });
+        renameKey({ property, newKey: row.newKey });
+        rewritten += 1;
 
         return;
       }
@@ -486,7 +628,7 @@ export class QuantityOptionsCodemod {
           checker,
           type: newType,
           location: property,
-        }) !== (unit.owner === QuantityUnits.BYTE.owner ? SIZE_LITERAL : DURATION_LITERAL)
+        }) !== unit.kind
       ) {
         list(
           property,
@@ -519,11 +661,17 @@ export class QuantityOptionsCodemod {
           return;
         }
 
-        const items = elements.map((element) => {
-          return wrapped({ expression: element, unit });
-        });
+        renameKey({ property, newKey: row.newKey });
 
-        place({ start, end: property.end, text: `${row.newKey}: [${items.join(', ')}]` });
+        for (const element of elements) {
+          place({
+            start: element.getStart(sourceFile),
+            end: element.end,
+            text: wrapped({ expression: element, unit }),
+          });
+        }
+
+        rewritten += 1;
 
         return;
       }
@@ -542,16 +690,32 @@ export class QuantityOptionsCodemod {
         return;
       }
 
-      place({ start, end: property.end, text: `${row.newKey}: ${wrapped({ expression, unit })}` });
+      if (typescript.isShorthandPropertyAssignment(property)) {
+        place({
+          start: property.getStart(sourceFile),
+          end: property.end,
+          text: `${row.newKey}: ${wrapped({ expression, unit })}`,
+        });
+      } else {
+        renameKey({ property, newKey: row.newKey });
+        place({
+          start: expression.getStart(sourceFile),
+          end: expression.end,
+          text: wrapped({ expression, unit }),
+        });
+      }
+
+      rewritten += 1;
     };
 
     const rewriteKept = (keptOpts: {
-      property: ts.PropertyAssignment;
+      property: TProperty;
+      expression: ts.Expression;
+      owner: ts.Type;
       symbol: ts.Symbol;
       key: string;
     }): void => {
-      const { property, symbol, key } = keptOpts;
-      const expression = property.initializer;
+      const { property, expression, owner, symbol, key } = keptOpts;
       const propertyType = checker.getTypeOfSymbolAtLocation(symbol, property);
       const literal = QuantityOptionsCodemod.literalOf({
         typescript,
@@ -559,21 +723,61 @@ export class QuantityOptionsCodemod {
         type: propertyType,
         location: property,
       });
-      const hasOldNumber = QuantityOptionsCodemod.isPlainNumber({
-        typescript,
-        type: checker.getTypeAtLocation(expression),
-      });
       const acceptsNumber = QuantityOptionsCodemod.members({ type: propertyType }).some(
         (member) => {
           return (member.flags & typescript.TypeFlags.NumberLike) !== 0;
         },
       );
+      const valueType = checker.getTypeAtLocation(expression);
+      const mayBeNumber = QuantityOptionsCodemod.members({ type: valueType }).some((member) => {
+        return (member.flags & typescript.TypeFlags.NumberLike) !== 0;
+      });
 
-      if (literal === undefined || !hasOldNumber || acceptsNumber) {
+      if (literal === undefined || acceptsNumber || !mayBeNumber) {
         return;
       }
 
-      const unit = QuantityOptionTable.KEPT.get(key);
+      // A key renamed by hand keeps the number of the old key, so the old key's unit is the unit; two old keys of
+      // different units leave it unknown.
+      const renamedFrom = QuantityOptionTable.RENAMED.filter((row) => {
+        const oldSymbol = owner.getProperty(row.oldKey);
+
+        return (
+          row.newKey === key &&
+          oldSymbol !== undefined &&
+          QuantityOptionsCodemod.isRetired({ typescript, symbol: oldSymbol })
+        );
+      });
+      const renamedUnits = new Set(
+        renamedFrom.flatMap((row) => {
+          return row.unit ? [row.unit] : [];
+        }),
+      );
+
+      if (renamedUnits.size > 1) {
+        list(
+          property,
+          `"${key}" replaces old keys of different units (${renamedFrom
+            .map((row) => {
+              return row.oldKey;
+            })
+            .join(', ')}): the unit of this number is not in the code, wrap it by hand`,
+        );
+
+        return;
+      }
+
+      if (!QuantityOptionsCodemod.isPlainNumber({ typescript, type: valueType })) {
+        list(
+          property,
+          `"${key}" now takes a { value, unit }: its value can be undefined, wrap it by hand`,
+        );
+
+        return;
+      }
+
+      const [renamedUnit] = renamedUnits;
+      const unit = renamedUnit ?? QuantityOptionTable.KEPT.get(key);
 
       if (!unit || unit.kind !== literal) {
         list(
@@ -584,7 +788,10 @@ export class QuantityOptionsCodemod {
         return;
       }
 
-      if (!QuantityOptionsCodemod.isNumberLiteral({ typescript, node: expression })) {
+      if (
+        typescript.isShorthandPropertyAssignment(property) ||
+        !QuantityOptionsCodemod.isNumberLiteral({ typescript, node: expression })
+      ) {
         list(
           property,
           `"${key}" now takes a { value, unit }: the unit of this number is not in the code, wrap it by hand (${unit.owner}.${unit.member} before)`,
@@ -598,47 +805,61 @@ export class QuantityOptionsCodemod {
         end: expression.end,
         text: wrapped({ expression, unit }),
       });
+      rewritten += 1;
     };
 
     const visitProperty = (visitOpts: { property: TProperty; context: ts.Type }): void => {
       const { property, context } = visitOpts;
-      const { name } = property;
+      const key = nameOf(property);
 
-      if (!typescript.isIdentifier(name) && !typescript.isStringLiteral(name)) {
+      if (key === undefined) {
         return;
       }
 
-      const key = name.text;
       const expression = typescript.isShorthandPropertyAssignment(property)
         ? property.name
         : property.initializer;
-      const carriers = QuantityOptionsCodemod.members({
+      const holders = QuantityOptionsCodemod.members({
         type: checker.getNonNullableType(context),
       }).flatMap((owner) => {
         const symbol = owner.getProperty(key);
 
-        return symbol && QuantityOptionsCodemod.isIgnisSymbol({ symbol })
-          ? [{ owner, symbol }]
-          : [];
-      });
-      const retired = carriers.find(({ symbol }) => {
-        return QuantityOptionsCodemod.isNeverDeclaration({
-          typescript,
-          declaration: symbol.declarations?.[0],
-        });
+        return symbol ? [{ owner, symbol }] : [];
       });
 
-      if (retired) {
-        rewriteRetired({ property, expression, owner: retired.owner, key });
+      // One type of the project among the candidates, or no type at all with the key: not ours to read.
+      if (
+        holders.length === 0 ||
+        holders.some(({ symbol }) => {
+          return !QuantityOptionsCodemod.isIgnisSymbol({ symbol });
+        })
+      ) {
+        return;
+      }
+
+      const [carrier] = holders;
+      const isRetired = holders.some(({ symbol }) => {
+        return QuantityOptionsCodemod.isRetired({ typescript, symbol });
+      });
+
+      if (holders.length > 1) {
+        if (isRetired || QuantityOptionTable.KEPT.has(key)) {
+          list(
+            property,
+            `"${key}" is checked against more than one IGNIS option type here: narrow the object, or change it by hand`,
+          );
+        }
 
         return;
       }
 
-      const [carrier] = carriers;
+      if (isRetired) {
+        rewriteRetired({ property, expression, owner: carrier.owner, key });
 
-      if (carrier && typescript.isPropertyAssignment(property)) {
-        rewriteKept({ property, symbol: carrier.symbol, key });
+        return;
       }
+
+      rewriteKept({ property, expression, owner: carrier.owner, symbol: carrier.symbol, key });
     };
 
     const visit = (node: ts.Node): void => {
@@ -665,8 +886,6 @@ export class QuantityOptionsCodemod {
     };
 
     visit(sourceFile);
-
-    const rewritten = edits.length;
 
     const missing = [...names]
       .filter(([owner, name]) => {
@@ -789,6 +1008,7 @@ export class QuantityOptionsCommand {
     let refusedCount = 0;
 
     const indexedTargets = targets.entries();
+    const seen = new Set<string>();
 
     for (const [index, target] of indexedTargets) {
       const files = collected[index];
@@ -801,12 +1021,18 @@ export class QuantityOptionsCommand {
       }
 
       for (const file of files) {
-        const source = readFileSync(file, 'utf8');
         const sourceFile = program.getSourceFile(file);
 
-        if (sourceFile === undefined) {
+        // A file under two of the paths is read once: the program holds its text as it was before any write.
+        if (sourceFile === undefined || seen.has(file)) {
           continue;
         }
+
+        seen.add(file);
+
+        // The program's text has no byte order mark, so the offsets of its tree fit only that text.
+        const source = sourceFile.text;
+        const hasMark = readFileSync(file, 'utf8').startsWith(BYTE_ORDER_MARK);
 
         const result = QuantityOptionsCodemod.rewrite({
           typescript,
@@ -839,7 +1065,7 @@ export class QuantityOptionsCommand {
         );
 
         if (isWrite) {
-          writeFileSync(file, result.output);
+          writeFileSync(file, hasMark ? `${BYTE_ORDER_MARK}${result.output}` : result.output);
         }
       }
     }
