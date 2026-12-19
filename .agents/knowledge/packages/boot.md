@@ -1,7 +1,7 @@
 ---
 type: Package
 title: boot
-description: Build-time artifact index generator - scans decorated classes with the TypeScript AST and emits one static registration file per package; ships the ignis-artifacts CLI and the build stamp (BuildInfoStamp, BuildInfoResolver).
+description: Build-time artifact index generator - scans decorated classes with oxc-parser and emits one static registration file per package; ships the ignis-artifacts CLI and the build stamp (BuildInfoStamp, BuildInfoResolver).
 resource: packages/boot
 tags: [packages, boot, artifacts, generator]
 ---
@@ -22,7 +22,7 @@ tags: [packages, boot, artifacts, generator]
 <!-- okf:generated:contents end -->
 
 `@venizia/ignis-boot` is a build-time tool; only `@venizia/ignis-boot/auto` (Bun) runs inside the application, where a plugin scans `src` at start (cached) and inlines the list in a binary. `ignis-artifacts generate`
-walks a source root with the TypeScript compiler API, finds every named, non-abstract class that
+walks a source root with `oxc-parser` (one place, `generator/syntax.ts`: `SourceSyntax`), finds every named, non-abstract class that
 carries an IGNIS stereotype decorator, and writes `src/generated/artifacts.ts`: plain static imports
 plus one exported object in the `IArtifactIndex` shape. The application passes that object as
 `configs.artifacts`; the kernel's `registerArtifacts` boot step binds it. The runtime half - how the
@@ -31,8 +31,7 @@ index becomes bindings - is [Artifact registration](/architecture/boot-lifecycle
 Position in the chain: `helpers -> boot`, a leaf beside `kernel`. Nothing in the framework depends
 on it - `@venizia/ignis` dropped its `ignis-boot` dependency once the runtime boot API was gone -
 so an application that runs `ignis-artifacts` declares `@venizia/ignis-boot` as its own
-devDependency. Runtime dependency: `@venizia/ignis-helpers` only (the logger). `typescript` 6 (peer `^6.0.0`; TypeScript 7 drops the JS API the scanner calls) is
-a peer dependency because the scanner is an AST walk. ES modules only (`dist/esm`), sub-path exports
+devDependency. Runtime dependencies: `@venizia/ignis-helpers` (the logger), `oxc-parser` (reads the syntax) and `oxc-resolver` (finds the file an import names, with the nearest tsconfig's `paths`, `.js` standing for `.ts`, and `.d.ts` files). Boot has no `typescript` peer, so an application can use any TypeScript version, TypeScript 7 included. A file the parser cannot read at all (a fatal syntax error) fails the scan naming the file, the line and the parser's message; a hidden file (a user `ignore` pattern) only warns, and a file reached through an import (a barrel, a package) that the parser cannot read is skipped with a warning. Known limits of the resolver, against the TypeScript one it replaced: it does not read the tsconfig's `customConditions`, `rootDirs` or `moduleSuffixes`, does not look in `node_modules/@types` or follow `typesVersions`, and does not read a decorator written with optional chaining (`ArtifactTypes?.define`); list those classes by hand. ES modules only (`dist/esm`), sub-path exports
 `./generator`, `./bun`, `./auto`, `./vite` and `./build-info`, and one bin with a `bun` shebang (the scanner reads files with `node:fs` `globSync`):
 `ignis-artifacts -> dist/esm/clis/artifacts.js`. The build stamp has no bin: `ignis-build-info` and its
 file emitter were removed, see [Build stamp](#build-stamp).

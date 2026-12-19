@@ -507,7 +507,7 @@ code - read the list, do not automate a deletion from it.
 
 ## `ignis-artifacts` (CLI)
 
-Shipped by `@venizia/ignis-boot` as a binary. Requires `typescript` 6 (peer `^6.0.0`; TypeScript 7 no longer exports the JS API the scanner calls) and runs under bun.
+Shipped by `@venizia/ignis-boot` as a binary. Needs no `typescript` (it reads the source with `oxc-parser`) and runs under bun.
 
 ```
 ignis-artifacts <generate|check> [--root src] [--out src/generated/artifacts.ts] [--ignore a,b] [--export GeneratedArtifacts] [--source-module <specifier>]...

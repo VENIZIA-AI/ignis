@@ -5,10 +5,10 @@ Build-time tools for an IGNIS application: `ignis-artifacts` writes one static f
 ## Install
 
 ```bash
-bun add -d @venizia/ignis-boot typescript
+bun add -d @venizia/ignis-boot
 ```
 
-`typescript` 5 or 6 is a required peer: the scanner reads your source with the TypeScript compiler API. `ignis-artifacts` runs under Bun (it carries a `bun` shebang).
+The scanner reads your source with `oxc-parser` and finds files with `oxc-resolver`, both regular dependencies: your project does not need `typescript` for boot, so it can use any TypeScript version, TypeScript 7 included. `ignis-artifacts` runs under Bun (it carries a `bun` shebang).
 
 ## Register your classes
 
@@ -139,14 +139,14 @@ The resolver reads each field from the environment first (first non-blank key wi
 
 ## Entry points
 
-| Subpath | What it gives | Extra peers |
-|---|---|---|
-| `@venizia/ignis-boot` | Everything from `/generator` and `/build-info` | `typescript` |
-| `@venizia/ignis-boot/generator` | `ArtifactIndexGenerator`, `ArtifactScanner`, `ArtifactIndexEmitter`, `ArtifactStereotypes`, `ArtifactTypes`, `ArtifactIndexFields` | `typescript` |
-| `@venizia/ignis-boot/build-info` | `BuildInfoStamp`, `BuildInfoResolver`, `BuildInfoEnvironmentKeys` | none |
-| `@venizia/ignis-boot/bun` | `IgnisArtifactsPlugin` (a Bun plugin that serves the `ignis:artifacts` module for `Bun.build`), `AutoArtifactGroup`, `AutoArtifactsLoader`, `GroupArtifactsResolver` | `typescript` (Bun only) |
-| `@venizia/ignis-boot/auto` | Default export `AutoArtifacts`: the application's decorated classes, found by the scanner at start. Pass it in `configs.artifacts`. Importing it has a side effect, so the package marks it in `sideEffects` | `typescript` (Bun only) |
-| `@venizia/ignis-boot/vite` | `IgnisArtifactsVitePlugin`: the same `ignis:artifacts` module for Vite, and it replaces `/auto` with an eager import so a browser bundle can be tree-shaken | `typescript` |
+| Subpath | What it gives |
+|---|---|
+| `@venizia/ignis-boot` | Everything from `/generator` and `/build-info` |
+| `@venizia/ignis-boot/generator` | `ArtifactIndexGenerator`, `ArtifactScanner`, `ArtifactIndexEmitter`, `ArtifactStereotypes`, `ArtifactTypes`, `ArtifactIndexFields` |
+| `@venizia/ignis-boot/build-info` | `BuildInfoStamp`, `BuildInfoResolver`, `BuildInfoEnvironmentKeys` |
+| `@venizia/ignis-boot/bun` | `IgnisArtifactsPlugin` (a Bun plugin that serves the `ignis:artifacts` module for `Bun.build`), `AutoArtifactGroup`, `AutoArtifactsLoader`, `GroupArtifactsResolver` |
+| `@venizia/ignis-boot/auto` | Default export `AutoArtifacts`: the application's decorated classes, found by the scanner at start. Pass it in `configs.artifacts`. Importing it has a side effect, so the package marks it in `sideEffects` |
+| `@venizia/ignis-boot/vite` | `IgnisArtifactsVitePlugin`: the same `ignis:artifacts` module for Vite, and it replaces `/auto` with an eager import so a browser bundle can be tree-shaken |
 
 | Binary | File |
 |---|---|
