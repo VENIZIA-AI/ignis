@@ -479,6 +479,8 @@ export declare class KafkaConsumerHelper<KeyType = string, ValueType = string, H
         delay: IDuration;
         errorHandler?: TKafkaMessageErrorCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
     }): Promise<void>;
+    /** Tells the user's hook that a reconnect failed. After `close()` nobody is left to tell: the log line is the report. */
+    private reportReconnectError;
     protected rebuildClient(): Promise<void>;
     /** Force-closes the client a rebuild replaced, and rejects when that takes longer than `shutdownTimeout`. */
     protected closeOldClient(opts: {

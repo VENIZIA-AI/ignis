@@ -539,22 +539,15 @@ export class KafkaConsumerHelper<
           normalizedError.message,
           this.consumeStartOptions?.topics,
         );
-        QueueHook.invoke({
-          logger: this.logger,
-          scope: 'attemptReconnect',
-          execution: () => {
-            return ExecutionFrames.root({
-              task: () => {
-                return this.onReconnectError
-                  ? this.onReconnectError({ error: normalizedError, attempt, maxAttempts })
-                  : errorHandler?.({ error: normalizedError });
-              },
-            });
-          },
-        });
+        this.reportReconnectError({ error: normalizedError, attempt, maxAttempts, errorHandler });
 
         return;
       }
+    }
+
+    // Shut down during the rebuild: nothing is left to reconnect.
+    if (!this.consumeStartOptions) {
+      return;
     }
 
     try {
@@ -602,20 +595,36 @@ export class KafkaConsumerHelper<
         this.consumeStartOptions?.topics,
         this.getConnectedBrokerCount(),
       );
-      QueueHook.invoke({
-        logger: this.logger,
-        scope: 'attemptReconnect',
-        execution: () => {
-          return ExecutionFrames.root({
-            task: () => {
-              return this.onReconnectError
-                ? this.onReconnectError({ error: normalizedError, attempt, maxAttempts })
-                : errorHandler?.({ error: normalizedError });
-            },
-          });
-        },
-      });
+      this.reportReconnectError({ error: normalizedError, attempt, maxAttempts, errorHandler });
     }
+  }
+
+  /** Tells the user's hook that a reconnect failed. After `close()` nobody is left to tell: the log line is the report. */
+  private reportReconnectError(opts: {
+    error: Error;
+    attempt: number;
+    maxAttempts: number;
+    errorHandler?: TKafkaMessageErrorCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
+  }): void {
+    const { error, attempt, maxAttempts, errorHandler } = opts;
+
+    if (!this.consumeStartOptions) {
+      return;
+    }
+
+    QueueHook.invoke({
+      logger: this.logger,
+      scope: 'attemptReconnect',
+      execution: () => {
+        return ExecutionFrames.root({
+          task: () => {
+            return this.onReconnectError
+              ? this.onReconnectError({ error, attempt, maxAttempts })
+              : errorHandler?.({ error });
+          },
+        });
+      },
+    });
   }
 
   protected async rebuildClient(): Promise<void> {
@@ -704,17 +713,21 @@ export class KafkaConsumerHelper<
       );
     });
 
-    try {
-      if (opts.isForce) {
-        stream?.destroy();
-      } else {
-        await stream?.close();
-      }
-    } catch (error) {
-      this.logger.warn('[closeStream] Error closing stream: %s', Parser.toError({ error }).message);
-    }
+    // One way to end a stream: `close()` commits pending offsets and ends the iteration without an error, so no hook reports it.
+    // Force only skips the wait.
+    const closing = Promise.resolve()
+      .then(() => {
+        return stream?.close();
+      })
+      .catch((error) => {
+        this.logger.warn(
+          '[closeStream] Error closing stream: %s',
+          Parser.toError({ error }).message,
+        );
+      });
 
     if (!opts.isForce) {
+      await closing;
       await ended;
     }
   }

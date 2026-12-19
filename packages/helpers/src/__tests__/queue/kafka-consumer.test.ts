@@ -55,9 +55,11 @@ class FakeMessagesStream extends EventEmitter {
     this.release();
   }
 
+  /** Like a real Readable: a `destroy()` with no error still ends a pending iteration with `ERR_STREAM_PREMATURE_CLOSE`. */
   destroy(error?: Error): void {
     this.destroyCount += 1;
-    this.destroyedWith = error;
+    this.destroyedWith =
+      error ?? Object.assign(new Error('Premature close'), { code: 'ERR_STREAM_PREMATURE_CLOSE' });
     this.isClosed = true;
     this.release();
   }
@@ -609,6 +611,31 @@ describe('KafkaConsumerHelper - close() with a consume call in flight', () => {
     process.off('unhandledRejection', onUnhandledRejection);
   });
 
+  test('a forced close of a healthy stream reports no error to the hooks', async () => {
+    const reported: Error[] = [];
+    const client = new FakeConsumerClient();
+    const helper = buildHelper({
+      client,
+      hooks: {
+        onMessage: () => {},
+        onStreamError: ({ error }) => {
+          reported.push(error);
+        },
+        onMessageError: ({ error }) => {
+          reported.push(error);
+        },
+      },
+    });
+
+    await helper.start({ topics: ['orders'] });
+    await helper.close({ isForce: true });
+    await flush();
+
+    expect(reported).toEqual([]);
+    expect(client.streams[0].isClosed).toBe(true);
+    expect(unhandledRejections).toEqual([]);
+  });
+
   test('a forced close does not wait for it, and closes the stream it hands over late', async () => {
     const { helper, replacement } = await startWithConsumeInFlight({});
 
@@ -626,13 +653,21 @@ describe('KafkaConsumerHelper - close() with a consume call in flight', () => {
   });
 
   test('a forced close catches the late failure of that call', async () => {
-    const { helper, replacement } = await startWithConsumeInFlight({});
+    const reported: Error[] = [];
+    const { helper, replacement } = await startWithConsumeInFlight({
+      hooks: {
+        onReconnectError: ({ error }) => {
+          reported.push(error);
+        },
+      },
+    });
 
     await helper.close({ isForce: true });
 
     replacement.pendingConsume?.reject(new Error('dial failed')); // raw driver error
     await flush();
 
+    expect(reported).toEqual([]); // the consumer is closed: the log line is the report
     expect(helper.getStream()).toBeNull();
     expect(unhandledRejections).toEqual([]);
   });
