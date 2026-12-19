@@ -71,85 +71,16 @@ Source: `packages/kernel/src/auth/authorize/common/types/enforcer.ts`
 
 *interface*
 
-A route of an IGNIS controller: the OpenAPI operation, its request and responses, and the framework's
-`authenticate` and `authorize`. It is IGNIS's own type, not Hono's `RouteConfig`, so that checking a config never
-compares zod types structurally; the framework converts it where it registers the route.
+A route of an IGNIS controller: Hono's route config and the framework's `authenticate` and `authorize`.
 
 ```ts
-export interface IAuthRouteConfig {
-    method: TRouteMethod;
-    path: string;
-    summary?: string;
-    description?: string;
-    tags?: string[];
-    operationId?: string;
-    deprecated?: boolean;
-    security?: Array<Record<string, string[]>>;
-    /** Leaves the route out of the OpenAPI document. */
-    hide?: boolean;
-    externalDocs?: object;
-    servers?: object[];
-    parameters?: object[];
-    callbacks?: object;
-    middleware?: MiddlewareHandler | MiddlewareHandler[];
-    request?: {
-        params?: TRequestPartSchema;
-        query?: TRequestPartSchema;
-        cookies?: TRequestPartSchema;
-        /** A zod object, or a list of schemas; with a list, the headers have no single type to validate into. */
-        headers?: TRequestPartSchema | TRequestPartSchema[];
-        body?: {
-            content: Record<string, TRouteMediaType>;
-            description?: string;
-            required?: boolean;
-            [extension: `x-${string}`]: unknown;
-        };
-    };
-    responses: Record<string | number, TRouteResponse>;
-    [extension: `x-${string}`]: unknown;
+export interface IAuthRouteConfig extends HonoRouteConfig {
     authenticate?: {
         strategies?: TAuthStrategy[];
         mode?: TAuthMode;
     };
     authorize?: IAuthorizationSpec | IAuthorizationSpec[];
 }
-
-/** The methods a route is registered under. */
-type TRouteMethod = Exclude<TValueOf<typeof HTTP.Methods>, typeof HTTP.Methods.QUERY> | 'trace';
-
-/** A zod object schema of a request part. */
-type TRequestPartSchema = {
-    _zod: unknown;
-};
-
-/** One entry of a `content` map. */
-type TRouteMediaType = {
-    schema?: TRouteSchema;
-    example?: unknown;
-    examples?: unknown;
-    encoding?: unknown;
-    itemSchema?: unknown;
-    itemEncoding?: unknown;
-    prefixEncoding?: unknown;
-    [extension: `x-${string}`]: unknown;
-};
-
-/** A zod schema, read by its `_zod` member and never compared structurally, or a raw OpenAPI object. */
-type TRouteSchema = {
-    _zod: unknown;
-} | Record<string, unknown>;
-
-/** A response of a route, or a reference to one. */
-type TRouteResponse = {
-    description?: string;
-    summary?: string;
-    headers?: object;
-    links?: object;
-    content?: Record<string, TRouteMediaType>;
-    [extension: `x-${string}`]: unknown;
-} | {
-    $ref: string;
-};
 ```
 
 Source: `packages/kernel/src/controllers/common/types/route.ts`
@@ -1310,6 +1241,81 @@ export interface IModelMetadata extends IArtifactRegistrationOptions {
     /** Migration marker for consumer tooling that reads the public registry. */
     migration?: IModelMigrationSettings;
     settings?: IModelSettings;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
+
+## `IModelMigrationSettings`
+
+*interface*
+
+Whether tooling that reads the model registry should migrate this model (`@model({ migration })`).
+
+```ts
+export interface IModelMigrationSettings {
+    /**
+     * `false` marks the model as one a migration tool leaves alone. IGNIS generates no migrations itself.
+     *
+     * @default true
+     */
+    use?: boolean;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
+
+## `IModelProperties`
+
+*interface*
+
+Property groups of `@model` settings.
+
+```ts
+export interface IModelProperties {
+    /** Properties excluded from all query results at SQL level. */
+    hidden?: string[];
+    /** Computed columns by name. A client reads one by naming it in `fields`; it cannot filter or order by it. */
+    virtual?: Record<string, IVirtualColumn>;
+    /**
+     * Properties the server fills on every write, which a generated create or update body leaves out.
+     *
+     * @default AuditFields.values()
+     */
+    stamped?: ReadonlyArray<string> | ReadonlySet<string>;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
+
+## `IModelQuerySettings`
+
+*interface*
+
+What a query runs with when it names nothing (`@model` settings.query).
+
+```ts
+export interface IModelQuerySettings {
+    /** Default filter auto-applied to all repository operations. Bypassable via shouldSkipDefaultFilter. */
+    filter?: TFilter;
+    limit?: {
+        /**
+         * Row limit when a query omits `limit`. Must be a positive integer.
+         *
+         * @default DEFAULT_LIMIT
+         */
+        default?: number;
+        /**
+         * Largest `limit` a CALLER may ask for. Must be a positive integer.
+         *
+         * Policy, not capacity - the engine's own ceiling sits far above it. The number is chosen so
+         * that reaching it means the caller is doing something unusual, and raising it is how a model
+         * says so deliberately.
+         *
+         * @default DEFAULT_MAX_LIMIT
+         */
+        max?: number;
+    };
 }
 ```
 

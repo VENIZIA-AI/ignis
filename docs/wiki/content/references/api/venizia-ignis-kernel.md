@@ -565,15 +565,15 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `IModelMigrationSettings`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#imodelmigrationsettings)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#imodelmigrationsettings)
 
 ## `IModelProperties`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#imodelproperties)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#imodelproperties)
 
 ## `IModelQuerySettings`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#imodelquerysettings)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#imodelquerysettings)
 
 ## `IModelRegistryEntry`
 
@@ -793,11 +793,11 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `PostgresErrors`
 
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#postgreserrors)
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#postgreserrors)
 
 ## `put`
 
-*const* - [Declaration](/references/api/venizia-ignis-kernel--part-6#put)
+*const* - [Declaration](/references/api/venizia-ignis-kernel--part-5#put)
 
 ## `ReadableCRUDController`
 

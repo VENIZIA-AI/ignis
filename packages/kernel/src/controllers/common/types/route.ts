@@ -1,9 +1,9 @@
 import type { TAuthMode, TAuthStrategy } from '#src/auth/authenticate/common/constants/index';
 import type { IAuthorizationSpec } from '#src/auth/authorize/common/types/index';
 import type { TAnyObjectSchema } from '#src/controllers/common/schema-builders';
-import type { OpenAPIHono, z } from '@hono/zod-openapi';
-import type { HTTP, TValueOf, TValueOrPromise } from '@venizia/ignis-helpers/common';
-import type { Env, MiddlewareHandler, Schema, TypedResponse } from 'hono';
+import type { OpenAPIHono, RouteConfig as HonoRouteConfig, z } from '@hono/zod-openapi';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { Env, Schema, TypedResponse } from 'hono';
 import type { TContextOf } from './context.ts';
 
 /** Registered route with its configuration and router instance. */
@@ -36,75 +36,8 @@ export interface IBindRouteOptions<
   }) => IDefineRouteOptions<RouteConfig, RouteEnv, RouteSchema, BasePath>;
 }
 
-/** A zod schema, read by its `_zod` member and never compared structurally, or a raw OpenAPI object. */
-type TRouteSchema = { _zod: unknown } | Record<string, unknown>;
-
-/** A zod object schema of a request part. */
-type TRequestPartSchema = { _zod: unknown };
-
-/** One entry of a `content` map. */
-type TRouteMediaType = {
-  schema?: TRouteSchema;
-  example?: unknown;
-  examples?: unknown;
-  encoding?: unknown;
-  itemSchema?: unknown;
-  itemEncoding?: unknown;
-  prefixEncoding?: unknown;
-  [extension: `x-${string}`]: unknown;
-};
-
-/** A response of a route, or a reference to one. */
-type TRouteResponse =
-  | {
-      description?: string;
-      summary?: string;
-      headers?: object;
-      links?: object;
-      content?: Record<string, TRouteMediaType>;
-      [extension: `x-${string}`]: unknown;
-    }
-  | { $ref: string };
-
-/** The methods a route is registered under. */
-type TRouteMethod = Exclude<TValueOf<typeof HTTP.Methods>, typeof HTTP.Methods.QUERY> | 'trace';
-
-/**
- * A route of an IGNIS controller: the OpenAPI operation, its request and responses, and the framework's
- * `authenticate` and `authorize`. It is IGNIS's own type, not Hono's `RouteConfig`, so that checking a config never
- * compares zod types structurally; the framework converts it where it registers the route.
- */
-export interface IAuthRouteConfig {
-  method: TRouteMethod;
-  path: string;
-  summary?: string;
-  description?: string;
-  tags?: string[];
-  operationId?: string;
-  deprecated?: boolean;
-  security?: Array<Record<string, string[]>>;
-  /** Leaves the route out of the OpenAPI document. */
-  hide?: boolean;
-  externalDocs?: object;
-  servers?: object[];
-  parameters?: object[];
-  callbacks?: object;
-  middleware?: MiddlewareHandler | MiddlewareHandler[];
-  request?: {
-    params?: TRequestPartSchema;
-    query?: TRequestPartSchema;
-    cookies?: TRequestPartSchema;
-    /** A zod object, or a list of schemas; with a list, the headers have no single type to validate into. */
-    headers?: TRequestPartSchema | TRequestPartSchema[];
-    body?: {
-      content: Record<string, TRouteMediaType>;
-      description?: string;
-      required?: boolean;
-      [extension: `x-${string}`]: unknown;
-    };
-  };
-  responses: Record<string | number, TRouteResponse>;
-  [extension: `x-${string}`]: unknown;
+/** A route of an IGNIS controller: Hono's route config and the framework's `authenticate` and `authorize`. */
+export interface IAuthRouteConfig extends HonoRouteConfig {
   authenticate?: { strategies?: TAuthStrategy[]; mode?: TAuthMode };
   authorize?: IAuthorizationSpec | IAuthorizationSpec[];
 }

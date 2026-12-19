@@ -672,3 +672,28 @@ rest-component-config-removed:
     steps:
       - "Pin @venizia/ignis-kernel to 0.5.0."
   data: Nothing stored changes.
+route-config-hono-again:
+  symbols: [IAuthRouteConfig]
+  upgrade:
+    before: |-
+      const route = {
+        method: 'post',
+        path: '/orders',
+        request: { body: { 'x-limit': 1, content: { 'application/json': { schema: Body, 'x-a': 1 } } } },
+        responses: { 200: { description: 'ok', 'x-b': 2 } },
+      } satisfies IAuthRouteConfig;
+    after: |-
+      const route = {
+        method: 'post',
+        path: '/orders',
+        'x-limit': 1,
+        request: { body: { content: { 'application/json': { schema: Body } } } },
+        responses: { 200: { description: 'ok' } },
+      } satisfies IAuthRouteConfig;
+    steps:
+      - "Run bun check. A route config with an x- member inside request.body, inside an entry of content or inside a response is a type error under satisfies IAuthRouteConfig."
+      - "Drop the member, or move it to the top level of the route config, where an x- member is still accepted."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-kernel to 0.5.0."
+  data: Nothing stored changes.

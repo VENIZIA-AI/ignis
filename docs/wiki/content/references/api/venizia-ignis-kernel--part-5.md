@@ -9,81 +9,6 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 Part 5 of 9 of [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel).
 
-## `IModelMigrationSettings`
-
-*interface*
-
-Whether tooling that reads the model registry should migrate this model (`@model({ migration })`).
-
-```ts
-export interface IModelMigrationSettings {
-    /**
-     * `false` marks the model as one a migration tool leaves alone. IGNIS generates no migrations itself.
-     *
-     * @default true
-     */
-    use?: boolean;
-}
-```
-
-Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
-
-## `IModelProperties`
-
-*interface*
-
-Property groups of `@model` settings.
-
-```ts
-export interface IModelProperties {
-    /** Properties excluded from all query results at SQL level. */
-    hidden?: string[];
-    /** Computed columns by name. A client reads one by naming it in `fields`; it cannot filter or order by it. */
-    virtual?: Record<string, IVirtualColumn>;
-    /**
-     * Properties the server fills on every write, which a generated create or update body leaves out.
-     *
-     * @default AuditFields.values()
-     */
-    stamped?: ReadonlyArray<string> | ReadonlySet<string>;
-}
-```
-
-Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
-
-## `IModelQuerySettings`
-
-*interface*
-
-What a query runs with when it names nothing (`@model` settings.query).
-
-```ts
-export interface IModelQuerySettings {
-    /** Default filter auto-applied to all repository operations. Bypassable via shouldSkipDefaultFilter. */
-    filter?: TFilter;
-    limit?: {
-        /**
-         * Row limit when a query omits `limit`. Must be a positive integer.
-         *
-         * @default DEFAULT_LIMIT
-         */
-        default?: number;
-        /**
-         * Largest `limit` a CALLER may ask for. Must be a positive integer.
-         *
-         * Policy, not capacity - the engine's own ceiling sits far above it. The number is chosen so
-         * that reaching it means the caller is doing something unusual, and raising it is how a model
-         * says so deliberately.
-         *
-         * @default DEFAULT_MAX_LIMIT
-         */
-        max?: number;
-    };
-}
-```
-
-Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
-
 ## `IModelRegistryEntry`
 
 *interface*
@@ -1419,3 +1344,45 @@ export declare const PostgresErrorCodes: {
 ```
 
 Source: `packages/kernel/src/middlewares/app-error/definition.ts`
+
+## `PostgresErrors`
+
+*class*
+
+Finds the Postgres error in a thrown value, through the `cause` chain an ORM builds around a driver error. The error handler uses it; so can your code.
+
+```ts
+export declare class PostgresErrors {
+    /** How many `cause` hops the walk follows: the thrown error is hop 0, so an error 10 hops down is found and one 11 hops down is not. */
+    static readonly MAX_DEPTH = 10;
+    /** Reads one property and never throws: a getter that throws, or a Proxy trap that does, reads as `undefined`. */
+    private static read;
+    /** The first spelling of a field that holds a string, or `undefined`. */
+    private static readString;
+    /** Normalizes one driver error into the result type, or `undefined` when its `code` is not a SQLSTATE. */
+    private static normalize;
+    /**
+     * Finds the Postgres error in a thrown value, looking through `cause` (an ORM wraps the driver error, sometimes more than once). The outermost error with a SQLSTATE `code` wins.
+     * Never throws: a value that is not an object, a cycle, a getter that throws and a Proxy all end in `undefined`.
+     */
+    static find(opts: {
+        error: unknown;
+    }): IPostgresError | undefined;
+}
+```
+
+Source: `packages/kernel/src/middlewares/app-error/postgres-errors.ts`
+
+## `put`
+
+*const*
+
+PUT route decorator. Equivalent to @api but automatically sets method to 'put'.
+
+```ts
+export declare const put: <RESTRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
+    configs: RESTRouteConfigType;
+}) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
+```
+
+Source: `packages/kernel/src/decorators/routes/rest.ts`
