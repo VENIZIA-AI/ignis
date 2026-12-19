@@ -44,7 +44,7 @@ This page is the how-to. The [reference](/references/base/bootstrapping) has eve
 
 `@datasource`, `@repository`, `@controller` and `@model` already exist in your code. The new work is `@service()` on services and `@component()` on components. A `@model` class is referenced by its repository and is never registered on its own.
 
-A `@configuration()` class extends `BaseConfiguration` and registers before everything else, so it is where setup that every other artifact depends on belongs. Order configurations against each other with `after`, never with `order`.
+A `@configuration()` class usually extends `BaseConfiguration`, but any class with `@configuration()` works, and registers before everything else, so it is where setup that every other artifact depends on belongs. Order configurations against each other with `after`, never with `order`.
 
 ```typescript
 import { component, configuration, service } from '@venizia/ignis';

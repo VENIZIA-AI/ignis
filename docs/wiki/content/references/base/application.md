@@ -465,7 +465,7 @@ interface IServerApplicationConfigs extends IApplicationConfigs {
 
 ```typescript
 interface IArtifactIndex {
-  configurations?: ReadonlyArray<TClass<BaseConfiguration>>;
+  configurations?: ReadonlyArray<TClass<unknown>>;
   dataSources?: ReadonlyArray<TClass<IDataSource>>;
   components?: ReadonlyArray<TClass<BaseComponent>>;
   repositories?: ReadonlyArray<TClass<IBaseRepository>>;

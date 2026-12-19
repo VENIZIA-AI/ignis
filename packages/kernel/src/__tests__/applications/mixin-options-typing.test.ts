@@ -51,6 +51,8 @@ class FooDataSource extends AbstractDataSource<
 
 class NarrowConfiguration extends BaseConfiguration<IFooOptions> {}
 
+class PlainConfiguration {}
+
 class NarrowDataSource extends AbstractDataSource<{}, Record<string, unknown>, IFooOptions> {
   async configure(_opts?: IFooOptions): Promise<void> {}
 }
@@ -78,6 +80,16 @@ const typeCases = () => {
   configurations.configuration(FooConfiguration, { options: { a: 'x' } });
   configurations.configuration(FooConfiguration);
   configurations.configuration(NarrowConfiguration, { options: { source: new JSONSource('/x') } });
+  configurations.configuration(PlainConfiguration);
+
+  // @ts-expect-error a plain class declares no options
+  configurations.configuration(PlainConfiguration, { options: { a: 'x' } });
+
+  // @ts-expect-error a wrong value must not slip through the plain-class overload
+  configurations.configuration(FooConfiguration, { options: { a: 1 } });
+
+  // @ts-expect-error a required field is missing
+  configurations.configuration(NarrowConfiguration, { options: { flag: true } });
 
   dataSources.dataSource(FooDataSource);
   dataSources.dataSource(FooDataSource, { options: { pool: 1 } });

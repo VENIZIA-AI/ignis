@@ -2,7 +2,7 @@ import type { IApplicationInfo } from '#src/applications/common/index';
 import { RESTApplication } from '#src/applications/rest';
 import { BaseComponent } from '#src/components/index';
 import { BaseConfiguration } from '#src/configurations/index';
-import { configuration, provide } from '#src/decorators/index';
+import { configuration, provide, service } from '#src/decorators/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 import { BindingKey } from '#src/helpers/inversion/index';
@@ -105,6 +105,86 @@ describe('@configuration ordering and topological sort', () => {
         configurations: [DependentConfig],
       }),
     ).rejects.toThrow(/Declared 'after' dependency 'GhostConfig' is not registered/);
+  });
+});
+
+describe('a configuration class that does not extend BaseConfiguration', () => {
+  test('listed by hand it starts, and its @provide value resolves', async () => {
+    const app = buildApp();
+
+    @configuration()
+    class PlainConfig {
+      @provide({ key: BindingKey.build<unknown>({ key: 'configurations.plainValue' }) })
+      value(): string {
+        return 'plain';
+      }
+    }
+
+    await app.registerArtifacts({ configurations: [PlainConfig] });
+    await app.initialize();
+
+    expect(app.get({ key: BindingKey.build<string>({ key: 'configurations.plainValue' }) })).toBe(
+      'plain',
+    );
+  });
+
+  test('a class with neither @configuration() nor configure() is refused, naming the class', () => {
+    const app = buildApp();
+
+    class UndecoratedEmpty {}
+
+    return expect(app.registerArtifacts({ configurations: [UndecoratedEmpty] })).rejects.toThrow(
+      /'UndecoratedEmpty' is not a configuration/,
+    );
+  });
+
+  test('a @service() class without configure() is refused, not bound as a configuration', () => {
+    const app = buildApp();
+
+    @service()
+    class ListedService {}
+
+    return expect(app.registerArtifacts({ configurations: [ListedService] })).rejects.toThrow(
+      /'ListedService' is not a configuration/,
+    );
+  });
+
+  test('an undecorated BaseConfiguration subclass still runs', async () => {
+    const app = buildApp();
+
+    class UndecoratedBase extends BaseConfiguration {
+      override setup() {
+        app.executionLog.push('UndecoratedBase');
+      }
+    }
+
+    await app.registerArtifacts({ configurations: [UndecoratedBase] });
+    await app.initialize();
+
+    expect(app.executionLog).toEqual(['UndecoratedBase']);
+  });
+
+  test('after sorts plain classes', async () => {
+    const app = buildApp();
+
+    @configuration()
+    class PlainFirst {
+      configure() {
+        app.executionLog.push('PlainFirst');
+      }
+    }
+
+    @configuration({ after: [PlainFirst] })
+    class PlainSecond {
+      configure() {
+        app.executionLog.push('PlainSecond');
+      }
+    }
+
+    await app.registerArtifacts({ configurations: [PlainSecond, PlainFirst] });
+    await app.initialize();
+
+    expect(app.executionLog).toEqual(['PlainFirst', 'PlainSecond']);
   });
 });
 
