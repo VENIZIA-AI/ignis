@@ -53,7 +53,7 @@ Any other `Bun.build` setting, with Bun's own type.
 ```ts
 export type TBunCompilerBuildOptions = Omit<Bun.BuildConfig, TOwnedBuildKeys>;
 
-/** What `BunCompiler` owns, or takes as a top-level option: `build` cannot set these. */
+/** What `BunCompiler` owns or sets itself (`throw` is always false, no `outdir` is used): `build` cannot set these. */
 type TOwnedBuildKeys = 'entrypoints' | 'target' | 'compile' | 'plugins' | 'define' | 'check' | 'throw' | 'outdir';
 ```
 

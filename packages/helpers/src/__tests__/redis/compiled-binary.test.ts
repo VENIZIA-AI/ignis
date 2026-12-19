@@ -127,7 +127,9 @@ describe('optional peers inside a compiled binary', () => {
   test(
     'without the module passed or registered, the binary says which peer and why',
     () => {
-      expect(runBinary({ mode: 'none' })).toContain('ioredis is not in this compiled binary');
+      expect(runBinary({ mode: 'none' })).toContain(
+        'ioredis cannot be loaded in this compiled binary',
+      );
     },
     BINARY_TIMEOUT_MS + 5_000,
   );

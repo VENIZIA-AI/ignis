@@ -19,7 +19,9 @@ describe('BunCompiler.compile', () => {
   afterEach(() => {
     build.mockRestore();
 
-    if (savedTarget !== undefined) {
+    if (savedTarget === undefined) {
+      delete Bun.env.BUN_TARGET;
+    } else {
       Bun.env.BUN_TARGET = savedTarget;
     }
   });
@@ -113,9 +115,9 @@ describe('BunCompiler.compile', () => {
 
   test('it returns what Bun returned; warnings of the project print in full, those of node_modules only count', async () => {
     const output = fakeOutput([
-      { level: 'warning', message: 'own warning', position: { file: 'src/a.ts' } },
+      { level: 'warning', message: 'own warning', position: { file: 'src/a.ts', line: 3 } },
       { level: 'warning', message: 'dep warning', position: { file: 'node_modules/x/index.js' } },
-      { level: 'warn', message: 'own warn', position: { file: 'src/b.ts' } },
+      { level: 'warn', message: 'own warn', position: { file: 'src/b.ts', line: 7 } },
       { level: 'info', message: 'not a warning' },
     ]);
     build.mockResolvedValue(output);
@@ -130,8 +132,8 @@ describe('BunCompiler.compile', () => {
           return String(call[0]);
         }),
       ).toEqual([
-        '[BunCompiler] warning: own warning',
-        '[BunCompiler] warning: own warn',
+        '[BunCompiler] warning: own warning (src/a.ts:3)',
+        '[BunCompiler] warning: own warn (src/b.ts:7)',
         '[BunCompiler] 1 more warning(s) from node_modules; read `logs` of the result to see them',
       ]);
     } finally {
@@ -159,6 +161,30 @@ const refused = async () => {
   await BunCompiler.compile({
     // @ts-expect-error `plugins` is a top-level option
     build: { plugins: [] },
+  });
+  await BunCompiler.compile({
+    // @ts-expect-error `compile` is a top-level option
+    build: { compile: true },
+  });
+  await BunCompiler.compile({
+    // @ts-expect-error `define` is a top-level option
+    build: { define: {} },
+  });
+  await BunCompiler.compile({
+    // @ts-expect-error `check` is a top-level option
+    build: { check: true },
+  });
+  await BunCompiler.compile({
+    // @ts-expect-error `throw` is set by BunCompiler
+    build: { throw: true },
+  });
+  await BunCompiler.compile({
+    // @ts-expect-error `outdir` is not used with compile
+    build: { outdir: './x' },
+  });
+  await BunCompiler.compile({
+    // @ts-expect-error `target` of the build is set by BunCompiler
+    build: { target: 'node' },
   });
   await BunCompiler.compile({
     // @ts-expect-error `target` is a top-level option

@@ -14,7 +14,7 @@ const isCompileTarget = (value: string): value is Bun.Build.CompileTarget => {
   return COMPILE_TARGET_PATTERN.test(value);
 };
 
-/** What `BunCompiler` owns, or takes as a top-level option: `build` cannot set these. */
+/** What `BunCompiler` owns or sets itself (`throw` is always false, no `outdir` is used): `build` cannot set these. */
 type TOwnedBuildKeys =
   | 'entrypoints'
   | 'target'
@@ -91,10 +91,10 @@ export class BunCompiler {
     }
 
     const built = await Bun.build({
-      entrypoints: [entrypoint, ...workers],
       minify: { whitespace: true, syntax: true },
       sourcemap: 'linked',
       ...build,
+      entrypoints: [entrypoint, ...workers],
       target: 'bun',
       throw: false,
       compile: {
@@ -130,7 +130,10 @@ export class BunCompiler {
     });
 
     for (const log of own) {
-      CLIOutput.warn(`[BunCompiler] warning: ${log.message}`);
+      const place =
+        'position' in log && log.position ? ` (${log.position.file}:${log.position.line})` : '';
+
+      CLIOutput.warn(`[BunCompiler] warning: ${log.message}${place}`);
     }
 
     if (warnings.length > own.length) {

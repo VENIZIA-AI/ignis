@@ -16,7 +16,7 @@ bun run compile
 
 ### Build options and AOT
 
-The default build is the one above. `BunCompiler.compile` also takes two scoped options that carry any other Bun setting with Bun's own types: `build` (a `Bun.build` setting) and `compile` (a `compile` setting). A value you pass replaces our default of the same name; the keys `BunCompiler` owns (`entrypoints`, `target`, `compile`, `plugins`, `define`, `check`, `throw`, `outdir`, and `target` and `outfile` inside `compile`) are top-level options and are refused in `build` and `compile` by the types.
+The default build is the one above. `BunCompiler.compile` also takes two scoped options that carry any other Bun setting with Bun's own types: `build` (a `Bun.build` setting) and `compile` (a `compile` setting). A value you pass replaces our default of the same name; the keys `BunCompiler` owns or sets itself (`entrypoints`, `target`, `compile`, `plugins`, `define`, `check`, `throw`, `outdir`, and `target` and `outfile` inside `compile`) are refused in `build` and `compile` by the types.
 
 ```typescript
 const output = await BunCompiler.compile({
@@ -72,7 +72,7 @@ Measured on four services of a real application (Bun 1.5.0, Alpine images, time 
 | Service 3 | 278 MB | 218 MB |
 | Service 4 | 275 MB | 208 MB |
 
-A small example app: 161 MB default, 72 MB with AOT.
+The four AOT builds above started from an already bundled `.js` file; start from `./src/index.ts`. A small example app: 161 MB default, 72 MB with AOT.
 
 What differs with AOT, each checked on Bun 1.5.0:
 
@@ -81,9 +81,13 @@ What differs with AOT, each checked on Bun 1.5.0:
 - `NODE_ENV`, `define` values, embedded assets, a worker from `workers` and the stack trace (file and line) work as in the default build. `.env` is read only with `autoloadDotenv: true`.
 - A file the program reads from disk is not in the binary: list it in `compile.assets`.
 - A package that IGNIS loads as an optional peer is not in the binary: see the Redis example above.
-- A worker thread a library starts from its own file (the `pino` transport worker) is not in the binary either: pass that file to the build as another entry point, or use `aotAllowCodeFromDisk: true`. `pino` without a transport works.
+- A pino transport (`pino-pretty`, `pino-roll`) runs in a worker thread, which `Modular.register` does not reach and which is not in the binary: use `aotAllowCodeFromDisk: true` with `node_modules` next to the binary, or a setup without a transport. `pino` without a transport works.
+- Start the build from `./src/index.ts`, not from a bundled file.
+- It is slower once warm: Bun reports about 11 % fewer requests per second for Express and 20 % for Fastify.
+- There is no OpenTelemetry auto-instrumentation, and `aot` does not go together with `bytecode`.
+- A glibc machine builds a glibc binary: build inside the image family you ship (Alpine in Alpine).
 
-Not run for this page: Kafka, a Casbin text model, gRPC with `@connectrpc/connect`, and `pino` with the text format. Do not assume they work with AOT; try your build before you ship it.
+Not run for this page: Kafka, a Casbin text model, gRPC with `@connectrpc/connect`, `pino` with the text format, and `pino-roll`. Do not assume they work with AOT; try your build before you ship it.
 
 ## 2. Environment Configuration
 

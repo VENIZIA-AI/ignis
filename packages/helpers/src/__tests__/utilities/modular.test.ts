@@ -234,12 +234,19 @@ describe('Modular in a compiled binary', () => {
         stdout: 'pipe',
         stderr: 'pipe',
       });
-      const message = ran.stdout.toString();
+      const output = ran.stdout.toString();
+      const workerAt = output.indexOf('worker: ');
+      const load = output.slice(0, workerAt);
+      const worker = output.slice(workerAt);
 
-      expect(message).toContain('@definitely/not-installed is not in this compiled binary');
-      expect(message).toContain("Modular.register({ modules: { '@definitely/not-installed':");
-      expect(message).toContain('aotAllowCodeFromDisk: true');
-      expect(message).not.toContain('Please install');
+      expect(load).toContain('@definitely/not-installed cannot be loaded in this compiled binary');
+      expect(load).toContain('resolved from');
+      expect(load).toContain("Modular.register({ modules: { '@definitely/not-installed':");
+      expect(load).toContain('aotAllowCodeFromDisk: true');
+      expect(load).not.toContain('Please install');
+
+      expect(worker).toContain('aotAllowCodeFromDisk: true');
+      expect(worker).not.toContain('Modular.register({');
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }

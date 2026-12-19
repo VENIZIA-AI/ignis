@@ -1114,7 +1114,7 @@ export declare class Modular {
     static root(): string;
     /** Resolves peers against the APP's node_modules (under the project root), not this package's own `dist/` location. */
     private static appRequire;
-    /** True in a `bun build --compile` binary, where every module path starts with Bun's `/$bunfs/` and there is no `node_modules`. */
+    /** True in a `bun build --compile` binary. Bun serves its modules from a virtual folder: `/$bunfs/` on Linux and macOS, `B:/~BUN/` on Windows (the Windows form is from Bun's source, not run here). */
     private static isCompiled;
     private static fail;
     /**
