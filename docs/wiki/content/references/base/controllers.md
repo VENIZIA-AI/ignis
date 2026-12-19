@@ -338,13 +338,13 @@ Casts a route handler to Hono's OpenAPI handler type.
 
 ### `IAuthRouteConfig`
 
-A route of a controller: the OpenAPI operation, its request and responses, and the framework's `authenticate` and `authorize`. It is IGNIS's own type and does not extend Hono's `RouteConfig`, so that type checking a config never compares zod types structurally; the framework converts it where it registers the route. A member it does not name is a type error under `satisfies`.
+A route of a controller: the OpenAPI operation, its request and responses, and the framework's `authenticate` and `authorize`. It extends Hono's `RouteConfig`, so it takes every member Hono's type has. A member neither type names is a type error under `satisfies`.
 
 <!-- docs-code: off -->
 ```typescript
 /** Abbreviated: see the API reference for every member. */
 interface IAuthRouteConfig {
-  method: 'get' | 'post' | 'put' | 'patch' | 'delete' | 'head' | 'options' | 'trace';
+  method: 'get' | 'post' | 'put' | 'patch' | 'delete' | 'head' | 'options' | 'trace' | 'query';
   path: string;
   request?: { params?; query?; cookies?; headers?; body? };
   responses: Record<string | number, ...>; // by status, range ('4XX') or 'default'
@@ -651,7 +651,7 @@ const UserRoutes = {
 
 - The `binding()` method is not required if you use only decorator-based routing
 - Routes are discovered and registered during `configure()` via `registerRoutesFromRegistry()`
-- TypeScript automatically infers and validates return types against the OpenAPI response schema - no need for explicit `TRouteResponse` annotations
+- TypeScript automatically infers and validates return types against the OpenAPI response schema - no need for an explicit return type annotation
 - Use `as const` on route config objects for strict type inference
 
 ## Manual Route Definition
@@ -723,12 +723,12 @@ this.defineJSXRoute({
 
 ## `IAuthRouteConfig` Options
 
-The `configs` object is an `IAuthRouteConfig`, which follows an OpenAPI operation as `@hono/zod-openapi` takes it, without `requestBody` (write `request.body`) and without the `query` method.
+The `configs` object is an `IAuthRouteConfig`, which follows an OpenAPI operation as `@hono/zod-openapi` takes it, plus `authenticate` and `authorize`.
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
 | `path` | `string` | Route path relative to the controller's base path (e.g., `/{id}`) |
-| `method` | `'get' \| 'post' \| 'put' \| 'patch' \| 'delete' \| 'head' \| 'options' \| 'trace'` | HTTP method (auto-set by `@get`, `@post`, etc.) |
+| `method` | `'get' \| 'post' \| 'put' \| 'patch' \| 'delete' \| 'head' \| 'options' \| 'trace' \| 'query'` | HTTP method (auto-set by `@get`, `@post`, etc.) |
 | `request` | `object` | Request definition: `params`, `query`, `body`, `headers` (Zod schemas) |
 | `responses` | `object` | HTTP status code to response description/schema mapping |
 | `tags` | `string[]` | OpenAPI tags. The controller's `scope` is automatically appended |

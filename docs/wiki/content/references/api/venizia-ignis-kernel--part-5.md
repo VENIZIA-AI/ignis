@@ -9,92 +9,6 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 Part 5 of 9 of [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel).
 
-## `IModelAccessWriteSettings`
-
-*interface*
-
-What a restricted caller may write to the scope columns (`@model` settings.access.write).
-
-```ts
-export interface IModelAccessWriteSettings {
-    /**
-     * What a create, createAll or an update payload that names a scope column does when its value
-     * disagrees with the resolved scope. `reject` refuses the write and writes nothing - for
-     * `createAll` not even the valid rows. `assign` also fills a scope column that is ABSENT from a
-     * created row, when the scope is a single equality; a value that is present and disagrees is
-     * still refused.
-     *
-     * The scope's columns and allowed values are read from the resolved `where` (equality, `eq`, `inq`
-     * and arrays, `and`, and an `or` over one column). Any other shape cannot be checked, and the write
-     * is refused with its own message - never skipped. `ScopeFilters.UNRESTRICTED` bypasses the guard
-     * too, which is the deliberate way to write across scopes (system scope, an admin role).
-     *
-     * Not checked: an update that does not name the scope column (the row was already selected through
-     * the scoped `where`), and raw statements that bypass the repository.
-     *
-     * @default 'reject'
-     */
-    mode?: TScopeWriteGuard;
-    /**
-     * `true` lets a restricted caller write `null` to a scope column, or leave it out on create: the
-     * row has no owner and is shared. Without it, `null` is refused like any other value
-     * outside the scope, even when the resolved scope has a `null` branch (that branch lets the caller
-     * READ shared rows, a separate permission). Reads are scoped as before.
-     *
-     * @default false
-     */
-    sharedRows?: boolean;
-}
-```
-
-Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
-
-## `IModelAuthorizeSettings`
-
-*interface*
-
-The `authorize` settings of a model.
-
-```ts
-export interface IModelAuthorizeSettings {
-    /** The authorization principal name (resource/subject) for this model. */
-    principal: string;
-    /** Extensible - consumers can add any extra authorization metadata. */
-    [extra: string | symbol]: unknown;
-}
-```
-
-Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
-
-## `IModelMetadata`
-
-*interface*
-
-Metadata accepted by `@model`.
-
-```ts
-export interface IModelMetadata extends IArtifactRegistrationOptions {
-    /**
-     * `ModelTypes.ENTITY` is the only value.
-     *
-     * @default ModelTypes.ENTITY
-     */
-    type?: TModelType;
-    /**
-     * The key of the model in the registry, and the name of its entity. The SQL table name and schema are not named here: they
-     * are read from the entity's Drizzle table (`entry.table`).
-     *
-     * @default the class name
-     */
-    name?: string;
-    /** Migration marker for consumer tooling that reads the public registry. */
-    migration?: IModelMigrationSettings;
-    settings?: IModelSettings;
-}
-```
-
-Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
-
 ## `IModelMigrationSettings`
 
 *interface*
@@ -1441,6 +1355,69 @@ PATCH route decorator. Equivalent to @api but automatically sets method to 'patc
 
 ```ts
 export declare const patch: <RESTRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
+    configs: RESTRouteConfigType;
+}) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
+```
+
+Source: `packages/kernel/src/decorators/routes/rest.ts`
+
+## `PersistableCRUDController`
+
+*class*
+
+Write tier: create / updateById / updateBy / deleteById / deleteBy, and the restore verbs for a repository that has them. Inherits the read verbs.
+
+```ts
+export declare abstract class PersistableCRUDController<TEntity extends AbstractEntity<TAnyObjectSchema> = AbstractEntity<TAnyObjectSchema>, RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, TDataObject extends object = TEntityDataObject<TEntity>, TPersistObject extends object = TEntityPersistObject<TEntity>> extends ReadableCRUDController<TEntity, RouteEnv, RouteSchema, BasePath, ConfigurableOptions, TDataObject, TPersistObject> {
+    /** POST / */
+    create(opts: {
+        context: TRouteContext<RouteEnv>;
+    }): Promise<import("../../index.ts").TJSONResponse<unknown, 201>>;
+    /**
+     * 400 when the validated body leaves no field to write - `{}`, or only keys the body schema drops.
+     * The repository would otherwise fail with a 500.
+     */
+    assertNonEmptyUpdate(opts: {
+        scope: string;
+        data: object;
+    }): void;
+    /** PATCH /:id */
+    updateById(opts: {
+        context: TRouteContext<RouteEnv>;
+    }): Promise<import("../../index.ts").TJSONResponse<unknown, 200>>;
+    /** PATCH / */
+    updateBy(opts: {
+        context: TRouteContext<RouteEnv>;
+    }): Promise<Response>;
+    /** DELETE /:id */
+    deleteById(opts: {
+        context: TRouteContext<RouteEnv>;
+    }): Promise<import("../../index.ts").TJSONResponse<unknown, 200>>;
+    /** DELETE / */
+    deleteBy(opts: {
+        context: TRouteContext<RouteEnv>;
+    }): Promise<Response>;
+    /** POST /:id/restore */
+    restoreById(opts: {
+        context: TRouteContext<RouteEnv>;
+    }): Promise<import("../../index.ts").TJSONResponse<unknown, 200>>;
+    /** POST /restore */
+    restoreBy(opts: {
+        context: TRouteContext<RouteEnv>;
+    }): Promise<Response>;
+}
+```
+
+Source: `packages/kernel/src/controllers/factory/crud/persistable.ts`
+
+## `post`
+
+*const*
+
+POST route decorator. Equivalent to @api but automatically sets method to 'post'.
+
+```ts
+export declare const post: <RESTRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
     configs: RESTRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
