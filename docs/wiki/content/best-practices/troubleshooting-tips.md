@@ -75,10 +75,10 @@ curl -H "Authorization: Bearer YOUR_TOKEN" \
 
 **Enable detailed logging:**
 ```bash
-# `debug` is the only gated level: it is written only when DEBUG is set to something
+# `debug` is the only gated level. By default it is written only when DEBUG is set to something
 # other than a false word (false, 0, no, off, n, disabled, blank) and NODE_ENV is unset,
 # a common name (local, development, dev, sit, uat, staging, production, ...) or one
-# APP_ENV_EXTRA_LOG_ENVS adds
+# APP_ENV_EXTRA_LOG_ENVS adds. LoggerFactory.use({ level }) overrides this rule.
 DEBUG=true
 
 # File logging is OPT-IN. Without this, logs go to console/dgram only

@@ -56,7 +56,7 @@ The main chain is:
 dev-configs -> inversion -> {filter, helpers} -> kernel -> connectors -> core-server
 ```
 
-`boot` and `core-worker` hang off that chain rather than sitting in it. `core-server` does not depend on `core-worker`, and depends on `boot` only for its tests (a dev dependency), so `make build-all` names them separately.
+`boot` and `core-worker` hang off that chain rather than sitting in it. `core-server` does not depend on `core-worker`, and depends on `boot` only for its tests (a dev dependency). `core-worker` must be named in `make build-all`; `boot` is built before `core-server` anyway and is named for clarity.
 
 **The nine packages.** The directory name and the npm name often differ:
 
