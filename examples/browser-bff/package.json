@@ -11,7 +11,7 @@
     "server:dev": "APP_ENV_PGLITE_DATA_DIR=opfs-ahp://ignis-browser-bff vite --config .configs/builders/vite.config.ts",
     "compile": "sh scripts/compile.sh",
     "typecheck": "bun check",
-    "lint": "bun --config=.configs/linters/lint.toml lint --no-script",
+    "lint": "bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0",
     "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix",
     "fmt": "bun --config=.configs/formatters/fmt.toml fmt --no-script",
     "test": "bun test --max-concurrency=6",
