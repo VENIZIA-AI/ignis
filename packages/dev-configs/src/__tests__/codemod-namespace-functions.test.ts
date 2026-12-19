@@ -23,6 +23,7 @@ import { KERNEL_MAPPINGS } from '../cli/codemod/namespace-functions/mappings/ker
 import { REPO_TMP_DIRECTORY, RepoTmp } from '../testing/repo-tmp';
 import { Spawn } from '../testing/spawn';
 import { CLIOutput } from '../common/cli-output';
+import { GitFixture } from './git-fixture';
 
 /**
  * The example entry, a fixture: `float(input, digit = 2)` of `@venizia/ignis-helpers` as
@@ -622,7 +623,7 @@ const makeScratch = (prefix: string) => {
   const scratch = join(RepoTmp.findRoot(), REPO_TMP_DIRECTORY);
   mkdirSync(scratch, { recursive: true });
   const root = mkdtempSync(join(scratch, prefix));
-  execFileSync('git', ['init', '-q'], { cwd: root });
+  GitFixture.init({ root });
   mkdirSync(join(root, 'src'), { recursive: true });
 
   return root;

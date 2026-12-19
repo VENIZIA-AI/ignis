@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { CodemodCommand } from '../cli/codemod';
 import { AsyncStyleCommand } from '../cli/codemod/async-style';
 import { CLIOutput } from '../common/cli-output';
+import { GitFixture } from './git-fixture';
 
 describe('devz codemod async-style', () => {
   let root: string;
@@ -16,7 +17,7 @@ describe('devz codemod async-style', () => {
     const scratch = join(process.cwd(), 'app_data');
     mkdirSync(scratch, { recursive: true });
     root = mkdtempSync(join(scratch, 'async-'));
-    execFileSync('git', ['init', '-q'], { cwd: root });
+    GitFixture.init({ root });
     mkdirSync(join(root, 'src'), { recursive: true });
     logs = [];
     warnings = [];

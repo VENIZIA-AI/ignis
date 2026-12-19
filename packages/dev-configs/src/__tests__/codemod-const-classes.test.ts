@@ -15,6 +15,7 @@ import ts from 'typescript';
 import { CodemodCommand } from '../cli/codemod';
 import { ConstClassCodemod, ConstClassesCommand } from '../cli/codemod/const-classes';
 import { CLIOutput } from '../common/cli-output';
+import { GitFixture } from './git-fixture';
 
 // The tests of this file run a compiler or a linter: over bun's 5 s default in a parallel run on a small CI runner.
 setDefaultTimeout(30_000);
@@ -308,7 +309,7 @@ describe('devz codemod const-classes - the command', () => {
     const scratch = join(process.cwd(), 'app_data');
     mkdirSync(scratch, { recursive: true });
     root = mkdtempSync(join(scratch, 'consts-'));
-    execFileSync('git', ['init', '-q'], { cwd: root });
+    GitFixture.init({ root });
     mkdirSync(join(root, 'src/__tests__'), { recursive: true });
     logs = [];
     warnings = [];

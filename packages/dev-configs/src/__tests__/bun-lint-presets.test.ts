@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { afterAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { GitFixture } from './git-fixture';
 
 /**
  * The shipped presets, run by `bun lint` the way a project runs them: a `lint.toml` whose `config` is the file under
@@ -45,7 +46,7 @@ interface IProject {
 const project = (opts: IProject) => {
   const root = mkdtempSync(join(tmpdir(), 'bun-lint-presets-'));
   roots.push(root);
-  Bun.spawnSync({ cmd: ['git', 'init', '-q', root] });
+  GitFixture.init({ root });
   mkdirSync(join(root, 'node_modules', '@venizia'), { recursive: true });
   symlinkSync(PACKAGE_DIR, join(root, 'node_modules', '@venizia', 'dev-configs'));
   mkdirSync(join(root, '.configs', 'linters'), { recursive: true });

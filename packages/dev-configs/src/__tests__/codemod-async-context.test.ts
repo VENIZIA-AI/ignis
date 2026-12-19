@@ -1,11 +1,11 @@
 import { describe, expect, spyOn, test } from 'bun:test';
-import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import ts from 'typescript';
 import { AsyncContextCommand, AsyncContextRemoval } from '../cli/codemod/async-context';
 import { CLIOutput } from '../common/cli-output';
+import { GitFixture } from './git-fixture';
 
 const rewrite = (source: string) => {
   return AsyncContextRemoval.rewrite({ typescript: ts, fileName: 'file.ts', source });
@@ -100,7 +100,7 @@ describe('devz codemod async-context', () => {
 
   test('--check exits 1 while only a line for a person remains', async () => {
     const root = mkdtempSync(join(tmpdir(), 'async-context-'));
-    execFileSync('git', ['init', '-q'], { cwd: root });
+    GitFixture.init({ root });
     writeFileSync(join(root, 'a.ts'), 'export const a = { port: 1, asyncContext: store };\n');
     const log = spyOn(CLIOutput, 'log').mockImplementation(() => {});
     const code = await AsyncContextCommand.run({ root, args: ['--check'] });

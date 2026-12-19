@@ -1,5 +1,5 @@
 import { BuildInfoEnvironmentKeys, BuildInfoResolver } from '#src/build-info/index';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -16,6 +16,16 @@ const ENV_KEYS = [
 const initRepository = async (opts: { root: string }): Promise<void> => {
   await Bun.$`git init -q .`.cwd(opts.root).quiet();
   await Bun.$`git symbolic-ref HEAD refs/heads/stamped`.cwd(opts.root).quiet();
+
+  // A failed init would leave git on the checkout that holds the folder.
+  const result = await Bun.$`git rev-parse --show-toplevel`.cwd(opts.root).quiet().text();
+  const top = result.trim();
+
+  if (realpathSync(top) !== realpathSync(opts.root)) {
+    throw new Error(
+      `git init did not make ${opts.root} a repository of its own | the top level is ${top}`,
+    );
+  }
 };
 
 /** Every directory a test makes, removed once the file is done. */

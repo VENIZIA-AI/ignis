@@ -5,6 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import ts from 'typescript';
 import { ZodSchemaNamesCommand } from '../cli/codemod/zod-schema-names';
 import { CLIOutput } from '../common/cli-output';
+import { GitFixture } from './git-fixture';
 
 const Z = "import { z } from 'zod';";
 
@@ -114,7 +115,7 @@ beforeAll(() => {
   const scratch = join(process.cwd(), 'app_data');
   mkdirSync(scratch, { recursive: true });
   root = mkdtempSync(join(scratch, 'zod-names-warm-'));
-  execFileSync('git', ['init', '-q'], { cwd: root });
+  GitFixture.init({ root });
   project({ 'src/warm.ts': lines(Z, 'export const warm = z.string();') });
   typeErrors();
   rmSync(root, { recursive: true, force: true });
@@ -124,7 +125,7 @@ beforeEach(() => {
   const scratch = join(process.cwd(), 'app_data');
   mkdirSync(scratch, { recursive: true });
   root = mkdtempSync(join(scratch, 'zod-names-'));
-  execFileSync('git', ['init', '-q'], { cwd: root });
+  GitFixture.init({ root });
   output = [];
 
   const methods: Array<'log' | 'warn' | 'error'> = ['log', 'warn', 'error'];

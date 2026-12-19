@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path';
 import { CodemodCommand } from '../cli/codemod';
 import { CLIOutput } from '../common/cli-output';
+import { GitFixture } from './git-fixture';
 
 /**
  * `--write` with no path used to rewrite every source file under the working directory. For the codemods that
@@ -21,7 +22,7 @@ describe('devz codemod --write without a path', () => {
     const scratch = join(process.cwd(), 'app_data');
     mkdirSync(scratch, { recursive: true });
     root = mkdtempSync(join(scratch, 'scope-'));
-    execFileSync('git', ['init', '-q'], { cwd: root });
+    GitFixture.init({ root });
     mkdirSync(join(root, 'src'), { recursive: true });
     errors = [];
     logs = [];

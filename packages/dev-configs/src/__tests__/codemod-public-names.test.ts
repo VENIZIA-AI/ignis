@@ -9,6 +9,7 @@ import { NamespaceFunction } from '../cli/codemod/namespace-functions/rewriter';
 import { GUARD_MAPPINGS } from '../cli/codemod/namespace-functions/mappings/guards';
 import { PublicName, PublicNamesTable } from '../cli/codemod/public-names';
 import { CLIOutput } from '../common/cli-output';
+import { GitFixture } from './git-fixture';
 
 const rewrite = (...lines: string[]) => {
   return PublicName.rewrite({ typescript: ts, fileName: 'file.ts', source: lines.join('\n') });
@@ -1103,7 +1104,7 @@ describe('devz codemod public-names: the command', () => {
 
   beforeEach(() => {
     directory = mkdtempSync(join(process.env.TMPDIR ?? '.', 'public-names-'));
-    execFileSync('git', ['init', '-q'], { cwd: directory });
+    GitFixture.init({ root: directory });
     log = spyOn(CLIOutput, 'log').mockImplementation(() => {});
   });
 

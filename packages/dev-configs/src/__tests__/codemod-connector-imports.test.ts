@@ -6,6 +6,7 @@ import ts from 'typescript';
 import { CodemodCommand } from '../cli/codemod';
 import { ConnectorImport, ConnectorSpecifiers } from '../cli/codemod/connector-imports';
 import { CLIOutput } from '../common/cli-output';
+import { GitFixture } from './git-fixture';
 
 const rewrite = (source: string, fileName = 'file.ts') => {
   return ConnectorImport.rewrite({ typescript: ts, fileName, source });
@@ -108,7 +109,7 @@ describe('devz codemod connector-imports: the command', () => {
     const scratch = join(process.cwd(), 'app_data');
     mkdirSync(scratch, { recursive: true });
     root = mkdtempSync(join(scratch, 'connector-imports-'));
-    execFileSync('git', ['init', '-q'], { cwd: root });
+    GitFixture.init({ root });
     mkdirSync(join(root, 'src'), { recursive: true });
     logs = [];
     warnings = [];
