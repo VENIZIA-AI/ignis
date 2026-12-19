@@ -38,7 +38,7 @@ const main = async (opts: { argv: string[] }): Promise<number> => {
     return CodemodCommand.run({ root: process.cwd(), args });
   }
 
-  CLIOutput.error(`devz: unknown command "${command ?? ''}"\n${USAGE}`);
+  CLIOutput.error(`devz: unknown command "${command ?? ''}"\n${buildUsage()}`);
 
   return 1;
 };
