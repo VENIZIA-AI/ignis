@@ -1,11 +1,18 @@
 # Tooling Configuration
 
-IGNIS lints with **`bun lint`** and formats with **`bun fmt`**: both are part of Bun (1.5 or newer), so there is no linter to install. `@venizia/dev-configs` supplies the rules. A project holds two small files and three scripts:
+IGNIS lints with **`bun lint`** and formats with **`bun fmt`**: both are part of Bun (1.5 or newer), so there is no linter to install. `@venizia/dev-configs` (0.5.1-7 or newer) supplies the rules. A project holds three small files and three scripts:
 
 ```toml
 # .configs/linters/lint.toml - the lint settings of the project
 [lint]
-config = "node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts"
+config = ".configs/linters/oxlint.config.ts"
+```
+
+```ts
+// .configs/linters/oxlint.config.ts - the preset, imported from wherever the package is installed
+import { BaseLintConfig } from '@venizia/dev-configs/linters';
+
+export default BaseLintConfig.create();
 ```
 
 ```toml
@@ -54,7 +61,8 @@ Every project keeps its tool settings in `.configs/`, one folder per job:
 my-app/
 ├── .configs/
 │   ├── linters/
-│   │   └── lint.toml          # the lint settings (and, rarely, an oxlint.config.ts)
+│   │   ├── lint.toml          # the lint settings
+│   │   └── oxlint.config.ts   # the preset, three lines
 │   ├── formatters/
 │   │   └── fmt.toml           # the format of the project
 │   └── builders/              # only what the project builds with
@@ -66,7 +74,7 @@ my-app/
 
 | Folder | Holds |
 |---|---|
-| `linters/` | `lint.toml`: only a `[lint]` table |
+| `linters/` | `lint.toml`: only a `[lint]` table; `oxlint.config.ts`: the preset |
 | `formatters/` | `fmt.toml`: only a `[fmt]` table. `[fmt]` has no rules of its own to switch |
 | `builders/` | Every other tsconfig and the bundler config |
 
@@ -106,15 +114,15 @@ A bare `bun lint` runs the `lint` script of the `package.json`, and that script 
 
 ## Choosing a preset
 
-`config` points at one of three files of `@venizia/dev-configs`:
+`config` points at your `oxlint.config.ts`, which exports one of three presets of `@venizia/dev-configs/linters`:
 
-| Project | `config` |
+| Project | `oxlint.config.ts` exports |
 |---|---|
-| Backend, library, tooling | `node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts` |
-| Browser code without React | `node_modules/@venizia/dev-configs/linters/browser/oxlint.config.ts` |
-| React app | `node_modules/@venizia/dev-configs/linters/react/oxlint.config.ts` |
+| Backend, library, tooling | `BaseLintConfig.create()` |
+| Browser code without React | `BrowserLintConfig.create()` |
+| React app | `ReactLintConfig.create()` |
 
-In a hoisted monorepo (one `node_modules` at the root), a package has no `node_modules/@venizia` of its own, so the path is `../../node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts` (one `../` per level). A wrong path stops with exit 2.
+The import resolves the way every other import does, so a hoisted monorepo (one `node_modules` at the root) needs no path to edit. A `config` path that does not exist stops with exit 2.
 
 The base preset is the ported ESLint and typescript-eslint rules, the type-aware rules (`no-floating-promises`, `await-thenable`, `return-await`, `prefer-nullish-coalescing`, which run with nothing extra installed and no flag), `unicorn/switch-case-braces` and `curly: all`, `func-style`, `no-console` and `default-case` as errors (off in test files; `func-style` asks for expressions, so a function that needs overloads is a static method of a class), the naming convention and the house rules below. `typescript/no-explicit-any` is off.
 
@@ -125,7 +133,7 @@ The base preset is the ported ESLint and typescript-eslint rules, the type-aware
 ```toml
 # .configs/linters/lint.toml
 [lint]
-config = "node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts"
+config = ".configs/linters/oxlint.config.ts"
 
 [lint.rules]
 "typescript/no-deprecated" = "error"   # turn a rule on
@@ -156,7 +164,7 @@ files = ["src/services/tests/**/*.ts"]
 
 ```toml
 [lint]
-config = "node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts"
+config = ".configs/linters/oxlint.config.ts"
 plugins = ["./acme-plugin.mjs"]   # relative to the folder of lint.toml
 
 [lint.rules]
@@ -167,7 +175,7 @@ Your plugin is added to the house plugin, not instead of it.
 
 ### Add to a list: `create()`
 
-A rule whose option is a list (restricted imports, restricted globals), or a list that has to be built in code, does not fit a toml line. For that one case, write your own `.configs/linters/oxlint.config.ts` and point `config` at it:
+A rule whose option is a list (restricted imports, restricted globals), or a list that has to be built in code, does not fit a toml line. For that one case, give `create()` the list in your `.configs/linters/oxlint.config.ts`. A rule with options of its own (`"max-depth" = ["error", 4]`) stays in `lint.toml`:
 
 ```typescript
 // .configs/linters/oxlint.config.ts
@@ -184,7 +192,7 @@ export default BaseLintConfig.create({
 
 ### Preset options and what TOML cannot say
 
-`create()` has no option for these; spread its result and set `options` yourself, in your own `oxlint.config.ts` (point `config` at it):
+`create()` has no option for these; spread its result and set `options` yourself, in your `oxlint.config.ts`:
 
 ```ts
 import { BaseLintConfig } from '@venizia/dev-configs/linters';
@@ -203,6 +211,42 @@ Bun reads that `options` object: with it, a floating promise is no longer report
 - **The file name matters.** Bun reads `oxlint.config.ts` (or `.mts`, or `.oxlintrc.json`) as an oxlint config; any other name is read as an ESLint config and lints nothing. That is why the presets keep the name `oxlint.config.ts`.
 - **`bun check` and `bun lint` do not cover everything.** A semantic error such as a duplicate declaration is the compiler's to report, and `bun check` reads only the files a tsconfig includes: a `.js` or `.mjs` file outside one has neither check.
 - **Unused disable comments are not reported.** `// oxlint-disable-next-line rule` and `// eslint-disable-next-line rule` both work.
+
+## Good to know
+
+### What the preset leaves off in tests
+
+Test files (`**/__tests__/**`, `*.test.ts`, `*.spec.ts`) are exempt from these rules: `func-style`, `no-console`, `default-case`, `typescript/consistent-type-assertions` (the cast rule) and the house rules `@venizia/no-unit-suffixed-quantity`, `prefer-shared-value-types`, `no-new-error`, `no-shadow-framework-type`, `prefer-execution-sleep`, `static-execution-reason`, `prefer-http-method`, `prefer-framework-api`, `const-class-values` and `prefer-promise-all`. A rule you set in `lint.toml` applies to tests too: add the override from [Traps](#traps) to keep it off there.
+
+### Warnings fail the `lint` script
+
+`@venizia/const-class-values` and `typescript/consistent-type-assertions` (an explicit `as` cast) are warnings in the base preset. The `lint` script passes `--max-warnings=0`, so they fail it; `lint:fix` does not. Raise or lower one with a line in `[lint.rules]`.
+
+### The first `bun lint --fix`
+
+`@venizia/blank-line-between-declarations` is an error, so the first `bun lint --fix` of a project can rewrite many files. Commit it on its own. `@venizia/no-unit-suffixed-quantity` and `@venizia/prefer-shared-value-types` are errors too; a team that wants them later switches them off first:
+
+```toml
+[lint.rules]
+"@venizia/no-unit-suffixed-quantity" = "off"
+"@venizia/prefer-shared-value-types" = "off"
+```
+
+### Which files `bun lint` reads
+
+- A `.vue` or `.svelte` file: `bun lint` lints its script part (measured on Bun 1.5.0).
+- A file that git ignores: `bun lint` answers "No files found to lint". Name the file, or add `--no-ignore`.
+- A folder that is not a workspace member (`scripts/`) has no lint settings of its own: give it `.configs/linters/lint.toml` and `oxlint.config.ts` on the base preset, and the three scripts.
+
+### Is my config used?
+
+`bun lint` can print "No config file found ... Using oxlint's defaults" although `--config` was applied: Bun saw a `package.json` above the repository. To check, plant `throw new Error('x')` in a file and run `bun lint` on it: the house rule `@venizia/no-new-error` must report it. Remove the line afterwards.
+
+### After moving from `devz lint`
+
+- `devz codemod lint-scripts` rewrites only a script that holds `devz lint`. A package without one gets the three scripts of [the top of this page](#tooling-configuration) written by hand.
+- A `package.json` merged in after the codemod ran still holds `devz lint`: run the codemod again.
+- One shared `fmt.toml` cannot name a path of a single package. Pass it on the command line: `bun --config=../../.configs/formatters/fmt.toml fmt --no-script --ignore-pattern 'src/generated/**'`.
 
 ## Naming and the house rules
 
@@ -525,15 +569,16 @@ The presets so far target a backend. Code that runs in a browser swaps them for 
 
 | Setting | Backend | Browser | React |
 |---|---|---|---|
-| `config` in `lint.toml` (under `node_modules/@venizia/dev-configs/linters/`) | `base/oxlint.config.ts` | `browser/oxlint.config.ts` | `react/oxlint.config.ts` |
+| Preset in `oxlint.config.ts` | `BaseLintConfig` | `BrowserLintConfig` | `ReactLintConfig` |
 | `tsconfig.json` extends | `tsconfig.common.json` | `tsconfig.browser.json` | `tsconfig.react.json` |
 
-A React app's `lint.toml` looks like this. The React, hooks and accessibility rules run natively, so there is no plugin to install:
+A React app's `oxlint.config.ts` looks like this. The React, hooks and accessibility rules run natively, so there is no plugin to install:
 
-```toml
-# .configs/linters/lint.toml
-[lint]
-config = "node_modules/@venizia/dev-configs/linters/react/oxlint.config.ts"
+```ts
+// .configs/linters/oxlint.config.ts
+import { ReactLintConfig } from '@venizia/dev-configs/linters';
+
+export default ReactLintConfig.create();
 ```
 
 The browser tier adds one rule to the backend preset:
@@ -621,13 +666,13 @@ Every package in the monorepo pins **TypeScript `^6.0.3`**; `@venizia/dev-config
 **`.vscode/settings.json`:**
 ```json
 {
-  "oxc.configPath": "node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts",
+  "oxc.configPath": ".configs/linters/oxlint.config.ts",
   "oxc.typeAware": true,
   "typescript.preferences.importModuleSpecifier": "relative"
 }
 ```
 
-The extension reads an oxlint config file, not `lint.toml`, so it shows the rules of the preset and not the rules, plugins and overrides your `lint.toml` adds; trust `bun lint` over what the editor shows. Point `oxc.configPath` at the preset your `config` names, or at your own `oxlint.config.ts`. The path resolves against the folder VS Code opened: open the project folder itself. The editor has no `bun fmt` hook of its own here: run `bun fmt`.
+The extension reads an oxlint config file, not `lint.toml`, so it shows the rules of the preset and not the rules, plugins and overrides your `lint.toml` adds; trust `bun lint` over what the editor shows. Point `oxc.configPath` at your `.configs/linters/oxlint.config.ts`. The path resolves against the folder VS Code opened: open the project folder itself. The editor has no `bun fmt` hook of its own here: run `bun fmt`.
 
 ### WebStorm / IntelliJ
 

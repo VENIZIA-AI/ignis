@@ -15,12 +15,19 @@ for the `devz codemod` commands that run a lint fixer, which print the `bun add 
 
 ## Use it
 
-A project keeps two small files in a `.configs/` folder and three scripts in its `package.json`.
+A project keeps three small files in a `.configs/` folder and three scripts in its `package.json`. The lint config needs `@venizia/dev-configs` 0.5.1-7 or newer.
 
 ```toml
 # .configs/linters/lint.toml
 [lint]
-config = "node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts"
+config = ".configs/linters/oxlint.config.ts"
+```
+
+```ts
+// .configs/linters/oxlint.config.ts
+import { BaseLintConfig } from '@venizia/dev-configs/linters';
+
+export default BaseLintConfig.create();
 ```
 
 ```toml
@@ -77,10 +84,10 @@ The preset above targets a Bun backend. Code that runs in a browser swaps it for
 
 | Setting  | Backend                | Browser                      | React                      |
 | :------- | :--------------------- | :--------------------------- | :------------------------- |
-| `config` (under `node_modules/@venizia/dev-configs/linters/`) | `base/oxlint.config.ts` | `browser/oxlint.config.ts` | `react/oxlint.config.ts` |
+| `oxlint.config.ts` exports | `BaseLintConfig.create()` | `BrowserLintConfig.create()` | `ReactLintConfig.create()` |
 | tsconfig | `tsconfig.common.json` | `tsconfig.browser.json`      | `tsconfig.react.json`      |
 
-In a hoisted monorepo a package has no `node_modules/@venizia` of its own: the path is `../../node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts` (one `../` per level), and a wrong one stops with exit 2.
+The import resolves like any other, so a hoisted monorepo needs no path to edit. A `config` path that does not exist stops with exit 2.
 
 ## Restate the runtime options in your own tsconfig
 
@@ -131,7 +138,7 @@ Every IGNIS package and example does.
 
 ### The presets
 
-`BaseLintConfig`, `BrowserLintConfig` and `ReactLintConfig` (from `@venizia/dev-configs/linters`) each have one static method, `create({ jsPlugins?, rules?, overrides? })`, which returns the config the preset file under `linters/<name>/oxlint.config.ts` exports. A project needs `create` only for a rule that adds to a list (see below); otherwise it points `lint.toml` at the preset file.
+`BaseLintConfig`, `BrowserLintConfig` and `ReactLintConfig` (from `@venizia/dev-configs/linters`) each have one static method, `create({ jsPlugins?, rules?, overrides? })`, which returns the config the preset file under `linters/<name>/oxlint.config.ts` exports. A project needs `create` only for a rule that adds to a list (see below); otherwise it is the three-line `oxlint.config.ts` of the project.
 
 The base preset is the ported ESLint and typescript-eslint rules (the `typescript` and `unicorn` plugins), type-aware linting (`no-floating-promises`, `await-thenable`, `return-await`, `prefer-nullish-coalescing`; they run with nothing extra installed and no flag), the naming convention and the house rules below. It enforces `typescript/consistent-type-imports` (`prefer: type-imports`, `fixStyle: inline-type-imports`; `import('pkg').T` annotations stay allowed): a value import of a type becomes a runtime import when Bun runs a decorated class's source, and loading fails with `Export named 'X' not found`. `bun lint --fix` rewrites them.
 
@@ -151,7 +158,7 @@ What `bun lint` does not report: a semantic error such as a duplicate declaratio
 
 ```toml
 [lint]
-config = "node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts"
+config = ".configs/linters/oxlint.config.ts"
 ignorePatterns = ["src/generated/**"]           # project paths, no **/ in front
 plugins = ["./acme-plugin.mjs"]                 # relative to the folder of lint.toml; added to the house plugin
 
@@ -175,7 +182,7 @@ files = ["src/services/tests/**/*.ts"]          # the rules of one folder
 
 ### Adding to a list: `create()`
 
-A rule whose option is a list (restricted imports, restricted globals), or a list built in code, does not fit a toml line. Write `.configs/linters/oxlint.config.ts` and point `config` at it:
+A rule whose option is a list (restricted imports, restricted globals), or a list built in code, does not fit a toml line. Give `create()` the list in your `.configs/linters/oxlint.config.ts`:
 
 ```typescript
 // .configs/linters/oxlint.config.ts

@@ -81,7 +81,7 @@ Create `.vscode/settings.json` in your project:
 
 ```json
 {
-  "oxc.configPath": "node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts",
+  "oxc.configPath": ".configs/linters/oxlint.config.ts",
   "oxc.typeAware": true
 }
 ```

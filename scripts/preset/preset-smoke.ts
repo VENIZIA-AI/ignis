@@ -362,6 +362,8 @@ const assertSharedPackage = (opts: { sharedDir: string }): void => {
   >;
   const leftovers = findLeftoverTokens({ folder: opts.sharedDir });
 
+  assertLintFiles({ dir: opts.sharedDir });
+
   for (const key of ['dependencies', 'devDependencies', 'peerDependencies']) {
     const names = Object.keys((manifest[key] as Record<string, string> | undefined) ?? {});
     const framework = names.filter(

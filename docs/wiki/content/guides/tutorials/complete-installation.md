@@ -95,13 +95,21 @@ Create `tsconfig.json` in your project root:
 
 ### Tool configs
 
-Each tool reads its settings from a `.configs/` folder. `bun lint` and `bun fmt` are part of Bun (1.5 or newer): nothing to install for them. Create two files:
+Each tool reads its settings from a `.configs/` folder. `bun lint` and `bun fmt` are part of Bun (1.5 or newer): nothing to install for them. Create three files:
 
-`.configs/linters/lint.toml` points `bun lint` at the IGNIS rules (the naming convention, the house rules such as at most 5 positional parameters and errors through `getError`, and the type-aware rules):
+`.configs/linters/oxlint.config.ts` holds the IGNIS rules (the naming convention, the house rules such as at most 5 positional parameters and errors through `getError`, and the type-aware rules). It needs `@venizia/dev-configs` 0.5.1-7 or newer:
+
+```ts
+import { BaseLintConfig } from '@venizia/dev-configs/linters';
+
+export default BaseLintConfig.create();
+```
+
+`.configs/linters/lint.toml` points `bun lint` at it:
 
 ```toml
 [lint]
-config = "node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts"
+config = ".configs/linters/oxlint.config.ts"
 ignorePatterns = ["**/*.d.ts"]
 ```
 

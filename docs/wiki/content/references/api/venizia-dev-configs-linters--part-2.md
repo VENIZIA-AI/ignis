@@ -9,6 +9,27 @@ description: "Every export of @venizia/dev-configs/linters, from the built decla
 
 Part 2 of 2 of [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters).
 
+## `PreferSharedValueTypesRule`
+
+*class*
+
+`@venizia/prefer-shared-value-types`. A hand-written union that the framework already names uses the name
+(`@venizia/ignis-helpers/common`): `X | Promise<X>` is `TValueOrPromise<X>` (`void | Promise<void>` too), and
+`X | (() => X)` is `TValueOrResolver<X>`. A union with other members next to the pair (`X | Promise<X> | null`) is
+reported too. The declaration of a `TValueOr...` alias is not. `X | null | undefined` is `@venizia/prefer-tnullable`.
+
+```ts
+export declare class PreferSharedValueTypesRule {
+    static readonly NAME = "@venizia/prefer-shared-value-types";
+    static readonly RULE: ILintRule;
+    static build(opts?: {
+        severity?: TLintSeverity;
+    }): TLintRuleEntry;
+}
+```
+
+Source: `packages/dev-configs/src/linters/house/prefer-shared-value-types.rule.ts`
+
 ## `PreferTNullableRule`
 
 *class*
@@ -53,7 +74,14 @@ Nothing in the base is relaxed - frontend code meets the backend's standard - an
 ```toml
 # .configs/linters/lint.toml
 [lint]
-config = "node_modules/@venizia/dev-configs/linters/react/oxlint.config.ts"
+config = ".configs/linters/oxlint.config.ts"
+```
+
+```ts
+// .configs/linters/oxlint.config.ts
+import { ReactLintConfig } from '@venizia/dev-configs/linters';
+
+export default ReactLintConfig.create();
 ```
 
 ```ts

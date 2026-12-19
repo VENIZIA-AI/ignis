@@ -177,7 +177,7 @@ The declarations are on 2 pages; each export below links to its own.
 
 ## `PreferSharedValueTypesRule`
 
-*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#prefersharedvaluetypesrule)
+*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#prefersharedvaluetypesrule)
 
 ## `PreferTNullableRule`
 

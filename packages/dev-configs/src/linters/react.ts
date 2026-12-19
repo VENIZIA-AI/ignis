@@ -75,7 +75,14 @@ export class NativeReactPreset {
  * ```toml
  * # .configs/linters/lint.toml
  * [lint]
- * config = "node_modules/@venizia/dev-configs/linters/react/oxlint.config.ts"
+ * config = ".configs/linters/oxlint.config.ts"
+ * ```
+ *
+ * ```ts
+ * // .configs/linters/oxlint.config.ts
+ * import { ReactLintConfig } from '@venizia/dev-configs/linters';
+ *
+ * export default ReactLintConfig.create();
  * ```
  */
 export class ReactLintConfig {

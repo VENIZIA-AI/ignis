@@ -26,7 +26,14 @@ export class NativeBrowserPreset {
  * ```toml
  * # .configs/linters/lint.toml
  * [lint]
- * config = "node_modules/@venizia/dev-configs/linters/browser/oxlint.config.ts"
+ * config = ".configs/linters/oxlint.config.ts"
+ * ```
+ *
+ * ```ts
+ * // .configs/linters/oxlint.config.ts
+ * import { BrowserLintConfig } from '@venizia/dev-configs/linters';
+ *
+ * export default BrowserLintConfig.create();
  * ```
  */
 export class BrowserLintConfig {
