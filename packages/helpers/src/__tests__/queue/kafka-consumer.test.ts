@@ -616,9 +616,11 @@ describe('KafkaConsumerHelper - close() with a consume call in flight', () => {
     'close($isForce) returns within the shutdownTimeout bounds when the client never closes',
     async ({ isForce }) => {
       const client = new FakeConsumerClient();
+
       client.close = () => {
         return new Promise<void>(() => {});
       };
+
       const helper = buildHelper({
         client,
         hooks: { shutdownTimeout: { value: 20, unit: DurationUnits.MILLISECOND } },
@@ -634,9 +636,11 @@ describe('KafkaConsumerHelper - close() with a consume call in flight', () => {
 
   test('a forced close rejects when the client close itself fails', async () => {
     const client = new FakeConsumerClient();
+
     client.close = () => {
       return Promise.reject(new Error('close refused'));
     };
+
     const helper = buildHelper({ client, hooks: {} });
 
     await helper.start({ topics: ['orders'] });
