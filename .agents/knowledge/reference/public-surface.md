@@ -1295,23 +1295,22 @@ generated:
 
 ## boot
 
-### `@venizia/ignis-boot` (21)
+### `@venizia/ignis-boot` (20)
 
 - `ArtifactIndexEmitter` class
 - `ArtifactIndexFields` class
-- `ArtifactIndexGenerator` class
 - `ArtifactScanner` class
 - `ArtifactStereotypes` class
 - `ArtifactTypes` class
 - `BuildInfoEnvironmentKeys` class
 - `BuildInfoResolver` class
 - `BuildInfoStamp` class
-- `IGenerateOptions` interface
 - `IScannedArtifact` interface
 - `IScanOptions` interface
 - `IScanReport` interface
 - `IScanSkipped` interface
 - `ScanSkipReasons` class
+- `ScanSkipText` class
 - `TArtifactIndexField` type
 - `TArtifactType` type
 - `TBuildStamp` type
@@ -1319,33 +1318,33 @@ generated:
 - `TGeneratedArtifactIndexInput` type
 - `TScanSkipReason` type
 
-### `@venizia/ignis-boot/generator` (17)
+### `@venizia/ignis-boot/generator` (16)
 
 - `ArtifactIndexEmitter` class
 - `ArtifactIndexFields` class
-- `ArtifactIndexGenerator` class
 - `ArtifactScanner` class
 - `ArtifactStereotypes` class
 - `ArtifactTypes` class
-- `IGenerateOptions` interface
 - `IScannedArtifact` interface
 - `IScanOptions` interface
 - `IScanReport` interface
 - `IScanSkipped` interface
 - `ScanSkipReasons` class
+- `ScanSkipText` class
 - `TArtifactIndexField` type
 - `TArtifactType` type
 - `TGeneratedArtifactIndex` type
 - `TGeneratedArtifactIndexInput` type
 - `TScanSkipReason` type
 
-### `@venizia/ignis-boot/bun` (6)
+### `@venizia/ignis-boot/bun` (7)
 
 - `ArtifactScanCache` class
 - `ArtifactSources` class
 - `AutoArtifactGroup` class
 - `AutoArtifactsLoader` class
 - `GroupArtifactsResolver` class
+- `ICachedScan` interface
 - `IgnisArtifactsPlugin` class
 
 ### `@venizia/ignis-boot/auto` (1)

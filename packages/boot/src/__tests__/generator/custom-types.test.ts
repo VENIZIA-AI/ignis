@@ -116,7 +116,6 @@ describe('ArtifactIndexEmitter - custom types', () => {
       artifacts,
       outFile,
       exportName: 'GeneratedArtifacts',
-      command: { root: 'src', out: 'src/generated/artifacts.ts' },
     });
 
     expect(content).toContain(
@@ -137,7 +136,6 @@ describe('ArtifactIndexEmitter - custom types', () => {
       artifacts: ArtifactScanner.getInstance().scan({ root: PLAIN }),
       outFile: join(PLAIN, 'generated', 'artifacts.ts'),
       exportName: 'GeneratedArtifacts',
-      command: { root: 'src', out: 'src/generated/artifacts.ts' },
     });
 
     expect(content).not.toContain('custom');

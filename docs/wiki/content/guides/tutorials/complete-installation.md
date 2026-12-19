@@ -196,7 +196,7 @@ export const application = new Application({
 | 2 | `validateEnvs` | Skipped by default. Set `ALLOW_EMPTY_ENV_VALUE=false` to reject empty `APP_ENV_*` values |
 | 3 | `registerDefaultMiddlewares` | Auto. Installs the request frame, request id, error handler, 404 handler, request tracker and favicon |
 | 4 | `staticConfigure` | Optional. Serves static folders |
-| 5 | `registerArtifacts` | Auto. Registers what `configs.artifacts` names: `AutoArtifacts` or a generated index |
+| 5 | `registerArtifacts` | Auto. Registers what `configs.artifacts` names: `AutoArtifacts` or a hand-written index |
 | 6 | `preConfigure` | **Main hook.** Whatever the artifacts cannot express: registry calls, hand-made bindings |
 | 7 | `hydrateSecrets` | Auto. Pulls secrets from the bound provider into configuration |
 | 8 | `registerConfigurations` | Auto. Configures bound configuration artifacts |

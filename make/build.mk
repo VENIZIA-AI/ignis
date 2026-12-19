@@ -35,7 +35,7 @@ build-all: core core-worker boot docs wiki-links-check wiki-anchors-check api-ch
 
 # `make <pkg>` rebuilds one package after its dependencies. The graph:
 # dev-configs → inversion → {filter, helpers} → kernel → connectors → core-server.
-# `boot` hangs off helpers and is consumed by applications (the `ignis-artifacts` generator) -
+# `boot` hangs off helpers and is consumed by applications (the Bun and Vite plugins) -
 # core-server needs it only for its tests (a devDependency, see below). It is built before core-server anyway;
 # `build-all` names it for clarity.
 # `filter` is isomorphic and depends on inversion only - it deliberately does NOT sit after helpers.

@@ -26,7 +26,7 @@ tags: [conventions, gotchas, debugging]
 - [bun install reformats the committed bun.lock](#bun-install-reformats-the-committed-bunlock)
 - [Bun can silently drop @inject when tsconfig extends isn't resolved](#bun-can-silently-drop-inject-when-tsconfig-extends-isnt-resolved)
 - [Under bun-runs-source, a type used on a decorated member must come from `import type`](#under-bun-runs-source-a-type-used-on-a-decorated-member-must-come-from-import-type)
-- [The artifact generator never executes a module](#the-artifact-generator-never-executes-a-module)
+- [The artifact scanner never executes a module](#the-artifact-scanner-never-executes-a-module)
 - [A dynamic `import('./own-module')` in library code makes bun bundle the barrel with undefined exports](#a-dynamic-importown-module-in-library-code-makes-bun-bundle-the-barrel-with-undefined-exports)
 - [`bun build` folds `process.env.NODE_ENV` into the BUILD machine's value](#bun-build-folds-processenvnode_env-into-the-build-machines-value)
 - [A published env name nobody reads is worse than no name at all](#a-published-env-name-nobody-reads-is-worse-than-no-name-at-all)
@@ -94,7 +94,7 @@ Traps worth knowing before you hit them yourself. Look for yours here first.
 
 - [Every constructor parameter needs `@inject`](#every-constructor-parameter-needs-inject)
 - [Kernel state is realm-anchored, so never reach for `instanceof` across packages](#kernel-state-is-realm-anchored-so-never-reach-for-instanceof-across-packages)
-- [The artifact generator never executes a module](#the-artifact-generator-never-executes-a-module)
+- [The artifact scanner never executes a module](#the-artifact-scanner-never-executes-a-module)
 
 **Dependencies and pinning**
 
@@ -420,11 +420,12 @@ source-run probe does. The 2026-09-23 examples refresh removed the last value-im
 `IControllerOptions` in `examples/rpc-api-server`; check a new example's constructors before
 assuming the pattern is gone everywhere.
 
-## The artifact generator never executes a module
+## The artifact scanner never executes a module
 
-`ignis-artifacts` is an AST walk: no decorator runs, no import fires. A stereotype re-exported
-through a local wrapper module is invisible to it - the decorator must be imported from
-`@venizia/ignis` or `@venizia/ignis-kernel`. The flip side is safety: a datasource file that opens a
+The artifact scanner is an AST walk: no decorator runs, no import fires. A stereotype re-exported
+through a local wrapper module is found only when the scan follows re-exports (`AutoArtifacts` and the
+build plugins do) and the named re-exports lead back to `@venizia/ignis` or `@venizia/ignis-kernel`;
+any other decorator is invisible to it, so list those classes by hand. The flip side is safety: a datasource file that opens a
 pool at import cannot leak into a build.
 
 ## A dynamic `import('./own-module')` in library code makes bun bundle the barrel with undefined exports

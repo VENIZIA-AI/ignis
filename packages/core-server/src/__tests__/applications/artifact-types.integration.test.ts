@@ -1,12 +1,12 @@
 // ArtifactTypes.define across the kernel and boot: a class of a type the application defined is found by the scanner,
 // reaches the index, and is bound once with the definition's scope - from source, from a generated index and from a build.
 import { IgnisArtifactsPlugin } from '@venizia/ignis-boot/bun';
-import { ArtifactIndexGenerator } from '@venizia/ignis-boot/generator';
+import { ArtifactIndexEmitter, ArtifactScanner } from '@venizia/ignis-boot/generator';
 import { ArtifactTypes, BindingScopes, RESTApplication } from '@venizia/ignis-kernel';
 import { afterAll, describe, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 const APP = resolve(process.cwd(), 'src', '__tests__', 'applications', 'fixtures', 'emitter-app');
 
@@ -67,7 +67,14 @@ describe('an application type, end to end', () => {
 
   test('from a generated index: the custom field lists the class, and registerArtifacts binds it', async () => {
     const out = join(workspace, 'generated', 'artifacts.ts');
-    const { content } = ArtifactIndexGenerator.generate({ root: SOURCE, out });
+    const { artifacts } = ArtifactScanner.getInstance().scanWithReport({ root: SOURCE });
+    const content = ArtifactIndexEmitter.render({
+      artifacts,
+      outFile: out,
+      exportName: ArtifactIndexEmitter.DEFAULT_EXPORT_NAME,
+    });
+    mkdirSync(dirname(out), { recursive: true });
+    writeFileSync(out, content);
 
     expect(content).toContain('  custom: {\n    emitter: [OrderEmitter],\n  },');
 

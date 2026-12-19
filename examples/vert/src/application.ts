@@ -30,11 +30,11 @@ import {
   RedisSingleHelper,
   SizeUnits,
 } from '@venizia/ignis-helpers';
+import AutoArtifacts from '@venizia/ignis-boot/auto';
 import { cors } from 'hono/cors';
 import packageJSON from './../package.json';
 import { EnvironmentKeys } from './common';
 import { PostgresDataSource } from './datasources/postgres.datasource';
-import { GeneratedArtifacts } from './generated/artifacts';
 import { Organization, Permission, PolicyDefinition, Role } from './models/entities';
 import { RepositoryTestService } from './services/repository-test.service';
 
@@ -64,8 +64,7 @@ export const beConfigs: IApplicationConfigs = {
     },
   },
 
-  // Every decorated class under src/, listed at build time by `bun run generate:artifacts`.
-  artifacts: GeneratedArtifacts,
+  artifacts: AutoArtifacts,
 };
 
 export class Application extends BaseApplication {

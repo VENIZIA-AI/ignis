@@ -50,8 +50,7 @@ tags: [process, build]
    `scripts/build/force-update.sh`) and, for `boot` and `core-server`, `test` (`bun test ./src`). Examples keep their own scripts.
 5. The Makefile variables are `FORMATS` (`esm` by default, or `plain`), `ESM_TSCONFIG`
    (default `.configs/builders/tsconfig.build.json`) and `POST_BUILD` (a package-only shell step
-   after the emit). `dev-configs` is `plain` (`tsc` on `tsconfig.json`, output in `dist/`); `boot`
-   sets `POST_BUILD := chmod +x dist/esm/clis/*.js`. Every other package builds `esm`, and `core-server`
+   after the emit). `dev-configs` is `plain` (`tsc` on `tsconfig.json`, output in `dist/`); no package sets `POST_BUILD` today. Every other package builds `esm`, and `core-server`
    and `filter` have a Makefile that only includes `make/project.mk`.
    `build` runs `bun check -p tsconfig.json` first (type-checks `src` AND `src/__tests__`; same
    diagnostics as `tsc --noEmit`, about 10x faster), then

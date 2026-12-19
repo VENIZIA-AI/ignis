@@ -24,7 +24,6 @@ generated file inventory.
 | `packages/core-server/src/applications/base.ts` | `BaseApplication` - the boot-aware application base combining all mixins and the lifecycle phases. |
 | `packages/kernel/src/common/bindings.ts` | `BindingNamespaces` and `CoreBindings` const-classes - every namespace and core binding key in one place. |
 | `packages/boot/src/generator/scanner.ts` | `ArtifactScanner.getInstance().scan({ root, ignore })` - the AST walk that finds every decorated artifact class. |
-| `packages/boot/src/generator/generator.ts` | `ArtifactIndexGenerator.generate` / `ArtifactIndexGenerator.check` - render-and-write and render-and-compare, the two entry points the CLI and `check:artifacts` call. |
 | `packages/kernel/src/repositories/core/abstract.ts` | `AbstractRepository` - the one engine-neutral repository base every connector chain builds on. |
 | `packages/connectors/src/relational/postgres/repositories/index.ts` | The Postgres repository chain - five real subclasses of the neutral `connectors/relational` chain, each rebinding `ExtraOptions` and `TDataSource` to the Postgres types. |
 | `packages/kernel/src/datasources/abstract.ts` | `AbstractDataSource` - engine-neutral datasource root; no SQL, no document-store specifics. |

@@ -31,6 +31,8 @@ export interface IScanSkipped {
   className: string;
   filePath: string;
   reason: TScanSkipReason;
+  /** What the scanner could say about the cause, when it could (the unreadable decorator's own message). */
+  detail?: string;
 }
 
 /** The index content plus what a caller's `ignore` silently left out: decorated classes under a user pattern, never under a default one. */

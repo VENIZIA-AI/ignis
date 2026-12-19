@@ -21,9 +21,8 @@ sequence is the ordered step list in [application lifecycle](/architecture/appli
 binding the socket - `setupMiddlewares` is not itself a boot step.
 
 **Artifact** - A decorated class (`component`, `controller`, `service`, `repository`, or
-`datasource`) that `ignis-artifacts generate` finds by AST scan, listed in
-`src/generated/artifacts.ts`. The `registerArtifacts` boot step binds that file's
-`configs.artifacts` index into the container. Not to be confused with a claude.ai Artifact. See
+`datasource`) that the artifact scanner finds by AST scan (`AutoArtifacts`). The
+`registerArtifacts` boot step binds the `configs.artifacts` index into the container. Not to be confused with a claude.ai Artifact. See
 [artifact registration](/architecture/boot-lifecycle.md).
 
 **BaseHelper** - `packages/helpers/src/modules/base.ts`. The base class every helper (and most

@@ -1,11 +1,10 @@
 {
   "name": "@venizia/ignis-boot",
   "version": "0.5.1-8",
-  "description": "Build-time artifact index generator for IGNIS applications: scans decorated classes with oxc-parser and emits one static registration file per package, so bun build --compile sees plain imports.",
+  "description": "Artifact scanner for IGNIS applications: AutoArtifacts and the Bun and Vite build plugins find decorated classes with oxc-parser, so bun build --compile sees plain imports. Also stamps a build.",
   "keywords": [
-    "artifact-index",
+    "artifact-scanner",
     "build-time",
-    "code-generation",
     "decorators",
     "dependency-injection",
     "di",
@@ -28,9 +27,6 @@
     "type": "git",
     "url": "git+https://github.com/VENIZIA-AI/ignis.git",
     "directory": "packages/boot"
-  },
-  "bin": {
-    "ignis-artifacts": "./dist/esm/clis/artifacts.js"
   },
   "files": [
     "README.md",

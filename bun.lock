@@ -305,9 +305,6 @@
     "packages/boot": {
       "name": "@venizia/ignis-boot",
       "version": "0.5.1-8",
-      "bin": {
-        "ignis-artifacts": "./dist/esm/clis/artifacts.js",
-      },
       "dependencies": {
         "@venizia/ignis-helpers": "workspace:*",
         "@venizia/ignis-inversion": "workspace:*",

@@ -1,12 +1,19 @@
-import { getError } from '@venizia/ignis-helpers';
+import { getError, LoggerFactory } from '@venizia/ignis-helpers';
 import { existsSync } from 'node:fs';
 import { dirname, join, matchesGlob, relative, resolve, sep } from 'node:path';
-import { ArtifactStereotypes, type IScannedArtifact } from '../generator/common/index.ts';
+import {
+  ArtifactStereotypes,
+  ScanSkipReasons,
+  ScanSkipText,
+  type IScannedArtifact,
+  type IScanSkipped,
+} from '../generator/common/index.ts';
 import { ArtifactScanCache } from './scan-cache.ts';
 
 interface IArtifactScanner {
   scanWithReport(opts: { root: string; followReexports: boolean }): {
     artifacts: IScannedArtifact[];
+    skipped: IScanSkipped[];
   };
 }
 
@@ -14,6 +21,7 @@ interface IArtifactScanner {
 export class ArtifactSources {
   private static readonly scans = new Map<string, IScannedArtifact[]>();
   private static scanner: IArtifactScanner | undefined;
+  private static readonly logger = LoggerFactory.getLogger(['ArtifactSources']);
 
   /** Called by the modules that already hold the scanner (the build plugin). */
   static useScanner(opts: { scanner: IArtifactScanner }): void {
@@ -37,13 +45,39 @@ export class ArtifactSources {
       return true;
     }
 
+    return ArtifactSources.takeFromDisk({ packageSource: opts.packageSource });
+  }
+
+  /** The one place a scan comes off the disk cache: it keeps the artifacts for this process and warns about the classes the scan skipped, as a fresh scan does. */
+  private static takeFromDisk(opts: { packageSource: string }): boolean {
     const cached = ArtifactScanCache.read({ root: opts.packageSource });
 
-    if (cached) {
-      ArtifactSources.scans.set(opts.packageSource, cached);
+    if (!cached) {
+      return false;
     }
 
-    return cached !== undefined;
+    ArtifactSources.scans.set(opts.packageSource, cached.artifacts);
+    ArtifactSources.warnSkipped({ skipped: cached.skipped });
+
+    return true;
+  }
+
+  /** The scanner warns about a skipped class while it scans; a start served from the cache never scans, so it says the same from what the cache kept. */
+  private static warnSkipped(opts: { skipped: IScanSkipped[] }): void {
+    for (const entry of opts.skipped) {
+      if (entry.reason === ScanSkipReasons.IGNORED) {
+        continue;
+      }
+
+      ArtifactSources.logger
+        .for('warnSkipped')
+        .warn(
+          'Skipped %s in %s | %s',
+          entry.className,
+          entry.filePath,
+          ScanSkipText.of({ reason: entry.reason, detail: entry.detail }),
+        );
+    }
   }
 
   /** Every decorated class under `packageSource`: this process's scan, else the disk cache, else the scanner (which must be loaded), written back to the cache. */
@@ -60,12 +94,12 @@ export class ArtifactSources {
       });
     }
 
-    const { artifacts } = ArtifactSources.scanner.scanWithReport({
+    const { artifacts, skipped } = ArtifactSources.scanner.scanWithReport({
       root: packageSource,
       followReexports: true,
     });
     ArtifactSources.scans.set(packageSource, artifacts);
-    ArtifactScanCache.write({ root: packageSource, artifacts });
+    ArtifactScanCache.write({ root: packageSource, artifacts, skipped });
 
     return artifacts;
   }

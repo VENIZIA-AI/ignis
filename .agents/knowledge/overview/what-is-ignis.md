@@ -26,11 +26,7 @@ engine-neutral chain - AbstractRepository -> RelationalBaseRepository ->
 ReadableRelationalRepository -> PersistableRelationalRepository -> DefaultRelationalRepository -
 which the Postgres connector binds to its own `ReadableRepository`, `PersistableRepository`, and
 `DefaultCRUDRepository` names, each a thin subclass of its relational-tier counterpart.
-DataSources wrap Drizzle connection pools and are singletons, shared across repositories. A
-generator (`ignis-artifacts generate`) finds every decorated controller, service, repository, and
-datasource by an AST scan, and writes a static index the application registers at boot. On Bun,
-`@venizia/ignis-boot/auto` builds the same index in memory instead: a plugin scans `src` at start
-(cached) and inlines the list in a compiled binary.
+DataSources wrap Drizzle connection pools and are singletons, shared across repositories. `@venizia/ignis-boot/auto` finds every decorated controller, service, repository, and datasource by an AST scan: a Bun plugin scans `src` at start (cached) and inlines the list in a compiled binary, and the application registers it at boot.
 
 Dependency injection runs through a standalone IoC container (`inversion`) rather than a
 monolith - Binding fluent API, a MetadataRegistry, the `@inject` decorator, singleton/transient

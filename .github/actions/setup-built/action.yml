@@ -18,7 +18,7 @@ runs:
       with:
         name: dist
 
-    # Bun links a package bin only when its target exists, and the workspace bins (ignis-artifacts) point into dist.
+    # Bun links a package bin only when its target exists, and the workspace bins (devz) point into dist.
     - name: Unpack it and link the workspace bins
       shell: bash
       run: |

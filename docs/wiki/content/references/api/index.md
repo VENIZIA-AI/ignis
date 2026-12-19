@@ -10,7 +10,7 @@ description: Every export of every package entry, from the built declarations (g
 | Entry | Exports | With TSDoc |
 |---|---|---|
 | [`@venizia/dev-configs`](/references/api/venizia-dev-configs) | 0 | 0 |
-| [`@venizia/dev-configs/checks`](/references/api/venizia-dev-configs-checks) | 43 | 43 |
+| [`@venizia/dev-configs/checks`](/references/api/venizia-dev-configs-checks) | 28 | 28 |
 | [`@venizia/dev-configs/compilers`](/references/api/venizia-dev-configs-compilers) | 3 | 3 |
 | [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters) | 62 | 62 |
 | [`@venizia/dev-configs/linters/house-plugin`](/references/api/venizia-dev-configs-linters-house-plugin) | 1 | 1 |
@@ -19,8 +19,8 @@ description: Every export of every package entry, from the built declarations (g
 | [`@venizia/ignis-boot`](/references/api/venizia-ignis-boot) | 0 | 0 |
 | [`@venizia/ignis-boot/auto`](/references/api/venizia-ignis-boot-auto) | 1 | 1 |
 | [`@venizia/ignis-boot/build-info`](/references/api/venizia-ignis-boot-build-info) | 4 | 4 |
-| [`@venizia/ignis-boot/bun`](/references/api/venizia-ignis-boot-bun) | 6 | 6 |
-| [`@venizia/ignis-boot/generator`](/references/api/venizia-ignis-boot-generator) | 17 | 17 |
+| [`@venizia/ignis-boot/bun`](/references/api/venizia-ignis-boot-bun) | 7 | 7 |
+| [`@venizia/ignis-boot/generator`](/references/api/venizia-ignis-boot-generator) | 16 | 16 |
 | [`@venizia/ignis-boot/vite`](/references/api/venizia-ignis-boot-vite) | 2 | 2 |
 | [`@venizia/ignis-connectors`](/references/api/venizia-ignis-connectors) | 1 | 1 |
 | [`@venizia/ignis-connectors/http`](/references/api/venizia-ignis-connectors-http) | 16 | 16 |

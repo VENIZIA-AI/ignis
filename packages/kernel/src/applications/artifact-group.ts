@@ -45,7 +45,7 @@ export class ArtifactGroup implements IArtifactGroup {
     });
   }
 
-  /** Every decorated class of the calling package - an application's own artifacts, picked by its call site, so several applications in one process each get their own. `ignore` takes the globs `ignis-artifacts --ignore` takes, relative to the package `src`. `content` is written by the build plugin. */
+  /** Every decorated class of the calling package - an application's own artifacts, picked by its call site, so several applications in one process each get their own. `ignore` takes globs relative to the package `src`. `content` is written by the build plugin. */
   static application(
     opts: { ignore?: ReadonlyArray<string>; content?: IArtifactIndex } = {},
   ): ArtifactGroup {

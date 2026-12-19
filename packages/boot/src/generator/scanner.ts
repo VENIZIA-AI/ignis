@@ -5,6 +5,7 @@ import {
   ArtifactStereotypes,
   ArtifactTypes,
   ScanSkipReasons,
+  ScanSkipText,
   type IScanOptions,
   type IScanReport,
   type IScanSkipped,
@@ -160,24 +161,25 @@ export class ArtifactScanner extends BaseHelper {
       }
 
       const className = node.id.name;
-      const { types, unreadable } = this.artifactTypesOf({
+      const { types, unreadable, isNonLiteral } = this.artifactTypesOf({
         node,
         stereotypeByLocalName,
         customByLocalName,
-        filePath,
-        className,
       });
 
-      if (types.length === 0 && unreadable.length > 0) {
+      if (types.length === 0 && (unreadable.length > 0 || isNonLiteral)) {
         if (!isHidden) {
-          skipped?.push({ className, filePath, reason: ScanSkipReasons.UNREADABLE_TYPE });
+          const reason =
+            unreadable.length > 0 ? ScanSkipReasons.UNREADABLE_TYPE : ScanSkipReasons.NOT_LITERAL;
+          const detail = unreadable[0];
+          skipped?.push({ className, filePath, reason, detail });
           this.logger
             .for('scanFile')
             .warn(
-              'Skipped %s in %s | its decorator comes from an ArtifactTypes.define the scanner cannot read: %s',
+              'Skipped %s in %s | %s',
               className,
               filePath,
-              unreadable[0],
+              ScanSkipText.of({ reason, detail }),
             );
         }
 
@@ -199,19 +201,11 @@ export class ArtifactScanner extends BaseHelper {
 
       if (!isNamedExport || isAbstract) {
         if (!isHidden) {
-          skipped?.push({
-            className,
-            filePath,
-            reason: isAbstract ? ScanSkipReasons.ABSTRACT : ScanSkipReasons.NOT_EXPORTED,
-          });
+          const reason = isAbstract ? ScanSkipReasons.ABSTRACT : ScanSkipReasons.NOT_EXPORTED;
+          skipped?.push({ className, filePath, reason });
           this.logger
             .for('scanFile')
-            .warn(
-              'Skipped %s in %s | %s',
-              className,
-              filePath,
-              isAbstract ? 'abstract' : 'not a named export',
-            );
+            .warn('Skipped %s in %s | %s', className, filePath, ScanSkipText.of({ reason }));
         }
 
         continue;
@@ -354,12 +348,11 @@ export class ArtifactScanner extends BaseHelper {
     node: Class;
     stereotypeByLocalName: Map<string, string>;
     customByLocalName: Map<string, TDefinedType>;
-    filePath: string;
-    className: string;
-  }): { types: string[]; unreadable: string[] } {
-    const { node, stereotypeByLocalName, customByLocalName, filePath, className } = opts;
+  }): { types: string[]; unreadable: string[]; isNonLiteral: boolean } {
+    const { node, stereotypeByLocalName, customByLocalName } = opts;
     const types: string[] = [];
     const unreadable: string[] = [];
+    let isNonLiteral = false;
 
     for (const decorator of node.decorators) {
       const expression = decorator.expression;
@@ -394,20 +387,14 @@ export class ArtifactScanner extends BaseHelper {
       const type = this.typeOfInjectableCall({ call: expression });
 
       if (!type) {
-        this.logger
-          .for('artifactTypesOf')
-          .warn(
-            'Skipped %s in %s | @injectable type is not a literal or ArtifactTypes.<NAME>',
-            className,
-            filePath,
-          );
+        isNonLiteral = true;
         continue;
       }
 
       types.push(type);
     }
 
-    return { types, unreadable };
+    return { types, unreadable, isNonLiteral };
   }
 
   private typeOfInjectableCall(opts: { call: CallExpression }): TArtifactType | undefined {

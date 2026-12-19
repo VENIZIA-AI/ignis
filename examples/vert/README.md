@@ -68,7 +68,7 @@ To stop the services and drop their data, run `docker compose down -v`.
 | Scoped Casbin RBAC | `application.ts` (`registerAuthorizationEnforcer`) and `authorizeOptions` in `platform.component.ts`: the domain is the user's organization |
 | File uploads | `/assets` (writes a MetaLink row per upload) and `/resources`, both on disk under `app_data/` |
 | Transactions and row locks | `src/services/tests/transaction/` and `src/services/tests/row-locking/` |
-| Registration | `src/generated/artifacts.ts`, passed as `artifacts` in `application.ts`. After adding a decorated class, run `bun run generate:artifacts`; `bun run lint` fails while the file is stale |
+| Registration | `artifacts: AutoArtifacts` in `application.ts`: every decorated class under `src/` is registered; the compile script lists them with `IgnisArtifactsPlugin` |
 
 ## Endpoints
 

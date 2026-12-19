@@ -70,7 +70,7 @@ dev-configs -> inversion -> {filter, helpers} -> kernel -> connectors -> core-se
 | `connectors` | `@venizia/ignis-connectors` | kernel | Postgres, SQLite, Typesense, Meilisearch |
 | `core-server` | `@venizia/ignis` | connectors; boot for its tests | The server framework. `make core` is an alias for `make core-server` |
 | `core-worker` | `@venizia/ignis-worker` | kernel | Browser Worker host. Sits beside connectors, never depends on core-server |
-| `boot` | `@venizia/ignis-boot` | helpers | The `ignis-artifacts` generator, consumed by applications |
+| `boot` | `@venizia/ignis-boot` | helpers | The artifact scanner and the Bun and Vite plugins, consumed by applications |
 
 **Why this matters:**
 - If you modify `kernel`, you must rebuild `connectors` and `core-server`
