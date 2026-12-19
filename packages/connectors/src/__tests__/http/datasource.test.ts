@@ -589,6 +589,7 @@ describe('a removed hook setting is refused when the datasource is built', () =>
   const removedSettings = [
     { name: 'headersResolver', replacement: 'resolvers.headers' },
     { name: 'authTokenResolver', replacement: 'resolvers.authToken' },
+    { name: 'baseUrl', replacement: 'baseURL' },
   ];
 
   for (const { name, replacement } of removedSettings) {

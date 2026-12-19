@@ -1,6 +1,7 @@
 import { ControllerTransports } from '#src/controllers/common/constants';
 import type { IAuthRouteConfig } from '#src/controllers/common/types/index';
 import { MetadataRegistry } from '#src/helpers/inversion/index';
+import type { TControllerMetadata } from '#src/helpers/inversion/index';
 import { GRPC } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 
@@ -207,5 +208,24 @@ describe('MetadataRegistry.controllers', () => {
       tags: ['x'],
       description: 'd',
     });
+  });
+});
+
+describe('TControllerMetadata', () => {
+  test('path is read after narrowing on transport, because an IPC controller has none', () => {
+    const readPath = (metadata: TControllerMetadata): string | undefined => {
+      // @ts-expect-error an IPC member has no path
+      const unnarrowed: string = metadata.path;
+
+      if (metadata.transport === ControllerTransports.IPC) {
+        return undefined;
+      }
+
+      return metadata.path ?? unnarrowed;
+    };
+
+    expect(readPath({ path: '/a' })).toBe('/a');
+    expect(readPath({ path: '/b', transport: ControllerTransports.GRPC, service: {} })).toBe('/b');
+    expect(readPath({ transport: ControllerTransports.IPC, contract: {} })).toBeUndefined();
   });
 });

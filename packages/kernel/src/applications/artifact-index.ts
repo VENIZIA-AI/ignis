@@ -4,7 +4,7 @@ import { MetadataRegistry } from '#src/helpers/inversion/registry';
 import { SingletonRealm } from '#src/helpers/singleton-realm';
 import type { TClass } from '@venizia/ignis-helpers/common';
 import { Resolver } from '@venizia/ignis-inversion';
-import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
+import { ApplicationError, BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import { ArtifactGroup } from './artifact-group.ts';
 import type {
   IArtifactGroup,
@@ -441,8 +441,23 @@ export class ArtifactIndexHelper extends BaseHelper {
 
       return result;
     } catch (error) {
+      const prefix = `[ArtifactIndexHelper] the \`when\` of ${subject} threw`;
+
+      // A catalogued error keeps its code, args and status, so a caller that matches on them needs no change; its text is filled.
+      if (ApplicationError.isApplicationError(error)) {
+        throw getError({
+          message: {
+            text: `${prefix} | ${error.toFilledText()}`,
+            code: error.normalized.code,
+            args: error.normalized.args,
+          },
+          statusCode: error.statusCode,
+          cause: error,
+        });
+      }
+
       throw getError({
-        message: `[ArtifactIndexHelper] the \`when\` of ${subject} threw | ${error instanceof Error ? error.message : 'a value that is not an Error was thrown'}`,
+        message: `${prefix} | ${error instanceof Error ? error.message : 'a value that is not an Error was thrown'}`,
         cause: error,
       });
     }

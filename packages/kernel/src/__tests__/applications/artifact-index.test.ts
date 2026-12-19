@@ -2,6 +2,7 @@ import { ArtifactIndexHelper } from '#src/applications/artifact-index';
 import { ArtifactIndexFields } from '#src/applications/common/index';
 import type { TArtifactIndexInput } from '#src/applications/common/index';
 import { service } from '#src/decorators/index';
+import { ApplicationError, getError } from '@venizia/ignis-helpers/core';
 import { describe, expect, test } from 'bun:test';
 
 const helper = ArtifactIndexHelper.getInstance();
@@ -184,6 +185,49 @@ describe('ArtifactIndexHelper.select', () => {
       expect(failure).toHaveProperty('message', expect.stringContaining('flag store is down'));
       expect(failure).toHaveProperty('cause', boom);
     }
+  });
+
+  test('a catalogued error keeps its code and status, and its text is filled', async () => {
+    const unknownRealm = getError({
+      message: {
+        text: 'Unknown intake realm "%{realm}". Expected one of: %{allowed}.',
+        code: 'server.intake.realm.resolve.unknown_realm',
+        args: { realm: 'x', allowed: 'a, b' },
+      },
+      statusCode: 422,
+    });
+
+    @service({
+      when: () => {
+        throw unknownRealm;
+      },
+    })
+    class RealmService {}
+
+    const failure = await rejection({
+      run: () => {
+        return helper.select({
+          indexes: [{ services: [RealmService] }],
+          field: ArtifactIndexFields.SERVICES,
+          application: {},
+        });
+      },
+    });
+
+    expect(ApplicationError.isApplicationError(failure)).toBe(true);
+    expect(failure).toHaveProperty(
+      'message',
+      expect.stringContaining('the `when` of RealmService threw'),
+    );
+    expect(failure).toHaveProperty(
+      'message',
+      expect.stringContaining('Unknown intake realm "x". Expected one of: a, b.'),
+    );
+    expect(failure).toHaveProperty('message', expect.not.stringContaining('%{'));
+    expect(failure).toHaveProperty('statusCode', 422);
+    expect(failure).toHaveProperty('normalized.code', 'server.intake.realm.resolve.unknown_realm');
+    expect(failure).toHaveProperty('normalized.args', { realm: 'x', allowed: 'a, b' });
+    expect(failure).toHaveProperty('cause', unknownRealm);
   });
 
   test('a conditional index entry whose when throws is named too', async () => {

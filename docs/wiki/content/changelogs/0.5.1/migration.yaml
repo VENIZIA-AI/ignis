@@ -771,3 +771,47 @@ plain-configuration-class:
     steps:
       - "Pin @venizia/ignis-kernel and @venizia/ignis to 0.5.0."
   data: Nothing stored changes.
+controller-metadata-path-narrowed:
+  symbols: [TControllerMetadata, IIPCControllerMetadata]
+  upgrade:
+    before: |-
+      const path: string = metadata.path;
+    after: |-
+      if (metadata.transport !== ControllerTransports.IPC) {
+        const path: string = metadata.path;
+      }
+    steps:
+      - "Find it: bun check reports TS2339 on a read of path from a TControllerMetadata (grep -rn 'TControllerMetadata' src). Check metadata.transport !== ControllerTransports.IPC before you read path. REST and gRPC metadata keep path."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-kernel and @venizia/ignis to 0.5.0."
+  data: Nothing stored changes.
+bun-1-5-test-changes:
+  symbols: [Environment]
+  upgrade:
+    before: |-
+      delete import.meta.env.DEV;
+    after: |-
+      // Set what your code reads instead, or pass the value in.
+    steps:
+      - "delete import.meta.env.DEV leaves it true on Bun 1.5.0, so a test that deletes it to simulate production does not. Make the code under test take the flag as an argument, or set the value your code reads."
+      - "A timer function you saved before useFakeTimers() is not faked on Bun 1.5.0 (const saved = setTimeout; jest.useFakeTimers(); saved(fn, 10) never runs under advanceTimersByTime). Save it after useFakeTimers(), or call the global."
+      - "setTimeout from node:timers/promises waits in real time under fake timers on Bun 1.5.0, so advanceTimersByTime() does not release it. Inject the wait, or use the global setTimeout."
+      - "With ICU 79.1, new Intl.NumberFormat('vi-VN', { style: 'unit', unit: 'hour', unitDisplay: 'long' }).format(2) reads 2 tiếng. Update a snapshot or an expected text that holds the older wording."
+  downgrade:
+    steps:
+      - "Use Bun 1.4 with the 0.5.0 packages."
+  data: Nothing stored changes.
+execution-with-timeout-key:
+  symbols: [Execution.withTimeout]
+  upgrade:
+    before: |-
+      await Execution.withTimeout({ call, timeoutMs: 5000, message });
+    after: |-
+      await Execution.withTimeout({ call, timeout: { value: 5, unit: DurationUnits.SECOND }, message });
+    steps:
+      - "Execution.withTimeout takes timeout, an IDuration ({ value, unit }), not timeoutMs. This replaces the Execution.withTimeout line of the retry-class-renamed block, which names the old key."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-helpers and @venizia/ignis to 0.5.0 and use timeoutMs."
+  data: Nothing stored changes.
