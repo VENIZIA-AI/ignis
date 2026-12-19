@@ -125,7 +125,7 @@ constructor(
 }
 ```
 
-Both produce the same runtime key (`repositories.UserRepository`). `BindingKey.build` is preferred in larger codebases because a class rename caught by the TypeScript compiler automatically updates the key.
+Both produce the same runtime key (`repositories.UserRepository`). The namespace and class name form is preferred in larger codebases: renaming the class updates the key with it.
 
 ---
 
