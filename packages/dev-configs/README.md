@@ -43,7 +43,7 @@ flavor = "oxfmt"
 {
   "scripts": {
     "lint": "bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0",
-    "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix",
+    "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix --rule=arrow-body-style:off",
     "fmt": "bun --config=.configs/formatters/fmt.toml fmt --no-script"
   }
 }
@@ -51,7 +51,7 @@ flavor = "oxfmt"
 
 ```bash
 bun lint            # check the project
-bun lint --fix      # fix what has a fix
+bun run lint:fix    # fix what has a safe fix (skips arrow-body-style; a bare bun lint --fix drops casts)
 bun lint --staged   # the staged files: what a pre-commit hook runs
 bun fmt --check     # check the format
 bun fmt             # format
