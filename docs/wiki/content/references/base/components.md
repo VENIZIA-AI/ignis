@@ -96,8 +96,7 @@ Transport components are instantiated directly by the application during `regist
 
 ```
 packages/kernel/src/controllers/rest/
-├── component.ts          # RESTComponent
-└── component-types.ts    # IRESTComponentConfig, RESTBindingKeys
+└── component.ts          # RESTComponent
 ```
 
 `GRPCComponent` stays in `@venizia/ignis`, because it needs `AbstractGRPCController`, which reaches `node:module`:
@@ -422,11 +421,6 @@ export class RESTComponent<
     super({
       scope: RESTComponent.name,
       initDefault: { enable: true, container: application },
-      bindings: {
-        [RESTBindingKeys.REST_COMPONENT_OPTIONS]: Binding.bind<IRESTComponentConfig>({
-          key: RESTBindingKeys.REST_COMPONENT_OPTIONS,
-        }).toValue(DEFAULT_OPTIONS),
-      },
     });
   }
 
@@ -447,16 +441,6 @@ It is generic over the same Hono `Env`, `Schema` and base path `RESTApplication`
 
 > [!NOTE]
 > Step 6 re-scans per batch, not per controller, and that is deliberate. Asking after every single item makes boot one full scan of the binding map per controller: 3.5ms at 200 controllers, against 0.04ms for the batched shape.
-
-**Config types:**
-
-```typescript
-export interface IRESTComponentConfig {}
-
-export class RESTBindingKeys {
-  static readonly REST_COMPONENT_OPTIONS = '@app/rest/options';
-}
-```
 
 ### `GRPCComponent`
 

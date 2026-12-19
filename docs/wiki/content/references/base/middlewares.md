@@ -84,7 +84,7 @@ Steps 0 to 4 live on the kernel's `RESTApplication`, so a browser Worker answers
 envelope. `BaseApplication` mounts the request frame, calls `super.registerDefaultMiddlewares()`, then adds steps 5 and 6.
 
 > [!NOTE]
-> `configs.middlewares.cors` and `configs.middlewares.bodyLimit` are the `IMiddlewareConfigs` keys the framework installs by itself - see [CORS](#cors-configs-middlewares-cors) and [Body limit](#body-limit-configs-middlewares-bodylimit) below. Every other key in `IMiddlewareConfigs` is a shape for your own `setupMiddlewares()` to read; the framework does not wire it.
+> `configs.middlewares.cors` and `configs.middlewares.bodyLimit` are the `IMiddlewareConfigs` keys the framework installs by itself - see [CORS](#cors-configs-middlewares-cors) and [Body limit](#body-limit-configs-middlewares-bodylimit) below. `IMiddlewareConfigs` has no other typed key; the framework reads nothing else. Install any other middleware in `setupMiddlewares()`, as in [User-Defined Middlewares](#user-defined-middlewares).
 
 After `registerDefaultMiddlewares()`, the application calls user-defined `staticConfigure()`, `preConfigure()`, and so on. The user's `setupMiddlewares()` hook runs after `initialize()` but before the server starts.
 
@@ -241,7 +241,7 @@ A route whose limit depends on the request (the user, the tenant, the plan) puts
 
 Raise `configs.server.maxRequestBodySize` to at least the largest route limit: Bun's own limit (default 128 MiB) answers first when it is lower. The static-asset upload route sets its own limit from `serverUpload.maxSize`, see [the upload route](/extensions/components/static-asset/api).
 
-Over the limit, and with no `onError`, the request answers `413` with `core.request.body_too_large` (`RequestErrors.BODY_TOO_LARGE`). Every other `IMiddlewareConfigs` key - `compress`, `csrf`, `ipRestriction` - is a type only; wire it yourself in `setupMiddlewares()`, as in [User-Defined Middlewares](#user-defined-middlewares).
+Over the limit, and with no `onError`, the request answers `413` with `core.request.body_too_large` (`RequestErrors.BODY_TOO_LARGE`). Compression, CSRF and an IP allow list are not options: install Hono's own middleware in `setupMiddlewares()`, as in [User-Defined Middlewares](#user-defined-middlewares).
 
 ## Method not allowed
 
@@ -767,8 +767,10 @@ export class MyApplication extends BaseApplication {
   async setupMiddlewares() {
     const server = this.getServer();
 
-    // Compression, CSRF and the like; CORS and the body limit are configured in `configs.middlewares`
-    server.use(compress());
+    // CORS and the body limit are configured in `configs.middlewares`. Compression, CSRF and an IP allow list are Hono's own middleware:
+    server.use(csrf({ origin: 'https://app.example.com' }));
+    server.use(compress({ encoding: 'gzip' }));
+    server.use(ipRestriction(() => clientIp, { allowList: ['10.0.0.0/8'] }));
 
     // Route-specific
     server.use('/api/admin/*', adminAuthMiddleware());
@@ -780,12 +782,8 @@ The `IMiddlewareConfigs` type defines the shape for configurable middleware opti
 
 ```typescript
 interface IMiddlewareConfigs {
-  requestId?: IRequestIdOptions;
-  compress?: ICompressOptions;
   cors?: ICORSOptions;
-  csrf?: ICSRFOptions;
   bodyLimit?: IBodyLimitOptions;
-  ipRestriction?: IBaseMiddlewareOptions & IIPRestrictionRules;
   [extra: string | symbol]: unknown;
 }
 ```

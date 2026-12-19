@@ -9,108 +9,6 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 Part 6 of 9 of [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel).
 
-## `PersistableCRUDController`
-
-*class*
-
-Write tier: create / updateById / updateBy / deleteById / deleteBy, and the restore verbs for a repository that has them. Inherits the read verbs.
-
-```ts
-export declare abstract class PersistableCRUDController<TEntity extends AbstractEntity<TAnyObjectSchema> = AbstractEntity<TAnyObjectSchema>, RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, TDataObject extends object = TEntityDataObject<TEntity>, TPersistObject extends object = TEntityPersistObject<TEntity>> extends ReadableCRUDController<TEntity, RouteEnv, RouteSchema, BasePath, ConfigurableOptions, TDataObject, TPersistObject> {
-    /** POST / */
-    create(opts: {
-        context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.ts").TJSONResponse<unknown, 201>>;
-    /**
-     * 400 when the validated body leaves no field to write - `{}`, or only keys the body schema drops.
-     * The repository would otherwise fail with a 500.
-     */
-    assertNonEmptyUpdate(opts: {
-        scope: string;
-        data: object;
-    }): void;
-    /** PATCH /:id */
-    updateById(opts: {
-        context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.ts").TJSONResponse<unknown, 200>>;
-    /** PATCH / */
-    updateBy(opts: {
-        context: TRouteContext<RouteEnv>;
-    }): Promise<Response>;
-    /** DELETE /:id */
-    deleteById(opts: {
-        context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.ts").TJSONResponse<unknown, 200>>;
-    /** DELETE / */
-    deleteBy(opts: {
-        context: TRouteContext<RouteEnv>;
-    }): Promise<Response>;
-    /** POST /:id/restore */
-    restoreById(opts: {
-        context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.ts").TJSONResponse<unknown, 200>>;
-    /** POST /restore */
-    restoreBy(opts: {
-        context: TRouteContext<RouteEnv>;
-    }): Promise<Response>;
-}
-```
-
-Source: `packages/kernel/src/controllers/factory/crud/persistable.ts`
-
-## `post`
-
-*const*
-
-POST route decorator. Equivalent to @api but automatically sets method to 'post'.
-
-```ts
-export declare const post: <RESTRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
-    configs: RESTRouteConfigType;
-}) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
-```
-
-Source: `packages/kernel/src/decorators/routes/rest.ts`
-
-## `PostgresErrorCodes`
-
-*const*
-
-PostgreSQL SQLSTATE codes representing a CLIENT error (HTTP 400) - caused by the request/data, not a server fault. @see https://www.postgresql.org/docs/current/errcodes-appendix.html
-
-```ts
-export declare const PostgresErrorCodes: {
-    readonly DATA_EXCEPTION: "22000";
-    readonly STRING_DATA_TOO_LONG: "22001";
-    readonly NUMERIC_VALUE_OUT_OF_RANGE: "22003";
-    readonly NULL_VALUE_NOT_ALLOWED: "22004";
-    readonly INVALID_DATETIME_FORMAT: "22007";
-    readonly DATETIME_FIELD_OVERFLOW: "22008";
-    readonly INVALID_TIME_ZONE_DISPLACEMENT_VALUE: "22009";
-    readonly SUBSTRING_ERROR: "22011";
-    readonly DIVISION_BY_ZERO: "22012";
-    readonly INVALID_PARAMETER_VALUE: "22023";
-    readonly INVALID_ESCAPE_SEQUENCE: "22025";
-    readonly STRING_DATA_LENGTH_MISMATCH: "22026";
-    readonly DUPLICATE_JSON_OBJECT_KEY_VALUE: "22030";
-    readonly INVALID_JSON_TEXT: "22032";
-    readonly FLOATING_POINT_EXCEPTION: "22P01";
-    readonly INVALID_TEXT_REPRESENTATION: "22P02";
-    readonly INVALID_BINARY_REPRESENTATION: "22P03";
-    readonly UNTRANSLATABLE_CHARACTER: "22P05";
-    readonly INTEGRITY_CONSTRAINT_VIOLATION: "23000";
-    readonly RESTRICT_VIOLATION: "23001";
-    readonly NOT_NULL_VIOLATION: "23502";
-    readonly FOREIGN_KEY_VIOLATION: "23503";
-    readonly UNIQUE_VIOLATION: "23505";
-    readonly CHECK_VIOLATION: "23514";
-    readonly EXCLUSION_VIOLATION: "23P01";
-    readonly WITH_CHECK_OPTION_VIOLATION: "44000";
-};
-```
-
-Source: `packages/kernel/src/middlewares/app-error/definition.ts`
-
 ## `PostgresErrors`
 
 *class*
@@ -562,21 +460,6 @@ export declare abstract class RESTApplication<AppEnv extends Env = Env, AppSchem
 ```
 
 Source: `packages/kernel/src/applications/rest.ts`
-
-## `RESTBindingKeys`
-
-*class*
-
-Binding keys of the REST component.
-
-```ts
-export declare class RESTBindingKeys {
-    /** Untyped on purpose: `IRESTComponentConfig` has no fields, so a type would check nothing. */
-    static readonly REST_COMPONENT_OPTIONS: import("@venizia/ignis-inversion").TBindingKey<unknown>;
-}
-```
-
-Source: `packages/kernel/src/controllers/rest/component-types.ts`
 
 ## `RESTComponent`
 

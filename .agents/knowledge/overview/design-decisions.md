@@ -73,9 +73,8 @@ Mixins compose the application surface. The metadata registry does not use them:
 `models`, `datasources`, `repositories`, `controllers`), so a concern adds its handling without
 widening one class. On the application side,
 `packages/kernel/src/mixins/common/types.ts` declares one interface per registration surface -
-`IComponentMixin`, `IControllerMixin`, `IRepositoryMixin`, `IServiceMixin`, `IConfigurationMixin`
-and `IArtifactRegistrationMixin` among them; read the file for the current set, it grows as
-surfaces are added. `IRESTApplication` extends only the ones it actually needs rather than
+`IComponentMixin`, `IControllerMixin`, `IRepositoryMixin`, `IServiceMixin` and `IStaticServeMixin`;
+read the file for the current set. `IRESTApplication` extends only the ones it actually needs rather than
 inheriting one base class that accretes all of them.
 
 Repository cross-cutting behavior is deliberately *not* mixed in. Hidden-field exclusion and

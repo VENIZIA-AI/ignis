@@ -9,40 +9,6 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 Part 4 of 9 of [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel).
 
-## `IAuthorizationRequest`
-
-*interface*
-
-What an enforcer evaluates: an action on a resource, with optional attribute conditions and domain.
-
-```ts
-export interface IAuthorizationRequest<TAction = string, TResource = string> {
-    action: TAction;
-    resource: TResource;
-    conditions?: TAuthorizationConditions;
-    /** Resolved domain scope for this request as a casbin domain string `"<DomainType>_<id>"` (e.g. `"Merchant_7"`), or the `"SYSTEM_WIDE"` sentinel to enforce across all domains. */
-    domain?: string;
-}
-```
-
-Source: `packages/kernel/src/auth/authorize/common/types/request.ts`
-
-## `IAuthorizationRole`
-
-*interface*
-
-A role with a numeric `priority` (higher outranks lower) and a string `identifier`.
-
-```ts
-export interface IAuthorizationRole {
-    readonly name: string;
-    readonly priority: number;
-    readonly identifier: string;
-}
-```
-
-Source: `packages/kernel/src/auth/authorize/common/types/request.ts`
-
 ## `IAuthorizationSpec`
 
 *interface*
@@ -423,21 +389,6 @@ export interface IComponentMixin {
 
 Source: `packages/kernel/src/mixins/common/types.ts`
 
-## `ICompressOptions`
-
-*interface*
-
-Options of the compress middleware. Typed only: the framework does not install it.
-
-```ts
-export interface ICompressOptions extends IBaseMiddlewareOptions {
-    encoding: TCompressEncoding;
-    threshold?: number;
-}
-```
-
-Source: `packages/kernel/src/applications/common/types/middlewares.ts`
-
 ## `IConditionalArtifactIndex`
 
 *interface*
@@ -465,21 +416,6 @@ export interface IConfiguration {
 ```
 
 Source: `packages/kernel/src/configurations/common/types.ts`
-
-## `IConfigurationMixin`
-
-*interface*
-
-Mixin contract for registering configuration classes on the application.
-
-```ts
-export interface IConfigurationMixin {
-    configuration<Base extends BaseConfiguration<Options>, Options extends object = {}>(target: TClass<Base>, opts?: TMixinOpts<Options>): Binding<Base>;
-    registerConfigurations(): TValueOrPromise<void>;
-}
-```
-
-Source: `packages/kernel/src/mixins/common/types.ts`
 
 ## `IController`
 
@@ -588,21 +524,6 @@ export interface ICRUDControllerOptions<Repository extends TCRUDRepositoryClass 
 ```
 
 Source: `packages/kernel/src/controllers/common/types/controller.ts`
-
-## `ICSRFOptions`
-
-*interface*
-
-Options of the CSRF middleware. Typed only: the framework does not install it.
-
-```ts
-export interface ICSRFOptions extends IBaseMiddlewareOptions {
-    origin?: string | string[] | TIsAllowedOriginHandler;
-    secFetchSite?: TSecFetchSite | TSecFetchSite[] | TIsAllowedSecFetchSiteHandler;
-}
-```
-
-Source: `packages/kernel/src/applications/common/types/middlewares.ts`
 
 ## `ICustomizableRoutes`
 
@@ -1175,21 +1096,14 @@ Source: `packages/kernel/src/auth/authenticate/common/types/jwt.ts`
 
 *interface*
 
-The `configs.middlewares` shape: which framework middleware to switch off or configure. Extra keys are allowed.
+The `configs.middlewares` shape: the framework middleware you configure. Extra keys are allowed.
 
 ```ts
 export interface IMiddlewareConfigs {
-    requestId?: IRequestIdOptions;
-    /** Typed only: the framework installs no compress middleware. Wire it in `setupMiddlewares()`. */
-    compress?: ICompressOptions;
     /** Installed first, before the request id and the body limit, so early framework responses carry its headers. */
     cors?: ICORSOptions;
-    /** Typed only: the framework installs no csrf middleware. Wire it in `setupMiddlewares()`. */
-    csrf?: ICSRFOptions;
     /** Installed right after the request id, ahead of every other middleware, so none of them reads a body over it. */
     bodyLimit?: IBodyLimitOptions;
-    /** Typed only: the framework installs no ip restriction. Wire it in `setupMiddlewares()`. */
-    ipRestriction?: IBaseMiddlewareOptions & IIPRestrictionRules;
     [extra: string | symbol]: unknown;
 }
 ```
@@ -1310,6 +1224,92 @@ export interface IModelAccessThroughSettings {
     resolve?: never;
     columns?: never;
     write?: never;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
+
+## `IModelAccessWriteSettings`
+
+*interface*
+
+What a restricted caller may write to the scope columns (`@model` settings.access.write).
+
+```ts
+export interface IModelAccessWriteSettings {
+    /**
+     * What a create, createAll or an update payload that names a scope column does when its value
+     * disagrees with the resolved scope. `reject` refuses the write and writes nothing - for
+     * `createAll` not even the valid rows. `assign` also fills a scope column that is ABSENT from a
+     * created row, when the scope is a single equality; a value that is present and disagrees is
+     * still refused.
+     *
+     * The scope's columns and allowed values are read from the resolved `where` (equality, `eq`, `inq`
+     * and arrays, `and`, and an `or` over one column). Any other shape cannot be checked, and the write
+     * is refused with its own message - never skipped. `ScopeFilters.UNRESTRICTED` bypasses the guard
+     * too, which is the deliberate way to write across scopes (system scope, an admin role).
+     *
+     * Not checked: an update that does not name the scope column (the row was already selected through
+     * the scoped `where`), and raw statements that bypass the repository.
+     *
+     * @default 'reject'
+     */
+    mode?: TScopeWriteGuard;
+    /**
+     * `true` lets a restricted caller write `null` to a scope column, or leave it out on create: the
+     * row has no owner and is shared. Without it, `null` is refused like any other value
+     * outside the scope, even when the resolved scope has a `null` branch (that branch lets the caller
+     * READ shared rows, a separate permission). Reads are scoped as before.
+     *
+     * @default false
+     */
+    sharedRows?: boolean;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
+
+## `IModelAuthorizeSettings`
+
+*interface*
+
+The `authorize` settings of a model.
+
+```ts
+export interface IModelAuthorizeSettings {
+    /** The authorization principal name (resource/subject) for this model. */
+    principal: string;
+    /** Extensible - consumers can add any extra authorization metadata. */
+    [extra: string | symbol]: unknown;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
+
+## `IModelMetadata`
+
+*interface*
+
+Metadata accepted by `@model`.
+
+```ts
+export interface IModelMetadata extends IArtifactRegistrationOptions {
+    /**
+     * `ModelTypes.ENTITY` is the only value.
+     *
+     * @default ModelTypes.ENTITY
+     */
+    type?: TModelType;
+    /**
+     * The key of the model in the registry, and the name of its entity. The SQL table name and schema are not named here: they
+     * are read from the entity's Drizzle table (`entry.table`).
+     *
+     * @default the class name
+     */
+    name?: string;
+    /** Migration marker for consumer tooling that reads the public registry. */
+    migration?: IModelMigrationSettings;
+    settings?: IModelSettings;
 }
 ```
 

@@ -254,16 +254,6 @@ export class ClassRenameTable {
       packages: ['@venizia/ignis-kernel', '@venizia/ignis'],
     },
     {
-      oldName: 'IRestComponentConfig',
-      newName: 'IRESTComponentConfig',
-      packages: ['@venizia/ignis-kernel', '@venizia/ignis'],
-    },
-    {
-      oldName: 'RestBindingKeys',
-      newName: 'RESTBindingKeys',
-      packages: ['@venizia/ignis-kernel', '@venizia/ignis'],
-    },
-    {
       oldName: 'RestComponent',
       newName: 'RESTComponent',
       packages: ['@venizia/ignis-kernel', '@venizia/ignis'],

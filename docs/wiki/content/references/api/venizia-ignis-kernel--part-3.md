@@ -861,9 +861,6 @@ export interface IApplicationConfigs extends IArtifactApplicationConfigs {
          */
         isStrict: boolean;
     };
-    requestId?: {
-        isStrict: boolean;
-    };
     favicon?: string;
     /** `environment` is the host's ambient environment name. Set it where there is none to read - a browser Worker - so the error middleware can tell "no ambient environment" from "misconfigured". Absent on a server, which reads `process.env.NODE_ENV`. */
     error?: {
@@ -909,20 +906,6 @@ export interface IApplicationInfo {
 ```
 
 Source: `packages/kernel/src/applications/common/types/application.ts`
-
-## `IArtifactRegistrationMixin`
-
-*interface*
-
-Mixin contract for registering every discovered artifact from an artifact index in one call.
-
-```ts
-export interface IArtifactRegistrationMixin {
-    registerArtifacts(index: TArtifactIndexInput): Promise<void>;
-}
-```
-
-Source: `packages/kernel/src/mixins/common/types.ts`
 
 ## `IArtifactTypeDefinition`
 
@@ -1025,3 +1008,37 @@ export interface IAuthorizationEnforcer<E extends Env = Env, TAction = string, T
 ```
 
 Source: `packages/kernel/src/auth/authorize/common/types/enforcer.ts`
+
+## `IAuthorizationRequest`
+
+*interface*
+
+What an enforcer evaluates: an action on a resource, with optional attribute conditions and domain.
+
+```ts
+export interface IAuthorizationRequest<TAction = string, TResource = string> {
+    action: TAction;
+    resource: TResource;
+    conditions?: TAuthorizationConditions;
+    /** Resolved domain scope for this request as a casbin domain string `"<DomainType>_<id>"` (e.g. `"Merchant_7"`), or the `"SYSTEM_WIDE"` sentinel to enforce across all domains. */
+    domain?: string;
+}
+```
+
+Source: `packages/kernel/src/auth/authorize/common/types/request.ts`
+
+## `IAuthorizationRole`
+
+*interface*
+
+A role with a numeric `priority` (higher outranks lower) and a string `identifier`.
+
+```ts
+export interface IAuthorizationRole {
+    readonly name: string;
+    readonly priority: number;
+    readonly identifier: string;
+}
+```
+
+Source: `packages/kernel/src/auth/authorize/common/types/request.ts`

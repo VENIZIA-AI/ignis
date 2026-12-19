@@ -2,10 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import {
   AuthorizationDomainSources,
   type IAuthorizationDomainSource,
-  type ICompressOptions,
   type IJWKSIssuerOptions,
   AuthorizeModelFormats,
-  CompressEncodings,
   IdSchemaTypes,
   JWKSAlgorithms,
   RoutePathScopes,
@@ -19,7 +17,6 @@ import {
  */
 describe('string domains as const classes', () => {
   const domains = [
-    { name: 'CompressEncodings', domain: CompressEncodings, values: ['gzip', 'deflate'] },
     { name: 'JWKSAlgorithms', domain: JWKSAlgorithms, values: ['ES256', 'RS256', 'EdDSA'] },
     {
       name: 'AuthorizationDomainSources',
@@ -45,16 +42,10 @@ describe('string domains as const classes', () => {
   }
 
   test('the public types still accept the plain literals', () => {
-    const compress: ICompressOptions = { enable: true, encoding: 'gzip' };
     const source: IAuthorizationDomainSource = { from: 'header', key: 'x-m', type: 'Merchant' };
     const idType: TIdSchemaType = 'number';
     const algorithm: IJWKSIssuerOptions['algorithm'] = 'EdDSA';
 
-    expect([compress.encoding, source.from, idType, algorithm]).toEqual([
-      'gzip',
-      'header',
-      'number',
-      'EdDSA',
-    ]);
+    expect([source.from, idType, algorithm]).toEqual(['header', 'number', 'EdDSA']);
   });
 });

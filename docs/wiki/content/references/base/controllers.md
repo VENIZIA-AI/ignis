@@ -131,11 +131,6 @@ export class RESTComponent<
     super({
       scope: RESTComponent.name,
       initDefault: { enable: true, container: application },
-      bindings: {
-        [RESTBindingKeys.REST_COMPONENT_OPTIONS]: Binding.bind<IRESTComponentConfig>({
-          key: RESTBindingKeys.REST_COMPONENT_OPTIONS,
-        }).toValue({}),
-      },
     });
   }
 }

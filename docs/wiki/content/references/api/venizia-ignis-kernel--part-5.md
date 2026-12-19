@@ -9,92 +9,6 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 Part 5 of 9 of [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel).
 
-## `IModelAccessWriteSettings`
-
-*interface*
-
-What a restricted caller may write to the scope columns (`@model` settings.access.write).
-
-```ts
-export interface IModelAccessWriteSettings {
-    /**
-     * What a create, createAll or an update payload that names a scope column does when its value
-     * disagrees with the resolved scope. `reject` refuses the write and writes nothing - for
-     * `createAll` not even the valid rows. `assign` also fills a scope column that is ABSENT from a
-     * created row, when the scope is a single equality; a value that is present and disagrees is
-     * still refused.
-     *
-     * The scope's columns and allowed values are read from the resolved `where` (equality, `eq`, `inq`
-     * and arrays, `and`, and an `or` over one column). Any other shape cannot be checked, and the write
-     * is refused with its own message - never skipped. `ScopeFilters.UNRESTRICTED` bypasses the guard
-     * too, which is the deliberate way to write across scopes (system scope, an admin role).
-     *
-     * Not checked: an update that does not name the scope column (the row was already selected through
-     * the scoped `where`), and raw statements that bypass the repository.
-     *
-     * @default 'reject'
-     */
-    mode?: TScopeWriteGuard;
-    /**
-     * `true` lets a restricted caller write `null` to a scope column, or leave it out on create: the
-     * row has no owner and is shared. Without it, `null` is refused like any other value
-     * outside the scope, even when the resolved scope has a `null` branch (that branch lets the caller
-     * READ shared rows, a separate permission). Reads are scoped as before.
-     *
-     * @default false
-     */
-    sharedRows?: boolean;
-}
-```
-
-Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
-
-## `IModelAuthorizeSettings`
-
-*interface*
-
-The `authorize` settings of a model.
-
-```ts
-export interface IModelAuthorizeSettings {
-    /** The authorization principal name (resource/subject) for this model. */
-    principal: string;
-    /** Extensible - consumers can add any extra authorization metadata. */
-    [extra: string | symbol]: unknown;
-}
-```
-
-Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
-
-## `IModelMetadata`
-
-*interface*
-
-Metadata accepted by `@model`.
-
-```ts
-export interface IModelMetadata extends IArtifactRegistrationOptions {
-    /**
-     * `ModelTypes.ENTITY` is the only value.
-     *
-     * @default ModelTypes.ENTITY
-     */
-    type?: TModelType;
-    /**
-     * The key of the model in the registry, and the name of its entity. The SQL table name and schema are not named here: they
-     * are read from the entity's Drizzle table (`entry.table`).
-     *
-     * @default the class name
-     */
-    name?: string;
-    /** Migration marker for consumer tooling that reads the public registry. */
-    migration?: IModelMigrationSettings;
-    settings?: IModelSettings;
-}
-```
-
-Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
-
 ## `IModelMigrationSettings`
 
 *interface*
@@ -506,19 +420,6 @@ export interface IRequestedExtra {
 
 Source: `packages/kernel/src/controllers/rest/extras.ts`
 
-## `IRequestIdOptions`
-
-*interface*
-
-Options of the request id middleware. Only the shared options apply.
-
-```ts
-export interface IRequestIdOptions extends IBaseMiddlewareOptions {
-}
-```
-
-Source: `packages/kernel/src/applications/common/types/middlewares.ts`
-
 ## `IResolvedRepositoryMetadata`
 
 *interface*
@@ -548,19 +449,6 @@ export interface IRESTApplication extends IApplication, IComponentMixin, IContro
 ```
 
 Source: `packages/kernel/src/applications/common/types/application.ts`
-
-## `IRESTComponentConfig`
-
-*interface*
-
-Options of the REST component. Currently has no keys.
-
-```ts
-export interface IRESTComponentConfig {
-}
-```
-
-Source: `packages/kernel/src/controllers/rest/component-types.ts`
 
 ## `IRESTControllerMetadata`
 
@@ -658,23 +546,6 @@ export interface ISearchableDataSourceCapabilities extends IDataSourceCapabiliti
 ```
 
 Source: `packages/kernel/src/datasources/common/types.ts`
-
-## `IServerConfigMixin`
-
-*interface*
-
-Mixin contract for the application lifecycle hooks of a server and its reported version.
-
-```ts
-export interface IServerConfigMixin {
-    staticConfigure(): TValueOrPromise<void>;
-    preConfigure(): TValueOrPromise<void>;
-    postConfigure(): TValueOrPromise<void>;
-    getApplicationVersion(): TValueOrPromise<string>;
-}
-```
-
-Source: `packages/kernel/src/mixins/common/types.ts`
 
 ## `IServiceAssertionClaims`
 
@@ -1446,3 +1317,105 @@ export declare const patch: <RESTRouteConfigType extends Omit<IAuthRouteConfig, 
 ```
 
 Source: `packages/kernel/src/decorators/routes/rest.ts`
+
+## `PersistableCRUDController`
+
+*class*
+
+Write tier: create / updateById / updateBy / deleteById / deleteBy, and the restore verbs for a repository that has them. Inherits the read verbs.
+
+```ts
+export declare abstract class PersistableCRUDController<TEntity extends AbstractEntity<TAnyObjectSchema> = AbstractEntity<TAnyObjectSchema>, RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, TDataObject extends object = TEntityDataObject<TEntity>, TPersistObject extends object = TEntityPersistObject<TEntity>> extends ReadableCRUDController<TEntity, RouteEnv, RouteSchema, BasePath, ConfigurableOptions, TDataObject, TPersistObject> {
+    /** POST / */
+    create(opts: {
+        context: TRouteContext<RouteEnv>;
+    }): Promise<import("../../index.ts").TJSONResponse<unknown, 201>>;
+    /**
+     * 400 when the validated body leaves no field to write - `{}`, or only keys the body schema drops.
+     * The repository would otherwise fail with a 500.
+     */
+    assertNonEmptyUpdate(opts: {
+        scope: string;
+        data: object;
+    }): void;
+    /** PATCH /:id */
+    updateById(opts: {
+        context: TRouteContext<RouteEnv>;
+    }): Promise<import("../../index.ts").TJSONResponse<unknown, 200>>;
+    /** PATCH / */
+    updateBy(opts: {
+        context: TRouteContext<RouteEnv>;
+    }): Promise<Response>;
+    /** DELETE /:id */
+    deleteById(opts: {
+        context: TRouteContext<RouteEnv>;
+    }): Promise<import("../../index.ts").TJSONResponse<unknown, 200>>;
+    /** DELETE / */
+    deleteBy(opts: {
+        context: TRouteContext<RouteEnv>;
+    }): Promise<Response>;
+    /** POST /:id/restore */
+    restoreById(opts: {
+        context: TRouteContext<RouteEnv>;
+    }): Promise<import("../../index.ts").TJSONResponse<unknown, 200>>;
+    /** POST /restore */
+    restoreBy(opts: {
+        context: TRouteContext<RouteEnv>;
+    }): Promise<Response>;
+}
+```
+
+Source: `packages/kernel/src/controllers/factory/crud/persistable.ts`
+
+## `post`
+
+*const*
+
+POST route decorator. Equivalent to @api but automatically sets method to 'post'.
+
+```ts
+export declare const post: <RESTRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
+    configs: RESTRouteConfigType;
+}) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
+```
+
+Source: `packages/kernel/src/decorators/routes/rest.ts`
+
+## `PostgresErrorCodes`
+
+*const*
+
+PostgreSQL SQLSTATE codes representing a CLIENT error (HTTP 400) - caused by the request/data, not a server fault. @see https://www.postgresql.org/docs/current/errcodes-appendix.html
+
+```ts
+export declare const PostgresErrorCodes: {
+    readonly DATA_EXCEPTION: "22000";
+    readonly STRING_DATA_TOO_LONG: "22001";
+    readonly NUMERIC_VALUE_OUT_OF_RANGE: "22003";
+    readonly NULL_VALUE_NOT_ALLOWED: "22004";
+    readonly INVALID_DATETIME_FORMAT: "22007";
+    readonly DATETIME_FIELD_OVERFLOW: "22008";
+    readonly INVALID_TIME_ZONE_DISPLACEMENT_VALUE: "22009";
+    readonly SUBSTRING_ERROR: "22011";
+    readonly DIVISION_BY_ZERO: "22012";
+    readonly INVALID_PARAMETER_VALUE: "22023";
+    readonly INVALID_ESCAPE_SEQUENCE: "22025";
+    readonly STRING_DATA_LENGTH_MISMATCH: "22026";
+    readonly DUPLICATE_JSON_OBJECT_KEY_VALUE: "22030";
+    readonly INVALID_JSON_TEXT: "22032";
+    readonly FLOATING_POINT_EXCEPTION: "22P01";
+    readonly INVALID_TEXT_REPRESENTATION: "22P02";
+    readonly INVALID_BINARY_REPRESENTATION: "22P03";
+    readonly UNTRANSLATABLE_CHARACTER: "22P05";
+    readonly INTEGRITY_CONSTRAINT_VIOLATION: "23000";
+    readonly RESTRICT_VIOLATION: "23001";
+    readonly NOT_NULL_VIOLATION: "23502";
+    readonly FOREIGN_KEY_VIOLATION: "23503";
+    readonly UNIQUE_VIOLATION: "23505";
+    readonly CHECK_VIOLATION: "23514";
+    readonly EXCLUSION_VIOLATION: "23P01";
+    readonly WITH_CHECK_OPTION_VIOLATION: "44000";
+};
+```
+
+Source: `packages/kernel/src/middlewares/app-error/definition.ts`

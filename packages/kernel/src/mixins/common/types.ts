@@ -1,21 +1,11 @@
 import type { Binding } from '#src/helpers/inversion/index';
 import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
-import type { IApplication, TArtifactIndexInput } from '../../applications/index.ts';
+import type { IApplication } from '../../applications/index.ts';
 import type { BaseComponent } from '../../components/index.ts';
-import type { BaseConfiguration } from '../../configurations/index.ts';
 import type { IDataSource } from '../../datasources/index.ts';
 import type { IBaseRepository } from '../../repositories/index.ts';
 import type { TMixinOpts, TOptionsOf } from './options.ts';
 import type { IService } from '../../services/index.ts';
-
-/** Mixin contract for registering configuration classes on the application. */
-export interface IConfigurationMixin {
-  configuration<Base extends BaseConfiguration<Options>, Options extends object = {}>(
-    target: TClass<Base>,
-    opts?: TMixinOpts<Options>,
-  ): Binding<Base>;
-  registerConfigurations(): TValueOrPromise<void>;
-}
 
 /** Mixin contract for registering components on the application. */
 export interface IComponentMixin {
@@ -30,14 +20,6 @@ export interface IComponentMixin {
     opts?: TMixinOpts<Options>,
   ): Binding<Base>;
   registerComponents(): TValueOrPromise<void>;
-}
-
-/** Mixin contract for the application lifecycle hooks of a server and its reported version. */
-export interface IServerConfigMixin {
-  staticConfigure(): TValueOrPromise<void>;
-  preConfigure(): TValueOrPromise<void>;
-  postConfigure(): TValueOrPromise<void>;
-  getApplicationVersion(): TValueOrPromise<string>;
 }
 
 /** Mixin contract for registering controllers on the application. */
@@ -59,11 +41,6 @@ export interface IRepositoryMixin {
 /** Mixin contract for registering services on the application. */
 export interface IServiceMixin {
   service<Base extends IService>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
-}
-
-/** Mixin contract for registering every discovered artifact from an artifact index in one call. */
-export interface IArtifactRegistrationMixin {
-  registerArtifacts(index: TArtifactIndexInput): Promise<void>;
 }
 
 /** Mixin contract for serving a static folder; `restPath` is the URL path it is served under. */

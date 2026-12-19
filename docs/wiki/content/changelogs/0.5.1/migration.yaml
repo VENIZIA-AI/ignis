@@ -617,3 +617,55 @@ lint-ignore-removed:
     steps:
       - "Pin @venizia/dev-configs to 0.5.0 and restore the .ignore files."
   data: Nothing stored changes.
+middleware-options-removed:
+  symbols: [IRequestIdOptions, ICompressOptions, ICSRFOptions, TIsAllowedOriginHandler, TIsAllowedSecFetchSiteHandler, TSecFetchSite, SecFetchSiteValues, CompressEncodings, TCompressEncoding, IMiddlewareConfigs.requestId, IMiddlewareConfigs.compress, IMiddlewareConfigs.csrf, IMiddlewareConfigs.ipRestriction, IApplicationConfigs.requestId]
+  upgrade:
+    before: |-
+      middlewares: {
+        csrf: { origin: 'https://app.example.com' },
+        compress: { encoding: 'gzip' },
+      },
+    after: |-
+      import { compress } from 'hono/compress';
+      import { csrf } from 'hono/csrf';
+
+      override setupMiddlewares() {
+        const server = this.getServer();
+        server.use(csrf({ origin: 'https://app.example.com' }));
+        server.use(compress({ encoding: 'gzip' }));
+      }
+    steps:
+      - "Run bun check: a named type from the list is an error. A middlewares key such as csrf still compiles and does nothing, so search your configs for requestId, compress, csrf and ipRestriction under middlewares."
+      - "Delete each such key. If you wanted the middleware, install it in setupMiddlewares() as above: hono/csrf, hono/compress and hono/ip-restriction (ipRestriction(getIp, { allowList })). Do not install hono/request-id: the framework installs it and puts the id in the response."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-kernel to 0.5.0. The removed options did nothing there either."
+  data: Nothing stored changes.
+unused-mixin-interfaces-removed:
+  symbols: [IConfigurationMixin, IServerConfigMixin, IArtifactRegistrationMixin]
+  upgrade:
+    before: |-
+      declare const configurations: IConfigurationMixin;
+    after: |-
+      declare const configurations: Pick<ArtifactApplication, 'configuration'>;
+    steps:
+      - "Run bun check and replace each use of a removed name with ArtifactApplication, a Pick of it, or the one method you need."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-kernel to 0.5.0."
+  data: Nothing stored changes.
+rest-component-config-removed:
+  symbols: [IRESTComponentConfig, RESTBindingKeys, IRestComponentConfig, RestBindingKeys]
+  upgrade:
+    before: |-
+      import { RESTBindingKeys } from '@venizia/ignis-kernel';
+
+      const key = RESTBindingKeys.REST_COMPONENT_OPTIONS;
+    after: |-
+      // Nothing: the key bound an empty object and nothing read it.
+    steps:
+      - "Delete the import and any read of RESTBindingKeys.REST_COMPONENT_OPTIONS or of IRESTComponentConfig. The class-renames codemod no longer renames IRestComponentConfig and RestBindingKeys."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-kernel to 0.5.0."
+  data: Nothing stored changes.

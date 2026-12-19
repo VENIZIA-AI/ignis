@@ -338,13 +338,6 @@ Each registration capability is declared as a TypeScript interface. `IRESTApplic
 | `IControllerMixin` | `controller()`, `registerControllers()` | Register controllers and mount routes |
 | `IStaticServeMixin` | `static()` | Serve static files |
 
-Two more interfaces live in the same file and are **not** part of `IRESTApplication`, even though `RESTApplication` implements both:
-
-| Interface | Methods | Purpose |
-|-----------|---------|---------|
-| `IConfigurationMixin` | `configuration()`, `registerConfigurations()` | Register configurations |
-| `IServerConfigMixin` | `staticConfigure()`, `preConfigure()`, `postConfigure()`, `getApplicationVersion()` | Lifecycle hooks |
-
 > [!NOTE]
 > Earlier releases also exported `ServiceMixin`, `RepositoryMixin`, and `ComponentMixin` as class-mixin **functions** you composed onto `AbstractApplication`. They duplicated `BaseApplication`'s own methods verbatim, drifted out of sync, and had no known consumers, so they were removed. The `IServiceMixin` / `IRepositoryMixin` / `IComponentMixin` **interfaces** remain - extend `BaseApplication` and call its registration methods directly.
 
