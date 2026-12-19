@@ -186,7 +186,7 @@ export declare abstract class AbstractRESTController<RouteEnv extends Env = Env,
     }): RouteConfig & HonoRouteConfig & {
         getRoutingPath(): string;
     };
-    /** Like getRouteConfigs but adds HTML response schema for JSX rendering. */
+    /** Like getRouteConfigs but adds HTML response schema for JSX rendering. It goes through `getRouteConfigs`, so an override of that method also runs for a JSX route. */
     getJSXRouteConfigs<RouteConfig extends IAuthRouteConfig>(opts: {
         configs: RouteConfig;
     }): RouteConfig & HonoRouteConfig & {
