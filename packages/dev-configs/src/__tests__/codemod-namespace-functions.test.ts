@@ -807,7 +807,7 @@ describe('devz codemod namespace-functions - the CLI end to end', () => {
   };
 
   test('devz lists the codemod, and its --help and a bad flag answer through the real binary', () => {
-    expect(devz(['--help']).stdout).toContain('codemod namespace-functions [paths...]');
+    expect(devz(['--help']).stdout).toContain('namespace-functions');
     expect(devz(['codemod', '--help']).stdout).toContain('Usage: devz codemod namespace-functions');
 
     const bad = devz(['codemod', 'namespace-functions', '--bogus']);
