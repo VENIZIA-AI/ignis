@@ -336,9 +336,9 @@ export class KafkaConsumerHelper<
   }
 
   /**
-   * Graceful: stream, loop and client close inside ONE `shutdownTimeout`; past it the client is force-closed, for at most one
-   * more `shutdownTimeout`. Force: no wait for the consume loop or for a `consume()` call still in flight, and the client close
-   * waits at most one `shutdownTimeout`.
+   * Graceful: at most one `shutdownTimeout` to end the stream, the consume loop and the client; only if that runs out, at most
+   * one more to force the client closed. Force: the client close, which closes its streams, waits at most one `shutdownTimeout`;
+   * it does not wait for the consume loop or for a `consume()` call still in flight.
    */
   async close(opts?: { isForce?: boolean }): Promise<void> {
     const force = opts?.isForce ?? false;
@@ -767,23 +767,20 @@ export class KafkaConsumerHelper<
       );
     });
 
-    // One way to end a stream: `close()` commits pending offsets and ends the iteration without an error, so no hook reports it.
-    // Force only skips the wait.
-    const closing = Promise.resolve()
-      .then(() => {
-        return stream?.close();
-      })
-      .catch((error) => {
-        this.logger.warn(
-          '[closeStream] Error closing stream: %s',
-          Parser.toError({ error }).message,
-        );
-      });
-
-    if (!opts.isForce) {
-      await closing;
-      await ended;
+    // Force leaves the stream to `client.close(true)`, which closes every stream of the client once: a second `stream.close()` here
+    // would take the driver's "already closing" path and shut the connections before pending offsets are committed.
+    if (opts.isForce) {
+      return;
     }
+
+    // `close()` commits pending offsets and ends the iteration without an error, so no hook reports it.
+    try {
+      await stream?.close();
+    } catch (error) {
+      this.logger.warn('[closeStream] Error closing stream: %s', Parser.toError({ error }).message);
+    }
+
+    await ended;
   }
 
   protected override unconfigureBrokerEvents(): void {

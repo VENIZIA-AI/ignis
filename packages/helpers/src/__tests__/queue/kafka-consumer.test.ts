@@ -51,7 +51,10 @@ class FakeMessagesStream extends EventEmitter {
     this.release();
   }
 
+  closeCount = 0;
+
   async close(): Promise<void> {
+    this.closeCount += 1;
     this.isClosed = true;
     this.release();
   }
@@ -136,13 +139,22 @@ class FakeConsumerClient extends EventEmitter {
   close(isForce?: boolean, callback?: TCloseCallback): Promise<void> | void {
     this.closeCalls.push({ isForce: isForce ?? false });
 
+    // The real client closes every stream it handed out.
+    const closing = Promise.all(
+      this.streams.map((stream) => {
+        return stream.close();
+      }),
+    ).then(() => {});
+
     if (callback) {
-      callback(null);
+      closing.then(() => {
+        callback(null);
+      });
 
       return;
     }
 
-    return Promise.resolve();
+    return closing;
   }
 }
 
@@ -672,6 +684,8 @@ describe('KafkaConsumerHelper - close() with a consume call in flight', () => {
 
     expect(reported).toEqual([]);
     expect(client.streams[0].isClosed).toBe(true);
+    // Closed once, by the client: a second stream.close() would cut the driver's offset commit short.
+    expect(client.streams[0].closeCount).toBe(1);
     expect(unhandledRejections).toEqual([]);
   });
 
