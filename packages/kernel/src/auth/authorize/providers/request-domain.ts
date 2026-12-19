@@ -50,30 +50,22 @@ export class RequestDomainResolver {
   }): Promise<string> {
     const { spec, context, options } = opts;
 
-    if (typeof spec.domain === 'function') {
-      const resolved = await spec.domain({ context });
-
-      return resolved
-        ? [resolved.type, resolved.id].join('_')
-        : AuthorizationDomainScopes.SYSTEM_WIDE;
-    }
-
-    if (spec.domain) {
+    if (spec.domain && typeof spec.domain !== 'function') {
       const id = RequestDomainResolver.readDeclarative({ source: spec.domain, context });
 
       return id ? [spec.domain.type, id].join('_') : AuthorizationDomainScopes.SYSTEM_WIDE;
     }
 
-    const globalResolver = options?.domainResolver ?? null;
+    const resolver = typeof spec.domain === 'function' ? spec.domain : options?.domainResolver;
 
-    if (globalResolver) {
-      const resolved = await globalResolver({ context });
-
-      return resolved
-        ? [resolved.type, resolved.id].join('_')
-        : AuthorizationDomainScopes.SYSTEM_WIDE;
+    if (!resolver) {
+      return AuthorizationDomainScopes.SYSTEM_WIDE;
     }
 
-    return AuthorizationDomainScopes.SYSTEM_WIDE;
+    const resolved = await resolver({ context });
+
+    return resolved
+      ? [resolved.type, resolved.id].join('_')
+      : AuthorizationDomainScopes.SYSTEM_WIDE;
   }
 }

@@ -22,17 +22,9 @@ export class AuthorizationPermissionBuilder {
   };
 
   /** The CRUD methods {@link crud} generates by default. */
-  static readonly DEFAULT_CRUD_METHODS: ReadonlyArray<string> = [
-    'find',
-    'findById',
-    'findOne',
-    'count',
-    'create',
-    'updateById',
-    'updateBy',
-    'deleteById',
-    'deleteBy',
-  ];
+  static readonly DEFAULT_CRUD_METHODS: ReadonlyArray<string> = Object.keys(
+    AuthorizationPermissionBuilder.METHOD_ACTIONS,
+  );
 
   /** Base action for a method: a known CRUD method maps to read/create/update/delete; anything else → `execute`. */
   static actionForMethod(method: string): TAuthorizationAction {
