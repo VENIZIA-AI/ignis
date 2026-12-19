@@ -17,8 +17,8 @@ const ENTRY_TYPES: ReadonlySet<string> = new Set([ControlEntryTypes.TEST, Contro
 
 /**
  * A positive control is a test that proves a gate can fail: a fixture that must be refused, a broken
- * subject the check must catch. Deleting one makes the gate pass for the wrong reason, so the trim-tests
- * method keeps a committed registry of them and fails when one disappears.
+ * subject the check must catch. Deleting one makes the gate pass for the wrong reason, so a committed
+ * registry lists them and this check fails when one disappears.
  */
 export interface IControlEntry {
   /** The gate the control belongs to; reported with a failure. */

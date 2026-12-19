@@ -155,13 +155,10 @@ generated:
 
 - `default` const
 
-### `@venizia/dev-configs/checks` (43)
+### `@venizia/dev-configs/checks` (28)
 
-- `CandidateExpectations` class
 - `CatalogCheck` class
 - `ControlEntryTypes` class
-- `DeadTestCodeCandidateTypes` class
-- `DeadTestCodeCheck` class
 - `GLOBAL_PATTERNS` const
 - `ICatalogOptions` interface
 - `ICatalogProblem` interface
@@ -169,20 +166,12 @@ generated:
 - `IControlEntry` interface
 - `IControlProblem` interface
 - `IControlsReport` interface
-- `IDeadTestCodeCandidate` interface
-- `ILedger` interface
-- `ILedgerLine` interface
-- `ILedgerResult` interface
-- `IMutant` interface
 - `IPurityClaim` interface
 - `IPurityEntry` interface
 - `IPurityOptions` interface
 - `IPurityReport` interface
 - `IPurityResult` interface
 - `IPurityRowVerdict` interface
-- `ITestFileWeight` interface
-- `ITestWeightInput` interface
-- `ITestWeightReport` interface
 - `ModuleCyclesCheck` class
 - `ModuleGraph` class
 - `ProbeSeverities` class
@@ -192,12 +181,8 @@ generated:
 - `PurityProbe` class
 - `PurityVerdicts` class
 - `SplitReport` class
-- `TCandidateExpectation` type
 - `TControlEntryType` type
-- `TDeadTestCodeCandidateType` type
 - `TestControlsCheck` class
-- `TestMutateCheck` class
-- `TestWeightCheck` class
 - `TProbeSeverity` type
 - `TPurityVerdict` type
 

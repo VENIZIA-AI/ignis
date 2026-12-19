@@ -1,15 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { basename, isAbsolute, relative, resolve } from 'node:path';
+import { isAbsolute, relative, resolve } from 'node:path';
 import { CatalogCheck } from '../checks/catalog';
 import { ModuleCyclesCheck } from '../checks/module-cycles';
 import { PurityCheck } from '../checks/purity/run';
 import { SplitReport } from '../checks/split-report';
 import { TestControlsCheck } from '../checks/test-controls';
 import type { IControlEntry } from '../checks/test-controls';
-import { DeadTestCodeCandidateTypes, DeadTestCodeCheck } from '../checks/test-dead-code';
-import { TestMutateCheck } from '../checks/test-mutate';
-import type { ILedger } from '../checks/test-mutate';
-import { TestWeightCheck } from '../checks/test-weight';
 import type { IPurityClaim, IPurityOptions } from '../checks/purity/manifest';
 import { CLIOutput } from '../common/cli-output';
 
@@ -21,20 +17,12 @@ Checks:
   split-report [--dist <dir>] [folder...]     report hub files, stray types, missing barrels, long files, cycles (never a gate)
   catalog [--glob <pattern>]... [--pinned <file>]... [--preset-prefix <prefix>]
                                               guard dependency ranges against the root workspaces.catalog
-  test-weight [--top <n>] <junit.xml>...      per-file time, cases, assertions, duplicates and skips from bun's JUnit report
-  test-dead-code                              list support files under __tests__ that no other file refers to (candidates)
-  test-mutate <ledger.json>                   replay a mutation ledger: the survivor must go red under each mutant
   test-controls <registry.json>               fail when a registered positive-control test is gone
 
 purity
   --claims <file>   a module that exports PURITY_CLAIMS (the claims) and, optionally, PURITY_OPTIONS
   [package]         probe only the rows of this package; a token that matches nothing fails
   --json            print the verdict as JSON (no paths of this machine, no timing) instead of the report
-
-
-test-weight, test-dead-code, test-mutate, test-controls: the tools of the trim-tests method, see
-  .agents/knowledge/process/trimming-tests.md in the IGNIS repository. Produce the JUnit files with
-  bun test ./src --parallel=6 --max-concurrency=6 --reporter=junit --reporter-outfile=<file>.
 
 module-cycles
   <dir>, or --dist <dir>   the built folder (dist/esm); exits 1 when more cycles than --max, 2 on a usage error
@@ -140,119 +128,6 @@ const parseRepeatable = (opts: {
 
 /** `devz check <name>`: runs one of the shared repository gates in the current folder. */
 export class CheckCommand {
-  private static runTestWeight(opts: { root: string; args: string[] }): number {
-    const parsed = parseRepeatable({ args: opts.args, repeatable: [], single: ['top'] });
-
-    if (typeof parsed === 'string' || parsed.positionals.length === 0) {
-      CLIOutput.error(
-        `devz check test-weight: ${typeof parsed === 'string' ? parsed : 'give at least one JUnit file'}\n${USAGE}`,
-      );
-
-      return USAGE_ERROR_CODE;
-    }
-
-    const reports = parsed.positionals.map((file) => {
-      const path = resolve(opts.root, file);
-
-      return {
-        label: basename(file).replace(/\.xml$/, ''),
-        xml: existsSync(path) ? readFileSync(path, 'utf8') : '',
-      };
-    });
-    const missing = parsed.positionals.filter((file) => {
-      return !existsSync(resolve(opts.root, file));
-    });
-
-    if (missing.length > 0) {
-      CLIOutput.error(`devz check test-weight: not found: ${missing.join(', ')}`);
-
-      return USAGE_ERROR_CODE;
-    }
-
-    const top = parsed.values.top?.[0] === undefined ? undefined : Number(parsed.values.top[0]);
-
-    const reportLines = TestWeightCheck.formatReport({
-      report: TestWeightCheck.analyseJunit({ reports }),
-      top,
-    });
-
-    for (const line of reportLines) {
-      CLIOutput.log(line);
-    }
-
-    return 0;
-  }
-
-  private static runTestDeadCode(opts: { root: string; args: string[] }): number {
-    if (opts.args.length > 0) {
-      CLIOutput.error(`devz check test-dead-code: unexpected argument "${opts.args[0]}"\n${USAGE}`);
-
-      return USAGE_ERROR_CODE;
-    }
-
-    const candidates = DeadTestCodeCheck.find({ root: opts.root });
-
-    for (const type of [
-      DeadTestCodeCandidateTypes.UNREFERENCED,
-      DeadTestCodeCandidateTypes.FOLDER_REFERENCED,
-    ]) {
-      const own = candidates.filter((candidate) => {
-        return candidate.type === type;
-      });
-      CLIOutput.log(`${type}: ${own.length}`);
-
-      for (const candidate of own) {
-        CLIOutput.log(`  ${candidate.file}`);
-      }
-    }
-
-    CLIOutput.log(
-      '\nThese are candidates: delete one, run the package suite, and keep it if anything fails or loads it by a built path.',
-    );
-
-    return 0;
-  }
-
-  private static runTestMutate(opts: { root: string; args: string[] }): number {
-    const [file, ...extra] = opts.args;
-
-    if (file === undefined || extra.length > 0) {
-      CLIOutput.error(`devz check test-mutate: give one ledger file\n${USAGE}`);
-
-      return USAGE_ERROR_CODE;
-    }
-
-    const path = resolve(opts.root, file);
-
-    if (!existsSync(path)) {
-      CLIOutput.error(`devz check test-mutate: ledger not found: ${file}`);
-
-      return USAGE_ERROR_CODE;
-    }
-
-    const ledger: ILedger = JSON.parse(readFileSync(path, 'utf8'));
-
-    if (!Array.isArray(ledger.mutants)) {
-      CLIOutput.error(`devz check test-mutate: ${file} has no "mutants" array`);
-
-      return USAGE_ERROR_CODE;
-    }
-
-    const results = TestMutateCheck.replayLedger({ root: opts.root, ledger });
-
-    const resultLines = TestMutateCheck.formatLedgerResults({ results });
-
-    for (const line of resultLines) {
-      CLIOutput.log(line);
-    }
-
-    return results.every((result) => {
-      return result.ok;
-    })
-      ? 0
-      : 1;
-  }
-
   private static async runTestControls(opts: { root: string; args: string[] }): Promise<number> {
     const [file, ...extra] = opts.args;
 
@@ -392,18 +267,6 @@ export class CheckCommand {
 
     if (name === 'catalog') {
       return CheckCommand.runCatalog({ root, args: rest });
-    }
-
-    if (name === 'test-weight') {
-      return CheckCommand.runTestWeight({ root, args: rest });
-    }
-
-    if (name === 'test-dead-code') {
-      return CheckCommand.runTestDeadCode({ root, args: rest });
-    }
-
-    if (name === 'test-mutate') {
-      return CheckCommand.runTestMutate({ root, args: rest });
     }
 
     if (name === 'test-controls') {
