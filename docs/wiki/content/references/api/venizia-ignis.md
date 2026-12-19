@@ -253,7 +253,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `IServerApplication`
 
-*interface* - [Declaration](/references/api/venizia-ignis--part-2#iserverapplication)
+*interface* - [Declaration](/references/api/venizia-ignis--part-3#iserverapplication)
 
 ## `IServerApplicationConfigs`
 

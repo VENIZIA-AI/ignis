@@ -145,6 +145,9 @@ const isBuiltinSpecifier = (specifier: string): boolean => {
   return BUILTIN_MODULE_NAMES.has(bareName);
 };
 
+/** What Bun puts before the name of an import a `browser` field remapped to `false`. */
+const DISABLED_INPUT_PREFIX = '(disabled):';
+
 /**
  * Measured against Bun 1.3.14: `--target=browser` never fails on a `node:` import and never leaves
  * the specifier in the bundled text. An unpolyfillable builtin (`fs`, `child_process`, ...) is
@@ -196,8 +199,6 @@ const findBuiltinSpecifiers = (metafile: IMetafile): string[] => {
 const isRelativeSpecifier = (specifier: string): boolean => {
   return specifier.startsWith('./') || specifier.startsWith('../');
 };
-
-const DISABLED_INPUT_PREFIX = '(disabled):';
 
 const findUnresolvedExternalSpecifiers = (opts: {
   metafile: IMetafile;

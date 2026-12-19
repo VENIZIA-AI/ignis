@@ -63,6 +63,7 @@ const findPluralFunctionClasses = async (): Promise<string[]> => {
     }
 
     const text = await Bun.file(join(REPOSITORY_ROOT, relativePath)).text();
+
     if (!PLURAL_CLASS_TEXT.test(text)) {
       continue;
     }

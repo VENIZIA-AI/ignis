@@ -236,6 +236,8 @@ The headers of a native gRPC call: from the node request to Hono, and from Hono 
 export declare class GRPCHeader {
     /** The headers that belong to one HTTP/1.1 connection: HTTP/2 refuses them, and a proxy must not pass them on. */
     private static readonly CONNECTION_HEADERS;
+    /** The headers that describe the body of an answer: the protocol sets them itself, so a header of another answer must not bring its own. */
+    private static readonly BODY_HEADERS;
     /** The headers of a node request, without the `:` pseudo headers of HTTP/2. */
     static fromNode(opts: {
         headers: IncomingHttpHeaders;
@@ -247,7 +249,7 @@ export declare class GRPCHeader {
     static toRefusal(opts: {
         headers: Headers;
     }): Record<string, string | string[]>;
-    /** Adds to an answer the headers it does not set itself. The content type is the protocol's own; a connection header is not carried over. */
+    /** Adds to an answer the headers it does not set itself. The body headers (content type, length, encoding) are the protocol's own; a connection header is not carried over. */
     static merge(opts: {
         from: Headers;
         into: Headers;
@@ -1197,21 +1199,3 @@ export interface IScopedCasbinTable {
 ```
 
 Source: `packages/core-server/src/components/auth/authorize/adapters/common/types.ts`
-
-## `IServerApplication`
-
-*interface*
-
-Contract of an application that listens on a socket: host, port and address accessors plus `start` and `stop`.
-
-```ts
-export interface IServerApplication<AppEnv extends Env = Env, AppSchema extends Schema = Schema, BasePath extends string = '/'> extends IApplication<AppEnv, AppSchema, BasePath> {
-    getServerHost(): string;
-    getServerPort(): number;
-    getServerAddress(): string;
-    start(): TValueOrPromise<void>;
-    stop(): TValueOrPromise<void>;
-}
-```
-
-Source: `packages/core-server/src/applications/common/types.ts`

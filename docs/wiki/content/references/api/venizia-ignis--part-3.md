@@ -9,6 +9,24 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 Part 3 of 4 of [`@venizia/ignis`](/references/api/venizia-ignis).
 
+## `IServerApplication`
+
+*interface*
+
+Contract of an application that listens on a socket: host, port and address accessors plus `start` and `stop`.
+
+```ts
+export interface IServerApplication<AppEnv extends Env = Env, AppSchema extends Schema = Schema, BasePath extends string = '/'> extends IApplication<AppEnv, AppSchema, BasePath> {
+    getServerHost(): string;
+    getServerPort(): number;
+    getServerAddress(): string;
+    start(): TValueOrPromise<void>;
+    stop(): TValueOrPromise<void>;
+}
+```
+
+Source: `packages/core-server/src/applications/common/types.ts`
+
 ## `IServerApplicationConfigs`
 
 *interface*
