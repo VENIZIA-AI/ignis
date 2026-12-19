@@ -449,7 +449,7 @@ Every codemod below is a dry run unless you pass `--write`, and `--check` exits 
 
 **`devz codemod lint-scripts [paths...] [--write [--all] \| --check]`**
 
-- Rewrites the `lint` and `lint:fix` scripts of every `package.json` from `devz lint` to `bun --config=<lint.toml> lint --no-script` (`lint` also gets `--max-warnings=0`, as `devz lint` failed on a warning; `lint:fix` gets `--fix`; what stands before `devz lint` stays) and adds the `fmt` script when there is none. The paths are relative to each package: its own `.configs/linters/lint.toml`, and `fmt.toml` from the package or the nearest folder above it. A package with no `lint.toml`, or with no `fmt.toml` above it, is listed by name and left alone: create the file, then run it again. `node_modules` is skipped. There is no `--reverse`.
+- Rewrites the `lint` and `lint:fix` scripts of every `package.json` from `devz lint` to `bun --config=<lint.toml> lint --no-script` (`lint` also gets `--max-warnings=0`, as `devz lint` failed on a warning; `lint:fix` gets `--fix`; what stands before `devz lint` stays) and adds the `fmt` script when there is none. The paths are relative to each package: its own `.configs/linters/lint.toml`, and `fmt.toml` from the package or the nearest folder above it. A package with no `lint.toml` gets one that points at `.configs/linters/oxlint.config.ts`, and that three-line file too when it is missing (the preset its old `.configs/lints/oxlint.config.mts` used); a file that exists is never touched. A package with no `fmt.toml` above it is listed by name and left alone: create the file, then run it again. `node_modules` is skipped. There is no `--reverse`.
 
 **`devz codemod zod-schema-names [paths...] [--write [--all] \| --check] [--ignore <name>]`**
 

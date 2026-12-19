@@ -58,7 +58,6 @@ const withLintToml = (folder: string) => {
 describe('devz codemod lint-scripts', () => {
   beforeAll(() => {
     execFileSync('git', ['init', '-q'], { cwd: directory });
-    put({ file: 'node_modules/@venizia/dev-configs/package.json', text: '{}' });
     withLintToml('.');
     put({ file: '.configs/formatters/fmt.toml', text: '[fmt]\n' });
     put({
@@ -158,14 +157,22 @@ describe('devz codemod lint-scripts', () => {
     });
   });
 
-  test('a package without lint.toml gets one: the preset its old config named, found like Node does', () => {
+  test('a package without lint.toml gets the lint.toml and the three-line config of the preset its old config named', () => {
     expect(read('apps/web/site/.configs/linters/lint.toml')).toBe(
-      '[lint]\nconfig = "../../../node_modules/@venizia/dev-configs/linters/react/oxlint.config.ts"\nignorePatterns = ["**/*.d.ts"]\n',
+      '[lint]\nconfig = ".configs/linters/oxlint.config.ts"\nignorePatterns = ["**/*.d.ts"]\n',
+    );
+    expect(read('apps/web/site/.configs/linters/oxlint.config.ts')).toBe(
+      "import { ReactLintConfig } from '@venizia/dev-configs/linters';\n\nexport default ReactLintConfig.create();\n",
     );
     expect(scriptsOf('apps/web/site/package.json').lint).toBe(BUN_LINT);
-    expect(read('packages/b/.configs/linters/lint.toml')).toContain(
-      '"../../node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts"',
+    expect(read('packages/b/.configs/linters/oxlint.config.ts')).toContain(
+      'BaseLintConfig.create()',
     );
+  });
+
+  test('a lint.toml or oxlint.config.ts that exists is left alone', () => {
+    expect(existsSync(join(directory, 'packages/a/.configs/linters/oxlint.config.ts'))).toBe(false);
+    expect(read('packages/a/.configs/linters/lint.toml')).toBe('[lint]\n');
   });
 
   test('what the code cannot move is listed by package and script name', async () => {

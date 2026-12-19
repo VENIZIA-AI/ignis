@@ -11,10 +11,11 @@ package.json it rewrites "lint": "devz lint" (anything before \`devz lint\` stay
 "lint:fix": "devz lint --fix" to the same with --fix and without the warning flag, and adds "fmt": "bun --config=<fmt.toml> fmt --no-script"
 when the package has no fmt script. Every other script that still holds \`devz lint\` is listed by package and name.
 
-The config paths are relative to the package. A package with no .configs/linters/lint.toml gets one: the preset its old
-.configs/lints/oxlint.config.mts used (base, browser or react), found by looking up for node_modules/@venizia/dev-configs,
-with ignorePatterns for declaration files; it is listed when its old lint files held more than the plain preset, so you
-move those rules by hand. fmt.toml is the package's own (.configs/formatters/fmt.toml) or else the nearest one in a
+The config paths are relative to the package. A package with no .configs/linters/lint.toml gets one that points at
+.configs/linters/oxlint.config.ts, with ignorePatterns for declaration files, and that three-line file when it is missing
+too: it exports the preset its old .configs/lints/oxlint.config.mts used (BaseLintConfig, BrowserLintConfig or
+ReactLintConfig). A lint.toml or oxlint.config.ts that exists is never touched. The package is listed when its old lint
+files held more than the plain preset, so you move those rules by hand. fmt.toml is the package's own (.configs/formatters/fmt.toml) or else the nearest one in a
 folder above it, up to the working directory (a monorepo shares the root's file: ../../.configs/formatters/fmt.toml); a
 package with none is listed and its fmt script is not added.
 
@@ -31,6 +32,12 @@ const LINT_VALUE = new RegExp(`^(.*?)${RUNNER}devz lint$`);
 
 const FIX_VALUE = new RegExp(`^(.*?)${RUNNER}devz lint --fix$`);
 
+const PRESET_CLASSES = {
+  base: 'BaseLintConfig',
+  browser: 'BrowserLintConfig',
+  react: 'ReactLintConfig',
+};
+
 /** What an old lint config holds when it is only the preset. */
 const PLAIN_CONFIG =
   /^export default (?:defineConfig\()?(?:(?:Base|Browser|React)?OxlintConfigs?\.create\(\)|oxlintConfigs|houseConfigs|reactHouseConfigs)\)?;?$/;
@@ -41,8 +48,8 @@ const OLD_LINT_FILES = ['oxlint.config.mts', 'oxlint.config.ts', 'eslint.config.
 interface IPackageResult {
   text: string;
   notes: string[];
-  /** A lint.toml the package lacks. */
-  create?: { file: string; content: string };
+  /** The lint files the package lacks. */
+  creates: { file: string; content: string }[];
 }
 
 /** Rewrites the lint scripts of package.json files from `devz lint` to `bun lint` and `bun fmt`. */
@@ -119,39 +126,34 @@ export class LintScript {
     const scripts = manifest.scripts;
 
     if (typeof scripts !== 'object' || scripts === null) {
-      return { text, notes: [] };
+      return { text, notes: [], creates: [] };
     }
 
     const notes: string[] = [];
     const lint = LINT_VALUE.exec(String(scripts.lint));
     const fix = FIX_VALUE.exec(String(scripts['lint:fix']));
     const next = new Map<string, unknown>(Object.entries(scripts));
-    let create: IPackageResult['create'];
+    const creates: IPackageResult['creates'] = [];
 
     if (lint !== null || fix !== null) {
       const lintFile = join(directory, '.configs/linters/lint.toml');
       const preset = LintScript.presetOf({ directory });
 
       if (!existsSync(lintFile)) {
-        const modules = LintScript.findUp({
-          directory,
-          root,
-          name: 'node_modules/@venizia/dev-configs',
-        });
-        const base =
-          modules === undefined
-            ? 'node_modules/@venizia/dev-configs'
-            : LintScript.relativeTo({ directory, file: modules });
+        const configFile = join(directory, '.configs/linters/oxlint.config.ts');
+        const className = PRESET_CLASSES[preset];
 
-        create = {
+        creates.push({
           file: lintFile,
-          content: `[lint]\nconfig = "${base}/linters/${preset}/oxlint.config.ts"\nignorePatterns = ["**/*.d.ts"]\n`,
-        };
+          content:
+            '[lint]\nconfig = ".configs/linters/oxlint.config.ts"\nignorePatterns = ["**/*.d.ts"]\n',
+        });
 
-        if (modules === undefined) {
-          notes.push(
-            '@venizia/dev-configs is not installed above: check the config path of the new lint.toml',
-          );
+        if (!existsSync(configFile)) {
+          creates.push({
+            file: configFile,
+            content: `import { ${className} } from '@venizia/dev-configs/linters';\n\nexport default ${className}.create();\n`,
+          });
         }
 
         if (LintScript.isCustomised({ directory })) {
@@ -207,7 +209,7 @@ export class LintScript {
     const isChanged = JSON.stringify([...next]) !== JSON.stringify(Object.entries(scripts));
 
     if (!isChanged) {
-      return { text, notes, create };
+      return { text, notes, creates };
     }
 
     const eol = text.includes('\r\n') ? '\r\n' : '\n';
@@ -217,7 +219,7 @@ export class LintScript {
     return {
       text: `${json.replaceAll('\n', eol)}${/\n$/.test(text) ? eol : ''}`,
       notes,
-      create,
+      creates,
     };
   }
 }
@@ -278,15 +280,13 @@ export class LintScriptsCommand {
         }
       }
 
-      if (result.create !== undefined) {
+      for (const create of result.creates) {
         changed += 1;
-        CLIOutput.log(
-          `${isWrite ? 'created' : 'would create'} ${relative(root, result.create.file)}`,
-        );
+        CLIOutput.log(`${isWrite ? 'created' : 'would create'} ${relative(root, create.file)}`);
 
         if (isWrite) {
-          mkdirSync(dirname(result.create.file), { recursive: true });
-          writeFileSync(result.create.file, result.create.content);
+          mkdirSync(dirname(create.file), { recursive: true });
+          writeFileSync(create.file, create.content);
         }
       }
 
