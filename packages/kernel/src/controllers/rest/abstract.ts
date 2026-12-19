@@ -224,8 +224,8 @@ export abstract class AbstractRESTController<
     const { restConfig, security, mws } = this.buildRouteMiddlewares(opts);
     const { tags = [] } = restConfig;
 
-    // `restConfig` is the config without `authenticate` and `authorize`, which stay out of the registered route and the OpenAPI document.
-    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the route is rebuilt from `restConfig` plus the added middleware, tags and security; TypeScript cannot see it is still the caller's type
+    // `restConfig` is the config without `authenticate` and `authorize`, which stay out of the registered route and the OpenAPI document; `middleware`, `tags` and `security` are replaced by the ones built here.
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the declared return type stays `RouteConfig & ...` on purpose, so an override that returns a narrower type still compiles; the value really lacks `authenticate` and `authorize` and carries other `middleware`, `tags` and `security`
     const config = Object.assign({}, restConfig, {
       middleware: mws,
       tags: [...tags, this.scope],
@@ -235,7 +235,7 @@ export abstract class AbstractRESTController<
     return createRoute(config);
   }
 
-  /** Like getRouteConfigs but adds HTML response schema for JSX rendering. */
+  /** Like getRouteConfigs but adds HTML response schema for JSX rendering. It goes through `getRouteConfigs`, so an override of that method also runs for a JSX route. */
   getJSXRouteConfigs<RouteConfig extends IAuthRouteConfig>(opts: {
     configs: RouteConfig;
   }): RouteConfig & HonoRouteConfig & { getRoutingPath(): string } {

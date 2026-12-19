@@ -64,7 +64,7 @@ Controllers have a simple and predictable lifecycle managed by the application.
 The preferred form is `bindRoute` in `binding()` (see [Manual Route Definition](#manual-route-definition-bindroute-preferred)); `defineRoute` and the decorators below are equally supported. A decorator sits directly on the method that handles the route. It is declarative, keeps the config next to the handler, and provides **full type safety** for your request parameters, query, body, and even the response.
 
 :::tip Type Safety without Boilerplate
-For decorator-based routes, you do not need to explicitly annotate the return type with `TRouteResponse`. TypeScript will automatically infer and validate the return type against the OpenAPI response schema you define in your `configs`. This gives you full type safety with less code.
+For decorator-based routes, you do not need to annotate the return type. TypeScript will automatically infer and validate the return type against the OpenAPI response schema you define in your `configs`. This gives you full type safety with less code.
 :::
 
 ### HTTP Method Decorators

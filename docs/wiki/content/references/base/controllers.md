@@ -344,7 +344,7 @@ A route of a controller: the OpenAPI operation, its request and responses, and t
 ```typescript
 /** Abbreviated: see the API reference for every member. */
 interface IAuthRouteConfig {
-  method: 'get' | 'post' | 'put' | 'patch' | 'delete' | 'head' | 'options' | 'trace';
+  method: 'get' | 'post' | 'put' | 'patch' | 'delete' | 'head' | 'options' | 'trace' | 'query';
   path: string;
   request?: { params?; query?; cookies?; headers?; body? };
   responses: Record<string | number, ...>; // by status, range ('4XX') or 'default'
@@ -651,7 +651,7 @@ const UserRoutes = {
 
 - The `binding()` method is not required if you use only decorator-based routing
 - Routes are discovered and registered during `configure()` via `registerRoutesFromRegistry()`
-- TypeScript automatically infers and validates return types against the OpenAPI response schema - no need for explicit `TRouteResponse` annotations
+- TypeScript automatically infers and validates return types against the OpenAPI response schema - no need for an explicit return type annotation
 - Use `as const` on route config objects for strict type inference
 
 ## Manual Route Definition
@@ -728,7 +728,7 @@ The `configs` object is an `IAuthRouteConfig`, which follows an OpenAPI operatio
 | Property | Type | Description |
 | :--- | :--- | :--- |
 | `path` | `string` | Route path relative to the controller's base path (e.g., `/{id}`) |
-| `method` | `'get' \| 'post' \| 'put' \| 'patch' \| 'delete' \| 'head' \| 'options' \| 'trace'` | HTTP method (auto-set by `@get`, `@post`, etc.) |
+| `method` | `'get' \| 'post' \| 'put' \| 'patch' \| 'delete' \| 'head' \| 'options' \| 'trace' \| 'query'` | HTTP method (auto-set by `@get`, `@post`, etc.) |
 | `request` | `object` | Request definition: `params`, `query`, `body`, `headers` (Zod schemas) |
 | `responses` | `object` | HTTP status code to response description/schema mapping |
 | `tags` | `string[]` | OpenAPI tags. The controller's `scope` is automatically appended |
