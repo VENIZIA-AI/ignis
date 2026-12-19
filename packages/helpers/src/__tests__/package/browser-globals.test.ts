@@ -34,14 +34,14 @@ const buildBrowserText = async (opts: { entry: string; files?: Record<string, st
   return built.outputs[0].text();
 };
 
-/** Web globals kept, Node's removed. */
+/** Web globals kept, Node's removed. `globalThis` is not copied: the copy would point the context's `globalThis` at the real one, and a bundle that sets a global (the logger level) would set it for every test after it. */
 const createBrowserContext = () => {
   const sandbox: Record<string, unknown> = {};
 
   const globalNames = Object.getOwnPropertyNames(globalThis);
 
   for (const name of globalNames) {
-    if (!NODE_ONLY_GLOBALS.has(name)) {
+    if (!NODE_ONLY_GLOBALS.has(name) && name !== 'globalThis') {
       sandbox[name] = Reflect.get(globalThis, name);
     }
   }

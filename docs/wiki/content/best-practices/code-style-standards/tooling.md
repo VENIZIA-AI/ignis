@@ -493,7 +493,13 @@ Every codemod below is a dry run unless you pass `--write`, and `--check` exits 
 
 **`devz codemod lint-scripts [paths...] [--write [--all] \| --check]`**
 
-- Rewrites only a `lint` script of exactly `devz lint` and a `lint:fix` of exactly `devz lint --fix` in every `package.json`; any other script that holds `devz lint` is listed for you to edit, and a `package.json` merged in after a run needs a second run. It rewrites the scripts from `devz lint` to `bun --config=<lint.toml> lint --no-script` (`lint` also gets `--max-warnings=0`, as `devz lint` failed on a warning; `lint:fix` gets `--fix`; what stands before `devz lint` stays) and adds the `fmt` script when there is none. The paths are relative to each package: its own `.configs/linters/lint.toml`, and `fmt.toml` from the package or the nearest folder above it. A package with no `lint.toml` gets one that points at `.configs/linters/oxlint.config.ts`, and that three-line file too when it is missing (the preset its old `.configs/lints/oxlint.config.mts` used); a file that exists is never touched. A package with no `fmt.toml` above it is listed by name and left alone: create the file, then run it again. `node_modules` is skipped. There is no `--reverse`.
+Per `package.json`:
+
+- **Rewrites** a script that ends in `devz lint` (`lint`) or `devz lint --fix` (`lint:fix`) to `bun --config=<lint.toml> lint --no-script`; what stands before `devz lint` stays. `lint` also gets `--max-warnings=0`, as `devz lint` failed on a warning; `lint:fix` gets `--fix`.
+- **Adds** a `fmt` script when there is none, using the package's `.configs/formatters/fmt.toml` or the nearest one above it.
+- **Writes** `.configs/linters/lint.toml` when it is missing, pointing at `.configs/linters/oxlint.config.ts`, and that three-line file too when it is missing (the preset its old `.configs/lints` files used). A file that exists is never touched.
+- **Only lists** every other script that holds `devz lint`, a package whose old lint files held more than the plain preset, and a package with no `fmt.toml` above it (create the file, then run it again).
+- A `package.json` merged in after a run needs a second run. `node_modules` is skipped. There is no `--reverse`.
 
 **`devz codemod zod-schema-names [paths...] [--write [--all] \| --check] [--ignore <name>]`**
 

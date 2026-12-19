@@ -508,7 +508,7 @@ bun-lint:
     after: |-
       // package.json
       "scripts": {
-        "lint": "bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0",
+        "lint": "bun --config=.configs/linters/lint.toml lint --no-script",
         "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix",
         "fmt": "bun --config=.configs/formatters/fmt.toml fmt --no-script"
       },
@@ -534,7 +534,6 @@ bun-lint:
       - "In every project, create .configs/linters/lint.toml with a [lint] table whose config is the preset your old oxlint config used: node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts for oxlintConfigs or BaseOxlintConfig, .../browser/oxlint.config.ts for BrowserOxlintConfig, .../react/oxlint.config.ts for ReactOxlintConfig (with reactHouseConfigs). In a hoisted monorepo a package has no node_modules/@venizia of its own: write ../../node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts, one ../ per level. A config path that does not exist stops bun lint with exit 2."
       - "Create .configs/formatters/fmt.toml holding the [fmt] table of your bunfig.toml, and delete that table from bunfig.toml. Keep telemetry and the [test] table in bunfig.toml: a bare bun test reads only ./bunfig.toml. A monorepo keeps one fmt.toml at its root: a package without its own file uses it by a relative path (../../.configs/formatters/fmt.toml), because a path that does not exist stops bun fmt with exit 2. An app made from the app preset ships its own fmt.toml, since it must work at any depth."
       - "Rewrite the script lines with the codemod, from the repository root: bun node_modules/.bin/devz codemod lint-scripts (a dry run), then the same with --write --all. Per package.json it turns \"lint\": \"devz lint\" into bun --config=.configs/linters/lint.toml lint --no-script (anything before devz lint, such as bun run check:artifacts &&, stays), \"lint:fix\" into the same with --fix, and adds \"fmt\" when the package has none. The paths are relative to each package: its own lint.toml, and fmt.toml from the package or the nearest folder above it (../../.configs/formatters/fmt.toml). A package with no lint.toml, or with no fmt.toml anywhere above, is listed by name and its script is left alone: create the file (steps 2 and 3), then run it again. node_modules is skipped. --check exits 1 while work is left, for CI."
-      - "If you already ran the codemod from 0.5.1-7 or earlier, the lint script it wrote has no --max-warnings=0 (devz lint failed on a warning) and a second run skips it: add the flag to lint by hand, not to lint:fix."
       - "Move what you customised. A rule you changed in rules: { ... } goes under [lint.rules] as a toml line, with ALL its options repeated: a line replaces the preset's whole entry for that rule, so a bare severity drops the options (max-depth set to warn stops reporting depth 4). A per-folder change is a [[lint.overrides]] table with files and its own rules. A path you ignored (.configs/lints/.ignore, LintIgnore, the ignore option, --ignore-pattern) is ignorePatterns in lint.toml, and a path .configs/formatters/.ignore listed is ignorePatterns in fmt.toml; both are project paths with no **/ in front. A plugin of yours is plugins = [\"./your-plugin.mjs\"], relative to the folder of lint.toml, and it is added to the house plugin. A rule whose option is a list, or one built in code, goes in your own .configs/linters/oxlint.config.ts that exports BaseLintConfig.create({ jsPlugins, rules, overrides }), and config points at that file (keep the file name oxlint.config.ts: Bun reads any other name as an ESLint config and lints nothing)."
       - "A rule you set applies to your test files too, over the preset's own test exemptions. To keep a rule off in tests, add an [[lint.overrides]] table with files = [\"**/__tests__/**\"] and the rule set to off."
       - "Add ignorePatterns = [\"**/*.d.ts\"] to [lint] in lint.toml. The old tools skipped declaration files; bun lint does not read the ignorePatterns of a preset file, so without the line your .d.ts files (vite-env.d.ts, a generated schema.d.ts) are linted and the house rules report them. Bun skips what .gitignore names; add build/** and release/** to the list when .gitignore does not cover them."
@@ -554,7 +553,7 @@ devz-lint-removed:
       "lint": "devz lint",
       "lint:fix": "devz lint --fix"
     after: |-
-      "lint": "bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0",
+      "lint": "bun --config=.configs/linters/lint.toml lint --no-script",
       "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix",
       "fmt": "bun --config=.configs/formatters/fmt.toml fmt --no-script"
     steps:
