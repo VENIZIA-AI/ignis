@@ -31,9 +31,11 @@ bun init -y
 
 ### Production Dependencies
 
+0.5.1 is a prerelease, so the commands use `@next`; without it you get 0.5.0, which does not have the files this page creates.
+
 ```bash
-bun add hono @hono/zod-openapi @scalar/hono-api-reference @venizia/ignis @venizia/ignis-helpers \
-  @venizia/ignis-boot winston winston-transport winston-daily-rotate-file
+bun add hono @hono/zod-openapi @scalar/hono-api-reference @venizia/ignis@next @venizia/ignis-helpers@next \
+  @venizia/ignis-boot@next winston winston-transport winston-daily-rotate-file
 ```
 
 **What each package does:**
@@ -48,7 +50,7 @@ bun add hono @hono/zod-openapi @scalar/hono-api-reference @venizia/ignis @venizi
 ### Development Dependencies
 
 ```bash
-bun add -d typescript @types/bun @venizia/dev-configs
+bun add -d typescript @types/bun @venizia/dev-configs@next
 ```
 
 **What `@venizia/dev-configs` provides:**
