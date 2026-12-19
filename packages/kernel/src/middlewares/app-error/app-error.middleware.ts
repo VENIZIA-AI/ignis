@@ -2,6 +2,7 @@ import type { ILogger, TLogLevel } from '@venizia/ignis-helpers/core';
 import type { TNullable } from '@venizia/ignis-helpers/common';
 import {
   BaseHelper,
+  CoreErrorCodes,
   EnvironmentNames,
   ApplicationError,
   LogLevels,
@@ -15,11 +16,7 @@ import type { Context } from 'hono';
 import type { ErrorHandler, HTTPResponseError } from 'hono/types';
 import { REQUEST_ID_KEY } from '../common/index.ts';
 import { DatabaseErrorHandler } from './database.handler.ts';
-import {
-  ApplicationErrorTypes,
-  DATABASE_RETRYABLE_ERROR_CODE,
-  DATABASE_RETRYABLE_ERROR_MESSAGE,
-} from './definition.ts';
+import { ApplicationErrorTypes, DATABASE_RETRYABLE_ERROR_MESSAGE } from './definition.ts';
 import type { IResolvedApplicationError, TApplicationErrorType } from './common/index.ts';
 import { ZodErrorHandler } from './zod.handler.ts';
 
@@ -108,11 +105,6 @@ const renderValue = (opts: { value: unknown }): string => {
  * Hono `onError`: ZodError -> 422, DB client error -> 400, retryable conflict -> 409, `getError` ->
  * its own status, else 500. Browser-pure: the two reads that need a host - the ambient environment
  * name and the error formatter - are constructor OPTIONS, not methods to subclass.
- *
- * They were hooks once, and three subclasses existed to answer them and nothing else. A class seam
- * is also unreachable from application code, so the browser example had to fake the environment with
- * a Hono middleware assigning `context.env`. `@venizia/ignis`'s `AppErrorMiddleware` now just
- * supplies `process.env.NODE_ENV` and `ErrorPrettier` as options.
  */
 export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<ErrorHandler> {
   private rootKey: TNullable<string>;
@@ -421,7 +413,7 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
           type,
           statusCode: HTTP.ResultCodes.RS_4.Conflict,
           message: DATABASE_RETRYABLE_ERROR_MESSAGE,
-          messageCode: DATABASE_RETRYABLE_ERROR_CODE,
+          messageCode: CoreErrorCodes.DATABASE_CONFLICT,
         });
       }
 
