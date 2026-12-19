@@ -93,24 +93,62 @@ describe('a source start with a warm cache', () => {
 });
 
 describe('a decorated class the scanner skips', () => {
-  test('is warned about on every start from source, not only on the first scan', () => {
-    const root = copyApp('skipped');
-    writeFileSync(
-      join(root, 'src', 'services', 'hidden.service.ts'),
-      "import { service } from '@venizia/ignis-kernel';\n\n@service()\nclass HiddenService {}\n",
-    );
-    const probe = join(root, 'src', 'probe.ts');
-    writeFileSync(probe, `import auto from ${JSON.stringify(AUTO)};\nawait auto.resolve();\n`);
+  const CASES: Array<{ name: string; file: string; text: string; warning: string }> = [
+    {
+      name: 'is not a named export',
+      file: 'hidden.service.ts',
+      text: "import { service } from '@venizia/ignis-kernel';\n\n@service()\nclass HiddenService {}\n",
+      warning: 'Skipped HiddenService',
+    },
+    {
+      name: 'is abstract',
+      file: 'base.service.ts',
+      text: "import { service } from '@venizia/ignis-kernel';\n\n@service()\nexport abstract class BaseThing {}\n",
+      warning: 'Skipped BaseThing',
+    },
+    {
+      name: 'has an @injectable type that is not a literal',
+      file: 'dynamic.service.ts',
+      text: "import { injectable } from '@venizia/ignis-kernel';\n\nconst KIND = ['service'].join('');\n\n@injectable({ type: KIND })\nexport class DynamicService {}\n",
+      warning: 'Skipped DynamicService',
+    },
+    {
+      name: 'has a decorator from an ArtifactTypes.define the scanner cannot read',
+      file: 'odd.service.ts',
+      text: "import { ArtifactTypes } from '@venizia/ignis-kernel';\n\nconst KIND = ['emitter'].join('');\nconst odd = ArtifactTypes.define({ type: KIND });\n\n@odd()\nexport class OddThing {}\n",
+      warning: 'Skipped OddThing',
+    },
+  ];
 
-    const run = () => {
-      const result = Bun.spawnSync(['bun', '--preload', STUB, probe], { cwd: workspace });
+  for (const { name, file, text, warning } of CASES) {
+    test(`is warned about on every start from source, from the cache too, when it ${name}`, () => {
+      const root = copyApp(`skipped-${file}`);
+      writeFileSync(join(root, 'src', 'services', file), text);
+      const probe = join(root, 'src', 'probe.ts');
+      writeFileSync(
+        probe,
+        `import auto from ${JSON.stringify(AUTO)};\nawait auto.resolve();\nconst parser = Object.keys(require.cache).some(key => /[\\\\/]oxc-(?:parser|resolver)[\\\\/]/.test(key));\nconsole.log('parser=' + parser);\n`,
+      );
 
-      return result.stdout.toString() + result.stderr.toString();
-    };
+      const run = () => {
+        const result = Bun.spawnSync(['bun', '--preload', STUB, probe], { cwd: workspace });
 
-    expect(run()).toContain('Skipped HiddenService');
-    expect(run()).toContain('Skipped HiddenService');
-  });
+        return {
+          exitCode: result.exitCode,
+          output: result.stdout.toString() + result.stderr.toString(),
+        };
+      };
+
+      const first = run();
+      expect(first.output).toContain(warning);
+      expect(first.output).toContain('parser=true');
+
+      const second = run();
+      expect(second.exitCode).toBe(0);
+      expect(second.output).toContain('parser=false');
+      expect(second.output).toContain(warning);
+    });
+  }
 });
 
 describe('the cache file name', () => {

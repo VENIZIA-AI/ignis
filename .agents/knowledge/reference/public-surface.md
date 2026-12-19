@@ -1310,7 +1310,7 @@ generated:
 
 ## boot
 
-### `@venizia/ignis-boot` (19)
+### `@venizia/ignis-boot` (20)
 
 - `ArtifactIndexEmitter` class
 - `ArtifactIndexFields` class
@@ -1325,6 +1325,7 @@ generated:
 - `IScanReport` interface
 - `IScanSkipped` interface
 - `ScanSkipReasons` class
+- `ScanSkipTexts` class
 - `TArtifactIndexField` type
 - `TArtifactType` type
 - `TBuildStamp` type
@@ -1332,7 +1333,7 @@ generated:
 - `TGeneratedArtifactIndexInput` type
 - `TScanSkipReason` type
 
-### `@venizia/ignis-boot/generator` (15)
+### `@venizia/ignis-boot/generator` (16)
 
 - `ArtifactIndexEmitter` class
 - `ArtifactIndexFields` class
@@ -1344,6 +1345,7 @@ generated:
 - `IScanReport` interface
 - `IScanSkipped` interface
 - `ScanSkipReasons` class
+- `ScanSkipTexts` class
 - `TArtifactIndexField` type
 - `TArtifactType` type
 - `TGeneratedArtifactIndex` type

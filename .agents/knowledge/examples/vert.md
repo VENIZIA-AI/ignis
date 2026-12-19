@@ -1,7 +1,7 @@
 ---
 type: Example
 title: vert
-description: The production-ready reference application - JWKS-signed JWT, scoped Casbin RBAC cached in Redis, CRUD from CRUDControllerFactory, transactions, row locks, relations and file uploads, on a generated artifact index.
+description: The production-ready reference application - JWKS-signed JWT, scoped Casbin RBAC cached in Redis, CRUD from CRUDControllerFactory, transactions, row locks, relations and file uploads, on `AutoArtifacts`.
 resource: examples/vert
 tags: [examples, reference-app]
 ---

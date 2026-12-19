@@ -99,8 +99,8 @@ Three things to notice:
 - `application.init()` registers the application's own bindings. Call it before `start()`, or the
   first component that injects the application fails the boot.
 - `preConfigure()` is where you register components, controllers, services, repositories and
-  datasources by hand. The `ignis-artifacts` generator in `@venizia/ignis-boot` can write that list
-  for you at build time, and on Bun `@venizia/ignis-boot/auto` builds it at start.
+  datasources by hand. On Bun, `artifacts: AutoArtifacts` from `@venizia/ignis-boot/auto` finds them
+  for you at start.
 
 ## Built-in components
 

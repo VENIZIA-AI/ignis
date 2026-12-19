@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-boot/generator, from the built decl
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-15 exports, 15 with TSDoc.
+16 exports, 16 with TSDoc.
 
 ## `ArtifactIndexEmitter`
 
@@ -239,6 +239,8 @@ export interface IScanSkipped {
     className: string;
     filePath: string;
     reason: TScanSkipReason;
+    /** What the scanner could say about the cause, when it could (the unreadable decorator's own message). */
+    detail?: string;
 }
 ```
 
@@ -257,6 +259,25 @@ export declare class ScanSkipReasons extends ConstClass {
     static readonly IGNORED = "ignored";
     /** The decorator comes from an `ArtifactTypes.define` the scanner cannot read (a type that is not a literal, a built package, a barrel). */
     static readonly UNREADABLE_TYPE = "unreadable-type";
+    /** `@injectable({ type })` where `type` is neither a literal nor `ArtifactTypes.<NAME>`. */
+    static readonly NOT_LITERAL = "not-literal";
+}
+```
+
+Source: `packages/boot/src/generator/common/constants.ts`
+
+## `ScanSkipTexts`
+
+*class*
+
+The words of a skip warning, written once for the scanner (a fresh scan) and for a start served from the cache.
+
+```ts
+export declare class ScanSkipTexts {
+    static of(opts: {
+        reason: TScanSkipReason;
+        detail?: string;
+    }): string;
 }
 ```
 

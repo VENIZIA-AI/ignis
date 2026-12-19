@@ -1,12 +1,13 @@
 ---
 type: Architecture
 title: Artifact registration
-description: How a decorated class becomes a container binding - stereotype metadata, the generated index, configs.artifacts, and the registerArtifacts boot step.
+description: How a decorated class becomes a container binding - stereotype metadata, the artifact index, configs.artifacts, and the registerArtifacts boot step.
 resource: packages/kernel/src/applications/rest.ts
 tags: [architecture, artifacts, registration, decorators, boot]
 ---
 
 <!-- okf:generated:contents start -->
+
 **Contents**
 
 - [Stereotypes](#stereotypes)
@@ -15,11 +16,12 @@ tags: [architecture, artifacts, registration, decorators, boot]
 - [`@provide`](#provide)
 - [Composing indexes](#composing-indexes)
 - [Groups and auto artifacts](#groups-and-auto-artifacts)
-- [Why an AST at build time, not a glob at run time](#why-an-ast-at-build-time-not-a-glob-at-run-time)
+- [Why an AST, not a glob or an import](#why-an-ast-not-a-glob-or-an-import)
 - [Position in the boot sequence](#position-in-the-boot-sequence)
 - [Removed surface](#removed-surface)
 - [The common failures](#the-common-failures)
 - [Related](#related)
+
 <!-- okf:generated:contents end -->
 
 Four hops. `@service()` (or any stereotype) records `IArtifactMetadata` on the class through
@@ -70,10 +72,10 @@ A hand-written `this.controller(Ctor)` therefore already honours `@controller({ 
    `registerConfigurations`, datasources at `registerDataSources`, components at
    `registerComponents` (all after `preConfigure`), repositories and services on first `get`.
    Artifact metadata is own metadata (`Reflect.getOwnMetadata`, `registries/artifact.registry.ts`), so an
-   undecorated subclass is invisible to the generator; repository metadata (`model`, `dataSource`)
+   undecorated subclass is invisible to the scanner; repository metadata (`model`, `dataSource`)
    is read through the prototype chain and is inherited. A bare `@repository()` on the subclass (no
 argument) copies the parent's `model`, `dataSource` and `operationScope` into own metadata and
-declares artifact metadata of its own, so the generator lists it and it registers under its own name.
+declares artifact metadata of its own, so the scanner lists it and it registers under its own name.
 
 `when` runs before `preConfigure`, so it may read `application.configs` and the environment and
 never another artifact's binding. A class registered by hand earlier keeps its earlier position in
@@ -105,13 +107,9 @@ IGNIS components registered says so in its index.
 
 `configs.artifacts` also takes groups (`IArtifactGroup`, brand `isArtifactGroup`): `ArtifactGroup.define({ folder })` in a shared package, and `@venizia/ignis-boot/auto` (the app's own root). `ArtifactIndexHelper.flatten` resolves a group to its inlined `content`, else its own `resolve()`, else the resolver boot installs; no resolver or zero classes is an error, and each group logs its class names. Category fields are typed `never` with throwing getters: a walker over `configs.artifacts` that reads `entry[kind]` (a run-mode slicer) fails loudly instead of turning a group into an empty index. No promise in `TArtifactIndexInput` for the same reason. A run-mode slicer uses `ArtifactGroup.pick({ group, categories })`: a slice group (protocol field `categories`) whose source is resolved at registration and filtered; an empty slice is allowed, an empty plain group is not. `ArtifactGroup.resolveContent` is the one place the content/resolve/installed-resolver order lives. The call site is read from `new Error().stack` at `define` time - measured reliable under `bun test --isolate --parallel` with symlinked workspace packages.
 
-## Why an AST at build time, not a glob at run time
+## Why an AST, not a glob or an import
 
-`bun build --compile` cannot glob files at run time; the generated index is plain imports the
-bundler follows. The scanner never executes a module, so decoration side effects (a datasource
-opening a pool at import) cannot leak into a build. The output is deterministic and committed, so a
-diff review shows exactly which classes an application registers, and `check` turns a stale index
-into a lint failure instead of a runtime 404.
+`bun build --compile` cannot glob files at run time, so the build plugins turn the scan into plain imports the bundler follows. `AutoArtifacts` runs the same scan at start from source and caches it. The scanner never executes a module, so decoration side effects (a datasource opening a pool at import) cannot leak into a build or a start. A class the scan skips is named in a warning on every start, from the cache too; a package with no `src`, a Node start or another bundler lists its classes by hand.
 
 ## Position in the boot sequence
 

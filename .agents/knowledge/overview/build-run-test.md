@@ -19,8 +19,7 @@ isomorphic and deliberately does not sit after `helpers`. `kernel` sits beside `
 after it, on `helpers` plus `filter`, so it never picks up boot's node-only discovery. `core`
 reaches `kernel` through `connectors`, so `make core` runs dev-configs -> inversion ->
 {filter, helpers} -> kernel -> connectors -> core. `boot` is a leaf off `helpers` that
-no framework package depends on (an application declares `boot` itself, for the artifact
-generator), so `make build-all` names it explicitly.
+no framework package depends on (an application declares `boot` itself, for `AutoArtifacts`), so `make build-all` names it explicitly.
 
 Each target builds its dependencies first, running `make -C packages/<name> rebuild` -
 type-check, then clean, then build. The type-check runs *before* `clean` on purpose: it

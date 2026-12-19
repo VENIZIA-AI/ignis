@@ -4,6 +4,7 @@ import { dirname, join, matchesGlob, relative, resolve, sep } from 'node:path';
 import {
   ArtifactStereotypes,
   ScanSkipReasons,
+  ScanSkipTexts,
   type IScannedArtifact,
   type IScanSkipped,
 } from '../generator/common/index.ts';
@@ -44,14 +45,21 @@ export class ArtifactSources {
       return true;
     }
 
+    return ArtifactSources.takeFromDisk({ packageSource: opts.packageSource });
+  }
+
+  /** The one place a scan comes off the disk cache: it keeps the artifacts for this process and warns about the classes the scan skipped, as a fresh scan does. */
+  private static takeFromDisk(opts: { packageSource: string }): boolean {
     const cached = ArtifactScanCache.read({ root: opts.packageSource });
 
-    if (cached) {
-      ArtifactSources.scans.set(opts.packageSource, cached.artifacts);
-      ArtifactSources.warnSkipped({ skipped: cached.skipped });
+    if (!cached) {
+      return false;
     }
 
-    return cached !== undefined;
+    ArtifactSources.scans.set(opts.packageSource, cached.artifacts);
+    ArtifactSources.warnSkipped({ skipped: cached.skipped });
+
+    return true;
   }
 
   /** The scanner warns about a skipped class while it scans; a start served from the cache never scans, so it says the same from what the cache kept. */
@@ -67,11 +75,7 @@ export class ArtifactSources {
           'Skipped %s in %s | %s',
           entry.className,
           entry.filePath,
-          entry.reason === ScanSkipReasons.ABSTRACT
-            ? 'abstract'
-            : entry.reason === ScanSkipReasons.NOT_EXPORTED
-              ? 'not a named export'
-              : 'its decorator comes from an ArtifactTypes.define the scanner cannot read',
+          ScanSkipTexts.of({ reason: entry.reason, detail: entry.detail }),
         );
     }
   }

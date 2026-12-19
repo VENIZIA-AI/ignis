@@ -94,7 +94,7 @@ Traps worth knowing before you hit them yourself. Look for yours here first.
 
 - [Every constructor parameter needs `@inject`](#every-constructor-parameter-needs-inject)
 - [Kernel state is realm-anchored, so never reach for `instanceof` across packages](#kernel-state-is-realm-anchored-so-never-reach-for-instanceof-across-packages)
-- [The artifact generator never executes a module](#the-artifact-generator-never-executes-a-module)
+- [The artifact scanner never executes a module](#the-artifact-scanner-never-executes-a-module)
 
 **Dependencies and pinning**
 
@@ -423,8 +423,9 @@ assuming the pattern is gone everywhere.
 ## The artifact scanner never executes a module
 
 The artifact scanner is an AST walk: no decorator runs, no import fires. A stereotype re-exported
-through a local wrapper module is invisible to it - the decorator must be imported from
-`@venizia/ignis` or `@venizia/ignis-kernel`. The flip side is safety: a datasource file that opens a
+through a local wrapper module is found only when the scan follows re-exports (`AutoArtifacts` and the
+build plugins do) and the named re-exports lead back to `@venizia/ignis` or `@venizia/ignis-kernel`;
+any other decorator is invisible to it, so list those classes by hand. The flip side is safety: a datasource file that opens a
 pool at import cannot leak into a build.
 
 ## A dynamic `import('./own-module')` in library code makes bun bundle the barrel with undefined exports

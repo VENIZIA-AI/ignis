@@ -24,11 +24,11 @@ export const configs: IApplicationConfigs = {
 
 It runs on Bun: a Bun plugin scans `src` when the application starts and, in a binary, inlines the list at build time (see [Auto artifacts on Bun](#auto-artifacts-on-bun)). A published package that ships no `src`, an application on another runtime or one bundled with another bundler lists its classes by hand in `artifacts` (see [3. List what the scan does not find](#_3-list-what-the-scan-does-not-find)).
 
-This page is the how-to. The [reference](/references/base/bootstrapping) has every option, and the [changelog](/changelogs/2026-09-02-decorator-artifact-registration) has the migration from `boot()`. For the other binary `@venizia/ignis-boot` ships, see [Stamping a build](/guides/core-concepts/application/build-info).
+This page is the how-to. The [reference](/references/base/bootstrapping) has every option, and the [changelog](/changelogs/2026-09-02-decorator-artifact-registration) has the migration from `boot()`. To stamp a build with its version and commit, see [Stamping a build](/guides/core-concepts/application/build-info).
 
 ## Before you start
 
-- `@venizia/ignis` 0.1.x or later, `@venizia/ignis-boot` as a dependency.
+- `@venizia/ignis` 0.5.1 or later. Add `@venizia/ignis-boot` as a dependency when the application runs from source, and as a dev dependency when only a build plugin uses it.
 - `experimentalDecorators: true` and `useDefineForClassFields: false` in the application's own `tsconfig.json`. Bun ignores an `extends` that names a package, so a flag inherited only through `extends` is not enough - see the [gotcha](#if-bun-runs-your-source-directly).
 
 ## 1. Decorate every class the application owns
@@ -200,7 +200,7 @@ A browser app imports from the subpaths of `@venizia/ignis-kernel`, one per role
 
 ### Start-up cost from source
 
-The first start scans `src` (the parser reads every file). The answer is cached under the package's `node_modules/.cache/ignis-artifacts/`, keyed on the size and modification time of every `.ts` file under `src`, the package manifest and the lockfile, so the next start skips the scan and never loads the parser; any edit makes the next start scan again. A class the scan skips (abstract, not a named export, or a decorator it cannot read) is warned about on every start, from the cache as well. A binary never scans.
+The first start scans `src` (the parser reads every file). The answer is cached under the package's `node_modules/.cache/ignis-artifacts/`, keyed on the size and modification time of every `.ts` file under `src`, the package manifest and the lockfile, so the next start skips the scan and never loads the parser; any edit makes the next start scan again. A class the scan skips (abstract, not a named export, a decorator it cannot read, or an `@injectable` type that is not a literal) is warned about on every start, from the cache as well. A binary never scans.
 
 ### An application built with tsc
 

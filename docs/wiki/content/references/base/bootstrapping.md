@@ -85,10 +85,10 @@ export class OrderService extends BaseService {
 const emitter = application.get({ target: OrderEmitter }); // OrderEmitter
 ```
 
-`@emitter()` takes the registration options `@service()` takes (`scope`, `order`, `when`, `binding`, `allowOverride`). A class's own `scope` wins over the definition's. The generated index (`ignis-artifacts`, `ArtifactGroup`, `@venizia/ignis-boot/auto`) lists these classes under `custom`, by type name, and `registerArtifacts` registers them after the services and before the controllers:
+`@emitter()` takes the registration options `@service()` takes (`scope`, `order`, `when`, `binding`, `allowOverride`). A class's own `scope` wins over the definition's. The artifact index (`ArtifactGroup`, `@venizia/ignis-boot/auto`) lists these classes under `custom`, by type name, and `registerArtifacts` registers them after the services and before the controllers:
 
 ```typescript
-export const GeneratedArtifacts = {
+export const OrderArtifacts = {
   // ...
   custom: {
     emitter: [OrderEmitter],
@@ -103,7 +103,7 @@ export const GeneratedArtifacts = {
 | `scope` | The scope of a class that declares none. |
 | The same call twice | A no-op (a module imported twice). The same `type` with another `namespace` or `scope` throws. |
 
-`ArtifactTypes.definitionOf({ type })` answers the definition. The seven constants, `values()` and `isValid` stay the built-in types: a defined type is not one of them.
+`ArtifactTypes.definitionOf({ type })` returns the definition. The seven constants, `values()` and `isValid` stay the built-in types: a defined type is not one of them.
 
 A type has no start or stop hook: it is registration and injection only. To do boot work for the classes of a type, drain them by tag in a component. Every binding is tagged with its namespace:
 
@@ -291,7 +291,7 @@ type TArtifactIndexInput =
   | TArtifactIndexInput[];
 ```
 
-`IApplicationConfigs.artifacts?: TArtifactIndexInput` - one index, a conditional entry, a group, or arrays of them nested to any depth. A group (`ArtifactGroup`, `@venizia/ignis-boot/auto`) carries its classes only once artifacts are registered: its category fields are typed `never`, and reading one throws, so a function that walks the input must pass an entry with `isArtifactGroup: true` through untouched. A conditional entry registers its `index` only when `when` answers true; a false answer drops the whole subtree. Use it for the run-mode gate: `{ when: () => runMode === 'server', index: { controllers: GeneratedArtifacts.controllers } }` keeps a worker's routes out of the container. The field names are the const class `ArtifactIndexFields` (`CONFIGURATIONS`, `DATA_SOURCES`, `COMPONENTS`, `REPOSITORIES`, `SERVICES`, `CONTROLLERS`, with `SCHEME_SET` and `isValid`); `registerArtifacts` reads the index through it, never through a string literal. Field order is registration order; `custom` comes after `services`, before `controllers`. `ArtifactGroup.pick({ group, categories })` takes `custom` as one category: a slice keeps every custom type or none.
+`IApplicationConfigs.artifacts?: TArtifactIndexInput` - one index, a conditional entry, a group, or arrays of them nested to any depth. A group (`ArtifactGroup` from `@venizia/ignis-kernel`, the default export of `@venizia/ignis-boot/auto`) carries its classes only once artifacts are registered: its category fields are typed `never`, and reading one throws, so a function that walks the input must pass an entry with `isArtifactGroup: true` through untouched. A conditional entry registers its `index` only when `when` returns true; a false result drops the whole subtree. Use it for the run-mode gate: `{ when: () => runMode === 'server', index: ArtifactGroup.pick({ group: AutoArtifacts, categories: ['controllers'] }) }` keeps a worker's routes out of the container. The field names are the const class `ArtifactIndexFields` (`CONFIGURATIONS`, `DATA_SOURCES`, `COMPONENTS`, `REPOSITORIES`, `SERVICES`, `CONTROLLERS`, with `SCHEME_SET` and `isValid`); `registerArtifacts` reads the index through it, never through a string literal. Field order is registration order; `custom` comes after `services`, before `controllers`. `ArtifactGroup.pick({ group, categories })` takes `custom` as one category: a slice keeps every custom type or none.
 
 ```typescript
 artifacts: [InventoryArtifacts, AutoArtifacts, { components: [HealthCheckComponent] }],
@@ -324,7 +324,7 @@ class ArtifactGroup implements IArtifactGroup {
 
 `define` looks under the defining package's `src` and records the defining module (`site`) from the call stack.
 
-`application` needs `@venizia/ignis-boot/auto` imported once in the process (the resolver) when it runs from source. It picks an application's own artifacts by its call site, so several applications loaded into one process each get their own. `ignore` leaves out the classes under its globs, relative to `src` (the patterns `ignis-artifacts --ignore` takes); the build plugin reads them from the call, so they must be string literals. The build plugin inlines it like `define`.
+`application` needs `@venizia/ignis-boot/auto` imported once in the process (the resolver) when it runs from source. It picks an application's own artifacts by its call site, so several applications loaded into one process each get their own. `ignore` leaves out the classes under its globs, relative to `src`; the build plugin reads them from the call, so they must be string literals. The build plugin inlines it like `define`.
 
 `pick` resolves when artifacts are registered, and an empty slice is not an error. Use it in a function that splits `configs.artifacts` by run mode. Its source group is a borrowed one or `AutoArtifacts`.
 
@@ -342,10 +342,10 @@ The default export is the application's own index as a group (`AutoArtifactGroup
 ```typescript
 class IgnisArtifactsPlugin {
   static readonly VIRTUAL: 'ignis:artifacts';
-  static create(opts?: { root?: string }): BunPlugin; // for Bun.build
+  static create(opts?: { root?: string; entry?: string; isRuntime?: boolean; lazyIndex?: boolean }): BunPlugin; // for Bun.build
   static registerRuntime(opts?: { root?: string }): Promise<void>; // once per process
   static defaultRoot(opts?: { from?: string }): string; // nearest package.json directory + src
-  static render(opts: { root: string }): string; // the index as module source, absolute imports
+  static render(opts: { root: string; entry?: string }): string; // the index as module source, absolute imports
 }
 ```
 
@@ -370,7 +370,7 @@ All six registration methods share one private `registerArtifact()`. It resolves
 
 A class registered by hand before this call keeps its earlier position in the binding map; the later registration overwrites the binding unless `allowOverride: false`, or [`bootChecks.binding.allowOverride: false`](#bootchecks), makes it throw.
 
-The step binds and constructs nothing. Configurations are constructed at `registerConfigurations`, datasources at `registerDataSources` and components at `registerComponents`, all after `preConfigure()`; repositories and services are constructed on their first `get` (or at `verifyBindings` when `doVerify` is on). A subclass without its own decorator inherits the repository metadata (`model`, `dataSource`, read through the prototype chain) but not the artifact metadata (`binding`, `scope`, `order`, `when`, `allowOverride`, read as own metadata), so the generator does not list it. Decorate the subclass with a bare `@repository()` - it inherits `model`, `dataSource` and `operationScope` from the nearest decorated parent and registers under its own name - or name it in the index by hand.
+The step binds and constructs nothing. Configurations are constructed at `registerConfigurations`, datasources at `registerDataSources` and components at `registerComponents`, all after `preConfigure()`; repositories and services are constructed on their first `get` (or at `verifyBindings` when `doVerify` is on). A subclass without its own decorator inherits the repository metadata (`model`, `dataSource`, read through the prototype chain) but not the artifact metadata (`binding`, `scope`, `order`, `when`, `allowOverride`, read as own metadata), so the scanner does not list it. Decorate the subclass with a bare `@repository()` - it inherits `model`, `dataSource` and `operationScope` from the nearest decorated parent and registers under its own name - or name it in the index by hand.
 
 ## `registerConfiguredArtifacts`
 
@@ -508,7 +508,7 @@ code - read the list, do not automate a deletion from it.
 
 `@venizia/ignis-boot` reads the source with `oxc-parser`, needs no `typescript`, and runs under Bun. `AutoArtifacts` and the build plugins run the scan; there is no command to run.
 
-The scan skips `**/__tests__/**`, `**/*.test.ts`, `**/*.spec.ts` and `**/generated/**`. A decorated class that is skipped (abstract, not a named export, or a decorator the scan cannot read) is named in a warning on every start. `ArtifactGroup.application({ ignore })` leaves classes out by glob, relative to the package `src`.
+The scan skips `**/__tests__/**`, `**/*.test.{ts,tsx}`, `**/*.spec.{ts,tsx}` and `**/generated/**`. A decorated class that is skipped (abstract, not a named export, a decorator the scan cannot read, or an `@injectable` type that is not a literal) is named in a warning on every start; a class left out by an `ignore` glob is not warned about. `ArtifactGroup.application({ ignore })` leaves classes out by glob, relative to the package `src`.
 
 ### Detection rules
 
@@ -553,7 +553,7 @@ interface IScannedArtifact {
 
 class ArtifactScanner {
   static getInstance(): ArtifactScanner;
-  scan(opts: { root: string; ignore?: string[]; sourceModules?: string[] }): IScannedArtifact[];
+  scan(opts: { root: string; ignore?: string[]; sourceModules?: string[]; followReexports?: boolean }): IScannedArtifact[];
 }
 
 class ArtifactIndexEmitter {
@@ -635,6 +635,8 @@ The deprecated runtime boot API is fully removed - see the
 | `ControllerBooter`, `ServiceBooter`, `RepositoryBooter`, `DatasourceBooter` | Removed from `@venizia/ignis-boot` |
 | `discoverFiles()`, `loadClasses()`, `isClass()` | Removed from `@venizia/ignis-boot` |
 | `TMixinOpts.args` | Removed; `TMixinOpts` is `{ binding?, allowOverride?, options? }` |
+| The `ignis-artifacts` command, `ArtifactIndexGenerator`, `IGenerateOptions` | Removed from `@venizia/ignis-boot` in 0.5.1; use `AutoArtifacts` |
+| `ArtifactIndexEmitter.renderCommand`, `renderHeader` and the `command` option of `render` | Removed |
 
 ## See Also
 

@@ -60,7 +60,7 @@ How the pieces fit.
 
 - [DI container](/architecture/di-container.md) - bindings, scopes, injection rules
 - [Application lifecycle](/architecture/application-lifecycle.md) - the startup sequence
-- [Artifact registration](/architecture/boot-lifecycle.md) - stereotype -> generated index -> configs.artifacts -> registerArtifacts step
+- [Artifact registration](/architecture/boot-lifecycle.md) - stereotype -> artifact index -> configs.artifacts -> registerArtifacts step
 - [Component model](/architecture/component-model.md) - what a component is and how it wires
 - [Server info component](/architecture/server-info.md) - the public server-time route and the rule that keeps it safe to publish
 - [Controller system](/architecture/controller-system.md) - the route APIs over Hono
