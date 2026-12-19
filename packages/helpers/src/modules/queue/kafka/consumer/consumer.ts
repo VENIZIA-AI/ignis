@@ -2,6 +2,7 @@ import { DurationMultipliers, type IDuration } from '#src/common/constants/durat
 import { SizeMultipliers } from '#src/common/constants/size';
 import { getError } from '#src/modules/error/index';
 import { Parser } from '#src/modules/parser/index';
+import { HTTP } from '#src/common/constants/index';
 import { Execution, ExecutionFrames } from '#src/modules/execution/index';
 import type {
   ConsumerGroupJoinPayload,
@@ -228,6 +229,14 @@ export class KafkaConsumerHelper<
       mode: opts.mode ?? KafkaDefaults.CONSUME_MODE,
       fallbackMode: opts.fallbackMode ?? KafkaDefaults.CONSUME_FALLBACK_MODE,
     });
+
+    // Closed while the first consume() was in flight: no loop starts on a closed consumer.
+    if (!this.consumeStartOptions) {
+      await this.discardLateStream({ stream: result });
+
+      return;
+    }
+
     this.stream = result;
 
     // Successful consume() means we're freshly joined to the group; clear any stale-session flag set during initial broker negotiation (e.g. a transient BROKER_DISCONNECT during bootstrap).
@@ -304,20 +313,54 @@ export class KafkaConsumerHelper<
     return this.client.close(true);
   }
 
+  /** The client close, bounded by `shutdownTimeout`: a client that is still dialing a broker that never answers would otherwise hold `close()` for the driver's own connect timeout. Only the timeout is logged; a failure of the close itself still rejects. */
+  private async closeClientWithinTimeout(): Promise<void> {
+    try {
+      await this.gracefulCloseClient();
+    } catch (error) {
+      if (
+        !(
+          error instanceof Error &&
+          'statusCode' in error &&
+          error.statusCode === HTTP.ResultCodes.RS_5.GatewayTimeout
+        )
+      ) {
+        throw error;
+      }
+
+      this.logger.warn(
+        '[close] Client close timed out, the driver finishes it in the background | Error: %s',
+        error.message,
+      );
+    }
+  }
+
+  /**
+   * Graceful: at most one `shutdownTimeout` to end the stream, the consume loop and the client; only if that runs out, at most
+   * one more to force the client closed. Force: the client close, which closes its streams, waits at most one `shutdownTimeout`;
+   * it does not wait for the consume loop or for a `consume()` call still in flight.
+   */
   async close(opts?: { isForce?: boolean }): Promise<void> {
     const force = opts?.isForce ?? false;
 
     this.stopLagMonitoring();
-    await this.closeStream();
 
     if (force) {
-      await this.closeClient();
+      await this.closeStream({ isForce: true });
+      await this.closeClientWithinTimeout();
     } else {
       try {
-        await this.gracefulCloseClient();
+        await Execution.withTimeout({
+          call: async () => {
+            await this.closeStream({ isForce: false });
+            await this.closeClient();
+          },
+          timeout: this.shutdownTimeout,
+          message: '[close] Shutdown timed out',
+        });
       } catch (error) {
         this.logger.warn('[close] Graceful shutdown timed out, forcing close | Error: %s', error);
-        await this.closeClient();
+        await this.closeClientWithinTimeout();
       }
     }
 
@@ -425,7 +468,7 @@ export class KafkaConsumerHelper<
 
   /** Silent only while the consume loop is alive AND the erroring stream is the one it drains - the iterator then reports the same error once. A dead or replaced stream, or pull mode, reports here. */
   protected reportStreamError(opts: { error: Error; scope: string; stream: unknown }): void {
-    if (this.consumeLoop && this.stream === opts.stream) {
+    if (!this.consumeStartOptions || (this.consumeLoop && this.stream === opts.stream)) {
       return;
     }
 
@@ -462,19 +505,23 @@ export class KafkaConsumerHelper<
         normalizedError.message,
         this.consumeStartOptions?.topics,
       );
-      QueueHook.invoke({
-        logger: this.logger,
-        scope: 'drainStream',
-        execution: () => {
-          return ExecutionFrames.root({
-            task: () => {
-              return this.onStreamError
-                ? this.onStreamError({ error: normalizedError })
-                : opts.errorHandler?.({ error: normalizedError });
-            },
-          });
-        },
-      });
+
+      // After close() the error is only logged: nobody is left to hear the hook.
+      if (this.consumeStartOptions) {
+        QueueHook.invoke({
+          logger: this.logger,
+          scope: 'drainStream',
+          execution: () => {
+            return ExecutionFrames.root({
+              task: () => {
+                return this.onStreamError
+                  ? this.onStreamError({ error: normalizedError })
+                  : opts.errorHandler?.({ error: normalizedError });
+              },
+            });
+          },
+        });
+      }
     }
 
     this.destroyDeadStream();
@@ -528,22 +575,15 @@ export class KafkaConsumerHelper<
           normalizedError.message,
           this.consumeStartOptions?.topics,
         );
-        QueueHook.invoke({
-          logger: this.logger,
-          scope: 'attemptReconnect',
-          execution: () => {
-            return ExecutionFrames.root({
-              task: () => {
-                return this.onReconnectError
-                  ? this.onReconnectError({ error: normalizedError, attempt, maxAttempts })
-                  : errorHandler?.({ error: normalizedError });
-              },
-            });
-          },
-        });
+        this.reportReconnectError({ error: normalizedError, attempt, maxAttempts, errorHandler });
 
         return;
       }
+    }
+
+    // Shut down during the rebuild: nothing is left to reconnect.
+    if (!this.consumeStartOptions) {
+      return;
     }
 
     try {
@@ -552,6 +592,13 @@ export class KafkaConsumerHelper<
         mode: this.consumeStartOptions.mode ?? KafkaDefaults.CONSUME_MODE,
         fallbackMode: this.consumeStartOptions.fallbackMode ?? KafkaDefaults.CONSUME_FALLBACK_MODE,
       });
+
+      if (!this.consumeStartOptions) {
+        await this.discardLateStream({ stream: result });
+
+        return;
+      }
+
       this.stream = result;
 
       // Always attached, hook or not, like the listener in start(): a stream 'error' with ZERO listeners is rethrown by EventEmitter and takes the process down.
@@ -583,20 +630,55 @@ export class KafkaConsumerHelper<
         this.consumeStartOptions?.topics,
         this.getConnectedBrokerCount(),
       );
-      QueueHook.invoke({
-        logger: this.logger,
-        scope: 'attemptReconnect',
-        execution: () => {
-          return ExecutionFrames.root({
-            task: () => {
-              return this.onReconnectError
-                ? this.onReconnectError({ error: normalizedError, attempt, maxAttempts })
-                : errorHandler?.({ error: normalizedError });
-            },
-          });
-        },
-      });
+      this.reportReconnectError({ error: normalizedError, attempt, maxAttempts, errorHandler });
     }
+  }
+
+  /** A stream `consume()` handed over after `close()`: nobody owns it, so it is closed here. The error listener goes on first, because the driver's `close()` of an already ended stream attaches none and a late failure would take the process down. */
+  private async discardLateStream(opts: {
+    stream: MessagesStream<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
+  }): Promise<void> {
+    const { stream } = opts;
+    stream.on(KafkaClientEvents.STREAM_ERROR, (error: Error) => {
+      this.logger.warn('[discardLateStream] Late stream error: %s', error.message);
+    });
+
+    try {
+      await stream.close();
+    } catch (error) {
+      this.logger.warn(
+        '[discardLateStream] Error closing late stream: %s',
+        Parser.toError({ error }).message,
+      );
+    }
+  }
+
+  /** Tells the user's hook that a reconnect failed. After `close()` nobody is left to tell: the log line is the report. */
+  private reportReconnectError(opts: {
+    error: Error;
+    attempt: number;
+    maxAttempts: number;
+    errorHandler?: TKafkaMessageErrorCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
+  }): void {
+    const { error, attempt, maxAttempts, errorHandler } = opts;
+
+    if (!this.consumeStartOptions) {
+      return;
+    }
+
+    QueueHook.invoke({
+      logger: this.logger,
+      scope: 'attemptReconnect',
+      execution: () => {
+        return ExecutionFrames.root({
+          task: () => {
+            return this.onReconnectError
+              ? this.onReconnectError({ error, attempt, maxAttempts })
+              : errorHandler?.({ error });
+          },
+        });
+      },
+    });
   }
 
   protected async rebuildClient(): Promise<void> {
@@ -670,19 +752,35 @@ export class KafkaConsumerHelper<
     this.stream = null;
   }
 
-  protected async closeStream(): Promise<void> {
+  /** Ends the stream and the loop. Graceful waits for the loop; force does not. The loop's late end is caught either way. */
+  protected async closeStream(opts: { isForce: boolean }): Promise<void> {
     const stream = this.stream;
+    const loop = this.consumeLoop;
     this.stream = null;
     this.consumeStartOptions = null;
+    this.consumeLoop = null;
 
+    const ended = loop?.catch((error) => {
+      this.logger.warn(
+        '[closeStream] Consume loop ended with an error | Error: %s',
+        Parser.toError({ error }).message,
+      );
+    });
+
+    // Force leaves the stream to `client.close(true)`, which closes every stream of the client once: a second `stream.close()` here
+    // would take the driver's "already closing" path and shut the connections before pending offsets are committed.
+    if (opts.isForce) {
+      return;
+    }
+
+    // `close()` commits pending offsets and ends the iteration without an error, so no hook reports it.
     try {
       await stream?.close();
     } catch (error) {
       this.logger.warn('[closeStream] Error closing stream: %s', Parser.toError({ error }).message);
     }
 
-    await this.consumeLoop;
-    this.consumeLoop = null;
+    await ended;
   }
 
   protected override unconfigureBrokerEvents(): void {

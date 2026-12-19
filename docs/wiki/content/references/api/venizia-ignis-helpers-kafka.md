@@ -445,6 +445,13 @@ export declare class KafkaConsumerHelper<KeyType = string, ValueType = string, H
     }): void;
     stopLagMonitoring(): void;
     protected closeClient(): Promise<void>;
+    /** The client close, bounded by `shutdownTimeout`: a client that is still dialing a broker that never answers would otherwise hold `close()` for the driver's own connect timeout. Only the timeout is logged; a failure of the close itself still rejects. */
+    private closeClientWithinTimeout;
+    /**
+     * Graceful: at most one `shutdownTimeout` to end the stream, the consume loop and the client; only if that runs out, at most
+     * one more to force the client closed. Force: the client close, which closes its streams, waits at most one `shutdownTimeout`;
+     * it does not wait for the consume loop or for a `consume()` call still in flight.
+     */
     close(opts?: {
         isForce?: boolean;
     }): Promise<void>;
@@ -475,6 +482,10 @@ export declare class KafkaConsumerHelper<KeyType = string, ValueType = string, H
         delay: IDuration;
         errorHandler?: TKafkaMessageErrorCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
     }): Promise<void>;
+    /** A stream `consume()` handed over after `close()`: nobody owns it, so it is closed here. The error listener goes on first, because the driver's `close()` of an already ended stream attaches none and a late failure would take the process down. */
+    private discardLateStream;
+    /** Tells the user's hook that a reconnect failed. After `close()` nobody is left to tell: the log line is the report. */
+    private reportReconnectError;
     protected rebuildClient(): Promise<void>;
     /** Force-closes the client a rebuild replaced, and rejects when that takes longer than `shutdownTimeout`. */
     protected closeOldClient(opts: {
@@ -482,7 +493,10 @@ export declare class KafkaConsumerHelper<KeyType = string, ValueType = string, H
     }): Promise<void>;
     protected handleAllBrokersDown(reason: TKafkaBrokersDownReason): void;
     protected destroyDeadStream(): void;
-    protected closeStream(): Promise<void>;
+    /** Ends the stream and the loop. Graceful waits for the loop; force does not. The loop's late end is caught either way. */
+    protected closeStream(opts: {
+        isForce: boolean;
+    }): Promise<void>;
     protected unconfigureBrokerEvents(): void;
     protected configureBrokerEvents(): void;
 }

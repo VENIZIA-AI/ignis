@@ -60,7 +60,7 @@ Plus the shared [Connection & Authentication](./producer#connection-authenticati
 | `metadataMaxAge` | `IDuration` | `{ value: 5, unit: DurationUnits.MINUTE }` | Metadata cache TTL |
 | `groupProtocol` | `'classic' \| 'consumer'` | `'classic'` | Consumer group protocol. `'consumer'` = KIP-848 (Kafka 3.7+) |
 | `groupInstanceId` | `string` | - | Static group membership ID - prevents rebalance on restart |
-| `shutdownTimeout` | `IDuration` | `{ value: 30, unit: DurationUnits.SECOND }` | Graceful shutdown timeout. Positive, at most `2147483647` milliseconds |
+| `shutdownTimeout` | `IDuration` | `{ value: 30, unit: DurationUnits.SECOND }` | How long `close()` waits for each stage. Graceful: up to one `shutdownTimeout` to end the stream, the consume loop and the client, then up to one more to force the client closed. Forced: up to one `shutdownTimeout` for the client. Positive, at most `2147483647` milliseconds |
 | `registry` | `SchemaRegistry` | - | Schema registry for auto deser |
 
 ### Lifecycle Callbacks
