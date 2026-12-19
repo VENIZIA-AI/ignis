@@ -164,15 +164,24 @@ useEffect(() => {
 
 ## Turning the rules on
 
-The rules are in the base preset, so pointing `lint.toml` at it turns them on:
+The rules are in the base preset, so a project whose `lint.toml` points `config` at its `.configs/linters/oxlint.config.ts` already has them on:
+
+```ts
+// .configs/linters/oxlint.config.ts
+import { BaseLintConfig } from '@venizia/dev-configs/linters';
+
+export default BaseLintConfig.create();
+```
+
+`lint.toml` points `config` at it:
 
 ```toml
 # .configs/linters/lint.toml
 [lint]
-config = "node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts"
+config = ".configs/linters/oxlint.config.ts"
 ```
 
-A React project points `config` at `linters/react/oxlint.config.ts` instead: it carries the six async rules and the two hook rules (`@venizia/no-async-hook-callback`, `@venizia/effect-cleanup-consistency`).
+A React project exports `ReactLintConfig.create()` instead: it carries the six async rules and the two hook rules (`@venizia/no-async-hook-callback`, `@venizia/effect-cleanup-consistency`).
 
 To fix an existing codebase, run the codemod. It applies the safe fixes of `no-inline-await`, `no-return-await`, `no-await-new-chain` and `no-await-promise-chain`, and lists the rest with file, line and rule, including every silent catch, which it never fixes:
 

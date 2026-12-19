@@ -196,7 +196,14 @@ export class NativeBasePreset {
  * ```toml
  * # .configs/linters/lint.toml
  * [lint]
- * config = "node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts"
+ * config = ".configs/linters/oxlint.config.ts"
+ * ```
+ *
+ * ```ts
+ * // .configs/linters/oxlint.config.ts
+ * import { BaseLintConfig } from '@venizia/dev-configs/linters';
+ *
+ * export default BaseLintConfig.create();
  * ```
  *
  * `create` is for a project that adds a rule `lint.toml` cannot spell, or a plugin of its own. `jsPlugins`, `rules` and

@@ -25,7 +25,14 @@ type. A project that wants `||` on a number too sets the rule with its options, 
 ```toml
 # .configs/linters/lint.toml
 [lint]
-config = "node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts"
+config = ".configs/linters/oxlint.config.ts"
+```
+
+```ts
+// .configs/linters/oxlint.config.ts
+import { BaseLintConfig } from '@venizia/dev-configs/linters';
+
+export default BaseLintConfig.create();
 ```
 
 `create` is for a project that adds a rule `lint.toml` cannot spell, or a plugin of its own. `jsPlugins`, `rules` and
@@ -83,7 +90,14 @@ is relaxed. `ReactLintConfig` builds on this preset. Takes the same options as `
 ```toml
 # .configs/linters/lint.toml
 [lint]
-config = "node_modules/@venizia/dev-configs/linters/browser/oxlint.config.ts"
+config = ".configs/linters/oxlint.config.ts"
+```
+
+```ts
+// .configs/linters/oxlint.config.ts
+import { BrowserLintConfig } from '@venizia/dev-configs/linters';
+
+export default BrowserLintConfig.create();
 ```
 
 ```ts
@@ -1099,24 +1113,3 @@ export declare class PreferPromiseAllRule {
 ```
 
 Source: `packages/dev-configs/src/linters/house/prefer-promise-all.rule.ts`
-
-## `PreferSharedValueTypesRule`
-
-*class*
-
-`@venizia/prefer-shared-value-types`. A hand-written union that the framework already names uses the name
-(`@venizia/ignis-helpers/common`): `X | Promise<X>` is `TValueOrPromise<X>` (`void | Promise<void>` too), and
-`X | (() => X)` is `TValueOrResolver<X>`. A union with other members next to the pair (`X | Promise<X> | null`) is
-reported too. The declaration of a `TValueOr...` alias is not. `X | null | undefined` is `@venizia/prefer-tnullable`.
-
-```ts
-export declare class PreferSharedValueTypesRule {
-    static readonly NAME = "@venizia/prefer-shared-value-types";
-    static readonly RULE: ILintRule;
-    static build(opts?: {
-        severity?: TLintSeverity;
-    }): TLintRuleEntry;
-}
-```
-
-Source: `packages/dev-configs/src/linters/house/prefer-shared-value-types.rule.ts`
