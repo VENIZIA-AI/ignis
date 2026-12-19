@@ -14,6 +14,7 @@ Every codemod below is a dry run unless you pass `--write`, and `--check` exits 
 
 - Turns a string-literal union in an exported type alias, or in a property of an exported interface or object type, into a const class (it extends `ConstClass`) plus `TConstValue<typeof X>`, the shape the `@venizia/const-class-values` rule asks for. It also moves an existing class with a `SCHEME_SET` and a plain `isValid` onto `ConstClass` and rewrites `X.SCHEME_SET.has(v)` to `X.isValid(v)` and `[...X.SCHEME_SET]` to `X.values()`; any other use of `SCHEME_SET` on a moved class is listed for you to change.
 - It writes no comment of its own above the class.
+- `--import-from <module>` names where `TConstValue` is imported from (default `@venizia/ignis-helpers/common`). `--include-tests` also converts test files, which are skipped by default.
 - It proposes the class and member names and prints them; `--emit-map` writes them to a file you edit, `--map` applies your names.
 - `--write` needs a path or `--all` (the whole tree). The values stay the same, so no call site changes.
 - A union in a parameter, a return type or a generic is reported and left untouched.
@@ -50,7 +51,7 @@ Every codemod below is a dry run unless you pass `--write`, and `--check` exits 
 **`devz codemod async-context [paths...] [--write [--all] \| --check]`**
 
 - Removes `asyncContext: { enable }` and the comment above it from an application config (an object with another config key, under `config`, or typed `...ApplicationConfig`).
-- Lists, and leaves to you, any other `asyncContext` property, an override of `getDefaultAsyncContextEnabled` and a read of `configs.asyncContext`. `--check` exits 1 while one remains.
+- Lists, and leaves to you, any other `asyncContext` property, an override of `getDefaultAsyncContextEnabled` and a read of `configs.asyncContext`. `--check` exits 1 while one remains. There is no `--reverse`: a downgrade restores the files from git.
 
 **`devz codemod class-renames [paths...] [--write [--all] \| --check] [--reverse]`**
 
@@ -95,6 +96,7 @@ Every codemod below is a dry run unless you pass `--write`, and `--check` exits 
 - Rewrites the type arguments of `applicationEnvironment.get()` and `AppEnvs.get()` for the release where `get()` reads strings: `get<string>(key)` becomes `get(key)`, and `get<R, B>(key, { transform })` becomes `get<R>(key, { transform })`.
 - Any other type argument (`get<number>(key)`) was a cast the new `get()` refuses: it is listed as `manual` with its file and line and left alone. Use a `transform`.
 - `--write` needs a path, or `--all` for the whole tree, and refuses a file with local changes. `--check` exits 1 while a call would change or is manual. There is no `--reverse`: a downgrade restores the files from git.
+- `--numbers` also rewrites the number reads: `get<number>(key)` becomes `get(key, { transform: (raw) => Parser.toNumber({ input: raw }), defaultValue })` when the default is a number literal. Every other read gets an `orElse` too, which answers `undefined` for a missing value and throws `result.error` for a bad one. The old call returned the environment string typed as a number; the rewrite converts it, so an unset or bad value now differs. Every rewrite is listed as `numbers`.
 
 **`devz codemod lint-scripts [paths...] [--write [--all] \| --check]`**
 
@@ -124,20 +126,20 @@ Per `package.json`:
 - `--check` exits 1 while a file would change, and also while a name is listed: pass a listed name you keep to `--ignore` (and to the rule's `ignore`) to get exit 0.
 - It does not read your lint config: pass the rule's `ignore` names with `--ignore`. A schema declared in a test file is neither renamed nor listed, also with `ignoreTests: false`.
 
-**`devz codemod async-style [paths...] [--write | --check]`**
+**`devz codemod async-style [paths...] [--write [--all] | --check]`**
 
 - Applies the fixers of four house rules: `@venizia/no-inline-await`, `@venizia/no-return-await`, `@venizia/no-await-new-chain` and `@venizia/no-await-promise-chain`. It changes only what the fixers can change safely, and lists the rest with its file, line and rule.
-- Needs `eslint` and `typescript-eslint`. The rules are in [async style](../async-style).
+- `--write` needs a path or `--all`. It needs `eslint` and `typescript-eslint`. The rules are in [async style](../async-style).
 
 **`devz codemod any-aliases [paths...] [--strict] [--write [--all] | --check]`**
 
 - Replaces the `AnyType` and `AnyObject` aliases that the helpers and inversion releases deleted: `AnyType` becomes `any`, `AnyObject` becomes `Record<string | symbol | number, any>`. It reads imports from `@venizia/ignis`, `@venizia/ignis-helpers`, `@venizia/ignis-inversion`, `@venizia/ardor` and `@venizia/ardor-kernel`, under any local name, and drops an import left empty.
-- `--strict` writes `unknown` and `Record<string, unknown>` instead, for code that wants to stop using `any`. It surfaces errors `any` hid, and acts only on the alias names, so run it instead of the default run, one path at a time.
+- `--strict` writes `unknown` and `Record<string, unknown>` instead, for code that wants to stop using `any`. It surfaces errors `any` hid, and acts only on the alias names, so run it instead of the default run, one path at a time. There is no `--reverse`: a downgrade restores the files from git.
 
 **`devz codemod binding-keys [paths...] [--write [--all] | --check] [--import-from <module>]`**
 
 - Rewrites a raw binding key (`{ key: 'services.Mailer' }`, `{ key: { namespace, key } }`, a template literal) to a key made by `BindingKey.build`, in `bind`, `get`, `@inject` and `BindingKey.build({ key })` itself. The key string never changes.
-- `--import-from` names the module the `BindingKey` import comes from.
+- `--import-from` names the module the `BindingKey` import comes from. There is no `--reverse`.
 
 **`devz codemod function-to-arrow [paths...] [--write [--all] | --check | --dry-run]`**
 
