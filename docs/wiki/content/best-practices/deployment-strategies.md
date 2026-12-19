@@ -46,7 +46,7 @@ It returns Bun's `BuildOutput`, so you can read `logs` and `metafile`. A build w
 **Read this before you switch it on: optional peers.** IGNIS loads an optional peer (`ioredis` for Redis, `@platformatic/kafka`, `@connectrpc/connect` for gRPC) by name when it starts. A default binary and an AOT binary have no `node_modules`, so the load fails with a message that names both ways out:
 
 ```text
-[Modular.load] ioredis is not in this compiled binary, which has no node_modules to load it from | ... | Import 'ioredis' statically in the entrypoint and hand it over with Modular.register({ modules: { 'ioredis': <the import> } }), or, in an AOT build, set compile: { aot: true, aotAllowCodeFromDisk: true } and keep node_modules next to the binary
+[Modular.load] ioredis cannot be loaded in this compiled binary, resolved from /app | Error: ... | Import 'ioredis' statically in the entrypoint and hand it over with Modular.register({ modules: { 'ioredis': <the import> } }), or in an AOT build set compile: { aot: true, aotAllowCodeFromDisk: true } and keep node_modules, with the package in it, next to the binary
 ```
 
 The first way, which is the one to use, is to import the package yourself, so it is in the binary, and give it to `Modular` before the component starts (the entrypoint, ahead of `application.start()`). This Redis example was built with `aot: true` and run:
