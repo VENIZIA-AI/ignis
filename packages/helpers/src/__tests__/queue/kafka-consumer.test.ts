@@ -75,12 +75,24 @@ class FakeConsumerClient extends EventEmitter {
   readonly streams: FakeMessagesStream[] = [];
   readonly closeCalls: Array<{ isForce: boolean }> = [];
 
+  /** Settles on the first `consume()`: a test waits for the loop to reach this client as an event, not by sleeping. */
+  readonly firstConsume: Promise<void>;
+  private resolveFirstConsume: () => void = () => {};
+
   isConsumeFailing = false;
   lagMonitoringStarts = 0;
   lagMonitoringStops = 0;
 
+  constructor() {
+    super();
+    this.firstConsume = new Promise<void>((resolve) => {
+      this.resolveFirstConsume = resolve;
+    });
+  }
+
   async consume(opts: unknown): Promise<FakeMessagesStream> {
     this.consumeCalls.push(opts);
+    this.resolveFirstConsume();
 
     if (this.isConsumeFailing) {
       throw new Error('fake broker refused consume'); // raw driver error
@@ -117,10 +129,27 @@ class FakeConsumerClient extends EventEmitter {
   }
 }
 
+/** The fakes `FakeClientHelper` built, in order; `buildHelper` clears the one its constructor makes. */
+const builtClients: FakeConsumerClient[] = [];
+
+const builtListeners: Array<(client: FakeConsumerClient) => void> = [];
+
+/** Settles with the next fake `FakeClientHelper` builds: the rebuild as an event. */
+const nextBuiltClient = (): Promise<FakeConsumerClient> => {
+  return new Promise<FakeConsumerClient>((resolve) => {
+    builtListeners.push(resolve);
+  });
+};
+
 /** A reconnect that rebuilds the client gets another fake, never a real `Consumer`: a real one dials 127.0.0.1:9092 and `close()` waits for that dial, so a test that closes after the reconnect delay timed out on a slow machine. */
 class FakeClientHelper extends KafkaConsumerHelper {
   protected override buildClient(): ReturnType<KafkaConsumerHelper['getConsumer']> {
-    const holder: object = { replacement: new FakeConsumerClient() };
+    const replacement = new FakeConsumerClient();
+    builtClients.push(replacement);
+    builtListeners.splice(0).forEach((listener) => {
+      listener(replacement);
+    });
+    const holder: object = { replacement };
 
     return Reflect.get(holder, 'replacement');
   }
@@ -137,6 +166,8 @@ const buildHelper = (opts: {
     identifier: 'consumer-under-test',
     ...(opts.hooks ?? {}),
   });
+
+  builtClients.length = 0;
 
   // The Consumer is built inside the constructor; swapClient is the supported seam for replacing it (it is what the reconnect path itself uses), so the fake gets the exact production wiring.
   Reflect.apply(helper['swapClient'], helper, [opts.client]);
@@ -476,12 +507,19 @@ describe('KafkaConsumerHelper — lifecycle, hooks, shutdown', () => {
     client.emit('client:broker:connect', { broker: { host: 'a', port: 9092 } });
 
     const firstStream = client.streams[0];
+    const rebuilt = nextBuiltClient();
     client.emit('client:broker:disconnect', { broker: { host: 'a', port: 9092 } });
 
     expect(firstStream.destroyCount).toBeGreaterThanOrEqual(1);
 
-    await flush();
-    await helper.close(); // must resolve even though the loop is mid-reconnect
+    // The stale session makes the loop rebuild the client, then consume from the new one.
+    const replacement = await rebuilt;
+    await replacement.firstConsume;
+    await flush(); // only microtasks are left: the loop adopts the stream the fake just returned
+    expect(replacement.consumeCalls.length).toBe(1);
+    expect<unknown>(helper.getStream()).toBe(replacement.streams[0]);
+
+    await helper.close();
     expect(unhandledRejections).toEqual([]);
   });
 
