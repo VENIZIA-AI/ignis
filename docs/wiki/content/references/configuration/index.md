@@ -63,11 +63,15 @@ Use `AppEnvs.get()` instead of reading `process.env` directly so values stay in 
 
 ```text
 project/
-├── .env                 # Default (development)
-├── .env.local           # Local overrides (gitignored)
-├── .env.production      # Production values
+├── .env                 # Base defaults
+├── .env.local           # Local overrides (gitignored; ignored when NODE_ENV=test)
+├── .env.development     # Loaded when NODE_ENV is unset, dev, development, or staging
+├── .env.production      # Loaded when NODE_ENV=production
+├── .env.test            # Loaded when NODE_ENV=test
 └── .env.example         # Template (committed)
 ```
+
+Bun never reads `.env.dev` or `.env.staging` automatically; a staging server with no `.env.local` loads `.env.development`. See [Environment-Specific Files](./environment-variables#environment-specific-files) for the full loading rule and `bun --env-file=<file>`.
 
 ### Reject empty values at startup
 
@@ -108,8 +112,6 @@ A constant marked **no** in the last column is a naming convention for your own 
 | `APP_ENV_POSTGRES_USERNAME` | PostgreSQL username | no |
 | `APP_ENV_POSTGRES_PASSWORD` | PostgreSQL password | no |
 | `APP_ENV_POSTGRES_DATABASE` | PostgreSQL database name | no |
-
-The startup banner prints `PNT` when `APP_ENV_APPLICATION_NAME` is unset, while `Defaults.APPLICATION_NAME` defaults to `'APP'`.
 
 The logger reads additional `APP_ENV_LOGGER_*` variables that `EnvironmentKeys` does not declare. See [Logging Variables](./environment-variables#logging-variables).
 

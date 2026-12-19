@@ -43,7 +43,7 @@ Copy the starter template in [Complete `.env.example`](#complete-env-example) to
 
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |
-| `APP_ENV_APPLICATION_NAME` | No | `APP` (banner: `PNT`) | App name for logger prefix and banner |
+| `APP_ENV_APPLICATION_NAME` | No | `APP` | App name for logger prefix and banner |
 | `APP_ENV_APPLICATION_TIMEZONE` | No | `UTC` | Printed in the startup banner only |
 | `APP_ENV_APPLICATION_ROLES` | No | _(unset)_ | Convention for comma-separated roles |
 
@@ -200,8 +200,9 @@ openssl rand -base64 48  # Matches the JWSTokenService error hint
 ### Example
 
 ```bash
-APP_ENV_APPLICATION_SECRET=K8sX2mP9qR4tV7wZ1aD3fG6hJ9kL2nO5
-APP_ENV_JWT_SECRET=M3nB6vC9xZ2aS5dF8gH1jK4lP7oI0uYq
+# Generate values with: openssl rand -base64 48 (see above)
+APP_ENV_APPLICATION_SECRET=
+APP_ENV_JWT_SECRET=
 APP_ENV_JWT_EXPIRES_IN=86400
 ```
 
@@ -216,13 +217,13 @@ APP_ENV_JWT_EXPIRES_IN=86400
 
 ## Logging Variables
 
-For full logger behavior, transports, redaction rules, and formatting, see the [Logger reference](/extensions/helpers/logger/reference).
+For provider differences, read timing, and color rules, see [Logger debug and environment variables](/extensions/helpers/logger/reference/debug-and-env); for secret masking and string truncation, see [Redaction](/extensions/helpers/redaction/).
 
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |
 | `APP_ENV_LOGGER_FOLDER_PATH` | No | _(unset)_ | File log directory; file logging is OFF if unset |
 | `APP_ENV_LOGGER_FORMAT` | No | `text` (Winston) / `json` (Pino) | Log output format (`text` or `json`) |
-| `APP_ENV_LOGGER_LEVEL` | No | `debug` | Logger floor (`emerg`, `error`, `warn`, `info`, `debug`) |
+| `APP_ENV_LOGGER_LEVEL` | No | `debug` | Floor: `emerg`, `error`, `warn`, `info`, `debug`; Winston and Pino only (`ConsoleLogger` ignores it) |
 | `APP_ENV_LOGGER_INSPECT_DEPTH` | No | `5` | Object inspect depth for `%s` (non-negative int) |
 | `APP_ENV_LOGGER_DO_REDACT` | No | `true` | Secret redaction; only literal `false` disables it |
 | `APP_ENV_LOGGER_MAX_STRING_LENGTH` | No | `2048` | Max string length in log args (`0` disables cap) |
@@ -237,19 +238,6 @@ For full logger behavior, transports, redaction rules, and formatting, see the [
 | `APP_ENV_LOGGER_DGRAM_LABEL` | No | _(unset)_ | Label for UDP logs (Winston only) |
 | `APP_ENV_LOGGER_DGRAM_LEVELS` | No | _(unset)_ | Comma-separated UDP levels (Winston only) |
 | `APP_ENV_EXTRA_LOG_ENVS` | No | _(unset)_ | Extra `NODE_ENV` names allowed to log `debug` |
-
-Key details:
-
-- **`APP_ENV_LOGGER_FOLDER_PATH`:** When unset, the startup banner prints `LogPath: ./` and the server startup log prints the current working directory, even though file logging stays OFF.
-- **`APP_ENV_LOGGER_FORMAT`:** Winston defaults to `'text'`. Pino defaults to `'json'` (NDJSON to stdout) and only uses `pino-pretty` when set to `'text'`.
-- **`APP_ENV_LOGGER_LEVEL`:** Trimmed and lowercased. Unrecognized values warn to `console.warn` and fall back to `'debug'`.
-- **`APP_ENV_LOGGER_INSPECT_DEPTH`:** Unset, blank, invalid, or negative values fall back to `5`.
-- **`APP_ENV_LOGGER_DO_REDACT`:** Read per call. Only the exact literal `'false'` turns off key and string masking; other false words keep redaction ON. Structural projection and string capping stay active. Never disable it in production.
-- **`APP_ENV_LOGGER_MAX_STRING_LENGTH`:** Truncates long strings in log arguments while preserving total length. `stack`, `stacktrace`, and `stack_trace` are exempt. A blank value (`''` or whitespace) coerces to `0` and disables capping; unset, non-numeric, non-finite, or negative values fall back to `2048`.
-- **`APP_ENV_LOGGER_COLOR` and `NO_COLOR`:** Resolution checks `APP_ENV_LOGGER_COLOR` first, then `NO_COLOR`, then `Environment.current`. Unrecognized color values are ignored instead of throwing. When `NODE_ENV` is unset, `Environment.current` falls back to `'development'` and leaves color undecided (Winston defaults to `true`; `pino-pretty` detects TTY). Matching against `DEVELOPMENT_ENVS` is case-sensitive, so uppercase values such as `DEV` or `DEVELOPMENT` return `false`.
-- **`APP_ENV_LOGGER_FILE_FREQUENCY` and `APP_ENV_LOGGER_FILE_MAX_FILES`:** Pino maps `'1h'` to `'hourly'` and `'1d'`/`'24h'` to `'daily'` (other values warn and fall back to `'hourly'`), and converts `'<n>d'` to a file count based on frequency. Pino ignores `APP_ENV_LOGGER_FILE_DATE_PATTERN`.
-- **`APP_ENV_LOGGER_DGRAM_*`:** Winston enables UDP logging only when `host`, `port`, `label`, and non-empty `levels` are all present.
-- **`APP_ENV_EXTRA_LOG_ENVS`:** Comma-separated, trimmed environment names added to the default set allowed to emit `debug` logs when `DEBUG` is open. Matching against `NODE_ENV` is case-sensitive.
 
 ### Example
 
@@ -336,7 +324,7 @@ APP_ENV_MAIL_REFRESH_TOKEN=your-oauth2-refresh-token
 | `ALLOW_EMPTY_ENV_VALUE` | No | _(unset, allows empty)_ | Set a false word to reject empty `APP_ENV_*` values |
 | `RUN_MODE` | No | _(unset)_ | Printed in startup banner only |
 
-- **`DEBUG`:** Accepts namespace patterns shared with other libraries (such as `app:*`). Only a blank value or a false word (`false`, `0`, `no`, `off`, `n`, `disabled`) keeps `debug` lines off. Debug logging also requires `NODE_ENV` to be unset, in the recognized set, or listed in `APP_ENV_EXTRA_LOG_ENVS`. The first evaluation is cached for the process; later env changes have no effect unless `LoggerFactory.use({ level })` overrides it.
+- **`DEBUG`:** Accepts namespace patterns shared with other libraries (such as `app:*`). Only a blank value or a false word (`false`, `0`, `no`, `off`, `n`, `disabled`) keeps `debug` lines off. Debug logging also requires `NODE_ENV` to be unset, in the recognized set, or listed in `APP_ENV_EXTRA_LOG_ENVS`. The first evaluation is cached for the process; later env changes have no effect unless `LoggerFactory.use({ level })` overrides it. See [Debug logging behavior](/extensions/helpers/logger/reference/debug-and-env#debug-logging-behavior).
 - **`NODE_ENV`:** Recognized names (`COMMON_ENVS`), development names (`DEVELOPMENT_ENVS`), and `Environment.current` vs `Environment.ambient` are documented in the [Environment helper](/extensions/helpers/env/).
 - **Fail-closed security behavior.** Error sanitization (`AppErrorMiddleware`) and request body logging (`RequestSpyMiddleware`) read `Environment.ambient` and fail closed: unset, unrecognized, and non-development names stay sanitized.
 - **`ALLOW_EMPTY_ENV_VALUE`:** Parsed with [`Parser.toBoolean`](/references/utilities/parse). A non-boolean value stops boot. See [Validation](#validation).
@@ -368,22 +356,30 @@ See the [Secrets helper](/extensions/helpers/secrets/) for provider APIs, the [S
 
 ## Environment-Specific Files
 
-Create environment-specific `.env` files:
+Bun automatically loads `.env` files from the project root:
 
 ```text
 project/
-├── .env                 # Default (development)
-├── .env.local           # Local overrides (gitignored)
-├── .env.production      # Production values
-├── .env.test            # Test environment
+├── .env                 # Base defaults
+├── .env.local           # Local overrides (gitignored; ignored when NODE_ENV=test)
+├── .env.development     # Loaded when NODE_ENV is unset, dev, development, or staging
+├── .env.production      # Loaded when NODE_ENV=production
+├── .env.test            # Loaded when NODE_ENV=test
 └── .env.example         # Template for team (committed)
 ```
 
 ### Loading Priority
 
-1. `.env.local` (highest priority, gitignored)
-2. `.env.{NODE_ENV}` (for example `.env.production`)
-3. `.env` (default)
+Bun does not load `.env.{NODE_ENV}` arbitrarily (`.env.dev` and `.env.staging` are never read automatically). On Bun 1.5.0:
+
+1. `.env.local` (highest priority, gitignored; not read when `NODE_ENV=test`).
+2. Mode-specific file:
+   - `NODE_ENV` unset, `dev`, `development`, or `staging` loads `.env.development`.
+   - `NODE_ENV=production` loads `.env.production`.
+   - `NODE_ENV=test` loads `.env.test`.
+3. `.env` (base defaults).
+
+A staging server with no `.env.local` silently loads `.env.development`. Supply staging values from the host environment or pass `bun --env-file=<file>` explicitly.
 
 ## Custom Environment Prefix
 
@@ -479,4 +475,6 @@ APP_ENV_LOGGER_FOLDER_PATH=./logs
 - [Secrets & Vault Guide](/guides/core-concepts/secrets-vault): setup walkthrough for vault-backed secrets
 - [Secrets & Vault Reference](/references/base/secrets): boot hydration and lease rotation API
 - [DataSources Guide](/guides/core-concepts/persistent/datasources): wiring `APP_ENV_POSTGRES_*` into a DataSource
-- [Logger Reference](/extensions/helpers/logger/reference): `APP_ENV_LOGGER_*` behavior, transports, and redaction
+- [Logger Debug & Environment Variables](/extensions/helpers/logger/reference/debug-and-env): `DEBUG` gate, color rules, read timing, and `APP_ENV_LOGGER_*` behavior
+- [Redaction](/extensions/helpers/redaction/): secret masking (`APP_ENV_LOGGER_DO_REDACT`) and string truncation (`APP_ENV_LOGGER_MAX_STRING_LENGTH`)
+- [Logger Reference](/extensions/helpers/logger/reference): transports, formatting, and provider reference

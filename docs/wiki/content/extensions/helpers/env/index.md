@@ -38,7 +38,7 @@ const port = AppEnvs.get('APP_ENV_SERVER_PORT', { defaultValue: '3000' });
 
 ### Read a required variable
 
-Use `getRequired()` for a variable the app cannot run without. It throws an `ApplicationError` naming the key when the value is unset, empty, or whitespace-only.
+Use `getRequired()` for a variable the app cannot run without. It throws an `ApplicationError` with `[getRequired] <key> is not set` when the value is unset, empty, or whitespace-only.
 
 ```typescript
 import { AppEnvs, Parser } from '@venizia/ignis-helpers';
@@ -94,7 +94,7 @@ if (Environment.is({ name: Environment.STAGING })) {
 
 ### Use a custom prefix
 
-Set `APPLICATION_ENV_PREFIX` before the first import of `@venizia/ignis-helpers`. Blank or whitespace-only values fall back to `'APP_ENV'`.
+Set `APPLICATION_ENV_PREFIX` before the first import of `@venizia/ignis-helpers`; later changes have no effect. Blank or whitespace-only values fall back to `'APP_ENV'`.
 
 ```bash
 APPLICATION_ENV_PREFIX=MY_APP_ENV
@@ -118,7 +118,7 @@ const allKeys = AppEnvs.keys();
 | `get(key)` | `string \| undefined` | Returns the raw value unchanged, including `''` |
 | `get(key, { defaultValue })` | `string` | Returns `defaultValue` when the key is unset, empty, or blank |
 | `get(key, { transform, defaultValue? })` | `R` | Runs `transform(raw)`; falls back to `defaultValue` if blank or nullish |
-| `getRequired(key, opts?)` | `string \| R` | Throws if unset or blank, or if `transform` returns nullish |
+| `getRequired(key, opts?)` | `string \| R` | Reads a mandatory key; throws `ApplicationError` on failure |
 | `set(key, value)` | `void` | Writes one key directly, bypassing the prefix filter |
 | `merge({ envs })` | `void` | Writes multiple keys directly, bypassing the prefix filter |
 | `isDevelopment()` | `boolean` | Returns `true` only when `NODE_ENV` is literally `'development'` |
@@ -156,12 +156,10 @@ All ten values are in `Environment.COMMON_ENVS`, which matches the logger's debu
 > [!WARNING] A `transform` must throw for text it cannot parse
 > If `transform` returns `undefined` or `null` for invalid text, `get()` substitutes `defaultValue` instead of failing. With `Parser.toNumber`, an unset or blank variable takes `defaultValue` while invalid text throws.
 
-- **Blank-value rule.** When `defaultValue` is provided (not `undefined`), `APP_ENV_HOST=` and `APP_ENV_HOST=   ` return `defaultValue` without calling `transform`. Without `defaultValue`, `get()` returns `''` unchanged. `'0'` and `'false'` are valid values and never count as missing.
-- **Required-key errors.** `getRequired()` throws `[getRequired] <key> is not set` when unset or blank, and `[getRequired] <key> is not valid` when `transform` returns `null` or `undefined`.
-- **`isDevelopment()` vs `Environment.is()`.** `ApplicationEnvironment.isDevelopment()` checks `Environment.ambient === 'development'`. Both `'dev'` and an unset `NODE_ENV` return `false`, whereas `Environment.is({ name: Environment.DEVELOPMENT })` returns `true` when `NODE_ENV` is unset.
+- **Blank-value rule.** When `defaultValue` is provided (not `undefined`), empty or whitespace-only values (`APP_ENV_HOST=`, `APP_ENV_HOST=   `) skip `transform`. `'0'` and `'false'` are valid values and never count as missing.
+- **`isDevelopment()` vs `Environment.is()`.** `isDevelopment()` checks `Environment.ambient === 'development'`, so `'dev'` and an unset `NODE_ENV` return `false`. `Environment.is({ name: Environment.DEVELOPMENT })` returns `true` when `NODE_ENV` is unset.
 - **Interface scope.** `IApplicationEnvironment` declares `get`, `getRequired`, and `set` only. `merge`, `isDevelopment`, and `keys` exist on `ApplicationEnvironment`.
 - **Startup validation.** `BaseApplication` allows empty values by default. Set `ALLOW_EMPTY_ENV_VALUE` to a false word (such as `false` or `0`) to reject empty prefixed keys at startup. A non-boolean value stops boot. See [Application](/guides/core-concepts/application/).
-- **Singleton timing.** Changing `APPLICATION_ENV_PREFIX` after the first import of `@venizia/ignis-helpers` has no effect on `AppEnvs`.
 
 ## See also
 
