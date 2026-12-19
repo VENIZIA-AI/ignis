@@ -93,7 +93,7 @@ export class UserService extends BaseService {}
 
 Use `@inject({ key })` on each constructor parameter. Two equivalent forms:
 
-### The full key (concise)
+### The whole key as one string
 
 ```typescript
 constructor(
@@ -107,7 +107,7 @@ constructor(
 }
 ```
 
-### `BindingKey.build` (refactor-safe)
+### Namespace and class name (safe to rename)
 
 ```typescript
 import { BindingKey, BindingNamespaces } from '@venizia/ignis';
