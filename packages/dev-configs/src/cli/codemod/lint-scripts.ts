@@ -8,7 +8,7 @@ const USAGE = `Usage: devz codemod lint-scripts [paths...] [--write [--all] | --
 \`devz lint\` is gone: a package runs \`bun lint\` and \`bun fmt\` with the config files named in its scripts. In every
 package.json it rewrites "lint": "devz lint" (anything before \`devz lint\` stays, and so does a runner such as
 \`bunx\` or \`bun node_modules/.bin/\`, which is dropped) to "bun --config=<lint.toml> lint --no-script --max-warnings=0" (\`devz lint\` failed on a warning, and so does this), and
-"lint:fix": "devz lint --fix" to the same with --fix and without the warning flag, and adds "fmt": "bun --config=<fmt.toml> fmt --no-script"
+"lint:fix": "devz lint --fix" to the same with --fix --rule=arrow-body-style:off and without the warning flag, and adds "fmt": "bun --config=<fmt.toml> fmt --no-script"
 when the package has no fmt script. Every other script that still holds \`devz lint\` is listed by package and name.
 
 The config paths are relative to the package. A package with no .configs/linters/lint.toml gets one that points at
@@ -29,6 +29,9 @@ There is no --reverse: a downgrade restores the files from git.`;
 const RUNNER = '(?:bunx |bun x |bun (?:\\./)?node_modules/\\.bin/|(?:\\./)?node_modules/\\.bin/)?';
 
 const LINT_VALUE = new RegExp(`^(.*?)${RUNNER}devz lint$`);
+
+/** The fix run leaves `arrow-body-style` out: with an `oxlint.config.ts` Bun fixes it with a fixer that drops `as X` and `satisfies X`. `lint` still reports it. */
+const FIX_FLAGS = '--fix --rule=arrow-body-style:off';
 
 const FIX_VALUE = new RegExp(`^(.*?)${RUNNER}devz lint --fix$`);
 
@@ -170,7 +173,7 @@ export class LintScript {
       }
 
       if (fix !== null) {
-        next.set('lint:fix', `${fix[1]}${command} --fix`);
+        next.set('lint:fix', `${fix[1]}${command} ${FIX_FLAGS}`);
       }
 
       const fmtFile = LintScript.findUp({ directory, root, name: '.configs/formatters/fmt.toml' });
