@@ -32,18 +32,6 @@ RouterFactories.registerOpenAPI({
   },
 });
 
-/**
- * The one place an IGNIS route config becomes the type Hono registers. Takes the config without `authenticate` and
- * `authorize`: Hono would publish them in the OpenAPI document. The `Omit` does not enforce that, since a config
- * still holding them is assignable to it; the caller removes them.
- */
-const toHono = <RouteConfig extends IAuthRouteConfig>(opts: {
-  config: Omit<RouteConfig, 'authenticate' | 'authorize'>;
-}): RouteConfig & HonoRouteConfig => {
-  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- IAuthRouteConfig deliberately does not extend Hono's RouteConfig: comparing the two checks every zod type of every route
-  return opts.config as RouteConfig & HonoRouteConfig;
-};
-
 /** True for a route path carrying a path parameter, in either supported syntax: `/{id}` or `/:id`. */
 const hasPathParam = (opts: { path: string }): boolean => {
   return /\{[^}]+\}|:[^/]+/.test(opts.path);
@@ -236,40 +224,31 @@ export abstract class AbstractRESTController<
     const { restConfig, security, mws } = this.buildRouteMiddlewares(opts);
     const { tags = [] } = restConfig;
 
-    // `restConfig` is the config without `authenticate`/`authorize`, which stay out of the registered route and the OpenAPI document; the injected middleware, tags and security replace its own.
-    return createRoute(
-      toHono<RouteConfig>({
-        config: Object.assign({}, restConfig, {
-          middleware: mws,
-          tags: [...tags, this.scope],
-          security,
-        }),
-      }),
-    );
+    // `restConfig` is the config without `authenticate` and `authorize`, which stay out of the registered route and the OpenAPI document.
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the route is rebuilt from `restConfig` plus the added middleware, tags and security; TypeScript cannot see it is still the caller's type
+    const config = Object.assign({}, restConfig, {
+      middleware: mws,
+      tags: [...tags, this.scope],
+      security,
+    }) as RouteConfig;
+
+    return createRoute(config);
   }
 
   /** Like getRouteConfigs but adds HTML response schema for JSX rendering. */
   getJSXRouteConfigs<RouteConfig extends IAuthRouteConfig>(opts: {
     configs: RouteConfig;
   }): RouteConfig & HonoRouteConfig & { getRoutingPath(): string } {
-    const { restConfig, security, mws } = this.buildRouteMiddlewares(opts);
-    const { responses, tags = [] } = restConfig;
-
-    return createRoute(
-      toHono<RouteConfig>({
-        config: Object.assign({}, restConfig, {
-          middleware: mws,
-          responses: Object.assign(
-            {},
-            OpenAPIResponse.html({ description: 'HTML page' }),
-            responses,
-          ),
-          tags: [...tags, this.scope],
-          security,
-        }),
-      }),
+    const { configs } = opts;
+    const responses = Object.assign(
+      {},
+      OpenAPIResponse.html({ description: 'HTML page' }),
+      configs.responses,
     );
+
+    return this.getRouteConfigs({ configs: Object.assign({}, configs, { responses }) });
   }
+
   /** Override to register routes using bindRoute or defineRoute. */
   abstract binding(): TValueOrPromise<void>;
 

@@ -105,85 +105,16 @@ Source: `packages/kernel/src/auth/authorize/common/types/enforcer.ts`
 
 *interface*
 
-A route of an IGNIS controller: the OpenAPI operation, its request and responses, and the framework's
-`authenticate` and `authorize`. It is IGNIS's own type, not Hono's `RouteConfig`, so that checking a config never
-compares zod types structurally; the framework converts it where it registers the route.
+A route of an IGNIS controller: Hono's route config and the framework's `authenticate` and `authorize`.
 
 ```ts
-export interface IAuthRouteConfig {
-    method: TRouteMethod;
-    path: string;
-    summary?: string;
-    description?: string;
-    tags?: string[];
-    operationId?: string;
-    deprecated?: boolean;
-    security?: Array<Record<string, string[]>>;
-    /** Leaves the route out of the OpenAPI document. */
-    hide?: boolean;
-    externalDocs?: object;
-    servers?: object[];
-    parameters?: object[];
-    callbacks?: object;
-    middleware?: MiddlewareHandler | MiddlewareHandler[];
-    request?: {
-        params?: TRequestPartSchema;
-        query?: TRequestPartSchema;
-        cookies?: TRequestPartSchema;
-        /** A zod object, or a list of schemas; with a list, the headers have no single type to validate into. */
-        headers?: TRequestPartSchema | TRequestPartSchema[];
-        body?: {
-            content: Record<string, TRouteMediaType>;
-            description?: string;
-            required?: boolean;
-            [extension: `x-${string}`]: unknown;
-        };
-    };
-    responses: Record<string | number, TRouteResponse>;
-    [extension: `x-${string}`]: unknown;
+export interface IAuthRouteConfig extends HonoRouteConfig {
     authenticate?: {
         strategies?: TAuthStrategy[];
         mode?: TAuthMode;
     };
     authorize?: IAuthorizationSpec | IAuthorizationSpec[];
 }
-
-/** The methods a route is registered under. */
-type TRouteMethod = Exclude<TValueOf<typeof HTTP.Methods>, typeof HTTP.Methods.QUERY> | 'trace';
-
-/** A zod object schema of a request part. */
-type TRequestPartSchema = {
-    _zod: unknown;
-};
-
-/** One entry of a `content` map. */
-type TRouteMediaType = {
-    schema?: TRouteSchema;
-    example?: unknown;
-    examples?: unknown;
-    encoding?: unknown;
-    itemSchema?: unknown;
-    itemEncoding?: unknown;
-    prefixEncoding?: unknown;
-    [extension: `x-${string}`]: unknown;
-};
-
-/** A zod schema, read by its `_zod` member and never compared structurally, or a raw OpenAPI object. */
-type TRouteSchema = {
-    _zod: unknown;
-} | Record<string, unknown>;
-
-/** A response of a route, or a reference to one. */
-type TRouteResponse = {
-    description?: string;
-    summary?: string;
-    headers?: object;
-    links?: object;
-    content?: Record<string, TRouteMediaType>;
-    [extension: `x-${string}`]: unknown;
-} | {
-    $ref: string;
-};
 ```
 
 Source: `packages/kernel/src/controllers/common/types/route.ts`
@@ -1310,6 +1241,92 @@ export interface IModelAccessThroughSettings {
     resolve?: never;
     columns?: never;
     write?: never;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
+
+## `IModelAccessWriteSettings`
+
+*interface*
+
+What a restricted caller may write to the scope columns (`@model` settings.access.write).
+
+```ts
+export interface IModelAccessWriteSettings {
+    /**
+     * What a create, createAll or an update payload that names a scope column does when its value
+     * disagrees with the resolved scope. `reject` refuses the write and writes nothing - for
+     * `createAll` not even the valid rows. `assign` also fills a scope column that is ABSENT from a
+     * created row, when the scope is a single equality; a value that is present and disagrees is
+     * still refused.
+     *
+     * The scope's columns and allowed values are read from the resolved `where` (equality, `eq`, `inq`
+     * and arrays, `and`, and an `or` over one column). Any other shape cannot be checked, and the write
+     * is refused with its own message - never skipped. `ScopeFilters.UNRESTRICTED` bypasses the guard
+     * too, which is the deliberate way to write across scopes (system scope, an admin role).
+     *
+     * Not checked: an update that does not name the scope column (the row was already selected through
+     * the scoped `where`), and raw statements that bypass the repository.
+     *
+     * @default 'reject'
+     */
+    mode?: TScopeWriteGuard;
+    /**
+     * `true` lets a restricted caller write `null` to a scope column, or leave it out on create: the
+     * row has no owner and is shared. Without it, `null` is refused like any other value
+     * outside the scope, even when the resolved scope has a `null` branch (that branch lets the caller
+     * READ shared rows, a separate permission). Reads are scoped as before.
+     *
+     * @default false
+     */
+    sharedRows?: boolean;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
+
+## `IModelAuthorizeSettings`
+
+*interface*
+
+The `authorize` settings of a model.
+
+```ts
+export interface IModelAuthorizeSettings {
+    /** The authorization principal name (resource/subject) for this model. */
+    principal: string;
+    /** Extensible - consumers can add any extra authorization metadata. */
+    [extra: string | symbol]: unknown;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
+
+## `IModelMetadata`
+
+*interface*
+
+Metadata accepted by `@model`.
+
+```ts
+export interface IModelMetadata extends IArtifactRegistrationOptions {
+    /**
+     * `ModelTypes.ENTITY` is the only value.
+     *
+     * @default ModelTypes.ENTITY
+     */
+    type?: TModelType;
+    /**
+     * The key of the model in the registry, and the name of its entity. The SQL table name and schema are not named here: they
+     * are read from the entity's Drizzle table (`entry.table`).
+     *
+     * @default the class name
+     */
+    name?: string;
+    /** Migration marker for consumer tooling that reads the public registry. */
+    migration?: IModelMigrationSettings;
+    settings?: IModelSettings;
 }
 ```
 

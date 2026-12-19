@@ -338,7 +338,7 @@ Casts a route handler to Hono's OpenAPI handler type.
 
 ### `IAuthRouteConfig`
 
-A route of a controller: the OpenAPI operation, its request and responses, and the framework's `authenticate` and `authorize`. It is IGNIS's own type and does not extend Hono's `RouteConfig`, so that type checking a config never compares zod types structurally; the framework converts it where it registers the route. A member it does not name is a type error under `satisfies`.
+A route of a controller: the OpenAPI operation, its request and responses, and the framework's `authenticate` and `authorize`. It extends Hono's `RouteConfig`, so it takes every member Hono's type has. A member neither type names is a type error under `satisfies`.
 
 <!-- docs-code: off -->
 ```typescript
@@ -723,7 +723,7 @@ this.defineJSXRoute({
 
 ## `IAuthRouteConfig` Options
 
-The `configs` object is an `IAuthRouteConfig`, which follows an OpenAPI operation as `@hono/zod-openapi` takes it, without `requestBody` (write `request.body`) and without the `query` method.
+The `configs` object is an `IAuthRouteConfig`, which follows an OpenAPI operation as `@hono/zod-openapi` takes it, plus `authenticate` and `authorize`.
 
 | Property | Type | Description |
 | :--- | :--- | :--- |

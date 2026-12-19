@@ -573,15 +573,15 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `IModelAccessWriteSettings`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#imodelaccesswritesettings)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#imodelaccesswritesettings)
 
 ## `IModelAuthorizeSettings`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#imodelauthorizesettings)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#imodelauthorizesettings)
 
 ## `IModelMetadata`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#imodelmetadata)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#imodelmetadata)
 
 ## `IModelMigrationSettings`
 
@@ -813,11 +813,11 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `PersistableCRUDController`
 
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#persistablecrudcontroller)
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#persistablecrudcontroller)
 
 ## `post`
 
-*const* - [Declaration](/references/api/venizia-ignis-kernel--part-6#post)
+*const* - [Declaration](/references/api/venizia-ignis-kernel--part-5#post)
 
 ## `PostgresErrorCodes`
 
