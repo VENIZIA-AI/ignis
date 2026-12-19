@@ -21,6 +21,13 @@ Commands:
   codemod quantity-options [paths...]           move the duration and size options of IGNIS to { value, unit }, by type (dry run unless --write)
   codemod zod-schema-names [paths...]           rename the zod schema consts and inferred types @venizia/zod-schema-convention reports, with every reference (dry run unless --write)
   codemod lint-scripts [paths...]               rewrite the devz lint scripts of package.json files to bun lint and bun fmt, with each package's config paths (dry run unless --write)
+  codemod binding-keys [paths...]               wrap raw binding keys in BindingKey.build<T> (dry run unless --write)
+  codemod class-renames [paths...]              rename the exports IGNIS renamed, at the import and every use (dry run unless --write; --reverse to go back)
+  codemod execution-class [paths...]            rename PromiseUtility to Execution and its methods (dry run unless --write; --reverse to go back)
+  codemod execution-scope --map <file> [paths...] turn your own scope helpers into Execution.run (dry run unless --write)
+  codemod async-context [paths...]              remove asyncContext from an application config (dry run unless --write)
+  codemod function-to-arrow [paths...]          write a function declaration as a const arrow function (dry run unless --write)
+  codemod typed-route-context [paths...]        write route configs with satisfies and type the handlers with TContextOf (dry run unless --write)
 
 Run \`devz clean --help\` or \`devz codemod --help\` for a command's options.`;
 
