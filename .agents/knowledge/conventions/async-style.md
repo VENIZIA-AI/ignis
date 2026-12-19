@@ -103,7 +103,7 @@ TypeScript API (`strict`, `noImplicitAny`) for the annotated and the bare shapes
 is empty or gives back a constant (`() => null`, `() => undefined`, `() => ({})`, `() => []`, `() => {}`,
 `function () {}`), and a `catch` block that is empty, holds only a comment, or only returns or assigns a
 constant without reading the error. Handled: any call, a `throw`, a read of the error or of another variable.
-Report-only; the escape is an `eslint-disable-next-line` with a reason. Unlike ESLint `no-empty` it sees a
+Report-only; the escape is an `oxlint-disable-next-line` (or `eslint-disable-next-line`) with a reason. Unlike ESLint `no-empty` it sees a
 comment-only block and `.catch(() => null)`; both report `catch {}`. The chain fixer's output for a constant
 fallback is reported by it on purpose: the fix keeps behaviour, the person decides what to log.
 

@@ -53,11 +53,11 @@ const SHARED = 'common';
 const SHARED_DIR = 'libs';
 /** The first VULCAN that has `vulcan package add --shared` (`vulcan add --shared` before 0.5.0-7); the shared-variant step runs from the pinned version on. */
 const SHARED_MIN_VULCAN = '0.4.9-0';
-const LIB_SCRIPTS = ['clean', 'lint', 'lint:fix', 'test', 'typecheck'];
+const LIB_SCRIPTS = ['clean', 'fmt', 'lint', 'lint:fix', 'test', 'typecheck'];
 /** Exported while the app compiles; the stamp keeps 12 characters of a commit, so this is exactly 12. */
 const STAMP_COMMIT = 'c0ffee5e7123';
-/** The .ignore files every app and lib ships, comment lines only. */
-const IGNORE_FILES = ['.configs/lints/.ignore', '.configs/formatters/.ignore'];
+/** The lint and format files every app and lib ships. */
+const LINT_FILES = ['.configs/linters/lint.toml', '.configs/formatters/fmt.toml'];
 const BINARY = 'dist/bin';
 
 let stepNumber = 0;
@@ -256,7 +256,7 @@ const assertScaffold = (opts: { appDir: string }): void => {
     }
   }
 
-  assertIgnoreFiles({ dir: opts.appDir });
+  assertLintFiles({ dir: opts.appDir });
 
   if (!application.includes(`||= '${DEV_PORT}'`)) {
     throw new Error(`[preset-smoke] src/application.ts did not get the dev port ${DEV_PORT}`);
@@ -268,27 +268,63 @@ const assertScaffold = (opts: { appDir: string }): void => {
 };
 
 /** A lib is imported, never run: exports to src, ignis as a peer, and no app script. */
-/** The .ignore files exist and hold no active pattern, so they change nothing until someone adds one. */
-const assertIgnoreFiles = (opts: { dir: string }): void => {
-  for (const file of IGNORE_FILES) {
+/** The lint and format files exist; the shipped lint.toml sets no rule and skips only declaration files, and the shipped fmt.toml skips no path. */
+const assertLintFiles = (opts: { dir: string }): void => {
+  for (const file of LINT_FILES) {
     const path = join(opts.dir, file);
 
     if (!existsSync(path)) {
       throw new Error(`[preset-smoke] ${path} is missing`);
     }
+  }
 
-    const active = readFileSync(path, 'utf8')
-      .split('\n')
-      .filter((line) => line.trim() !== '' && !line.trim().startsWith('#'));
+  const lintToml = readFileSync(join(opts.dir, '.configs/linters/lint.toml'), 'utf8');
+  const fmtToml = readFileSync(join(opts.dir, '.configs/formatters/fmt.toml'), 'utf8');
 
-    if (active.length > 0) {
-      throw new Error(`[preset-smoke] ${path} ships an active pattern: ${active.join(', ')}`);
+  const ignoreLines = lintToml.split('\n').filter((line) => {
+    return line.startsWith('ignorePatterns');
+  });
+
+  if (
+    /^\[lint\./m.test(lintToml) ||
+    ignoreLines.join() !== 'ignorePatterns = ["**/*.d.ts"]' ||
+    /^ignorePatterns/m.test(fmtToml)
+  ) {
+    throw new Error(
+      `[preset-smoke] ${opts.dir} ships a lint rule, or an ignore pattern other than the declaration files`,
+    );
+  }
+};
+
+/** A bare `bun lint` runs the project's lint script, so the house rules apply with no flag: a planted violation of a `@venizia` rule (a native rule passes even when the house plugin does not load) must fail it. */
+const assertBareLintRunsHouseRules = async (opts: { dir: string }): Promise<void> => {
+  const planted = join(opts.dir, 'src', 'planted.ts');
+  writeFileSync(
+    planted,
+    "export const planted = (): never => {\n  throw new Error('planted');\n};\n",
+  );
+
+  try {
+    const result = Bun.spawnSync({
+      cmd: ['bun', 'lint'],
+      cwd: opts.dir,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    const output = `${result.stdout.toString()}${result.stderr.toString()}`;
+
+    if (result.exitCode === 0 || !/@venizia[/(]no-new-error/.test(output)) {
+      throw new Error(
+        `[preset-smoke] a bare bun lint did not report a planted @venizia/no-new-error | Output: ${output}`,
+      );
     }
+  } finally {
+    rmSync(planted, { force: true });
   }
 };
 
 const assertLibrary = (opts: { libDir: string }): void => {
-  assertIgnoreFiles({ dir: opts.libDir });
+  assertLintFiles({ dir: opts.libDir });
   const manifest = JSON.parse(readFileSync(join(opts.libDir, 'package.json'), 'utf8'));
   const scripts = Object.keys(manifest.scripts ?? {}).sort();
   const leftovers = findLeftoverTokens({ folder: opts.libDir });
@@ -667,6 +703,8 @@ const smoke = async (opts: { root: string; scratch: string }): Promise<void> => 
   for (const check of ['typecheck', 'lint', 'test']) {
     await run({ command: ['bun', 'run', check], cwd: appDir });
   }
+  await run({ command: ['bun', 'run', 'fmt', '--check'], cwd: appDir });
+  await assertBareLintRunsHouseRules({ dir: appDir });
   // Every value .env.example ships must load: bun reads .env on start.
   copyFileSync(join(appDir, '.env.example'), join(appDir, '.env'));
   await run({ command: ['bun', 'run', 'test'], cwd: appDir });
@@ -740,6 +778,7 @@ const smoke = async (opts: { root: string; scratch: string }): Promise<void> => 
   for (const check of ['typecheck', 'lint', 'test']) {
     await run({ command: ['bun', 'run', check], cwd: libDir });
   }
+  await run({ command: ['bun', 'run', 'fmt', '--check'], cwd: libDir });
   assertLibrary({ libDir });
 
   if (runsShared) {
@@ -768,6 +807,7 @@ const smoke = async (opts: { root: string; scratch: string }): Promise<void> => 
     for (const check of ['typecheck', 'lint', 'test']) {
       await run({ command: ['bun', 'run', check], cwd: sharedDir });
     }
+    await run({ command: ['bun', 'run', 'fmt', '--check'], cwd: sharedDir });
     assertSharedPackage({ sharedDir });
   }
 

@@ -45,7 +45,6 @@
       "docs/*"
     ],
     "catalog": {
-      "@stylistic/eslint-plugin": "^6.1.0",
       "@hono/zod-openapi": "^1.6.4",
       "@scalar/hono-api-reference": "^0.12.31",
       "@socket.io/redis-adapter": "^8.3.0",
@@ -74,8 +73,6 @@
       "postgres": "^4.3.0",
       "socket.io": "^4.8.4",
       "socket.io-client": "^4.8.4",
-      "oxlint": "1.97.0",
-      "oxlint-tsgolint": "7.0.2009",
       "typescript-eslint": "^8.75.0"
     }
   },
@@ -88,7 +85,7 @@
   "devDependencies": {
     "@types/bun": "catalog:",
     "@venizia/dev-configs": "workspace:*",
-    "@venizia/vulcan": "0.5.1-2",
+    "@venizia/vulcan": "0.5.1-5",
     "eslint": "catalog:",
     "typescript": "catalog:",
     "typescript-eslint": "catalog:"

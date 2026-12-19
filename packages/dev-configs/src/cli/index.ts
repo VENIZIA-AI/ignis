@@ -2,13 +2,11 @@
 import { CheckCommand } from './check';
 import { CleanCommand } from './clean';
 import { CodemodCommand } from './codemod';
-import { LintCommand } from './lint';
 import { CLIOutput } from '../common/cli-output';
 
 const USAGE = `Usage: devz <command> [options]
 
 Commands:
-  lint [--fix] [files]                          oxlint, ESLint and the formatter; --fix writes
   check purity --claims <file> [package] [--json]  probe every entry claimed browser-pure (needs a build)
   check module-cycles | split-report | catalog   shared repository gates; devz check --help lists their options
   clean                                         remove dist, node_modules/.cache and *.tsbuildinfo
@@ -22,6 +20,7 @@ Commands:
   codemod public-names [paths...]               rename ValueOf, ValueOrPromise, TConstructor and TAbstractConstructor and move the type guard functions to their class (dry run unless --write)
   codemod quantity-options [paths...]           move the duration and size options of IGNIS to { value, unit }, by type (dry run unless --write)
   codemod zod-schema-names [paths...]           rename the zod schema consts and inferred types @venizia/zod-schema-convention reports, with every reference (dry run unless --write)
+  codemod lint-scripts [paths...]               rewrite the devz lint scripts of package.json files to bun lint and bun fmt, with each package's config paths (dry run unless --write)
 
 Run \`devz clean --help\` or \`devz codemod --help\` for a command's options.`;
 
@@ -32,10 +31,6 @@ const main = async (opts: { argv: string[] }): Promise<number> => {
     CLIOutput.log(USAGE);
 
     return 0;
-  }
-
-  if (command === 'lint') {
-    return LintCommand.run({ root: process.cwd(), args });
   }
 
   if (command === 'check') {

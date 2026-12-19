@@ -10,7 +10,7 @@ import { join, resolve } from 'node:path';
  * - `tsconfig.build.json` sets `types: []`, which is what removes the `Bun` namespace, and
  *   `lib: ["ES2024", "WebWorker"]`, which is what supplies OPFS. Adding `types: ["bun"]` back to
  *   stop an editor complaining would silently undo it.
- * - `.configs/lints/eslint.config.mjs` restricts Node's host globals and the builtin module specifiers.
+ * - `.configs/linters/oxlint.config.ts` restricts Node's host globals and the builtin module specifiers.
  *   tsc cannot do this job: `ioredis` (reached through `@venizia/ignis-helpers/core`) and `casbin`
  *   (reached through `@venizia/ignis-kernel`) both carry `/// <reference types="node" />` in their
  *   published declarations, and a type-library reference from a `.d.ts` is unconditional - so
@@ -28,31 +28,27 @@ const PACKAGE_BIN = join(PACKAGE_ROOT, 'node_modules', '.bin');
 
 const TSC = join(PACKAGE_BIN, 'tsc');
 
-const ESLINT = join(PACKAGE_BIN, 'eslint');
-
-/** The package keeps its lint configs in `.configs/`, where ESLint does not look on its own. */
-const ESLINT_CONFIG = join(PACKAGE_ROOT, '.configs', 'lints', 'eslint.config.mjs');
+/** The package keeps its lint settings in `.configs/linters/lint.toml`, which `bun lint` reads only through `--config`. */
+const BUN_LINT = ['bun', '--config=.configs/linters/lint.toml', 'lint', '--no-script'];
 
 const PRODUCTION_TSCONFIG = join(PACKAGE_ROOT, '.configs', 'builders', 'tsconfig.build.json');
 
 /** Written and removed per probe. Untracked, so a crashed run leaves something visible, not silent. */
 const PROBE_CONFIG_NAME = 'tsconfig.browser-purity-probe.json';
 
-/** Paths ESLint's project service already knows, used as the identity for a `--stdin` lint. */
+/** The file name a `--stdin` lint takes its settings from. */
 const PRODUCTION_PATH = 'src/index.ts';
 
 const TEST_PATH = 'src/__tests__/envelope.test.ts';
 
+/** The rule ids as bun lint prints them in its JSON report. */
 const PURITY_RULES = new Set([
-  'no-restricted-globals',
-  'no-restricted-imports',
-  'no-restricted-syntax',
+  'eslint(no-restricted-globals)',
+  'eslint(no-restricted-imports)',
+  'eslint(no-restricted-syntax)',
 ]);
 
-/**
- * `tsconfig.json` configures JSX, so a production source may be a `.tsx` file. ESLint's project
- * service refuses a `--stdin-filename` that is not on disk, so this one case needs a real file.
- */
+/** `tsconfig.json` configures JSX, so a production source may be a `.tsx` file. */
 const TSX_PROBE_NAME = 'src/__browser-purity-probe__.tsx';
 
 const TIMEOUT_MS = 120_000;
@@ -61,13 +57,10 @@ const TIMEOUT_MS = 120_000;
  * `crypto.randomUUID` type-checks and lints clean - it is a real Web Crypto API, present in every
  * `lib.webworker` - but a browser exposes it only in a SECURE CONTEXT. On a plain-http LAN origin
  * or inside a WebView it is `undefined`, and the first line that calls it throws. No rule in
- * `.configs/lints/eslint.config.mjs` covers a conditionally-available API, and the two halves of the BFF
+ * `.configs/linters/oxlint.config.ts` covers a conditionally-available API, and the two halves of the BFF
  * channel already disagreed about this one once. `RequestIdGenerator` is what a production source
  * uses.
  */
-const RANDOM_UUID_MESSAGE =
-  'crypto.randomUUID is secure-context only - use RequestIdGenerator instead.';
-
 interface IProcessResult {
   exitCode: number;
   output: string;
@@ -130,64 +123,47 @@ const typeCheckProductionGraphWith = async ({
   }
 };
 
-const purityFindingsFrom = ({ output }: { output: string }): string[] => {
-  const results = JSON.parse(output) as {
-    messages: { ruleId: string | null; message: string }[];
+interface ILintReport {
+  diagnostics: {
+    message: string;
+    code: string;
+    filename: string;
+    labels: { span: { line: number } }[];
   }[];
+}
 
-  const messages = results[0]?.messages ?? [];
-  const fatal = messages.filter((message) => {
-    return message.ruleId === null;
-  });
+const reportFrom = ({ output }: { output: string }): ILintReport => {
+  const start = output.indexOf('{');
 
-  if (fatal.length > 0) {
-    throw new Error(`ESLint could not parse the probe: ${fatal[0]?.message}`);
+  if (start === -1) {
+    throw new Error(`bun lint printed no report: ${output}`);
   }
 
-  return messages
-    .filter((message) => {
-      return message.ruleId !== null && PURITY_RULES.has(message.ruleId);
+  return JSON.parse(output.slice(start)) as ILintReport;
+};
+
+const purityFindingsFrom = ({ output }: { output: string }): string[] => {
+  return reportFrom({ output })
+    .diagnostics.filter((diagnostic) => {
+      return PURITY_RULES.has(diagnostic.code);
     })
-    .map((message) => {
-      return `${message.ruleId}: ${message.message}`;
+    .map((diagnostic) => {
+      return `${diagnostic.code}: ${diagnostic.message}`;
     });
 };
 
 const lintAs = async ({ path, source }: { path: string; source: string }): Promise<string[]> => {
   const { output } = await run({
-    command: [ESLINT, '-c', ESLINT_CONFIG, '--stdin', '--stdin-filename', path, '--format', 'json'],
+    command: [...BUN_LINT, '--stdin', '--stdin-filename', path, '--format', 'json'],
     stdin: source,
   });
 
   return purityFindingsFrom({ output });
 };
 
-/** For the `.tsx` case only, which ESLint's project service will not accept over `--stdin`. */
-const lintRealFile = async ({
-  relativePath,
-  source,
-}: {
-  relativePath: string;
-  source: string;
-}): Promise<string[]> => {
-  const filePath = join(PACKAGE_ROOT, relativePath);
-  rmSync(filePath, { force: true });
-
-  try {
-    writeFileSync(filePath, source);
-    const { output } = await run({
-      command: [ESLINT, '-c', ESLINT_CONFIG, relativePath, '--format', 'json'],
-    });
-
-    return purityFindingsFrom({ output });
-  } finally {
-    rmSync(filePath, { force: true });
-  }
-};
-
 /**
- * Every impurity in one source, linted once. A separate ESLint spawn per case costs ~2s because the
- * project service reloads each time; the marker keeps the per-case granularity for free.
+ * Every impurity in one source, linted once. A separate lint run per case costs time on every
+ * start; the marker keeps the per-case granularity for free.
  *
  * `fs/promises` and `string_decoder` are here on purpose: they were both missing from the
  * hand-written builtin list this replaced, and only `n/prefer-node-protocol` was catching them.
@@ -235,7 +211,6 @@ const IMPURITY_MARKERS = [
 describe('browser purity is enforced at author time', () => {
   test('the toolchain this suite drives is present', () => {
     expect(existsSync(TSC)).toBe(true);
-    expect(existsSync(ESLINT)).toBe(true);
     expect(existsSync(PRODUCTION_TSCONFIG)).toBe(true);
   });
 
@@ -284,8 +259,8 @@ describe('browser purity is enforced at author time', () => {
   test(
     'the lint gate covers .tsx production sources, which this package configures JSX for',
     async () => {
-      const findings = await lintRealFile({
-        relativePath: TSX_PROBE_NAME,
+      const findings = await lintAs({
+        path: TSX_PROBE_NAME,
         source: "export const LeakedConfig = (): string => process.env.NODE_ENV ?? '';\n",
       });
 
@@ -304,7 +279,7 @@ describe('browser purity is enforced at author time', () => {
 
     for (const { label, marker } of IMPURITY_MARKERS) {
       test(`${label} in a production source`, () => {
-        // Joined, not `.some()`: a failure then prints every finding ESLint did report.
+        // Joined, not `.some()`: a failure then prints every finding bun lint did report.
         expect(findings.join('\n')).toContain(marker);
       });
     }
@@ -320,49 +295,22 @@ describe('browser purity is enforced at author time', () => {
   test(
     'no production source calls crypto.randomUUID, which browsers gate on a secure context',
     async () => {
-      // Driven through ESLint rather than a text search: the two files that document WHY the API is
+      // Driven through the lint rule rather than a text search: the two files that document WHY the API is
       // unusable name it in their prose, and a grep cannot tell a doc comment from a call site.
       const { output } = await run({
-        command: [
-          ESLINT,
-          '-c',
-          ESLINT_CONFIG,
-          'src',
-          '--ignore-pattern',
-          'src/__tests__/**',
-          '--rule',
-          JSON.stringify({
-            'no-restricted-syntax': [
-              'error',
-              {
-                selector: 'MemberExpression[property.name=randomUUID]',
-                message: RANDOM_UUID_MESSAGE,
-              },
-              {
-                selector: 'MemberExpression[property.value=randomUUID]',
-                message: RANDOM_UUID_MESSAGE,
-              },
-            ],
-          }),
-          '--format',
-          'json',
-        ],
+        command: [...BUN_LINT, '--ignore-pattern', 'src/__tests__/**', '--format', 'json', 'src'],
       });
 
-      const results = JSON.parse(output) as {
-        filePath: string;
-        messages: { message: string; line: number }[];
-      }[];
-
-      const offenders = results.flatMap((result) => {
-        return result.messages
-          .filter((message) => {
-            return message.message === RANDOM_UUID_MESSAGE;
-          })
-          .map((message) => {
-            return `${result.filePath}:${message.line}`;
-          });
-      });
+      const offenders = reportFrom({ output })
+        .diagnostics.filter((diagnostic) => {
+          return (
+            diagnostic.code === 'eslint(no-restricted-properties)' &&
+            diagnostic.message.includes('randomUUID')
+          );
+        })
+        .map((diagnostic) => {
+          return `${diagnostic.filename}:${diagnostic.labels[0]?.span.line}`;
+        });
 
       expect(offenders).toEqual([]);
     },

@@ -240,7 +240,7 @@ describe('VulcanPreset.build', () => {
     writeShared({ root: repository.root });
     writeText({
       root: repository.root,
-      path: 'presets/app/files/.configs/lints/oxlint.config.mts',
+      path: 'presets/app/files/.configs/linters/lint.toml',
       content: 'app lint\n',
     });
     writeText({
@@ -253,10 +253,7 @@ describe('VulcanPreset.build', () => {
 
     for (const variant of ['lib', 'shared']) {
       expect(
-        readFileSync(
-          join(repository.outDir, variant, 'files/.configs/lints/oxlint.config.mts'),
-          'utf8',
-        ),
+        readFileSync(join(repository.outDir, variant, 'files/.configs/linters/lint.toml'), 'utf8'),
       ).toBe('app lint\n');
       expect(existsSync(join(repository.outDir, variant, 'files/.configs/builders'))).toBe(false);
       expect(existsSync(join(repository.outDir, variant, 'files/_env.example'))).toBe(false);
@@ -280,16 +277,16 @@ describe('VulcanPreset.build', () => {
     writeLib({ root: repository.root });
     const write = (path: string, content: string): void =>
       writeText({ root: repository.root, path, content });
-    write('presets/app/files/.configs/lints/oxlint.config.mts', 'app lint\n');
-    write('presets/app/files/.configs/formatters/.ignore', 'app format\n');
+    write('presets/app/files/.configs/linters/lint.toml', 'app lint\n');
+    write('presets/app/files/.configs/formatters/fmt.toml', 'app format\n');
     write('presets/app/files/.configs/builders/compile.ts', 'compile\n');
-    write('presets/lib/files/.configs/formatters/.ignore', 'lib format\n');
+    write('presets/lib/files/.configs/formatters/fmt.toml', 'lib format\n');
 
     const { written } = VulcanPreset.build(repository);
     const out = (path: string): string => readFileSync(join(repository.outDir, path), 'utf8');
 
-    expect(out('lib/files/.configs/lints/oxlint.config.mts')).toBe('app lint\n');
-    expect(out('lib/files/.configs/formatters/.ignore')).toBe('lib format\n');
+    expect(out('lib/files/.configs/linters/lint.toml')).toBe('app lint\n');
+    expect(out('lib/files/.configs/formatters/fmt.toml')).toBe('lib format\n');
     expect(existsSync(join(repository.outDir, 'lib/files/.configs/builders'))).toBe(false);
     expect(existsSync(join(repository.outDir, 'lib/files/_env.example'))).toBe(false);
     expect(written).toContain('lib/preset.json');

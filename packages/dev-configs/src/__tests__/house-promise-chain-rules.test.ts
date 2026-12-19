@@ -8,11 +8,10 @@ import {
   NoReturnAwaitRule,
   NoSilentCatchRule,
   PreferPromiseAllRule,
-  houseConfigs,
   houseEslintPlugin,
-  reactHouseConfigs,
 } from '../linters/house';
 import { PADDING_OFF } from './padding-off';
+import { houseConfigs, reactHouseConfigs } from './support/flat-configs';
 
 // The tests of this file run a compiler or a linter: over bun's 5 s default in a parallel run on a small CI runner.
 setDefaultTimeout(30_000);

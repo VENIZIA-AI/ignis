@@ -1,8 +1,9 @@
 import type { Rule, SourceCode } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
 import { AwaitSupport } from './await-support';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { PromiseChainSupport } from './promise-chain-support';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintSeverity } from '../lint-types';
 
 /** Whether a parameter of `owner` (a function or a catch clause) is read or written anywhere. */
 const isParameterUsed = (opts: { owner: Rule.Node; sourceCode: SourceCode }): boolean => {
@@ -39,7 +40,7 @@ const isPlainParameter = (opts: { parameter: unknown }): boolean => {
 export class NoSilentCatchRule {
   static readonly NAME = `${HOUSE_PLUGIN_NAMESPACE}/no-silent-catch`;
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'suggestion',
       schema: [],
@@ -115,9 +116,9 @@ export class NoSilentCatchRule {
         },
       };
     },
-  };
+  });
 
-  static build(opts: { severity?: TRuleSeverity } = {}): TRuleSeverity {
+  static build(opts: { severity?: TLintSeverity } = {}): TLintSeverity {
     return opts.severity ?? 'error';
   }
 }

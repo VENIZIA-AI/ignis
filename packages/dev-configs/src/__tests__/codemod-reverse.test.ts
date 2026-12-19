@@ -326,6 +326,7 @@ describe('devz codemod --list and --reverse', () => {
         'public-names',
         'quantity-options',
         'zod-schema-names',
+        'lint-scripts',
       ].join('\n'),
     ]);
     expect(errors).toEqual([]);

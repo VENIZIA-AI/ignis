@@ -2,9 +2,9 @@ import type { INamespaceMapping } from '../mapping';
 
 const CHECKS = ['@venizia/dev-configs/checks'];
 
-const TESTING = ['@venizia/dev-configs/testing'];
-
 const LINTERS = ['@venizia/dev-configs', '@venizia/dev-configs/linters'];
+
+const TESTING = ['@venizia/dev-configs/testing'];
 
 /**
  * The functions of `@venizia/dev-configs` that moved into a class. An entry with `keepsOptions` is a

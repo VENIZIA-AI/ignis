@@ -11,6 +11,7 @@ import { ExecutionScopeCommand } from './execution-scope';
 import { FunctionToArrowCommand } from './function-to-arrow';
 import { DropRedundantCastsCommand } from './drop-redundant-casts';
 import { NamespaceFunctionsCommand } from './namespace-functions';
+import { LintScriptsCommand } from './lint-scripts';
 import { PublicNamesCommand } from './public-names';
 import { QuantityOptionsCommand } from './quantity-options';
 import { TypedRouteContextCommand } from './typed-route-context';
@@ -35,6 +36,7 @@ const USAGE = [
   PublicNamesCommand.USAGE,
   QuantityOptionsCommand.USAGE,
   ZodSchemaNamesCommand.USAGE,
+  LintScriptsCommand.USAGE,
 ].join('\n\n');
 
 /** The codemods `devz codemod <name>` runs. */
@@ -56,6 +58,7 @@ const NAME_LIST = [
   'public-names',
   'quantity-options',
   'zod-schema-names',
+  'lint-scripts',
 ];
 
 const NAMES = NAME_LIST.join(', ');
@@ -76,6 +79,7 @@ const NOT_REVERSIBLE = new Set([
   'public-names',
   'quantity-options',
   'zod-schema-names',
+  'lint-scripts',
 ]);
 
 /** `devz codemod <name> [args]`: hands the arguments to the codemod called `name`. */
@@ -158,6 +162,10 @@ export class CodemodCommand {
 
     if (name === 'zod-schema-names') {
       return ZodSchemaNamesCommand.run({ root: opts.root, args: rest });
+    }
+
+    if (name === 'lint-scripts') {
+      return LintScriptsCommand.run({ root: opts.root, args: rest });
     }
 
     if (name === 'class-renames') {

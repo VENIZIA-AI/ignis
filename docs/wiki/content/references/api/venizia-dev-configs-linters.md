@@ -7,29 +7,21 @@ description: "Every export of @venizia/dev-configs/linters, from the built decla
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-50 exports, 50 with TSDoc. 30 more are re-exported from other entries (listed at the end).
+62 exports, 62 with TSDoc.
 
 The declarations are on 2 pages; each export below links to its own.
 
-## `AstNode`
+## `BaseLintConfig`
 
-*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#astnode)
-
-## `AstNodeTypes`
-
-*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#astnodetypes)
-
-## `AwaitSupport`
-
-*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#awaitsupport)
+*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#baselintconfig)
 
 ## `BlankLineBetweenDeclarationsRule`
 
 *class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#blanklinebetweendeclarationsrule)
 
-## `BrowserAPIPatterns`
+## `BrowserLintConfig`
 
-*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#browserapipatterns)
+*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#browserlintconfig)
 
 ## `ConstClassValuesRule`
 
@@ -39,57 +31,61 @@ The declarations are on 2 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#effectcleanupconsistencyrule)
 
-## `eslintConfigs`
+## `EqeqeqModes`
 
-*const* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#eslintconfigs)
+*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#eqeqeqmodes)
 
-## `FrameworkAPIPatterns`
+## `EqeqeqRule`
 
-*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#frameworkapipatterns)
+*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#eqeqeqrule)
 
-## `FrameworkExports`
+## `ILintConfig`
 
-*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#frameworkexports)
+*interface* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#ilintconfig)
 
-## `HookSupport`
+## `ILintOverride`
 
-*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#hooksupport)
+*interface* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#ilintoverride)
 
-## `HOUSE_PLUGIN_NAMESPACE`
+## `ILintPlugin`
 
-*const* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#house-plugin-namespace)
+*interface* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#ilintplugin)
 
-## `houseConfigs`
+## `ILintPresetOptions`
 
-*const* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#houseconfigs)
+*interface* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#ilintpresetoptions)
 
-## `houseEslintPlugin`
+## `ILintRule`
 
-*const* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#houseeslintplugin)
+*interface* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#ilintrule)
 
-## `IBrowserAPIPattern`
+## `IRestrictedImportPath`
 
-*interface* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#ibrowserapipattern)
+*interface* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#irestrictedimportpath)
 
-## `IFrameworkAPIPattern`
+## `IRestrictedImportPattern`
 
-*interface* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#iframeworkapipattern)
+*interface* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#irestrictedimportpattern)
 
-## `ImportSupport`
+## `IRestrictedProperty`
 
-*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#importsupport)
+*interface* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#irestrictedproperty)
 
 ## `IZodSchemaConventionOptions`
 
 *interface* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#izodschemaconventionoptions)
 
+## `LinesBetweenClassMembersRule`
+
+*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#linesbetweenclassmembersrule)
+
 ## `MaxParamsOwnRule`
 
 *class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#maxparamsownrule)
 
-## `namingConventionConfigs`
+## `NamingConventionRule`
 
-*const* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#namingconventionconfigs)
+*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#namingconventionrule)
 
 ## `NoAsyncHookCallbackRule`
 
@@ -123,6 +119,14 @@ The declarations are on 2 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#noparentimportrule)
 
+## `NoRestrictedImportsRule`
+
+*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#norestrictedimportsrule)
+
+## `NoRestrictedPropertiesRule`
+
+*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#norestrictedpropertiesrule)
+
 ## `NoReturnAwaitRule`
 
 *class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#noreturnawaitrule)
@@ -139,17 +143,17 @@ The declarations are on 2 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#notypedrequestjsonrule)
 
-## `NoUnbracedCaseRule`
-
-*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#nounbracedcaserule)
-
 ## `NoUnitSuffixedQuantityRule`
 
 *class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#nounitsuffixedquantityrule)
 
-## `paddingConfigs`
+## `NoUnusedVarsRule`
 
-*const* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#paddingconfigs)
+*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#nounusedvarsrule)
+
+## `PaddingLineBetweenStatementsRule`
+
+*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#paddinglinebetweenstatementsrule)
 
 ## `PreferExecutionSleepRule`
 
@@ -157,89 +161,100 @@ The declarations are on 2 pages; each export below links to its own.
 
 ## `PreferFrameworkAPIRule`
 
-*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#preferframeworkapirule)
+*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#preferframeworkapirule)
 
 ## `PreferHTTPMethodRule`
 
-*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#preferhttpmethodrule)
+*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#preferhttpmethodrule)
+
+## `PreferNullishCoalescingRule`
+
+*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#prefernullishcoalescingrule)
 
 ## `PreferPromiseAllRule`
 
-*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#preferpromiseallrule)
+*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#preferpromiseallrule)
 
 ## `PreferSharedValueTypesRule`
 
-*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#prefersharedvaluetypesrule)
+*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#prefersharedvaluetypesrule)
 
 ## `PreferTNullableRule`
 
 *class* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#prefertnullablerule)
 
-## `PromiseChainSupport`
+## `ReactLintConfig`
 
-*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#promisechainsupport)
-
-## `reactHouseConfigs`
-
-*const* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#reacthouseconfigs)
-
-## `reactNamingConventionConfigs`
-
-*const* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#reactnamingconventionconfigs)
+*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#reactlintconfig)
 
 ## `RestrictExecutionCallSitesRule`
 
 *class* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#restrictexecutioncallsitesrule)
 
+## `RuleSeverities`
+
+*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#ruleseverities)
+
 ## `StaticExecutionReasonRule`
 
 *class* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#staticexecutionreasonrule)
 
-## `TBrowserAPIMatch`
+## `SwitchCaseBracesModes`
 
-*type* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#tbrowserapimatch)
+*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#switchcasebracesmodes)
 
-## `TFrameworkAPIMatch`
+## `SwitchCaseBracesRule`
 
-*type* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#tframeworkapimatch)
+*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#switchcasebracesrule)
+
+## `TConstValue`
+
+*type* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#tconstvalue)
+
+## `TEqeqeqMode`
+
+*type* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#teqeqeqmode)
+
+## `TLintJsPlugin`
+
+*type* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#tlintjsplugin)
+
+## `TLintRuleEntry`
+
+*type* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#tlintruleentry)
+
+## `TLintSeverity`
+
+*type* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#tlintseverity)
+
+## `TNamingSelector`
+
+*type* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#tnamingselector)
+
+## `TSwitchCaseBracesMode`
+
+*type* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#tswitchcasebracesmode)
+
+## `TUnusedArgsMode`
+
+*type* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#tunusedargsmode)
+
+## `TUnusedVarsScope`
+
+*type* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#tunusedvarsscope)
 
 ## `TypedRouteContextRule`
 
 *class* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#typedroutecontextrule)
 
+## `UnusedArgsModes`
+
+*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#unusedargsmodes)
+
+## `UnusedVarsScopes`
+
+*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#unusedvarsscopes)
+
 ## `ZodSchemaConventionRule`
 
 *class* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#zodschemaconventionrule)
-
-## Re-exported
-
-- `BaseOxlintConfig` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
-- `BrowserOxlintConfig` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
-- `EqeqeqModes` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
-- `EqeqeqRule` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
-- `IOxlintPresetOptions` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
-- `IRestrictedImportPath` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
-- `IRestrictedProperty` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
-- `LinesBetweenClassMembersRule` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
-- `LintIgnore` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
-- `NamingConventionRule` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
-- `NoRestrictedImportsRule` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
-- `NoRestrictedPropertiesRule` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
-- `NoUnusedVarsRule` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
-- `oxlintConfigs` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
-- `PaddingLineBetweenStatementsRule` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
-- `PreferNullishCoalescingRule` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
-- `ReactOxlintConfig` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
-- `RuleSeverities` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
-- `SwitchCaseBracesModes` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
-- `SwitchCaseBracesRule` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
-- `TConstValue` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
-- `TEqeqeqMode` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
-- `TNamingSelector` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
-- `TOxlintRuleEntry` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
-- `TRuleSeverity` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
-- `TSwitchCaseBracesMode` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
-- `TUnusedArgsMode` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
-- `TUnusedVarsScope` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
-- `UnusedArgsModes` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
-- `UnusedVarsScopes` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)

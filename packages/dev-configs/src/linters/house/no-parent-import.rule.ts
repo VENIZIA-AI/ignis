@@ -1,8 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, extname, join, relative, resolve, sep } from 'node:path';
-import type { Linter, Rule } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
+import type { Rule } from 'eslint';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
 
 /** The `#src` import map of the package a file belongs to: its root and the directory `#src/*` points at. */
 interface IImportMap {
@@ -194,7 +195,7 @@ export class NoParentImportRule {
     );
   }
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'suggestion',
       fixable: 'code',
@@ -247,9 +248,9 @@ export class NoParentImportRule {
         },
       };
     },
-  };
+  });
 
-  static build(opts: { severity?: TRuleSeverity } = {}): Linter.RuleEntry {
+  static build(opts: { severity?: TLintSeverity } = {}): TLintRuleEntry {
     const { severity = 'warn' } = opts;
 
     return [severity];

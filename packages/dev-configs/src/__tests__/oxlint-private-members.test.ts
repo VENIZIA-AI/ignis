@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { oxlintConfigs } from '../linters/oxlint';
+import { BaseLintConfig } from '../linters';
 
 /**
  * oxlint 1.98 extended `no-unused-private-class-members` from `#private` to the TypeScript `private` modifier and
@@ -9,6 +9,6 @@ import { oxlintConfigs } from '../linters/oxlint';
  */
 describe('oxlint preset: no-unused-private-class-members', () => {
   test('is off, as oxlint 1.98 reports used TypeScript private members', () => {
-    expect(oxlintConfigs.rules?.['no-unused-private-class-members']).toBe('off');
+    expect(BaseLintConfig.create().rules?.['no-unused-private-class-members']).toBe('off');
   });
 });

@@ -56,7 +56,7 @@ and `core`. See [testing](/process/testing.md) for the full list of targets.
 ## Lint and hooks
 
 ```bash
-make lint             # lint packages/ only (oxlint, naming-convention ESLint, bun fmt --check)
+make lint             # lint packages/ only (bun lint, bun fmt --check)
 make lint-<package>   # one package, by directory name: make lint-kernel
 make lint-all         # packages and scripts/
 make lint-fix         # fix packages/ and the files no package reaches (bun fmt); make lint-fix-<package> for one

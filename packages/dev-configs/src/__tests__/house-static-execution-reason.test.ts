@@ -1,12 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
-import {
-  houseConfigs,
-  houseEslintPlugin,
-  reactHouseConfigs,
-  StaticExecutionReasonRule,
-} from '../linters/house';
+import { houseEslintPlugin, StaticExecutionReasonRule } from '../linters/house';
+import { houseConfigs, reactHouseConfigs } from './support/flat-configs';
 
 const NAME = StaticExecutionReasonRule.NAME;
 

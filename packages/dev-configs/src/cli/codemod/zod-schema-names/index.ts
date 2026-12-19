@@ -121,9 +121,10 @@ export class ZodSchemaNamesCommand {
 
     try {
       await import('eslint');
+      await import('typescript-eslint');
     } catch (cause) {
       CLIOutput.error(
-        `devz codemod: the "eslint" package is required to run the lint rule that finds the names (${String(cause)})`,
+        `devz codemod: the "eslint" and "typescript-eslint" packages are required to run the lint rule that finds the names: bun add -d eslint typescript-eslint (${String(cause)})`,
       );
 
       return 1;

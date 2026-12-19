@@ -6,13 +6,14 @@ import { Linter } from 'eslint';
 import ts from 'typescript';
 import tseslint from 'typescript-eslint';
 import {
-  houseConfigs,
   houseEslintPlugin,
   NoParentImportRule,
+  NoShadowFrameworkTypeRule,
   PreferExecutionSleepRule,
   PreferTNullableRule,
-  reactHouseConfigs,
 } from '../linters/house';
+import { NoRestrictedImportsRule } from '../linters/rules';
+import { houseConfigs, reactHouseConfigs } from './support/flat-configs';
 
 /** One house rule on its own, so a finding or a fix is that rule's and no other's. */
 const configFor = (opts: { name: string; options?: Linter.RuleEntry }): Linter.Config[] => {
@@ -253,6 +254,26 @@ describe('@venizia/prefer-tnullable', () => {
     expect(noFix.findings).toHaveLength(1);
     expect(noFix.fixed).toBe(`let a: string | null | undefined;`);
     expect(other.fixed).toContain(`import type { TNullable } from '#src/types';`);
+  });
+});
+
+describe('source: false, the toml spelling of null', () => {
+  test('prefer-tnullable and prefer-execution-sleep report without a fix', () => {
+    const nullable = run({
+      name: PreferTNullableRule.NAME,
+      options: ['error', { source: false }],
+      code: `let a: string | null | undefined;`,
+    });
+    const sleep = run({
+      name: PreferExecutionSleepRule.NAME,
+      options: ['error', { source: false }],
+      code: `await new Promise((resolve) => setTimeout(resolve, 10));`,
+    });
+
+    expect(nullable.findings).toHaveLength(1);
+    expect(nullable.fixed).toBe(`let a: string | null | undefined;`);
+    expect(sleep.findings).toHaveLength(1);
+    expect(sleep.fixed).toBe(`await new Promise((resolve) => setTimeout(resolve, 10));`);
   });
 });
 
@@ -686,5 +707,33 @@ describe('@venizia/no-parent-import', () => {
         return message.severity;
       }),
     ).toEqual([1]);
+  });
+});
+
+describe('rule builders pass every option their rule has', () => {
+  test('NoRestrictedImportsRule.build keeps the lodash ban beside extra paths and patterns', () => {
+    const [severity, options] = NoRestrictedImportsRule.build({
+      extraPaths: [{ name: 'fs', message: 'no fs' }],
+      extraPatterns: [{ group: ['node:*'], message: 'no node' }],
+    });
+
+    expect(severity).toBe('error');
+    expect(
+      options.paths.map((entry) => {
+        return entry.name;
+      }),
+    ).toEqual(['lodash', 'fs']);
+    expect(options.patterns).toEqual([{ group: ['node:*'], message: 'no node' }]);
+    expect(NoRestrictedImportsRule.build()[1]).toEqual({
+      paths: [...NoRestrictedImportsRule.PATHS],
+    });
+  });
+
+  test('NoShadowFrameworkTypeRule.build passes allow and minLength', () => {
+    expect(NoShadowFrameworkTypeRule.build({ allow: ['IdType'], minLength: 6 })).toEqual([
+      'error',
+      { allow: ['IdType'], minLength: 6 },
+    ]);
+    expect(NoShadowFrameworkTypeRule.build()).toEqual(['error']);
   });
 });

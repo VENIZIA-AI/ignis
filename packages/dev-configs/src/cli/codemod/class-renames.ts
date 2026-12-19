@@ -169,9 +169,13 @@ export class ClassRenameTable {
     { oldName: 'SpawnUtility', newName: 'Spawn', packages: TESTING, members: SPAWN_MEMBERS },
     { oldName: 'SpawnHelper', newName: 'Spawn', packages: TESTING, members: SPAWN_MEMBERS },
     // The classes of static functions that had a plural name: a plural is for a constants list only. The Oxlint trio is the one a consumer lint config imports.
-    { oldName: 'OxlintConfigs', newName: 'BaseOxlintConfig', packages: DEV_CONFIGS },
-    { oldName: 'BrowserOxlintConfigs', newName: 'BrowserOxlintConfig', packages: DEV_CONFIGS },
-    { oldName: 'ReactOxlintConfigs', newName: 'ReactOxlintConfig', packages: DEV_CONFIGS },
+    // The 0.5.0 names first (`--reverse` takes the first row), then the names of the 0.5.1 prereleases; `bun lint` made the lint classes `*LintConfig`.
+    { oldName: 'OxlintConfigs', newName: 'BaseLintConfig', packages: DEV_CONFIGS },
+    { oldName: 'BrowserOxlintConfigs', newName: 'BrowserLintConfig', packages: DEV_CONFIGS },
+    { oldName: 'ReactOxlintConfigs', newName: 'ReactLintConfig', packages: DEV_CONFIGS },
+    { oldName: 'BaseOxlintConfig', newName: 'BaseLintConfig', packages: DEV_CONFIGS },
+    { oldName: 'BrowserOxlintConfig', newName: 'BrowserLintConfig', packages: DEV_CONFIGS },
+    { oldName: 'ReactOxlintConfig', newName: 'ReactLintConfig', packages: DEV_CONFIGS },
     { oldName: 'BindingKeys', newName: 'BindingKey', packages: [...INVERSION, ...KERNEL] },
     { oldName: 'ArtifactBindingKeys', newName: 'ArtifactBindingKey', packages: KERNEL },
     {

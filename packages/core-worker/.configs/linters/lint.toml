@@ -1,0 +1,4 @@
+# The lint settings of this package, read by `bun lint` through `--config` (make/lint-names.mk). The rules sit in
+# oxlint.config.ts beside this file: the browser-purity rows need a list built from `node:module`.
+[lint]
+config = ".configs/linters/oxlint.config.ts"

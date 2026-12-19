@@ -586,8 +586,8 @@ the cache.
 
 `scripts/checks/purity/manifest.ts` derives its rows from this package's `exports` map, so all 16 entries
 (the root and the 15 sub-paths) are measured. It used to carry three hand-written rows - the root, `relational/core` and the PGlite
-driver - and reported `11/11` green while saying nothing about the other eleven. No ESLint rule
-guards this package either: `.configs/lints/eslint.config.mjs` is `namingConventionConfigs` alone, unlike `core-worker`,
+driver - and reported `11/11` green while saying nothing about the other eleven. No lint rule
+guards this package either: its `.configs/linters/lint.toml` points at the base preset alone, unlike `core-worker`,
 which adds a `no-restricted-globals` and `no-restricted-imports` layer.
 
 Seven rows cannot pass, so the claim names them in `impure` and `make purity-connectors` exits 0.

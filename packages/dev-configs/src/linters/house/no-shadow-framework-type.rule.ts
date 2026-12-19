@@ -1,9 +1,9 @@
 import { dirname } from 'node:path';
-import type { Linter, Rule } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { FrameworkExports } from './framework-exports';
 import { ImportSupport } from './import-support';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
 
 /**
  * `@venizia/no-shadow-framework-type`. A type alias or interface written in your project under the name a `@venizia/*`
@@ -38,7 +38,7 @@ export class NoShadowFrameworkTypeRule {
     );
   }
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'problem',
       schema: [
@@ -113,11 +113,15 @@ export class NoShadowFrameworkTypeRule {
         },
       };
     },
-  };
+  });
 
-  static build(opts: { severity?: TRuleSeverity; allow?: Array<string> } = {}): Linter.RuleEntry {
-    const { severity = 'error', allow } = opts;
+  static build(
+    opts: { severity?: TLintSeverity; allow?: Array<string>; minLength?: number } = {},
+  ): TLintRuleEntry {
+    const { severity = 'error', allow, minLength } = opts;
 
-    return allow === undefined ? [severity] : [severity, { allow }];
+    return allow === undefined && minLength === undefined
+      ? [severity]
+      : [severity, { allow, minLength }];
   }
 }

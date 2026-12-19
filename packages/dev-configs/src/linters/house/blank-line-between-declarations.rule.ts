@@ -1,6 +1,7 @@
-import type { Linter, Rule } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
+import type { Rule } from 'eslint';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
 
 const BLANK_LINE = /\n[ \t]*\n/;
 
@@ -17,7 +18,7 @@ type TProgramNode = Parameters<NonNullable<Rule.RuleListener['Program']>>[0];
 export class BlankLineBetweenDeclarationsRule {
   static readonly NAME = `${HOUSE_PLUGIN_NAMESPACE}/blank-line-between-declarations`;
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'layout',
       fixable: 'whitespace',
@@ -127,9 +128,9 @@ export class BlankLineBetweenDeclarationsRule {
         },
       };
     },
-  };
+  });
 
-  static build(opts: { severity?: TRuleSeverity } = {}): Linter.RuleEntry {
+  static build(opts: { severity?: TLintSeverity } = {}): TLintRuleEntry {
     return [opts.severity ?? 'error'];
   }
 }

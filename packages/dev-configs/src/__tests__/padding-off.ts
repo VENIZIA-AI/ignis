@@ -1,6 +1,9 @@
 import type { Linter } from 'eslint';
-import { BlankLineBetweenDeclarationsRule } from '../linters/house';
-import { LinesBetweenClassMembersRule, PaddingLineBetweenStatementsRule } from '../linters/rules';
+import {
+  BlankLineBetweenDeclarationsRule,
+  LinesBetweenClassMembersRule,
+  PaddingLineBetweenStatementsRule,
+} from '../linters/house';
 
 /**
  * Switches the padding rules and `arrow-body-style` off. The house rule tests compare the exact text a fixer writes, so the

@@ -1,15 +1,14 @@
-import type { Linter } from 'eslint';
-import type { TRuleSeverity } from './common';
+import type { TLintRuleEntry, TLintSeverity } from '../lint-types';
 
-/** One selector of `@typescript-eslint/naming-convention`, as its documentation types it. */
+/** One selector of `typescript/naming-convention`, as its documentation types it. */
 export type TNamingSelector = Record<string, unknown> & { selector: string | string[] };
 
 /**
- * `@typescript-eslint/naming-convention`, owned here. oxlint has no port of it, so it runs in ESLint.
+ * `typescript/naming-convention`, owned here. oxlint runs it natively.
  * The selectors are the LoopBack 4 set the base preset carried, kept one for one.
  */
 export class NamingConventionRule {
-  static readonly NAME = '@typescript-eslint/naming-convention';
+  static readonly NAME = 'typescript/naming-convention';
 
   static readonly SELECTORS: readonly TNamingSelector[] = [
     { selector: 'default', format: ['camelCase'] },
@@ -98,8 +97,8 @@ export class NamingConventionRule {
    * they are. To let a name through the base type selectors, give a selector a `filter` and `format: null`.
    */
   static build(
-    opts: { severity?: TRuleSeverity; extraSelectors?: TNamingSelector[] } = {},
-  ): Linter.RuleEntry {
+    opts: { severity?: TLintSeverity; extraSelectors?: TNamingSelector[] } = {},
+  ): TLintRuleEntry {
     const { severity = 'error', extraSelectors = [] } = opts;
 
     return [severity, ...NamingConventionRule.SELECTORS, ...extraSelectors];

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { Linter } from 'eslint';
-import { houseConfigs } from '../linters/house';
 import { NoRestrictedPropertiesRule } from '../linters/rules';
+import { houseConfigs } from './support/flat-configs';
 
 /** A lint message says what to use and writes the line that imports it. */
 describe('house messages write the framework import line', () => {

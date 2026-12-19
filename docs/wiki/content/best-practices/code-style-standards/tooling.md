@@ -1,33 +1,50 @@
 # Tooling Configuration
 
-IGNIS lints with **oxlint**, formats with **`bun fmt`**, and keeps **ESLint** for one rule. oxlint and ESLint read their settings from `@venizia/dev-configs`; `bun fmt` reads the `[fmt]` table of `bunfig.toml`. `bun fmt` needs Bun 1.4.4 or newer.
+IGNIS lints with **`bun lint`** and formats with **`bun fmt`**: both are part of Bun (1.5 or newer), so there is no linter to install. `@venizia/dev-configs` supplies the rules. A project holds two small files and three scripts:
 
-```typescript
-// .configs/lints/oxlint.config.mts
-import { defineConfig } from 'oxlint';
-import { oxlintConfigs } from '@venizia/dev-configs/linters/oxlint';
+```toml
+# .configs/linters/lint.toml - the lint settings of the project
+[lint]
+config = "node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts"
+```
 
-export default defineConfig(oxlintConfigs);
+```toml
+# .configs/formatters/fmt.toml - the format of the project
+[fmt]
+printWidth = 100
+singleQuote = true
+arrowParens = "always"
+flavor = "oxfmt"
+```
+
+```json
+{
+  "scripts": {
+    "lint": "bun --config=.configs/linters/lint.toml lint --no-script",
+    "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix",
+    "fmt": "bun --config=.configs/formatters/fmt.toml fmt --no-script"
+  }
+}
 ```
 
 > [!IMPORTANT]
 > **Bun is the only package manager** - never npm, yarn, or pnpm. **Compile with `tsc` directly**,
 > through a package script; never reach for `npx` or `bun x`.
 >
-> `bunx` is only for a scoped or well-known package name, never for `vulcan`, `devz`, `ardor` or `ignis`: those names on npm belong to unrelated packages (see [Run the tools with bun run](#run-the-tools-with-bun-run)).
+> `bunx` is only for a scoped or well-known package name, never for `vulcan`, `devz`, `ardor` or `ignis`: those names on npm belong to unrelated packages (see [Run the tools with `bun run`](#run-the-tools-with-bun-run)).
 
 ## Installation
 
 ```bash
-bun add -d @venizia/dev-configs oxlint oxlint-tsgolint eslint typescript
+bun add -d @venizia/dev-configs typescript
 ```
 
-| Tool | Job |
+| Package | Job |
 |------|-----|
-| `oxlint` | Every lint rule except naming conventions |
-| `oxlint-tsgolint` | Type-aware rules such as `no-floating-promises`. Install it next to `oxlint` |
-| `eslint` | Runs one rule: `@typescript-eslint/naming-convention`, which oxlint cannot run yet |
-| `typescript` | Type checking and the build |
+| `@venizia/dev-configs` | The lint presets, the house rules, the compiler helper and the tsconfig presets |
+| `typescript` | Type checking (`bun check`) and the build |
+
+`eslint` and `typescript-eslint` are optional: only the `devz codemod` commands that run a lint fixer (`async-style`, `zod-schema-names`) need them, and they print the `bun add -d` line when one is missing.
 
 ## The `.configs/` layout
 
@@ -36,29 +53,26 @@ Every project keeps its tool settings in `.configs/`, one folder per job:
 ```
 my-app/
 ├── .configs/
-│   ├── lints/
-│   │   ├── oxlint.config.mts
-│   │   ├── eslint.config.mjs
-│   │   └── .ignore            # optional: paths oxlint and eslint skip
+│   ├── linters/
+│   │   └── lint.toml          # the lint settings (and, rarely, an oxlint.config.ts)
 │   ├── formatters/
-│   │   └── .ignore            # optional: paths bun fmt skips
+│   │   └── fmt.toml           # the format of the project
 │   └── builders/              # only what the project builds with
 │       └── vite.config.mts
 ├── src/
-├── bunfig.toml                # the [fmt] table: the format of the project
 ├── package.json
 └── tsconfig.json
 ```
 
 | Folder | Holds |
 |---|---|
-| `lints/` | The oxlint and ESLint configs, and `.ignore` for both linters |
-| `formatters/` | `.ignore`, the paths the formatter skips. The format itself lives in `bunfig.toml` |
+| `linters/` | `lint.toml`: only a `[lint]` table |
+| `formatters/` | `fmt.toml`: only a `[fmt]` table. `[fmt]` has no rules of its own to switch |
 | `builders/` | Every other tsconfig and the bundler config |
 
 `builders/` holds a library's `tsconfig.build.json`, an app's `vite.config.mts`, and the projects a solution `tsconfig.json` references (`tsconfig.app.json`, `tsconfig.node.json`, `tsconfig.test.json`).
 
-`tsconfig.json` is the only tsconfig at the project root. Bun, the editor's TypeScript server and oxlint's type-aware engine only look for it there; without it, Bun silently stops applying legacy decorators. A project split into app, node and test programs keeps those in `.configs/builders/` and lists them in the root `tsconfig.json`:
+`tsconfig.json` is the only tsconfig at the project root. Bun, the editor's TypeScript server and the type-aware lint rules only look for it there; without it, Bun silently stops applying legacy decorators. A project split into app, node and test programs keeps those in `.configs/builders/` and lists them in the root `tsconfig.json`:
 
 ```json
 {
@@ -72,133 +86,169 @@ my-app/
 
 Inside a file in `.configs/builders/`, every path is relative to that folder: `"include": ["../../src"]`. `bun check` follows the references, like `tsc -b`.
 
-A monorepo root also keeps `.configs/vulcan.config.mts` and the group files in `.configs/vulcan/`, where VULCAN reads them.
+A monorepo root also keeps `.configs/vulcan.config.mts` and the group files in `.configs/vulcan/`, where VULCAN reads them. A monorepo keeps one `fmt.toml` at the root and a package without its own file passes it by a relative path (`bun --config=../../.configs/formatters/fmt.toml fmt --no-script`: a path that does not exist stops `bun fmt` with exit 2); each project keeps its own `lint.toml`. The app preset ships its own `fmt.toml`, because an app must work at any depth.
 
-## Skipping paths: `.ignore`
+## Running lint and format
 
-To skip generated or vendored code, list it in the `.ignore` of the folder whose tools should skip it. One gitignore-style pattern per line, relative to the project; `#` starts a comment:
+| Command | What it does |
+|---|---|
+| `bun lint` | Checks the project |
+| `bun lint --fix` | Fixes what has a fix |
+| `bun lint src/a.ts src/b.tsx` | Checks only those files |
+| `bun lint --staged` | Checks the staged files - what a pre-commit hook runs |
+| `bun fmt --check` | Checks the format of the whole project |
+| `bun fmt` | Formats the project |
+| `bun fmt src/a.ts` | Formats only that file |
 
+A bare `bun lint` runs the `lint` script of the `package.json`, and that script passes `lint.toml`. Without the script, Bun would lint with its own defaults and none of our rules. The same holds for `bun fmt`. `bun lint` exits 1 on an error; CI adds `--max-warnings=0` so a warning fails too. When a listed file is ignored, or no file matches, `bun lint` fails with "No files found": add `--no-error-on-unmatched-pattern` in a hook.
+
+`--config` goes before the command: `bun --config=<file> lint`, never after it. A `config` file that does not exist stops the run with exit 2; there is no fallback to the defaults.
+
+## Choosing a preset
+
+`config` points at one of three files of `@venizia/dev-configs`:
+
+| Project | `config` |
+|---|---|
+| Backend, library, tooling | `node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts` |
+| Browser code without React | `node_modules/@venizia/dev-configs/linters/browser/oxlint.config.ts` |
+| React app | `node_modules/@venizia/dev-configs/linters/react/oxlint.config.ts` |
+
+In a hoisted monorepo (one `node_modules` at the root), a package has no `node_modules/@venizia` of its own, so the path is `../../node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts` (one `../` per level). A wrong path stops with exit 2.
+
+The base preset is the ported ESLint and typescript-eslint rules, the type-aware rules (`no-floating-promises`, `await-thenable`, `return-await`, `prefer-nullish-coalescing`, which run with nothing extra installed and no flag), `unicorn/switch-case-braces` and `curly: all`, `func-style`, `no-console` and `default-case` as errors (off in test files; `func-style` asks for expressions, so a function that needs overloads is a static method of a class), the naming convention and the house rules below. `typescript/no-explicit-any` is off.
+
+## Customising
+
+### Switch a rule on, off or to another level
+
+```toml
+# .configs/linters/lint.toml
+[lint]
+config = "node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts"
+
+[lint.rules]
+"typescript/no-deprecated" = "error"   # turn a rule on
+"no-console" = "off"                    # turn a preset rule off
+"max-depth" = ["error", 4]   # change its options
 ```
-# .configs/lints/.ignore
-src/components/shadcn/**
-src/registry/*.generated.ts
+
+### Leave a folder or a file out
+
+```toml
+[lint]
+ignorePatterns = ["src/components/shadcn/**", "src/registry/*.generated.ts"]
 ```
 
-`devz lint` reads both files. Each pattern in `lints/.ignore` reaches oxlint and ESLint as `--ignore-pattern`; each pattern in `formatters/.ignore` reaches `bun fmt` as `--ignore-pattern`. A path that only the formatter should skip (vendored code you still lint) goes in `formatters/.ignore` alone.
+`ignorePatterns` entries are paths of the project, written as they are (no `**/` in front). `bun fmt` has its own list: `ignorePatterns` in `fmt.toml`. `dist` and `node_modules` are skipped through `.gitignore`.
 
-> [!NOTE]
-> An `ignorePatterns` entry inside a `.configs/` file does not work. oxlint resolves it against the config's own folder and refuse `..`, so it can never name a project path. A pattern on the command line resolves from the project root, which is why `devz lint` passes them that way. `dist` and `node_modules` are skipped through `.gitignore`.
+### Change the rules of one folder
 
-## oxlint Configuration
+```toml
+[[lint.overrides]]
+files = ["src/services/tests/**/*.ts"]
 
-oxlint catches common errors and enforces best practices. It is a rule-for-rule port of the previous ESLint preset, and it runs type-aware rules through `oxlint-tsgolint`.
+[lint.overrides.rules]
+"@venizia/prefer-promise-all" = "off"
+```
 
-**`.configs/lints/oxlint.config.mts`:**
+### Add a plugin of your own
+
+```toml
+[lint]
+config = "node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts"
+plugins = ["./acme-plugin.mjs"]   # relative to the folder of lint.toml
+
+[lint.rules]
+"acme/no-foo" = "error"
+```
+
+Your plugin is added to the house plugin, not instead of it.
+
+### Add to a list: `create()`
+
+A rule whose option is a list (restricted imports, restricted globals), or a list that has to be built in code, does not fit a toml line. For that one case, write your own `.configs/linters/oxlint.config.ts` and point `config` at it:
+
 ```typescript
-import { defineConfig } from 'oxlint';
-import { oxlintConfigs } from '@venizia/dev-configs/linters/oxlint';
+// .configs/linters/oxlint.config.ts
+import { BaseLintConfig } from '@venizia/dev-configs/linters';
 
-export default defineConfig(oxlintConfigs);
+export default BaseLintConfig.create({
+  jsPlugins: ['./acme-plugin.mjs'],
+  rules: { 'typescript/no-deprecated': 'error' },
+  overrides: [{ files: ['**/src/legacy/**'], rules: { 'acme/no-foo': 'off' } }],
+});
 ```
 
-**Includes:**
-- The ESLint recommended and typescript-eslint rules, ported
-- `unicorn/switch-case-braces: ['error', 'always']` and `curly: ['error', 'all']`; the ESLint-only `eslintConfigs` preset runs the same switch-case check as `@venizia/no-unbraced-case`
-- `@typescript-eslint/no-explicit-any` off by default
+`BrowserLintConfig.create` and `ReactLintConfig.create` take the same options. `core-worker` and `examples/browser-bff` use this to ban Node globals and imports in browser code.
 
-**Customization:** each rule has a class in `@venizia/dev-configs/linters`. A class exposes the rule's `NAME` and a `build()` that returns its entry with the IGNIS defaults. Pass only what you change:
+### Preset options and what TOML cannot say
+
+`create()` has no option for these; spread its result and set `options` yourself, in your own `oxlint.config.ts` (point `config` at it):
+
+```ts
+import { BaseLintConfig } from '@venizia/dev-configs/linters';
+
+export default { ...BaseLintConfig.create(), options: { typeAware: false } };
+```
+
+Bun reads that `options` object: with it, a floating promise is no longer reported; with the preset file alone it is. TOML has no `null`, so an option whose value is `null` (the `format` of the naming rule) is set in a `.ts` config file; `source = false` is the TOML spelling of `source: null` for `@venizia/prefer-tnullable` and `@venizia/prefer-execution-sleep`.
+
+### Traps
+
+- **A rule you set replaces the preset's whole entry for it, options included.** `"max-depth" = "warn"` drops the `3` and the rule stops reporting depth 4. Repeat the options.
+- **A rule you set applies to test files too.** The preset switches several rules off in tests; your line wins over that. To keep tests exempt, add an `[[lint.overrides]]` with `files = ["**/__tests__/**"]` and the rule `"off"`.
+- **Two bases for paths.** In `lint.toml`, `config`, `ignorePatterns` and `files` are relative to the project (the folder you run in); `plugins` is relative to the folder of `lint.toml`. Inside an `oxlint.config.ts`, globs are relative to that file's folder, so they start with `**/`.
+- **Only `ignorePatterns` in `lint.toml` skips paths.** An `ignorePatterns` inside an `oxlint.config.ts` is not read, so the presets skip nothing themselves. Bun skips what `.gitignore` names (`node_modules`, `dist`); `build/`, `release/` and `*.d.ts` files are linted unless `.gitignore` covers them or `lint.toml` says `ignorePatterns = ["**/*.d.ts", "build/**", "release/**"]`. The app preset and every example start with `**/*.d.ts`.
+- **The file name matters.** Bun reads `oxlint.config.ts` (or `.mts`, or `.oxlintrc.json`) as an oxlint config; any other name is read as an ESLint config and lints nothing. That is why the presets keep the name `oxlint.config.ts`.
+- **`bun check` and `bun lint` do not cover everything.** A semantic error such as a duplicate declaration is the compiler's to report, and `bun check` reads only the files a tsconfig includes: a `.js` or `.mjs` file outside one has neither check.
+- **Unused disable comments are not reported.** `// oxlint-disable-next-line rule` and `// eslint-disable-next-line rule` both work.
+
+## Naming and the house rules
+
+The base preset carries the `@venizia/*` rules. `@typescript-eslint/naming-convention` (as `typescript/naming-convention`) also asks that a type alias starts with `T` or ends with `Type`, and an interface starts with `I`; `ValueOptional`, `ValueOptionalExcept` and `PGliteCRUDRepository` (a type that shares its name with a class value) keep their names, and so do the interfaces `declare module` adds to (`ContextRenderer`, `ContextVariableMap`, `ImportMeta`, `ImportMetaEnv`, `Matchers`, `ProcessEnv`, `Register`, `Window`), listed by name because the rule cannot see where an interface is declared. The house rules:
+`@venizia/max-params-own` (a function we write takes at most 5 positional parameters; beyond that, one options object), `@venizia/no-new-error` (throw through `getError`, never `new Error`), `@venizia/prefer-tnullable` (`X | null | undefined` is `TNullable<X>`, autofixed with its import), `@venizia/prefer-shared-value-types` (`X | Promise<X>` is `TValueOrPromise<X>`, `X | (() => X)` is `TValueOrResolver<X>`; off in tests), `@venizia/no-unit-suffixed-quantity` (a number named `timeoutMs`, `maxBytes`, `ttlSeconds` or a bare `timeout`, `delay`, `interval` in an exported type is `IDuration` or `ISize`; `allowed` is a regular expression for points in time and counts; off in tests), `@venizia/static-execution-reason` (the `reason` of a system `Execution.run` is a fixed, non-blank string: a literal, a template without expressions, a `const` of the file or a `static readonly` field; off in tests), `@venizia/restrict-execution-call-sites` (off by default: `Execution.run` only in the files of `allow`, and `isRoot`, `ExecutionFrames.run` and `ExecutionFrames.root` only in the files of `allowRoot`), `@venizia/prefer-execution-sleep` (a hand-written `new Promise(resolve => setTimeout(resolve, ms))` is `Execution.sleep({ duration })`, autofixed; off in tests), `@venizia/no-shadow-framework-type` (a type or interface named like a type the `@venizia/*` packages you depend on export, such as `TNullable` or `TValueOrPromise`, is imported instead; message only, option `allow`; off in tests; it reads the installed packages once per run, so restart the editor after an upgrade), `@venizia/prefer-framework-api` (anywhere in a file: `instanceof ApplicationError` and an `APP_ENV_` read of `process.env` in a package that depends on `@venizia/ignis*`, a member of `localStorage` or `sessionStorage` with `@venizia/ardor*`, and a `localhost` URL used as a fallback; your own rows go in the `extra` option; in the React preset also a browser API that `@venizia/ardor-react` wraps in a hook - `window.matchMedia`, a `ResizeObserver`, `navigator.onLine`, a `beforeunload` listener, `navigator.clipboard.writeText`, `window.confirm` - is used through the hook; message only, and only inside a component or a hook; option `ignore` takes row ids; off in tests, and silent in the `@venizia/ardor-react` package itself), `@venizia/zod-schema-convention` (a zod schema const is PascalCase ending in `Schema`, a type inferred from `XSchema` is `TX` or `XType`, `z.object().strict()` is written `z.strictObject()` and `.passthrough()` is refused; `noCoercePaths` refuses `z.coerce` in the files you list; strict objects and no `z.any()` in the files you list), and two that only warn: `@venizia/const-class-values` (a string-literal union in an exported declaration is a const class plus `TConstValue`) and `typescript/consistent-type-assertions` (`as X` casts; `as const` and `satisfies` pass).
+
+`@venizia/no-parent-import` (an import starting with `../` is written `#src/...`; autofixed when `package.json` maps `#src/*`) is off in every preset. Turn it on in `lint.toml`: `"@venizia/no-parent-import" = "warn"` under `[lint.rules]`.
+
+The async rules (`no-inline-await`, `no-return-await`, `no-await-new-chain`, `no-await-promise-chain`, `no-silent-catch`, ...) are in the base preset: see [async style](./async-style.md); the React preset adds the two hook rules.
+
+`make lint` runs with `--max-warnings=0`, so the two warning rules fail it too. `const-class-values` skips key sets (`Pick`, `Omit`, `Extract`, `Exclude`, `Record` arguments and mapped-type keys). `const-class-values` and the cast rule are off in tests.
+
+`max-params-own` does not count a signature that belongs to someone else: a callback passed inline to a call (`map`, `sort`, a library handler) or to a JSX prop, a function a declared type fixes, or a constructor whose parameters are all `@inject`. A hook callback (`useCallback(...)`) is yours, so it counts. Tests are exempt from `no-new-error`, because a test throws a plain `Error` to stand in for a driver. For a bootstrap that cannot import `getError`, disable the rule on that line and give the reason.
+
+To change the allowed names, build the rule with extra selectors in your own `oxlint.config.ts` (see [Add to a list](#add-to-a-list-create)). An extra selector beats a base selector of the same kind only when it is more specific, so give it a `filter` - `{ selector: 'property', format: ['snake_case'] }` alone changes nothing, because the base `property` selector still wins:
 
 ```typescript
-import { defineConfig } from 'oxlint';
-import {
-  EqeqeqRule,
-  NoRestrictedImportsRule,
-  oxlintConfigs,
-} from '@venizia/dev-configs/linters/oxlint';
+import { BaseLintConfig, NamingConventionRule } from '@venizia/dev-configs/linters';
 
-export default defineConfig({
-  ...oxlintConfigs,
+export default BaseLintConfig.create({
   rules: {
-    ...oxlintConfigs.rules,
-    [EqeqeqRule.NAME]: EqeqeqRule.build({ mode: 'always' }),
-    [NoRestrictedImportsRule.NAME]: NoRestrictedImportsRule.build({
-      extraPaths: [{ name: 'moment', message: 'Use TemporalHelper instead.' }],
+    [NamingConventionRule.NAME]: NamingConventionRule.build({
+      extraSelectors: [{ selector: 'variable', format: null, filter: '^__' }],
     }),
-    'no-console': 'warn',
   },
 });
 ```
 
-The rule classes and their options are in the [package README](https://github.com/VENIZIA-AI/ignis/blob/main/packages/dev-configs/README.md).
-
-## ESLint Configuration (what oxlint cannot run)
-
-ESLint runs what oxlint cannot express: `@typescript-eslint/naming-convention` (also: a type alias starts with `T` or ends with `Type`, and an interface starts with `I`; `ValueOptional`, `ValueOptionalExcept` and `PGliteCRUDRepository` (a type that shares its name with a class value) keep their names, and so do the interfaces `declare module` adds to (`ContextRenderer`, `ContextVariableMap`, `ImportMeta`, `ImportMetaEnv`, `Matchers`, `ProcessEnv`, `Register`, `Window`), listed by name because the rule cannot see where an interface is declared. Another name passes through an `extraSelectors` entry with a `filter` and `format: null`), and the house rules - `@venizia/max-params-own` (a function we write takes at most 5 positional parameters; beyond that, one options object), `@venizia/no-new-error` (throw through `getError`, never `new Error`), `@venizia/prefer-tnullable` (`X | null | undefined` is `TNullable<X>`, autofixed with its import), `@venizia/prefer-shared-value-types` (`X | Promise<X>` is `TValueOrPromise<X>`, `X | (() => X)` is `TValueOrResolver<X>`; off in tests), `@venizia/no-unit-suffixed-quantity` (a number named `timeoutMs`, `maxBytes`, `ttlSeconds` or a bare `timeout`, `delay`, `interval` in an exported type is `IDuration` or `ISize`; `allowed` is a regular expression for points in time and counts; off in tests), `@venizia/static-execution-reason` (the `reason` of a system `Execution.run` is a fixed, non-blank string: a literal, a template without expressions, a `const` of the file or a `static readonly` field; off in tests), `@venizia/restrict-execution-call-sites` (off by default: `Execution.run` only in the files of `allow`, and `isRoot`, `ExecutionFrames.run` and `ExecutionFrames.root` only in the files of `allowRoot`), `@venizia/prefer-execution-sleep` (a hand-written `new Promise(resolve => setTimeout(resolve, ms))` is `Execution.sleep({ ms })`, autofixed; off in tests), `@venizia/no-shadow-framework-type` (a type or interface named like a type the `@venizia/*` packages you depend on export, such as `TNullable` or `TValueOrPromise`, is imported instead; message only, option `allow`; off in tests; it reads the installed packages once per run, so restart the ESLint server after an upgrade), `@venizia/prefer-framework-api` (anywhere in a file: `instanceof ApplicationError` and an `APP_ENV_` read of `process.env` in a package that depends on `@venizia/ignis*`, a member of `localStorage` or `sessionStorage` with `@venizia/ardor*`, and a `localhost` URL used as a fallback; your own rows go in the `extra` option; in `reactHouseConfigs` also a browser API that `@venizia/ardor-react` wraps in a hook - `window.matchMedia`, a `ResizeObserver`, `navigator.onLine`, a `beforeunload` listener, `navigator.clipboard.writeText`, `window.confirm` - is used through the hook; message only, and only inside a component or a hook; option `ignore` takes row ids; off in tests, and silent in the `@venizia/ardor-react` package itself), `@venizia/zod-schema-convention` (a zod schema const is PascalCase ending in `Schema`, a type inferred from `XSchema` is `TX` or `XType`, `z.object().strict()` is written `z.strictObject()` and `.passthrough()` is refused; `noCoercePaths` refuses `z.coerce` in the files you list; strict objects and no `z.any()` in the files you list), and two that only warn: `@venizia/const-class-values` (a string-literal union in an exported declaration is a const class plus `TConstValue`) and `@typescript-eslint/consistent-type-assertions` (`as X` casts; `as const` and `satisfies` pass).
-
-The oxlint preset also reports `func-style`, `no-console` and `default-case` as errors, off in test files. `func-style` asks for expressions, so a function that needs overloads is a static method of a class. A file whose job is writing to the console turns `no-console` off for itself in its package config.
-
-`@venizia/no-parent-import` (an import starting with `../` is written `#src/...`; autofixed when `package.json` maps `#src/*`) is off in every preset. Turn it on after the preset: `{ files: ['**/*.{ts,tsx,mts,cts}'], rules: { '@venizia/no-parent-import': 'warn' } }`.
-
-**`.configs/lints/eslint.config.mjs`:**
-```typescript
-import { houseConfigs } from '@venizia/dev-configs/linters';
-
-export default houseConfigs;
-```
-
-`houseConfigs` also carries the four [async style rules](./async-style.md) (`reactHouseConfigs`: those and the two hook rules). A project that adds its own entries spreads it: `export default [...houseConfigs, { ... }];`.
-
-The warnings never fail `make lint`: oxlint is the one that runs with `--deny-warnings`, and the warning rules run in ESLint. `const-class-values` skips key sets (`Pick`, `Omit`, `Extract`, `Exclude`, `Record` arguments and mapped-type keys). `const-class-values` and the cast rule are off in tests.
-
-`max-params-own` does not count a signature that belongs to someone else: a callback passed inline to a call (`map`, `sort`, a library handler) or to a JSX prop, a function a declared type fixes, or a constructor whose parameters are all `@inject`. A hook callback (`useCallback(...)`) is yours, so it counts. Tests are exempt from `no-new-error`, because a test throws a plain `Error` to stand in for a driver. For a bootstrap that cannot import `getError`, disable the rule on that line and give the reason.
-
-To change the allowed names, build the rule with extra selectors. An extra selector beats a base selector of the same kind only when it is more specific, so give it a `filter` - `{ selector: 'property', format: ['snake_case'] }` alone changes nothing, because the base `property` selector still wins:
-
-```typescript
-import { NamingConventionRule, houseConfigs } from '@venizia/dev-configs/linters';
-
-export default [
-  ...houseConfigs,
-  {
-    files: ['**/*.{ts,tsx,mts,cts}'],
-    rules: {
-      [NamingConventionRule.NAME]: NamingConventionRule.build({
-        extraSelectors: [{ selector: 'variable', format: null, filter: '^__' }],
-      }),
-    },
-  },
-];
-```
-
 ### Blank-line padding
 
-`houseConfigs`, `reactHouseConfigs` and `eslintConfigs` also carry `paddingConfigs`: two `@stylistic` rules that keep a statement list readable, both at `error` and both fixed by `devz lint --fix`.
+Two rules keep a statement list readable, both at `error` and both fixed by `bun lint --fix`:
 
 | Rule | A blank line |
 |---|---|
-| `@stylistic/padding-line-between-statements` | after the import block, around `return` and around block-like statements |
-| `@stylistic/lines-between-class-members` | between class members, except after a one-line member |
+| `@venizia/padding-line-between-statements` | after the import block, around `return` and around block-like statements |
+| `@venizia/lines-between-class-members` | between class members, except after a one-line member |
 
-`padding-line-between-statements` asks for a blank line after the import block; before a `return` that follows other statements; after every block-like statement when another statement follows; and before one that follows other statements.
+They are our own ports of `@stylistic/padding-line-between-statements` and `@stylistic/lines-between-class-members`, with the house options fixed in. The first asks for a blank line after the import block; before a `return` that follows other statements; after every block-like statement when another statement follows; and before one that follows other statements.
 
 Block-like means `if`, `for`, `while`, `do`, `switch`, `try`, a bare block, and a declaration whose value ends in a block, such as `const f = () => { ... }`. An `else` or `catch` chain is one statement, so the padding never splits it. Between `case` and `default` clauses the padding is left as written, because a blank line between stacked labels makes `no-fallthrough` read the empty one as a fall-through.
 
-The rules run in ESLint only. oxlint 1.89 has none of them, so a project that lints with oxlint alone gets no padding check. To turn one off, set it to `'off'` after `houseConfigs`.
-
-Because oxlint owns the other rules, ESLint does not report unused `eslint-disable` comments. A project that wants the full ESLint preset instead still has `eslintConfigs`.
+To turn one off, set it to `"off"` under `[lint.rules]`.
 
 ## Formatting with `bun fmt`
 
-Automatic code formatting eliminates style debates. `bun fmt` reads the `[fmt]` table of `bunfig.toml` in the folder it runs in or any parent folder, so one table at the root of a monorepo serves every package.
-
-**`bunfig.toml`:**
-```toml
-[fmt]
-printWidth = 100
-singleQuote = true
-arrowParens = "always"
-flavor = "oxfmt"
-```
+Automatic code formatting eliminates style debates. `bun fmt` reads the `[fmt]` table of `.configs/formatters/fmt.toml` (the `fmt` script passes it with `--config`). A monorepo keeps one such file at its root and every project uses it by a relative path.
 
 | Key | Value | Description |
 |---------|-------|-------------|
@@ -206,46 +256,32 @@ flavor = "oxfmt"
 | `singleQuote` | `true` | `'string'` (single quotes) |
 | `arrowParens` | `"always"` | `(x) => x` not `x => x` |
 | `flavor` | `"oxfmt"` | Keeps the output IGNIS was formatted with |
+| `ignorePatterns` | `[]` | Paths of the project `bun fmt` skips, such as drizzle-kit's `migration/meta/**` |
 
 Without `flavor`, Bun formats in its default flavor, which puts the first member of a long union on its own `|` line.
 
 Bun's defaults already match the rest of the old IGNIS style: `tabWidth` 2, `trailingComma` `"all"`, `semi` `true`, `bracketSpacing` `true`. The same table serves a React app; there is no separate frontend style.
 
-**What it formats.** The code (`.ts`, `.tsx`, `.mts`, `.js`, `.mjs`) and every `.json`, `.jsonc`, `.yml`, `.yaml`, `.css`, `.html` and `.vue` file; Markdown is left alone. `devz lint` and `make lint` check all of them. Files a tool generates and rewrites on its own, such as drizzle-kit's `migration/meta/*_snapshot.json`, go in `.configs/formatters/.ignore` so a regenerate cannot turn lint red.
+**What it formats.** The code (`.ts`, `.tsx`, `.mts`, `.js`, `.mjs`) and every `.json`, `.jsonc`, `.yml`, `.yaml`, `.css`, `.html` and `.vue` file; Markdown is left alone. `bun fmt --check` and `make lint` check all of them. Files a tool generates and rewrites on its own, such as drizzle-kit's `migration/meta/*_snapshot.json`, go in `ignorePatterns` of `fmt.toml` so a regenerate cannot turn lint red.
 
-**`package.json` is sorted.** `bun fmt` sorts the keys of a `package.json` in the order `sort-package-json` uses (`name`, `version`, `description`, ..., `scripts`, `dependencies`, `devDependencies`, `peerDependencies`, ..., `engines`) and sorts the names inside the dependency blocks. It changes nothing else: the order of `exports`, `scripts`, `files` and `publishConfig` is kept. `devz lint --fix` rewrites them. `npm version`, `bun add`, `bun update` and `bun remove` keep a sorted file sorted. A project that wants its own key order sets `sortPackageJson = false` in `[fmt]`.
+**`package.json` is sorted.** `bun fmt` sorts the keys of a `package.json` in the order `sort-package-json` uses (`name`, `version`, `description`, ..., `scripts`, `dependencies`, `devDependencies`, `peerDependencies`, ..., `engines`) and sorts the names inside the dependency blocks. It changes nothing else: the order of `exports`, `scripts`, `files` and `publishConfig` is kept. `bun fmt` rewrites them. `npm version`, `bun add`, `bun update` and `bun remove` keep a sorted file sorted. A project that wants its own key order sets `sortPackageJson = false` in `[fmt]`.
 
 **Customization:** change a key in the table, or add `sortTailwindcss = true` where `tailwindcss` is installed.
 
 > [!NOTE]
-> Bun reads no `oxfmt.config.mts`. A project that still has one deletes it: Bun loads it when it finds one and fails if `@venizia/dev-configs/formatters` no longer resolves.
+> Bun reads `fmt.toml`, not `oxfmt.config.mts`. Delete a leftover `oxfmt.config.mts`: it imports `@venizia/dev-configs/formatters`, which no longer exists.
 
-## Running the tools
+## The `devz` command
 
-`@venizia/dev-configs` ships a `devz` command that runs all three tools with the paths above. An app or a library created by `vulcan package add` calls it from its scripts:
-
-```json
-{
-  "scripts": {
-    "lint": "devz lint",
-    "lint:fix": "devz lint --fix"
-  }
-}
-```
+`@venizia/dev-configs` ships a `devz` command for cleaning, the repository checks and the codemods. Linting and formatting are `bun lint` and `bun fmt` (above); `devz lint` is gone.
 
 | Command | What it does |
 |---|---|
-| `devz lint` | Checks the whole project: oxlint, then ESLint, then a `bun fmt --check` |
-| `devz lint --fix` | Fixes the whole project |
-| `devz lint src/a.ts src/b.tsx` | Checks only those files - what a pre-commit hook passes |
-| `devz lint --fix src/a.ts` | Fixes only those files. `--fix` comes first |
 | `devz clean` | Removes `dist`, `node_modules/.cache` and the `*.tsbuildinfo` files in the project root |
 | `devz check <name>` | Runs one of the checks listed under [The `devz check` commands](#the-devz-check-commands) |
 | `devz codemod <name>` | Runs one of the codemods listed under [The `devz codemod` commands](#the-devz-codemod-commands) |
 
-`devz lint` stops at the first tool that fails. `devz clean` takes no argument: `--help` prints the usage, and any other argument exits 2 and deletes nothing.
-
-With a file list, the command drops the files the tools do not handle (`.md`, `.json`, ...) and exits 0 when none is left. A listed file that a `.ignore` skips passes quietly, so a commit that touches only generated code is not blocked. Paths are relative to the project, and `bun run lint src/a.ts` passes them through. Outside a script, run `bun run devz lint`: it runs the `devz` your project installed, and never the unrelated `devz` package that npm hosts under the same name (see [Run the tools with bun run](#run-the-tools-with-bun-run)).
+`devz clean` takes no argument: `--help` prints the usage, and any other argument exits 2 and deletes nothing.
 
 ### Run the tools with `bun run`
 
@@ -253,8 +289,8 @@ With a file list, the command drops the files the tools do not handle (`.md`, `.
 The npm names `vulcan`, `devz`, `ardor` and `ignis` belong to unrelated packages. `bunx devz`, `bun x devz` and `npx devz` can run that foreign code, and `--no-install` does not protect you: a copy that an earlier bare run cached is used anyway. Run the copy your project installed:
 
 ```bash
-bun run devz lint
-node_modules/.bin/devz lint
+bun run devz clean
+node_modules/.bin/devz clean
 ```
 
 `node_modules/.bin/<bin>` is the strict form: `bun run <name>` falls back to your `$PATH` when no local bin matches, so a global copy of the same name would run. Remove any global copy (`bun pm ls -g`, `npm ls -g`).
@@ -411,6 +447,10 @@ Every codemod below is a dry run unless you pass `--write`, and `--check` exits 
 - Any other type argument (`get<number>(key)`) was a cast the new `get()` refuses: it is listed as `manual` with its file and line and left alone. Use a `transform`.
 - `--write` needs a path, or `--all` for the whole tree, and refuses a file with local changes. `--check` exits 1 while a call would change or is manual. There is no `--reverse`: a downgrade restores the files from git.
 
+**`devz codemod lint-scripts [paths...] [--write [--all] \| --check]`**
+
+- Rewrites the `lint` and `lint:fix` scripts of every `package.json` from `devz lint` to `bun --config=<lint.toml> lint --no-script` (what stands before `devz lint` stays) and adds the `fmt` script when there is none. The paths are relative to each package: its own `.configs/linters/lint.toml`, and `fmt.toml` from the package or the nearest folder above it. A package with no `lint.toml`, or with no `fmt.toml` above it, is listed by name and left alone: create the file, then run it again. `node_modules` is skipped. There is no `--reverse`.
+
 **`devz codemod zod-schema-names [paths...] [--write [--all] \| --check] [--ignore <name>]`**
 
 - Fixes the two naming checks of `@venizia/zod-schema-convention`: a schema const becomes PascalCase ending in `Schema` (`userSchema` to `UserSchema`, `lateOrderSchema2` to `LateOrder2Schema`), and a type inferred from `XSchema` becomes `TX`, or `TXInput` for an input type next to an output type. When something else holds `TX`, it becomes `XType` (`XInputType`), which the rule accepts too. Of two types of one schema that want one name, the one declared first takes it and the other is listed. It runs the rule itself to find them. Pass the rule's `ignore` names with `--ignore`.
@@ -427,7 +467,7 @@ Every codemod below is a dry run unless you pass `--write`, and `--check` exits 
 - It cannot see a name built at run time, such as `import.meta.glob`, or code outside the repository. It leaves the rule's other checks (strict objects, `z.any`, `z.coerce`, `.passthrough`) and deprecated zod APIs to you.
 - `--write` needs a path, or `--all`, and refuses a whole rename that reaches a file with local changes. A name it would never rename is listed with its own reason instead. There is no `--reverse`.
 - `--check` exits 1 while a file would change, and also while a name is listed: pass a listed name you keep to `--ignore` (and to the rule's `ignore`) to get exit 0.
-- It does not read your ESLint config: pass the rule's `ignore` names with `--ignore`. A schema declared in a test file is neither renamed nor listed, also with `ignoreTests: false`.
+- It does not read your lint config: pass the rule's `ignore` names with `--ignore`. A schema declared in a test file is neither renamed nor listed, also with `ignoreTests: false`.
 
 ### Checking browser purity
 
@@ -467,7 +507,7 @@ In the IGNIS repository, the Makefile runs each package with its own tools:
 
 | Command | What it does |
 |---------|--------------|
-| `make lint-<pkg>` | Lint one package by directory name, e.g. `make lint-kernel`: oxlint, ESLint, then a `bun fmt --check` |
+| `make lint-<pkg>` | Lint one package by directory name, e.g. `make lint-kernel`: `bun lint` with the package's `lint.toml`, then a `bun fmt --check` |
 | `make lint-fix-<pkg>` | Same tools with `--fix` and write mode |
 | `make lint-packages` | Every package |
 | `make lint-fix` | Fixes everything `lint-all` checks |
@@ -476,33 +516,24 @@ In the IGNIS repository, the Makefile runs each package with its own tools:
 
 `make lint-fix` covers every package, the files no package reaches, `scripts/` and `docs/wiki/scripts` (`fmt-files`, `fmt-scripts`, `fmt-wiki`).
 
-Packages carry no lint scripts of their own. Examples keep `lint` and `lint:fix` because they are templates you copy.
+Packages carry no lint scripts of their own. Examples keep `lint`, `lint:fix` and `fmt` because they are templates you copy.
+
 
 ### A browser or React frontend
 
 The presets so far target a backend. Code that runs in a browser swaps them for the browser tier, and a React app for the React tier, which builds on the browser one:
 
-| File | Backend | Browser | React |
+| Setting | Backend | Browser | React |
 |---|---|---|---|
-| `.configs/lints/oxlint.config.mts` | `oxlintConfigs` | `BrowserOxlintConfig.create()` | `ReactOxlintConfig.create()` |
-| `.configs/lints/eslint.config.mjs` | `houseConfigs` | `houseConfigs` | `reactHouseConfigs` |
+| `config` in `lint.toml` (under `node_modules/@venizia/dev-configs/linters/`) | `base/oxlint.config.ts` | `browser/oxlint.config.ts` | `react/oxlint.config.ts` |
 | `tsconfig.json` extends | `tsconfig.common.json` | `tsconfig.browser.json` | `tsconfig.react.json` |
 
-A React app's lint files look like this. oxlint runs the React, hooks and accessibility rules natively, so there is no plugin to install:
+A React app's `lint.toml` looks like this. The React, hooks and accessibility rules run natively, so there is no plugin to install:
 
-```typescript
-// .configs/lints/oxlint.config.mts
-import { defineConfig } from 'oxlint';
-import { ReactOxlintConfig } from '@venizia/dev-configs/linters/oxlint';
-
-export default defineConfig(ReactOxlintConfig.create());
-```
-
-```typescript
-// .configs/lints/eslint.config.mjs
-import { reactNamingConventionConfigs } from '@venizia/dev-configs/linters';
-
-export default reactNamingConventionConfigs;
+```toml
+# .configs/linters/lint.toml
+[lint]
+config = "node_modules/@venizia/dev-configs/linters/react/oxlint.config.ts"
 ```
 
 The browser tier adds one rule to the backend preset:
@@ -517,24 +548,22 @@ The React tier adds these on top of the browser tier:
 | Adds | Setting |
 |---|---|
 | React correctness (`jsx-key`, `no-children-prop`, ... - 13 rules) and `jsx-a11y` (15 rules) | `error`, `.jsx`/`.tsx` |
-| `@venizia/no-leaked-render` (ESLint, `reactHouseConfigs`) | `error`; `{count && <X />}` draws `0`, write `count ? <X /> : null` |
+| `@venizia/no-leaked-render` | `error`; `{count && <X />}` draws `0`, write `count ? <X /> : null` |
 | `react/rules-of-hooks`, `react/exhaustive-deps` | `error`, every source file |
 | `typescript/consistent-type-imports` | `['error', { prefer: 'type-imports' }]` |
-| `naming-convention` (ESLint) | the base rule, plus PascalCase functions (`function App()`) on `.jsx`/`.tsx` |
+| `typescript/naming-convention` | the base rule, plus PascalCase functions (`function App()`) on `.jsx`/`.tsx` |
 | `tsconfig.react.json` | `jsx: react-jsx` |
 
-Frontend code is held to the backend's standard: nothing in the base is relaxed, so a floating promise, a `void`, a use before declaration or a shadowed name fails the lint. An app that wants less overrides the rule after the preset:
+Frontend code is held to the backend's standard: nothing in the base is relaxed, so a floating promise, a `void`, a use before declaration or a shadowed name fails the lint. An app that wants less sets the rule in `lint.toml`:
 
-```typescript
-const base = ReactOxlintConfig.create();
-
-export default defineConfig({
-  ...base,
-  rules: { ...base.rules, 'typescript/no-floating-promises': 'warn' },
-});
+```toml
+[lint.rules]
+"typescript/no-floating-promises" = "warn"
 ```
 
-Generated or vendored paths go in `.configs/lints/.ignore` (see [Skipping paths](#skipping-paths-ignore)). The older in-config route still works for the linters: `ReactOxlintConfig.create({ ignore })` turns every oxlint rule off for those paths, and `LintIgnore.eslint({ patterns })` is the ESLint entry; neither reaches `bun fmt`.
+A component is named before it is wrapped: `react/display-name` is on, so write `const PanelView = ...; export const Panel = memo(PanelView);`.
+
+Generated or vendored paths go in `ignorePatterns` of `lint.toml` (see [Leave a folder or a file out](#leave-a-folder-or-a-file-out)) and, for the format, of `fmt.toml`.
 
 The full tables are in the [package README](https://github.com/VENIZIA-AI/ignis/blob/main/packages/dev-configs/README.md).
 
@@ -571,7 +600,7 @@ Use the centralized TypeScript configs:
 | `noEmitOnError` | `true` | A type error emits nothing - the build fails loudly |
 
 Every package in the monorepo pins **TypeScript `^6.0.3`**; `@venizia/dev-configs` accepts
-`^6.0.0`. Do not upgrade past 6 - `typescript-eslint` breaks. oxlint's type-aware engine is built on TypeScript 7 and still works with a project on 6.
+`^6.0.0`. Do not upgrade past 6 - `typescript-eslint` breaks. The type-aware lint engine is built on TypeScript 7 and still works with a project on 6.
 
 > [!WARNING]
 > Bun ignores an `extends` that names a package, so none of the options above reach `bun run` or
@@ -580,51 +609,29 @@ Every package in the monorepo pins **TypeScript `^6.0.3`**; `@venizia/dev-config
 > `"useDefineForClassFields": false` in `compilerOptions`. Without them `@inject` parameter decorators
 > are dropped silently, and class fields get other semantics than the `tsc` build.
 
+
 ## IDE Integration
+
+`bun lint` is the reference: what it reports is what CI reports. An editor extension is optional.
 
 ### VS Code
 
-**Recommended Extensions:**
-- Oxc (`oxc.oxc-vscode`) - oxlint
-- ESLint (`dbaeumer.vscode-eslint`) - the naming-convention rule only
+**Recommended extension:** Oxc (`oxc.oxc-vscode`).
 
 **`.vscode/settings.json`:**
 ```json
 {
-  "oxc.configPath": ".configs/lints/oxlint.config.mts",
+  "oxc.configPath": "node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts",
   "oxc.typeAware": true,
-  "eslint.options": { "overrideConfigFile": ".configs/lints/eslint.config.mjs" },
-  "editor.codeActionsOnSave": {
-    "source.fixAll.eslint": "explicit"
-  },
   "typescript.preferences.importModuleSpecifier": "relative"
 }
 ```
 
-oxlint and ESLint do not look inside `.configs/` on their own, so the settings point at each file. The paths resolve against the folder VS Code opened: open the project folder itself. Format with `bun fmt` or `devz lint --fix`; the editor has no `bun fmt` hook of its own here.
-
-### A raw oxlint call prints "typeAware ... only supported in the root config"
-
-oxlint loads a config file it finds next to the files it lints (`oxlint.config.*`, `.oxlintrc.json`, `vite.config.*`), and it rejects `options.typeAware` in such a nested file:
-
-```text
-x The `options.typeAware` option is only supported in the root config, but it was found in <package>/.configs/lints/oxlint.config.mts.
-```
-
-The preset sets `typeAware`, and `.configs/lints/oxlint.config.mts` is the root config only when you hand it over. `make lint-*`, the pre-commit hook and `devz lint` always pass `-c`, so they never print this. A bare `oxlint packages/kernel` (or `oxlint .`) does. Pass the config, or turn the auto-loading off:
-
-```bash
-oxlint -c .configs/lints/oxlint.config.mts src          # the config as the root
-oxlint --disable-nested-config packages/kernel          # no auto-loaded config at all
-```
-
-In VS Code the Oxc extension has the matching switch: `oxc.disableNestedConfig` (default `false`; when `true` only `oxc.configPath` is used), and setting `oxc.configPath`, as the settings above do, also stops the nested loading. Both are resource-scoped. Open the package folder, not the monorepo root, or set `oxc.configPath` per folder.
+The extension reads an oxlint config file, not `lint.toml`, so it shows the rules of the preset and not the rules, plugins and overrides your `lint.toml` adds; trust `bun lint` over what the editor shows. Point `oxc.configPath` at the preset your `config` names, or at your own `oxlint.config.ts`. The path resolves against the folder VS Code opened: open the project folder itself. The editor has no `bun fmt` hook of its own here: run `bun fmt`.
 
 ### WebStorm / IntelliJ
 
-1. Go to **Settings → Languages & Frameworks → JavaScript → Code Quality Tools → ESLint**
-2. Select "Manual ESLint configuration" and point it at `.configs/lints/eslint.config.mjs`
-3. Run oxlint and `bun fmt` through the `lint` and `lint:fix` scripts, or install the Oxc plugin
+Run `bun lint` and `bun fmt` through the `lint`, `lint:fix` and `fmt` scripts.
 
 ## See Also
 

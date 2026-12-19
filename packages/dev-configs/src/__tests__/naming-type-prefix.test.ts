@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { Linter } from 'eslint';
-import { namingConventionConfigs } from '../linters/eslint';
+import { namingConventionConfigs } from './support/flat-configs';
 
 const findings = (code: string) => {
   return new Linter({ cwd: '/project' })

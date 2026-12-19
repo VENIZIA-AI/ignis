@@ -1,8 +1,9 @@
 import { matchesGlob, relative, resolve, sep } from 'node:path';
-import type { Linter, Rule } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
+import type { Rule } from 'eslint';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { ExecutionSupport } from './execution-support';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
 
 /**
  * `@venizia/restrict-execution-call-sites`. A scoped run takes the values its caller names, so an application lists
@@ -76,7 +77,7 @@ export class RestrictExecutionCallSitesRule {
     return !isFalse && !isUndefined;
   }
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'problem',
       schema: [
@@ -174,11 +175,11 @@ export class RestrictExecutionCallSitesRule {
         },
       };
     },
-  };
+  });
 
   static build(
-    opts: { severity?: TRuleSeverity; allow?: string[]; allowRoot?: string[] } = {},
-  ): Linter.RuleEntry {
+    opts: { severity?: TLintSeverity; allow?: string[]; allowRoot?: string[] } = {},
+  ): TLintRuleEntry {
     const { severity = 'error', allow = [], allowRoot = [] } = opts;
 
     return [severity, { allow, allowRoot }];

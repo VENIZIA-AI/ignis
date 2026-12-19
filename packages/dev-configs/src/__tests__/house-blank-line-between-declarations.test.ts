@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { Linter } from 'eslint';
-import { namingConventionConfigs } from '../linters';
 import { BlankLineBetweenDeclarationsRule, houseEslintPlugin } from '../linters/house';
+import { namingConventionConfigs } from './support/flat-configs';
 
 const CONFIGS: Linter.Config[] = [
   ...namingConventionConfigs,

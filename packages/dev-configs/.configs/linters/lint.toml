@@ -1,0 +1,9 @@
+# The lint settings of this package, read by `bun lint` through `--config` (make/lint-names.mk).
+# `config` and the paths below are relative to the package folder; `plugins` is relative to this folder.
+[lint]
+config = "linters/base/oxlint.config.ts"
+# The purity probe fixtures are deliberately impure (node builtins, process reads): linting them would fix the very thing they test.
+ignorePatterns = ["src/__tests__/checks/purity/fixtures/**"]
+
+[lint.rules]
+"typescript/no-deprecated" = "error"

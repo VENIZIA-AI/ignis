@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { Linter } from 'eslint';
-import { houseConfigs } from '../linters/house';
+import { houseConfigs } from './support/flat-configs';
 
 const CONFIGS = houseConfigs;
 

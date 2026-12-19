@@ -1,0 +1,8 @@
+# The format of every package, the wiki, the scripts and the examples. Every `bun fmt` call passes this file
+# with `--config` (see make/lint-names.mk); `flavor = "oxfmt"` keeps the output this repository was formatted
+# with once `oxfmt` is no longer installed.
+[fmt]
+printWidth = 100
+singleQuote = true
+arrowParens = "always"
+flavor = "oxfmt"

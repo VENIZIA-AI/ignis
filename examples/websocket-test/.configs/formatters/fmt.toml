@@ -1,0 +1,6 @@
+# The format of this project, read by `bun fmt` through `--config` (the `fmt` script in package.json). Only `[fmt]` lives here.
+[fmt]
+printWidth = 100
+singleQuote = true
+arrowParens = "always"
+flavor = "oxfmt"

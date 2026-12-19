@@ -14,15 +14,16 @@ cd my-app
 bun init -y
 ```
 
-`bun init` writes `"type": "module"` into `package.json`. Delete that line - the examples stay CommonJS (see [Module settings](#module-settings) below).
+`bun init` also writes an `index.ts` in the project root: delete it, the application starts from `src/index.ts`. It writes `"type": "module"` into `package.json`. Delete that line - the examples stay CommonJS (see [Module settings](#module-settings) below).
 
-`bun init` also leaves out `version` and `description`, and `getAppInfo()` reads both. Add them to `package.json`:
+`bun init` also leaves out `version` and `description`, and `getAppInfo()` reads both. Add them to `package.json`, together with the `imports` field that the `#src/...` paths of the tutorials resolve through:
 
 ```json
 {
   "name": "my-app",
   "version": "0.1.0",
-  "description": "My IGNIS application"
+  "description": "My IGNIS application",
+  "imports": { "#src/*": "./src/*.js" }
 }
 ```
 
@@ -47,13 +48,13 @@ bun add hono @hono/zod-openapi @scalar/hono-api-reference @venizia/ignis @venizi
 ### Development Dependencies
 
 ```bash
-bun add -d typescript @types/bun @venizia/dev-configs oxlint oxlint-tsgolint eslint
+bun add -d typescript @types/bun @venizia/dev-configs
 ```
 
 **What `@venizia/dev-configs` provides:**
-- Centralized oxlint configuration (lint rules)
-- Formatting with `bun fmt`, configured in `bunfig.toml`
-- The naming-convention rule for ESLint, the one rule oxlint cannot run yet
+- The lint presets for `bun lint` (lint rules)
+- Formatting with `bun fmt`, configured in `fmt.toml`
+- The house rules and the naming convention, loaded by `bun lint` as a plugin
 - Shared TypeScript base configs
 - Consistent code style across all IGNIS projects
 
@@ -76,14 +77,17 @@ Create `tsconfig.json` in your project root:
     "moduleResolution": "bundler",
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
-    "useDefineForClassFields": false
+    "useDefineForClassFields": false,
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false
   },
   "include": ["src", ".configs/builders"],
   "exclude": ["node_modules", "dist"]
 }
 ```
 
-> **Note:** The `extends` field pulls in all TypeScript configuration from `@venizia/dev-configs/tsconfig.common.json`, which includes decorator support, strict mode, and ES2025 target settings. `tsc` reads it, but Bun ignores an `extends` that names a package - so the three options that change the emitted code, `experimentalDecorators`, `emitDecoratorMetadata` and `useDefineForClassFields`, are restated here. Without them `bun run` drops `@inject` silently. The `#src/...` alias is not in this file: it is the `imports` field of `package.json` (`"imports": { "#src/*": "./src/*.js" }`), which Bun and TypeScript both read. Keep `tsconfig.json` at the project root: Bun, your editor and oxlint only look for it there.
+> **Note:** The `extends` field pulls in all TypeScript configuration from `@venizia/dev-configs/tsconfig.common.json`, which includes decorator support, strict mode, and ES2025 target settings. `tsc` reads it, but Bun ignores an `extends` that names a package - so the three options that change the emitted code, `experimentalDecorators`, `emitDecoratorMetadata` and `useDefineForClassFields`, are restated here. Without them `bun run` drops `@inject` silently. The `#src/...` alias is not in this file: it is the `imports` field of `package.json` (`"imports": { "#src/*": "./src/*.js" }`), which Bun and TypeScript both read. Keep `tsconfig.json` at the project root: Bun, your editor and the type-aware lint rules only look for it there.
 
 ### Module settings
 
@@ -91,18 +95,17 @@ Create `tsconfig.json` in your project root:
 
 ### Tool configs
 
-Each tool reads its settings from a `.configs/` folder. Create `.configs/lints/` with two files; the third file, `bunfig.toml`, goes in the project root.
+Each tool reads its settings from a `.configs/` folder. `bun lint` and `bun fmt` are part of Bun (1.5 or newer): nothing to install for them. Create two files:
 
-`.configs/lints/oxlint.config.mts` sets the lint rules:
+`.configs/linters/lint.toml` points `bun lint` at the IGNIS rules (the naming convention, the house rules such as at most 5 positional parameters and errors through `getError`, and the type-aware rules):
 
-```typescript
-import { defineConfig } from 'oxlint';
-import { oxlintConfigs } from '@venizia/dev-configs/linters/oxlint';
-
-export default defineConfig(oxlintConfigs);
+```toml
+[lint]
+config = "node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts"
+ignorePatterns = ["**/*.d.ts"]
 ```
 
-`bunfig.toml` sets the formatting, in the `[fmt]` table that `bun fmt` reads:
+`.configs/formatters/fmt.toml` sets the formatting, in the `[fmt]` table that `bun fmt` reads:
 
 ```toml
 [fmt]
@@ -112,18 +115,10 @@ arrowParens = "always"
 flavor = "oxfmt"
 ```
 
-`.configs/lints/eslint.config.mjs` runs what oxlint cannot: the naming convention and the house rules (at most 5 positional parameters, errors through `getError`):
-
-```typescript
-import { houseConfigs } from '@venizia/dev-configs/linters';
-
-export default houseConfigs;
-```
-
-oxlint and `bun fmt` skip `dist` and `node_modules` through your `.gitignore`, so no ignore file is needed.
+`bun lint` and `bun fmt` skip `dist` and `node_modules` through your `.gitignore`, so no ignore list is needed. The scripts below pass the two files to Bun.
 
 > **Customization:** To override a formatting option, change its key in `[fmt]`, for example `printWidth = 120`.
-> To change a lint rule, use its rule class. See [Tooling Configuration](/best-practices/code-style-standards/tooling).
+> To change a lint rule, set it under `[lint.rules]` in `lint.toml`. See [Tooling Configuration](/best-practices/code-style-standards/tooling).
 
 > **Deep Dive:** See [Code Style Standards](/best-practices/code-style-standards/) for detailed configuration options.
 
@@ -182,16 +177,22 @@ Each controller gets its own folder: `definitions.ts` for route configs and Zod 
 Create `src/application.ts` - this is where you configure and register all your application resources:
 
 ```typescript
-import { BaseApplication, IApplicationConfigs, IApplicationInfo, APIReferenceComponent, TValueOrPromise } from '@venizia/ignis';
+import {
+  BaseApplication,
+  type IApplicationConfigs,
+  type IApplicationInfo,
+  APIReferenceComponent,
+  type TValueOrPromise,
+} from '@venizia/ignis';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
 import packageJSON from '../package.json';
 
 // Define application configurations
 export const appConfigs: IApplicationConfigs = {
-  host: process.env.HOST ?? '0.0.0.0',        // Where your server listens
-  port: +(process.env.PORT ?? 3000),          // Port number
-  path: { base: '/api', isStrict: true },      // All routes will be under /api
-  artifacts: AutoArtifacts,                   // Registers every decorated class found under src
+  host: process.env.HOST ?? '0.0.0.0', // Where your server listens
+  port: +(process.env.PORT ?? 3000), // Port number
+  path: { base: '/api', isStrict: true }, // All routes will be under /api
+  artifacts: AutoArtifacts, // Registers every decorated class found under src
 };
 
 export class Application extends BaseApplication {
@@ -380,6 +381,7 @@ const main = async () => {
   // sets up middlewares and binds the HTTP socket.
   application.init();
   await application.start();
+
   return application;
 };
 
@@ -398,19 +400,22 @@ Add the standard application scripts to your `package.json`:
 
 ```json
 "scripts": {
-    "server:dev": "NODE_ENV=development bun run src/index.ts",
+    "server:dev": "NODE_ENV=development bun --watch src/index.ts",
     "compile": "bun .configs/builders/compile.ts",
     "typecheck": "bun check",
-    "lint": "devz lint",
-    "lint:fix": "devz lint --fix",
+    "lint": "bun --config=.configs/linters/lint.toml lint --no-script",
+    "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix",
+    "fmt": "bun --config=.configs/formatters/fmt.toml fmt --no-script",
     "test": "bun test",
     "clean": "devz clean"
 }
 ```
 
+Run `bun run fmt` once after you edit `package.json`: the formatter sorts its keys, and `bun run fmt --check` fails on an unsorted file.
+
 > **Note:** Database scripts (`db:push`, `db:generate`, `db:migrate`) are added in the [CRUD Tutorial](./building-a-crud-api.md) when you set up Drizzle ORM.
 
-`devz lint` comes with `@venizia/dev-configs`: it runs oxlint, ESLint and `bun fmt` with the configs in `.configs/lints/` and `.configs/formatters/`. Pass file paths to lint only those - see [Running the tools](/best-practices/code-style-standards/tooling#running-the-tools).
+The scripts name the two config files, so a bare `bun lint` and `bun fmt` use them (without the scripts Bun would lint with its own defaults). Pass file paths to lint only those - see [Running lint and format](/best-practices/code-style-standards/tooling#running-lint-and-format).
 
 `devz clean` removes `dist` and the tool caches. The compile logic lives in `.configs/builders/compile.ts`, beside the other build settings, so the app root keeps only `.configs/`, `src/`, `package.json`, `tsconfig.json` and `.env.example`:
 
@@ -420,11 +425,13 @@ import { BunCompiler } from '@venizia/dev-configs/compilers';
 import { IgnisArtifactsPlugin } from '@venizia/ignis-boot/bun';
 import { BuildInfoStamp } from '@venizia/ignis-boot/build-info';
 
+const define = await BuildInfoStamp.define();
+
 await BunCompiler.compile({
   entrypoint: './src/index.ts',
   outfile: './dist/bin',
   plugins: [IgnisArtifactsPlugin.create()],
-  define: await BuildInfoStamp.define(),
+  define,
 });
 ```
 

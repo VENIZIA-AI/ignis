@@ -1,0 +1,16 @@
+# The lint settings of this package, read by `bun lint` through `--config` (make/lint-names.mk).
+# `config` and the paths below are relative to the package folder; `plugins` is relative to this folder.
+[lint]
+config = "node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts"
+
+[lint.rules]
+"typescript/no-deprecated" = "error"
+# TNullable is declared in this package: it is imported from its own source, so the autofix never writes an import into another package.
+"@venizia/prefer-tnullable" = ["error", { source = "#src/common/types/index" }]
+
+# The files whose job is writing to the console: the logger itself.
+[[lint.overrides]]
+files = ["**/src/modules/logger/console.ts", "**/src/modules/logger/common/constants.ts", "**/src/modules/logger/pino/backing.ts", "**/src/modules/logger/pino/destination.ts", "**/src/modules/logger/winston/transports/dgram.transport.ts", "**/src/modules/logger/hf/flusher.ts"]
+
+[lint.overrides.rules]
+"no-console" = "off"

@@ -1,6 +1,5 @@
 import { dirname } from 'node:path';
-import type { Linter, Rule, Scope } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
+import type { Rule, Scope } from 'eslint';
 import type { IBrowserAPIPattern } from './browser-api-patterns';
 import { BrowserAPIPatterns } from './browser-api-patterns';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
@@ -8,6 +7,8 @@ import type { IFrameworkAPIPattern } from './framework-api-patterns';
 import { FrameworkAPIPatterns } from './framework-api-patterns';
 import type { IPackageManifest } from './framework-exports';
 import { FrameworkExports } from './framework-exports';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
 
 /** The objects a global event listener is added to. */
 const GLOBAL_TARGETS: ReadonlyArray<string> = ['window', 'document', 'self', 'globalThis'];
@@ -550,7 +551,7 @@ export class PreferFrameworkAPIRule {
     );
   }
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'suggestion',
       schema: [
@@ -736,7 +737,7 @@ export class PreferFrameworkAPIRule {
         ],
       });
     },
-  };
+  });
 
   /**
    * `hooks: false` leaves out the rows of `BrowserAPIPatterns`, for code that is not React: a `use...` function of another
@@ -744,12 +745,12 @@ export class PreferFrameworkAPIRule {
    */
   static build(
     opts: {
-      severity?: TRuleSeverity;
+      severity?: TLintSeverity;
       hooks?: boolean;
       ignore?: ReadonlyArray<string>;
       extra?: ReadonlyArray<IFrameworkAPIPattern>;
     } = {},
-  ): Linter.RuleEntry {
+  ): TLintRuleEntry {
     const { severity = 'error', hooks, ignore, extra } = opts;
     // Only what was given: the option schema refuses a key whose value is `undefined`.
     const options: Record<string, unknown> = {};

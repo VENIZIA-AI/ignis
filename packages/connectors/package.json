@@ -106,9 +106,6 @@
     "@types/bun": "catalog:",
     "@types/pg": "catalog:",
     "@venizia/dev-configs": "workspace:*",
-    "eslint": "catalog:",
-    "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
     "typescript": "catalog:"
   },
   "peerDependencies": {

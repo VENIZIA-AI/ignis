@@ -528,7 +528,7 @@ describe('devz codemod class-renames: the classes that dropped the word Utility'
 });
 
 describe('devz codemod class-renames: plural names and HTTP in capitals', () => {
-  test('a lint config that imports OxlintConfigs and the oxlint type gets BaseOxlintConfig, and the type stays', () => {
+  test('a lint config that imports OxlintConfigs and the oxlint type gets BaseLintConfig, and the type stays', () => {
     const result = rewrite(
       [
         `import type { OxlintConfig } from 'oxlint';`,
@@ -541,8 +541,8 @@ describe('devz codemod class-renames: plural names and HTTP in capitals', () => 
     expect(result.output).toBe(
       [
         `import type { OxlintConfig } from 'oxlint';`,
-        `import { BaseOxlintConfig } from '@venizia/dev-configs';`,
-        `const config: OxlintConfig = BaseOxlintConfig.create({ rules });`,
+        `import { BaseLintConfig } from '@venizia/dev-configs';`,
+        `const config: OxlintConfig = BaseLintConfig.create({ rules });`,
         '',
       ].join('\n'),
     );

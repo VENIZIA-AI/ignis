@@ -4,12 +4,8 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
-import {
-  FrameworkExports,
-  houseConfigs,
-  houseEslintPlugin,
-  NoShadowFrameworkTypeRule,
-} from '../linters/house';
+import { FrameworkExports, houseEslintPlugin, NoShadowFrameworkTypeRule } from '../linters/house';
+import { houseConfigs } from './support/flat-configs';
 
 const NAME = NoShadowFrameworkTypeRule.NAME;
 

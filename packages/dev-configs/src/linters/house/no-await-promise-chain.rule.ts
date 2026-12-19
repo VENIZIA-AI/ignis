@@ -1,8 +1,9 @@
 import type { Rule, Scope, SourceCode } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
 import { AwaitSupport, STATEMENT_LISTS } from './await-support';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { PromiseChainSupport } from './promise-chain-support';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintSeverity } from '../lint-types';
 
 /** The catch variable the fix writes when the handler has no parameter. */
 const CATCH_NAME = 'error';
@@ -360,7 +361,7 @@ const planFix = (opts: { awaitNode: Rule.Node; sourceCode: SourceCode }): IFixPl
 export class NoAwaitPromiseChainRule {
   static readonly NAME = `${HOUSE_PLUGIN_NAMESPACE}/no-await-promise-chain`;
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'suggestion',
       fixable: 'code',
@@ -415,9 +416,9 @@ export class NoAwaitPromiseChainRule {
         },
       };
     },
-  };
+  });
 
-  static build(opts: { severity?: TRuleSeverity } = {}): TRuleSeverity {
+  static build(opts: { severity?: TLintSeverity } = {}): TLintSeverity {
     return opts.severity ?? 'error';
   }
 }

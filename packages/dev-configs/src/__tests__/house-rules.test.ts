@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
-import { ConstClassValuesRule, houseConfigs, houseEslintPlugin } from '../linters/house';
+import { ConstClassValuesRule, houseEslintPlugin } from '../linters/house';
+import { houseConfigs } from './support/flat-configs';
 
 const CONST_CLASS_RULE = '@venizia/const-class-values';
 

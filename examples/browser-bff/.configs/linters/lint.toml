@@ -1,0 +1,5 @@
+# The lint settings of this project, read by `bun lint` through `--config` (the `lint` script in package.json).
+# `config` and the paths below are relative to the project folder; `plugins` is relative to this folder.
+[lint]
+config = ".configs/linters/oxlint.config.ts"
+ignorePatterns = ["**/*.d.ts"]
