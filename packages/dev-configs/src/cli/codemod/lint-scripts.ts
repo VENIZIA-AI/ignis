@@ -7,8 +7,8 @@ const USAGE = `Usage: devz codemod lint-scripts [paths...] [--write [--all] | --
 
 \`devz lint\` is gone: a package runs \`bun lint\` and \`bun fmt\` with the config files named in its scripts. In every
 package.json it rewrites "lint": "devz lint" (anything before \`devz lint\` stays, and so does a runner such as
-\`bunx\` or \`bun node_modules/.bin/\`, which is dropped) to "bun --config=<lint.toml> lint --no-script", and
-"lint:fix": "devz lint --fix" to the same with --fix, and adds "fmt": "bun --config=<fmt.toml> fmt --no-script"
+\`bunx\` or \`bun node_modules/.bin/\`, which is dropped) to "bun --config=<lint.toml> lint --no-script --max-warnings=0" (\`devz lint\` failed on a warning, and so does this), and
+"lint:fix": "devz lint --fix" to the same with --fix and without the warning flag, and adds "fmt": "bun --config=<fmt.toml> fmt --no-script"
 when the package has no fmt script. Every other script that still holds \`devz lint\` is listed by package and name.
 
 The config paths are relative to the package. A package with no .configs/linters/lint.toml gets one: the preset its old
@@ -165,7 +165,7 @@ export class LintScript {
       const command = `bun --config=${lintPath} lint --no-script`;
 
       if (lint !== null) {
-        next.set('lint', `${lint[1]}${command}`);
+        next.set('lint', `${lint[1]}${command} --max-warnings=0`);
       }
 
       if (fix !== null) {

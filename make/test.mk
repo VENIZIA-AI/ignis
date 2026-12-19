@@ -83,7 +83,7 @@ examples-check:
 	for dir in examples/*/; do \
 	  name=$$(basename $$dir); \
 	  [ -f "$$dir/tsconfig.json" ] || continue; \
-	  if (cd $$dir && bun run typecheck && bun run lint --max-warnings=0); then echo "  ok   $$name"; else echo "  FAIL $$name"; failed="$$failed $$name"; fi; \
+	  if (cd $$dir && bun run typecheck && bun run lint); then echo "  ok   $$name"; else echo "  FAIL $$name"; failed="$$failed $$name"; fi; \
 	done; \
 	if [ -n "$$failed" ]; then echo "❌ examples that do not type-check or lint:$$failed"; exit 1; fi
 

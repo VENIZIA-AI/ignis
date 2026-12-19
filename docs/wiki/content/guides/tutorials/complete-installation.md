@@ -403,7 +403,7 @@ Add the standard application scripts to your `package.json`:
     "server:dev": "NODE_ENV=development bun --watch src/index.ts",
     "compile": "bun .configs/builders/compile.ts",
     "typecheck": "bun check",
-    "lint": "bun --config=.configs/linters/lint.toml lint --no-script",
+    "lint": "bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0",
     "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix",
     "fmt": "bun --config=.configs/formatters/fmt.toml fmt --no-script",
     "test": "bun test",

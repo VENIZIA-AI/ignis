@@ -134,7 +134,7 @@ tags: [process, build]
     src/index.ts`, or the Vite dev server), `compile` is `bun scripts/compile.ts` for a backend example (the app preset runs
     `bun .configs/builders/compile.ts`; the two frontend examples keep `sh scripts/compile.sh`),
     `typecheck` is
-    `bun check`, `lint` and `lint:fix` are `bun --config=.configs/linters/lint.toml lint --no-script [--fix]`, `fmt` is `bun --config=.configs/formatters/fmt.toml fmt --no-script` (a script, so a bare `bun lint` and `bun fmt` use the project's files), `test` is `bun test` and `clean`
+    `bun check`; `lint` is `bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0` and `lint:fix` the same without that flag and with `--fix`; `fmt` is `bun --config=.configs/formatters/fmt.toml fmt --no-script` (a script, so a bare `bun lint` and `bun fmt` use the project's files), `test` is `bun test` and `clean`
     is `sh scripts/clean.sh`. There is no `dev`, `start`, `build`, `rebuild`, `preview`, `server:prod` or
     `compile:linux`; domain extras (`migrate:dev`, `seed:authz`, `generate`) stay beside them. The other
     logic lives in `scripts/*.sh` (POSIX `sh`, `set -eu`, run with `sh`). A backend `compile` runs
@@ -147,7 +147,7 @@ tags: [process, build]
     (TS1309). `make preset-smoke` runs typecheck, lint, test and compile on a generated app, checks
     the stamp is inside `dist/bin`, calls `/api/hello` on the binary and checks `clean` removes `dist`.
 
-`make examples-check` type-checks every example (its `typecheck` script, `bun check`, which follows the project references of a solution `tsconfig.json`; `tsc --noEmit -p` on one checks nothing) and runs its `lint` script with `--max-warnings=0`, against the built
+`make examples-check` type-checks every example (its `typecheck` script, `bun check`, which follows the project references of a solution `tsconfig.json`; `tsc --noEmit -p` on one checks nothing) and runs its `lint` script (which carries `--max-warnings=0`), against the built
 packages and reports every failing example before it fails; CI runs it after `make build-all` and the workspace
 bin link. `make lint-all` only format-checks the examples, so a lint error or a type a package forgot to export
 breaks here first. An error fails the gate, and so does a warning (the type-cast rule).

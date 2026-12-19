@@ -10,7 +10,7 @@
     "server:dev": "NODE_ENV=development APP_ENV_PGLITE_DATA_DIR=./app_data/database/pgdata APP_ENV_LOGGER_FOLDER_PATH=./app_data/logs bun --watch src/index.ts",
     "compile": "bun scripts/compile.ts",
     "typecheck": "bun check",
-    "lint": "bun --config=.configs/linters/lint.toml lint --no-script",
+    "lint": "bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0",
     "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix",
     "fmt": "bun --config=.configs/formatters/fmt.toml fmt --no-script",
     "test": "bun test --max-concurrency=6",
