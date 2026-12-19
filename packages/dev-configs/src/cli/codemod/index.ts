@@ -80,10 +80,15 @@ const NOT_REVERSIBLE = new Set([
   'quantity-options',
   'zod-schema-names',
   'lint-scripts',
+  'execution-scope',
+  'async-context',
 ]);
 
 /** `devz codemod <name> [args]`: hands the arguments to the codemod called `name`. */
 export class CodemodCommand {
+  /** The codemods `devz codemod <name>` runs, in the order `--list` prints them. */
+  static readonly NAMES: readonly string[] = NAME_LIST;
+
   static async run(opts: { root: string; args: string[] }): Promise<number> {
     const { args } = opts;
     const [name, ...rest] = args;
