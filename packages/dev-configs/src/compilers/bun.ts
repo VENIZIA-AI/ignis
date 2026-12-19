@@ -1,4 +1,4 @@
-import { CLIOutput } from '../common/cli-output.ts';
+import { CLIOutput } from '../common/cli-output';
 
 const DEFAULT_ENTRYPOINT = './dist/index.js';
 

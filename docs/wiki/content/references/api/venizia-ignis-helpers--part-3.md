@@ -1114,6 +1114,8 @@ export declare class Modular {
     static root(): string;
     /** Resolves peers against the APP's node_modules (under the project root), not this package's own `dist/` location. */
     private static appRequire;
+    /** True in a `bun build --compile` binary, where every module path starts with Bun's `/$bunfs/` and there is no `node_modules`. */
+    private static isCompiled;
     private static fail;
     /**
      * Hands the framework a peer the application already holds, so no filesystem lookup is needed.

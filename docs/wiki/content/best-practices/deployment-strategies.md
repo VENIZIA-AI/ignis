@@ -63,14 +63,14 @@ const client = new Redis({ lazyConnect: true });
 
 An app that uses no optional peer needs none of this, and a build never fails for a missing peer: the loader's import path is not a constant, so AOT only warns.
 
-Measured on BANA services (Bun 1.5.0, Alpine images, time to the first configuration error, not a full start):
+Measured on four services of a real application (Bun 1.5.0, Alpine images, time to the first configuration error, not a full start):
 
 | Service | Default build | With AOT |
 |---|---|---|
-| commerce | 283 MB, 620 ms | 230 MB, 150 ms |
-| licensing | 274 MB, 520 ms | 207 MB, 130 ms |
-| identity | 278 MB | 218 MB |
-| payment | 275 MB | 208 MB |
+| Service 1 | 283 MB, 620 ms | 230 MB, 150 ms |
+| Service 2 | 274 MB, 520 ms | 207 MB, 130 ms |
+| Service 3 | 278 MB | 218 MB |
+| Service 4 | 275 MB | 208 MB |
 
 A small example app: 161 MB default, 72 MB with AOT.
 
@@ -80,7 +80,7 @@ What differs with AOT, each checked on Bun 1.5.0:
 - It type-checks the code even with `check: false`, and a type error stops the build. An `import()` of a package that is not installed is a type error too, even inside `try/catch`.
 - `NODE_ENV`, `define` values, embedded assets, a worker from `workers` and the stack trace (file and line) work as in the default build. `.env` is read only with `autoloadDotenv: true`.
 - A file the program reads from disk is not in the binary: list it in `compile.assets`.
-- - A package that IGNIS loads as an optional peer is not in the binary: see the Redis example above.
+- A package that IGNIS loads as an optional peer is not in the binary: see the Redis example above.
 - A worker thread a library starts from its own file (the `pino` transport worker) is not in the binary either: pass that file to the build as another entry point, or use `aotAllowCodeFromDisk: true`. `pino` without a transport works.
 
 Not run for this page: Kafka, a Casbin text model, gRPC with `@connectrpc/connect`, and `pino` with the text format. Do not assume they work with AOT; try your build before you ship it.

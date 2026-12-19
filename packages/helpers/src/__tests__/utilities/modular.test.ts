@@ -1,4 +1,9 @@
-import { describe, expect, spyOn, test } from 'bun:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { describe, expect, test } from 'bun:test';
+import { Spawn } from '@venizia/dev-configs/testing';
+import { PACKAGE_ROOT } from '../package/package-root.ts';
 import { ApplicationError } from '#src/modules/error/index';
 import type { ILogger } from '#src/modules/logger/index';
 import { LoggerFactory } from '#src/modules/logger/index';
@@ -202,21 +207,41 @@ describe('Modular.register', () => {
 });
 
 describe('Modular in a compiled binary', () => {
-  test('a peer that cannot load names the two ways out, not an install', async () => {
-    const compiled = spyOn(Modular, 'isCompiled').mockReturnValue(true);
+  test('a peer that cannot load names the two ways out, not an install', () => {
+    const directory = mkdtempSync(path.join(tmpdir(), 'modular-compiled-'));
+    const binary = path.join(directory, 'probe');
 
     try {
-      await Modular.load({ module: '@definitely/not-installed' });
-      expect.unreachable();
-    } catch (error) {
-      const message = (error as Error).message;
+      const built = Spawn.syncBounded({
+        cmd: [
+          'bun',
+          'build',
+          '--compile',
+          'src/__tests__/utilities/fixtures/modular-compiled.ts',
+          '--outfile',
+          binary,
+        ],
+        cwd: PACKAGE_ROOT,
+        stdout: 'pipe',
+        stderr: 'pipe',
+      });
+
+      expect(built.exitCode).toBe(0);
+
+      const ran = Spawn.syncBounded({
+        cmd: [binary],
+        cwd: directory,
+        stdout: 'pipe',
+        stderr: 'pipe',
+      });
+      const message = ran.stdout.toString();
 
       expect(message).toContain('@definitely/not-installed is not in this compiled binary');
       expect(message).toContain("Modular.register({ modules: { '@definitely/not-installed':");
       expect(message).toContain('aotAllowCodeFromDisk: true');
       expect(message).not.toContain('Please install');
     } finally {
-      compiled.mockRestore();
+      rmSync(directory, { recursive: true, force: true });
     }
   });
 });

@@ -45,7 +45,7 @@ export class Modular {
   }
 
   /** True in a `bun build --compile` binary, where every module path starts with Bun's `/$bunfs/` and there is no `node_modules`. */
-  static isCompiled(): boolean {
+  private static isCompiled(): boolean {
     return import.meta.url.includes('/$bunfs/');
   }
 
