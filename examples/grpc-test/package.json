@@ -7,7 +7,7 @@
     "#src/*": "./src/*.js"
   },
   "scripts": {
-    "server:dev": "bun run web:build && NODE_ENV=development APP_ENV_LOGGER_FOLDER_PATH=./app_data/logs bun run src/index.ts",
+    "server:dev": "bun run web:build && NODE_ENV=development APP_ENV_LOGGER_FOLDER_PATH=./app_data/logs bun --watch src/index.ts",
     "web:build": "bun scripts/web-build.ts",
     "proto:gen": "buf generate && bun fmt --no-script src/generated",
     "proto:lint": "buf lint",
