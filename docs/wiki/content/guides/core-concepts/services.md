@@ -70,7 +70,7 @@ export const configs: IApplicationConfigs = {
 };
 ```
 
-The class binds at the key `services.UserService`. Any other binding that injects `@inject({ key: 'services.UserService' })` resolves an instance from this binding. See [Registering artifacts](./application/bootstrapping) for the full path.
+The class binds at the key `services.UserService`. Any other binding that injects `@inject({ key: BindingKey.build<unknown>({ key: 'services.UserService' }) })` resolves an instance from this binding. See [Registering artifacts](./application/bootstrapping) for the full path.
 
 Service bindings are **transient** by default - each resolution creates a new instance. If your service must be shared (e.g., it holds state), declare the scope on the decorator:
 
@@ -93,7 +93,7 @@ export class UserService extends BaseService {}
 
 Use `@inject({ key })` on each constructor parameter. Two equivalent forms:
 
-### Plain string keys (concise)
+### The whole key as one string
 
 ```typescript
 constructor(
@@ -107,7 +107,7 @@ constructor(
 }
 ```
 
-### `BindingKey.build` (refactor-safe)
+### Namespace and class name (safe to rename)
 
 ```typescript
 import { BindingKey, BindingNamespaces } from '@venizia/ignis';
@@ -125,7 +125,7 @@ constructor(
 }
 ```
 
-Both produce the same runtime key (`repositories.UserRepository`). `BindingKey.build` is preferred in larger codebases because a class rename caught by the TypeScript compiler automatically updates the key.
+Both produce the same runtime key (`repositories.UserRepository`). The namespace and class name form is preferred in larger codebases: renaming the class updates the key with it.
 
 ---
 

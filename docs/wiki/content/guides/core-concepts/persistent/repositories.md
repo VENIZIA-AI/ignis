@@ -276,7 +276,7 @@ const result = await repo.find({
 
 ## Querying with Relations
 
-Use `include` to fetch related data. The relation name must match what you defined in `static relations`:
+Use `include` to fetch related data. The relation name must match a key of the `relations` you defined on the model:
 
 ```typescript
 const configWithCreator = await repo.findOne({
