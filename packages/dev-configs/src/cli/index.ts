@@ -4,31 +4,24 @@ import { CleanCommand } from './clean';
 import { CodemodCommand } from './codemod';
 import { CLIOutput } from '../common/cli-output';
 
-const USAGE = `Usage: devz <command> [options]
+const buildUsage = (): string => {
+  return `Usage: devz <command> [options]
 
 Commands:
-  check purity --claims <file> [package] [--json]  probe every entry claimed browser-pure (needs a build)
-  check module-cycles | split-report | catalog   shared repository gates; devz check --help lists their options
+  check <name> [options]                        a repository check: purity, module-cycles, split-report, catalog, test-weight, test-dead-code, test-mutate, test-controls; devz check --help explains each
   clean                                         remove dist, node_modules/.cache and *.tsbuildinfo
-  codemod drop-redundant-casts [paths...]       remove \`as X\` casts the compiler no longer needs (dry run unless --write)
-  codemod const-classes [paths...]              turn a string-literal union into a const class (dry run unless --write)
-  codemod async-style [paths...]                apply the async-style lint fixers and list the rest (dry run unless --write)
-  codemod namespace-functions [paths...]        move calls of a function that moved into a class to the class form (dry run unless --write)
-  codemod connector-imports [paths...]          move @venizia/ignis/<connector sub-path> imports to @venizia/ignis-connectors (dry run unless --write)
-  codemod env-get [paths...]                    strip the type arguments of AppEnvs.get() for the string-reading get() (dry run unless --write)
-  codemod any-aliases [paths...]                replace the removed AnyType and AnyObject aliases by what they stood for, any (--strict: unknown and Record<string, unknown>; dry run unless --write)
-  codemod public-names [paths...]               rename ValueOf, ValueOrPromise, TConstructor and TAbstractConstructor and move the type guard functions to their class (dry run unless --write)
-  codemod quantity-options [paths...]           move the duration and size options of IGNIS to { value, unit }, by type (dry run unless --write)
-  codemod zod-schema-names [paths...]           rename the zod schema consts and inferred types @venizia/zod-schema-convention reports, with every reference (dry run unless --write)
-  codemod lint-scripts [paths...]               rewrite the devz lint scripts of package.json files to bun lint and bun fmt, with each package's config paths (dry run unless --write)
+  codemod <name> [paths...]                     rewrite code for a rule or a release (dry run unless --write); the names are listed below
 
-Run \`devz clean --help\` or \`devz codemod --help\` for a command's options.`;
+Codemods: ${CodemodCommand.NAMES.join(', ')}
+
+Run \`devz clean --help\`, \`devz codemod --help\` or \`devz codemod <name> --help\` for a command's options.`;
+};
 
 const main = async (opts: { argv: string[] }): Promise<number> => {
   const [command, ...args] = opts.argv;
 
   if (command === undefined || command === '--help' || command === '-h') {
-    CLIOutput.log(USAGE);
+    CLIOutput.log(buildUsage());
 
     return 0;
   }
@@ -45,7 +38,7 @@ const main = async (opts: { argv: string[] }): Promise<number> => {
     return CodemodCommand.run({ root: process.cwd(), args });
   }
 
-  CLIOutput.error(`devz: unknown command "${command ?? ''}"\n${USAGE}`);
+  CLIOutput.error(`devz: unknown command "${command ?? ''}"\n${buildUsage()}`);
 
   return 1;
 };
