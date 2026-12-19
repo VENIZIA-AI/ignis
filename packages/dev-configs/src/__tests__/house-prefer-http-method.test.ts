@@ -236,6 +236,22 @@ describe('prefer-http-method: the fix', () => {
   });
 });
 
+describe('prefer-http-method: a large object', () => {
+  test('a property that is not a method name does not read the keys of its object', () => {
+    const entries = Array.from({ length: 30_000 }, (_, index) => {
+      return `  key${index}: 'value',`;
+    });
+    const code = ['const messages = {', ...entries, "  method: 'get',", '  url,', '};'].join('\n');
+    const started = performance.now();
+    const { found } = run({ code });
+    const elapsed = performance.now() - started;
+
+    expect(found).toEqual(['constant']);
+    // Linear takes well under a second; reading every key per property takes minutes.
+    expect(elapsed).toBeLessThan(10_000);
+  });
+});
+
 describe('prefer-http-method: where it applies', () => {
   test('a project without an IGNIS dependency is not checked', () => {
     const plain = buildProject({ name: 'plain', dependsOn: 'express' });
