@@ -1,6 +1,6 @@
 # @venizia/ignis
 
-The IGNIS server framework for Bun (>= 1.4). Install this package to build a REST API: it brings
+The IGNIS server framework for Bun (>= 1.5). Install this package to build a REST API: it brings
 the application class, controllers, repositories, the built-in components, and the Bun server
 that runs them.
 

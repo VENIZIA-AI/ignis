@@ -60,8 +60,8 @@ The commit is required: the root `.dockerignore` leaves `.git` out, so the [buil
 
 | Stage | What it does |
 |---|---|
-| `builder` | `oven/bun:1.4.4-alpine`: installs and compiles the binary |
-| `production` | `alpine:3.21` with the binary, run as a non-root user |
+| `builder` | `oven/bun:1.5.0-alpine`: installs and compiles the binary |
+| `production` | `alpine:3.24` with the binary, `NODE_ENV=production` set (a `-e NODE_ENV=staging` still overrides it), run as a non-root user |
 
 | Build argument | Meaning |
 |---|---|

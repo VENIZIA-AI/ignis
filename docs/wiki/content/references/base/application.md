@@ -124,14 +124,14 @@ Port `0` survives that scan on purpose - it asks the operating system for an eph
 | Feature | Description |
 | :--- | :--- |
 | **Hono Instance** | Creates and holds two `OpenAPIHono` instances: a main server and a root router |
-| **Runtime Guard** | `start()` throws on any runtime other than Bun >= 1.4 |
+| **Runtime Guard** | `start()` throws on any runtime other than Bun >= 1.5 |
 | **Core Bindings** | Registers the application instance, server and root router in `CoreBindings` |
 | **Lifecycle Management** | Defines the abstract lifecycle methods |
 | **Environment Validation** | Off by default; `ALLOW_EMPTY_ENV_VALUE=false` turns it on |
 | **Post-Start Hooks** | Supports registering hooks that execute after the server starts |
 
 - **Hono Instance:** `createRouter()` always builds an `OpenAPIHono` here.
-- **Runtime Guard:** the error reads `IGNIS requires Bun >= 1.4 (running on <runtime>)`, and it fires before `start()` touches a hook, a datasource or a socket.
+- **Runtime Guard:** the error reads `IGNIS requires Bun >= 1.5 (running on <runtime>)`, and it fires before `start()` touches a hook, a datasource or a socket.
 - **Core Bindings:** `CoreBindings.APPLICATION_INSTANCE`, `CoreBindings.APPLICATION_SERVER` and `CoreBindings.APPLICATION_ROOT_ROUTER`.
 - **Lifecycle Management:** the abstract methods are `preConfigure`, `postConfigure`, `setupMiddlewares`, `staticConfigure`, `initialize` and `getAppInfo`.
 - **Environment Validation:** set `ALLOW_EMPTY_ENV_VALUE=false` (or `0`) to require every registered `AppEnvs` key to be non-empty.

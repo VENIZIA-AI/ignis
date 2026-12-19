@@ -13,6 +13,9 @@ export class GRPCHeader {
     'upgrade',
   ];
 
+  /** The headers that describe the body of an answer: the protocol sets them itself, so a header of another answer must not bring its own. */
+  private static readonly BODY_HEADERS = ['content-encoding', 'content-length', 'content-type'];
+
   /** The headers of a node request, without the `:` pseudo headers of HTTP/2. */
   static fromNode(opts: { headers: IncomingHttpHeaders }): Headers {
     const headers = new Headers();
@@ -41,9 +44,7 @@ export class GRPCHeader {
   static toRefusal(opts: { headers: Headers }) {
     const dropped = new Set([
       ...GRPCHeader.CONNECTION_HEADERS,
-      'content-encoding',
-      'content-length',
-      'content-type',
+      ...GRPCHeader.BODY_HEADERS,
       'set-cookie',
     ]);
     const kept: Record<string, string | string[]> = {};
@@ -63,14 +64,14 @@ export class GRPCHeader {
     return kept;
   }
 
-  /** Adds to an answer the headers it does not set itself. The content type is the protocol's own; a connection header is not carried over. */
+  /** Adds to an answer the headers it does not set itself. The body headers (content type, length, encoding) are the protocol's own; a connection header is not carried over. */
   static merge(opts: { from: Headers; into: Headers }) {
     const own = new Set(opts.into.keys());
 
     for (const [name, value] of opts.from) {
       if (
-        name !== 'content-type' &&
         !own.has(name) &&
+        !GRPCHeader.BODY_HEADERS.includes(name) &&
         !GRPCHeader.CONNECTION_HEADERS.includes(name)
       ) {
         opts.into.append(name, value);

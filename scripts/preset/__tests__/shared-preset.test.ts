@@ -509,7 +509,7 @@ describe('shared preset - the rendered package runs (P7)', () => {
     });
 
     return {
-      exitCode: result.exitCode,
+      exitCode: result.exitCode ?? 1,
       output: `${result.stdout.toString()}${result.stderr.toString()}`,
     };
   };

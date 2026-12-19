@@ -5,7 +5,7 @@
 # The whole project is the build context (trimmed by the root .dockerignore), because the preset
 # cannot know which workspace packages the app imports. List them by hand for better layer caching.
 
-FROM docker.io/oven/bun:1.4.4-alpine AS base
+FROM docker.io/oven/bun:1.5.0-alpine AS base
 
 # A private npm mirror, if the build has no access to the public registry.
 ARG BUN_CONFIG_REGISTRY=
@@ -48,7 +48,7 @@ RUN BUN_TARGET="bun-linux-$([ "$(uname -m)" = aarch64 ] && echo arm64 || echo x6
 # -------------------------------------------------------------------------------
 # Production stage: the binary alone
 # -------------------------------------------------------------------------------
-FROM docker.io/alpine:3.21 AS production
+FROM docker.io/alpine:3.24 AS production
 
 ARG APP_BUILD_COMMIT=
 LABEL org.opencontainers.image.revision="${APP_BUILD_COMMIT}"
@@ -63,7 +63,7 @@ USER app
 
 COPY --from=builder --chown=app /home/bun/project/{{appPath}}/dist/bin ./bin
 
-ENV HOST=0.0.0.0 PORT={{devPort}}
+ENV NODE_ENV=production HOST=0.0.0.0 PORT={{devPort}}
 EXPOSE {{devPort}}
 
 CMD ["./bin"]

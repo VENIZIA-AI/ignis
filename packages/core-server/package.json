@@ -235,7 +235,7 @@
     }
   },
   "engines": {
-    "bun": ">=1.4"
+    "bun": ">=1.5"
   },
   "vulcan": {
     "presets": {

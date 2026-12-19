@@ -7,7 +7,7 @@
     "#src/*": "./src/*.js"
   },
   "scripts": {
-    "server:dev": "NODE_ENV=development APP_ENV_LOGGER_FOLDER_PATH=./app_data/logs bun run src/index.ts",
+    "server:dev": "NODE_ENV=development APP_ENV_LOGGER_FOLDER_PATH=./app_data/logs bun --watch src/index.ts",
     "compile": "bun scripts/compile.ts",
     "typecheck": "bun check",
     "lint": "devz lint",
@@ -34,6 +34,6 @@
     "typescript": "catalog:"
   },
   "engines": {
-    "bun": ">=1.4"
+    "bun": ">=1.5"
   }
 }

@@ -811,7 +811,7 @@ Source: `packages/core-server/src/components/auth/authenticate/services/basic/se
 
 *class*
 
-The Bun-only guard: what the process runs on, and the refusal when it is not Bun 1.4 or later.
+The Bun-only guard: what the process runs on, and the refusal when it is not Bun 1.5 or later.
 
 ```ts
 export declare class BunRuntimeGuard {
@@ -819,7 +819,7 @@ export declare class BunRuntimeGuard {
     static readSnapshot(): IRuntimeSnapshot;
     private static describeRuntime;
     /**
-     * IGNIS runs on Bun 1.4 or later, and nothing else. One refusal at the top of `start()`, before any
+     * IGNIS runs on Bun 1.5 or later, and nothing else. One refusal at the top of `start()`, before any
      * hook, datasource or socket is touched, replaces a failure that would otherwise surface halfway
      * through startup.
      */

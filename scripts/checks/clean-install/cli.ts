@@ -390,7 +390,7 @@ const checkTypes = async (opts: {
       ...Object.fromEntries(
         types.peers.map((name) => [name, findPeerRange({ name, directories: opts.directories })]),
       ),
-      '@types/bun': '^1.4.5',
+      '@types/bun': '^1.5.0',
     };
     writeFileSync(
       join(sandbox, 'package.json'),

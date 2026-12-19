@@ -7,11 +7,11 @@ covers macOS, Linux, and Windows through WSL2.
 
 | Tool | Version | Required | Why |
 |------|---------|----------|-----|
-| **Bun** | >= 1.4 | Yes | Installs packages and runs every build; IGNIS never uses npm, yarn, or pnpm |
+| **Bun** | >= 1.5 | Yes | Installs packages and runs every build; IGNIS never uses npm, yarn, or pnpm |
 | **PostgreSQL** | Any supported version | For the CRUD tutorial | A server database. PGlite and SQLite run in-process and need no install |
 | **VS Code** | Latest | Optional | Best editor support, through the Oxc and ESLint extensions |
 
-> IGNIS runs on Bun >= 1.4 only. `ServerApplication.start()` throws on any other runtime.
+> IGNIS runs on Bun >= 1.5 only. `ServerApplication.start()` throws on any other runtime.
 
 ## Preconditions
 
@@ -29,7 +29,7 @@ On Windows, run this command inside WSL2.
 Reload your shell, then confirm the version:
 
 ```bash
-bun --version   # >= 1.4
+bun --version   # >= 1.5
 ```
 
 ## Step 2: Install PostgreSQL (for the CRUD tutorial)
@@ -96,7 +96,7 @@ The tools do not look inside `.configs/` on their own, so the settings point at 
 ## Verify Your Setup
 
 ```bash
-bun --version                   # >= 1.4
+bun --version                   # >= 1.5
 psql my_app_db -c "SELECT 1;"   # returns 1 (only if you installed PostgreSQL)
 ```
 

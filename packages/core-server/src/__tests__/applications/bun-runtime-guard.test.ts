@@ -44,8 +44,8 @@ describe('BunRuntimeGuard.assert', () => {
     }).not.toThrow();
   });
 
-  test('passes on Bun 1.4.0 and on a later minor and major', () => {
-    for (const bunVersion of ['1.4.0', '1.5.2', '2.0.0']) {
+  test('passes on Bun 1.5.0 and on a later minor and major', () => {
+    for (const bunVersion of ['1.5.0', '1.5.2', '2.0.0']) {
       expect(() => {
         return BunRuntimeGuard.assert({ runtime: { bunVersion } });
       }).not.toThrow();
@@ -54,14 +54,14 @@ describe('BunRuntimeGuard.assert', () => {
 
   test('refuses an older Bun and names it', () => {
     expect(() => {
-      return BunRuntimeGuard.assert({ runtime: { bunVersion: '1.3.9' } });
-    }).toThrow('IGNIS requires Bun >= 1.4 (running on bun 1.3.9)');
+      return BunRuntimeGuard.assert({ runtime: { bunVersion: '1.4.5' } });
+    }).toThrow('IGNIS requires Bun >= 1.5 (running on bun 1.4.5)');
   });
 
   test('refuses Node.js and names the runtime and its version', () => {
     expect(() => {
       return BunRuntimeGuard.assert({ runtime: NODE });
-    }).toThrow('IGNIS requires Bun >= 1.4 (running on node v24.14.0)');
+    }).toThrow('IGNIS requires Bun >= 1.5 (running on node v24.14.0)');
   });
 
   test('refuses a runtime it cannot name', () => {
@@ -83,7 +83,7 @@ describe('ServerApplication - start()', () => {
       result = error;
     }
 
-    expect(String(result)).toContain('IGNIS requires Bun >= 1.4 (running on node v24.14.0)');
+    expect(String(result)).toContain('IGNIS requires Bun >= 1.5 (running on node v24.14.0)');
     expect(application.getServerInstance()).toBeUndefined();
   });
 

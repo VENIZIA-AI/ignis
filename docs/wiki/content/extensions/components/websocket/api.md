@@ -314,7 +314,7 @@ Registers the `websocket-initialize` post-start hook:
 
 ### Runtime check
 
-The component has no runtime check of its own. `ServerApplication.start()` throws `IGNIS requires Bun >= 1.4 (running on <runtime>)` on any other runtime, before `binding()` runs.
+The component has no runtime check of its own. `ServerApplication.start()` throws `IGNIS requires Bun >= 1.5 (running on <runtime>)` on any other runtime, before `binding()` runs.
 
 ### Bun WebSocket handler
 

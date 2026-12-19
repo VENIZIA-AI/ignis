@@ -29,7 +29,7 @@ export declare class BunCompiler {
         outfile?: string;
         target?: string;
         plugins?: Bun.BunPlugin[];
-        /** Compile-time constants: each key is replaced by its value, a JSON-encoded expression, wherever the bundle reads it. */
+        /** Compile-time constants: each key is replaced by its value, a JSON-encoded expression, wherever the bundle reads it. `process.env.NODE_ENV` is a runtime read unless you define it here. */
         define?: Record<string, string>;
         /** Type-check the bundle first; a type error stops the compile. */
         check?: boolean;

@@ -1,6 +1,6 @@
 /** buildSignedRequest - canonical query string extension (Task 1) */
 
-import { describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, setSystemTime, test } from 'bun:test';
 import { S3Signature } from '#src/modules/storage/bun-s3/s3-signature';
 
 const baseRequest = {
@@ -23,6 +23,11 @@ const extractSignature = (authorizationHeader: string): string => {
 };
 
 describe('buildSignedRequest - query string signing', () => {
+  // The signature covers the request time, so two signatures are comparable only on a held clock.
+  afterEach(() => {
+    return setSystemTime();
+  });
+
   test('an absent query leaves the url exactly as before', async () => {
     const result = await S3Signature.buildSignedRequest({ ...baseRequest });
 
@@ -30,6 +35,8 @@ describe('buildSignedRequest - query string signing', () => {
   });
 
   test('an absent query and an empty query object are byte-identical', async () => {
+    setSystemTime(new Date('2026-01-02T03:04:05Z'));
+
     const withoutQuery = await S3Signature.buildSignedRequest({ ...baseRequest });
     const withEmptyQuery = await S3Signature.buildSignedRequest({
       ...baseRequest,

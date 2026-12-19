@@ -4,6 +4,9 @@ import ts from 'typescript';
 
 const REPOSITORY_ROOT = join(__dirname, '../../../..');
 
+/** Only a class whose name ends in "s" can give a finding, so a file without one is not parsed. */
+const PLURAL_CLASS_TEXT = /\bclass\s+[\w$]*s(?![\w$])/;
+
 /** A word that ends in "s" without being a plural. */
 const ABBREVIATIONS = new Set(['Rls', 'Cors', 'Alias']);
 
@@ -60,6 +63,11 @@ const findPluralFunctionClasses = async (): Promise<string[]> => {
     }
 
     const text = await Bun.file(join(REPOSITORY_ROOT, relativePath)).text();
+
+    if (!PLURAL_CLASS_TEXT.test(text)) {
+      continue;
+    }
+
     const sourceFile = ts.createSourceFile(relativePath, text, ts.ScriptTarget.Latest, true);
 
     for (const statement of sourceFile.statements) {

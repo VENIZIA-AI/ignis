@@ -53,7 +53,7 @@ what your endpoints do.
 
 | Where | Runtime |
 |---|---|
-| Server (`@venizia/ignis`) | Bun >= 1.4 |
+| Server (`@venizia/ignis`) | Bun >= 1.5 |
 | `inversion`, `filter`, `kernel`, `worker`, and `connectors` without a database driver | Also a browser or Web Worker |
 | `helpers` | The root is server-only; `/core`, `/common`, `/uuid`, `/temporal` and `/socket-io/client` run in a browser |
 

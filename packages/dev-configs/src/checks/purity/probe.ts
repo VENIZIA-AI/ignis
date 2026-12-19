@@ -145,6 +145,9 @@ const isBuiltinSpecifier = (specifier: string): boolean => {
   return BUILTIN_MODULE_NAMES.has(bareName);
 };
 
+/** What Bun puts before the name of an import a `browser` field remapped to `false`. */
+const DISABLED_INPUT_PREFIX = '(disabled):';
+
 /**
  * Measured against Bun 1.3.14: `--target=browser` never fails on a `node:` import and never leaves
  * the specifier in the bundled text. An unpolyfillable builtin (`fs`, `child_process`, ...) is
@@ -163,7 +166,7 @@ const findBuiltinSpecifiers = (metafile: IMetafile): string[] => {
     }
 
     for (const dependency of input.imports) {
-      const specifier = dependency.original ?? dependency.path;
+      const specifier = dependency.original ?? dependency.path.replace(DISABLED_INPUT_PREFIX, '');
 
       if (isBuiltinSpecifier(specifier)) {
         builtins.add(specifier);
@@ -186,17 +189,16 @@ const findBuiltinSpecifiers = (metafile: IMetafile): string[] => {
  */
 /**
  * A relative specifier is the package's own file, and a truly unreachable one fails the build with a
- * nonzero exit, which is caught before this runs. Bun's METAFILE nonetheless marks a re-export of the
+ * nonzero exit, which is caught before this runs. Bun 1.4's METAFILE marked a re-export of the
  * form `export { name } from './x.js'` as `external` while inlining it - measured on
  * `helpers/dist/esm/core.js`: six such specifiers reported external, `Bundled 192 modules`, and the
  * output contains `class BaseHelper` with no bare relative import left in it. Reading the metafile
- * literally there reports a leak the bundle does not have.
+ * literally there reports a leak the bundle does not have. Bun 1.5.0 reports none of them on that file; the
+ * filter stays as a guard.
  */
 const isRelativeSpecifier = (specifier: string): boolean => {
   return specifier.startsWith('./') || specifier.startsWith('../');
 };
-
-const DISABLED_INPUT_PREFIX = '(disabled):';
 
 const findUnresolvedExternalSpecifiers = (opts: {
   metafile: IMetafile;
@@ -220,7 +222,7 @@ const findUnresolvedExternalSpecifiers = (opts: {
 
   for (const input of metafileInputsValues) {
     for (const dependency of input.imports) {
-      // Bun 1.4 left a browser-field remap to `false` external; Bun 1.5 resolves it to an empty `(disabled):<name>` input.
+      // A browser-field remap to `false` resolves to an empty `(disabled):<name>` input, not an external one.
       if (!dependency.external && !dependency.path.startsWith(DISABLED_INPUT_PREFIX)) {
         continue;
       }

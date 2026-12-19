@@ -52,7 +52,7 @@ const DEFAULT_DATASOURCE_CLOSE = DurationMultipliers.requireMilliseconds({
 /** Lives here, not in the kernel: `Bun.serve` resolves only through `@types/bun`, and emitting `Bun` into the kernel's published `.d.ts` would force that dependency on every browser consumer of `@venizia/ignis-kernel`. This package legitimately has Bun types - it is the layer that calls `Bun.serve`. */
 export type TBunServerInstance = ReturnType<typeof Bun.serve>;
 
-const MINIMUM_BUN = { major: 1, minor: 4 };
+const MINIMUM_BUN = { major: 1, minor: 5 };
 
 /** What the process runs on. `Bun` is the one global that tells the runtimes apart, and it cannot be hidden in a test, so the guard reads this snapshot instead. */
 export interface IRuntimeSnapshot {
@@ -63,7 +63,7 @@ export interface IRuntimeSnapshot {
   otherVersion?: string;
 }
 
-/** The Bun-only guard: what the process runs on, and the refusal when it is not Bun 1.4 or later. */
+/** The Bun-only guard: what the process runs on, and the refusal when it is not Bun 1.5 or later. */
 export class BunRuntimeGuard {
   /** Reads the runtime the process is on. */
   static readSnapshot(): IRuntimeSnapshot {
@@ -85,7 +85,7 @@ export class BunRuntimeGuard {
   }
 
   /**
-   * IGNIS runs on Bun 1.4 or later, and nothing else. One refusal at the top of `start()`, before any
+   * IGNIS runs on Bun 1.5 or later, and nothing else. One refusal at the top of `start()`, before any
    * hook, datasource or socket is touched, replaces a failure that would otherwise surface halfway
    * through startup.
    */
