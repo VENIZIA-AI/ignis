@@ -27,7 +27,9 @@ name), or a key that takes a duration or a size object now.
   - DurationUnits and SizeUnits are imported from @venizia/ignis-helpers/common when the file does not have them.
 
 It lists, with the line, and leaves to you: a number that is not a literal at a key that kept its name (its unit is
-not in the code), a key whose old unit varied (expiresIn, ttl, interval, duration, cacheTTL), a function value
+not in the code), a key whose old unit varied (expiresIn, ttl, interval, duration, cacheTTL; the one exception is a type that still
+carries one retired key such as seconds?: never, which gives the unit), a negative number (it is an error now), a
+function value
 (getDelayMs, readRetryAfterMs), a renamed key the table does not know, and a value that can be undefined. It does not
 read what a callback receives (elapsedMs, nextDelayMs, durationMs), a property assigned later (options.timeout = 5),
 a positional argument, or .js files: run your typecheck and tests afterwards.
@@ -323,15 +325,22 @@ export class QuantityOptionsCodemod {
     );
   }
 
-  /** A number literal, with its sign. */
+  /** A non-negative number written out: `5000`, `1_000`. */
   private static isNumberLiteral(opts: { typescript: TTypeScript; node: ts.Expression }): boolean {
+    return opts.typescript.isNumericLiteral(opts.node);
+  }
+
+  /** `-1`: it used to mean no limit or no delay and is an error now, so it is never wrapped. */
+  private static isNegativeLiteral(opts: {
+    typescript: TTypeScript;
+    node: ts.Expression;
+  }): boolean {
     const { typescript, node } = opts;
 
     return (
-      typescript.isNumericLiteral(node) ||
-      (typescript.isPrefixUnaryExpression(node) &&
-        node.operator === typescript.SyntaxKind.MinusToken &&
-        typescript.isNumericLiteral(node.operand))
+      typescript.isPrefixUnaryExpression(node) &&
+      node.operator === typescript.SyntaxKind.MinusToken &&
+      typescript.isNumericLiteral(node.operand)
     );
   }
 
@@ -645,6 +654,7 @@ export class QuantityOptionsCodemod {
           elements.every((element) => {
             return (
               !typescript.isSpreadElement(element) &&
+              !QuantityOptionsCodemod.isNegativeLiteral({ typescript, node: element }) &&
               QuantityOptionsCodemod.isPlainNumber({
                 typescript,
                 type: checker.getTypeAtLocation(element),
@@ -655,7 +665,7 @@ export class QuantityOptionsCodemod {
         if (!isPlain) {
           list(
             property,
-            `"${key}" is now "${row.newKey}", a list of { value, unit }: its entries are not all plain numbers, change them by hand`,
+            `"${key}" is now "${row.newKey}", a list of { value, unit }: its entries are not all plain numbers (a negative number is an error now), change them by hand`,
           );
 
           return;
@@ -672,6 +682,15 @@ export class QuantityOptionsCodemod {
         }
 
         rewritten += 1;
+
+        return;
+      }
+
+      if (QuantityOptionsCodemod.isNegativeLiteral({ typescript, node: expression })) {
+        list(
+          property,
+          `"${key}" is now "${row.newKey}": a negative number used to mean no limit or no delay and is an error now, decide what you meant`,
+        );
 
         return;
       }
@@ -733,7 +752,30 @@ export class QuantityOptionsCodemod {
         return (member.flags & typescript.TypeFlags.NumberLike) !== 0;
       });
 
-      if (literal === undefined || acceptsNumber || !mayBeNumber) {
+      if (literal === undefined || acceptsNumber) {
+        return;
+      }
+
+      // A list renamed by hand (`schedule: [100, 200]`): its entries are the numbers, in a unit the code does not show.
+      if (
+        typescript.isArrayLiteralExpression(expression) &&
+        expression.elements.some((element) => {
+          return QuantityOptionsCodemod.members({ type: checker.getTypeAtLocation(element) }).some(
+            (member) => {
+              return (member.flags & typescript.TypeFlags.NumberLike) !== 0;
+            },
+          );
+        })
+      ) {
+        list(
+          property,
+          `"${key}" now takes a list of { value, unit }: its entries are numbers, wrap each by hand`,
+        );
+
+        return;
+      }
+
+      if (!mayBeNumber) {
         return;
       }
 
@@ -762,6 +804,15 @@ export class QuantityOptionsCodemod {
               return row.oldKey;
             })
             .join(', ')}): the unit of this number is not in the code, wrap it by hand`,
+        );
+
+        return;
+      }
+
+      if (QuantityOptionsCodemod.isNegativeLiteral({ typescript, node: expression })) {
+        list(
+          property,
+          `"${key}" now takes a { value, unit }: a negative number is an error now, decide what you meant`,
         );
 
         return;
@@ -808,7 +859,10 @@ export class QuantityOptionsCodemod {
       rewritten += 1;
     };
 
-    const visitProperty = (visitOpts: { property: TProperty; context: ts.Type }): void => {
+    const visitProperty = (visitOpts: {
+      property: ts.ObjectLiteralElementLike;
+      context: ts.Type;
+    }): void => {
       const { property, context } = visitOpts;
       const key = nameOf(property);
 
@@ -818,7 +872,9 @@ export class QuantityOptionsCodemod {
 
       const expression = typescript.isShorthandPropertyAssignment(property)
         ? property.name
-        : property.initializer;
+        : typescript.isPropertyAssignment(property)
+          ? property.initializer
+          : undefined;
       const holders = QuantityOptionsCodemod.members({
         type: checker.getNonNullableType(context),
       }).flatMap((owner) => {
@@ -842,8 +898,48 @@ export class QuantityOptionsCodemod {
         return QuantityOptionsCodemod.isRetired({ typescript, symbol });
       });
 
+      if (
+        !expression ||
+        !(
+          typescript.isPropertyAssignment(property) ||
+          typescript.isShorthandPropertyAssignment(property)
+        )
+      ) {
+        if (isRetired) {
+          list(
+            property,
+            `"${key}" is an old option name and takes a { value, unit } now: change the method or accessor by hand`,
+          );
+        }
+
+        return;
+      }
+
       if (holders.length > 1) {
-        if (isRetired || QuantityOptionTable.KEPT.has(key)) {
+        const takesQuantity = holders.some(({ symbol }) => {
+          return (
+            QuantityOptionsCodemod.literalOf({
+              typescript,
+              checker,
+              type: checker.getTypeOfSymbolAtLocation(symbol, property),
+              location: property,
+            }) !== undefined
+          );
+        });
+        const takesNumber = holders.some(({ symbol }) => {
+          return QuantityOptionsCodemod.members({
+            type: checker.getTypeOfSymbolAtLocation(symbol, property),
+          }).some((member) => {
+            return (member.flags & typescript.TypeFlags.NumberLike) !== 0;
+          });
+        });
+        const mayBeNumber = QuantityOptionsCodemod.members({
+          type: checker.getTypeAtLocation(expression),
+        }).some((member) => {
+          return (member.flags & typescript.TypeFlags.NumberLike) !== 0;
+        });
+
+        if ((isRetired || takesQuantity) && !takesNumber && mayBeNumber) {
           list(
             property,
             `"${key}" is checked against more than one IGNIS option type here: narrow the object, or change it by hand`,
@@ -876,12 +972,7 @@ export class QuantityOptionsCodemod {
       }
 
       for (const property of node.properties) {
-        if (
-          typescript.isPropertyAssignment(property) ||
-          typescript.isShorthandPropertyAssignment(property)
-        ) {
-          visitProperty({ property, context });
-        }
+        visitProperty({ property, context });
       }
     };
 

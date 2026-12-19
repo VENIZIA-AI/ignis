@@ -48,6 +48,9 @@ export declare function compute(opts: IOptions): number;
 export interface IMixed { cacheTTL?: IDuration; cacheTTLSeconds?: never; cacheTTLMs?: never }
 export declare function mixed(opts: IMixed): void;
 export declare function anyOf(opts: IRestore | IExpire): void;
+export interface IA { timeout?: IDuration; ttl?: IDuration }
+export interface IB { timeout?: IDuration; ttl?: IDuration }
+export declare function unionOf(opts: IA | IB): void;
 `;
 
 /** A type of the project itself with the same key names: it must stay untouched. */
@@ -153,7 +156,7 @@ const rewrite = (source: string) => {
 };
 
 const IMPORT =
-  "import { anyOf, compute, configure, expire, mixed, restore, sleep } from '@venizia/ignis-helpers';\nimport { either, own } from './own';\nimport { look } from './lookalike';\n";
+  "import { anyOf, compute, configure, expire, mixed, restore, sleep, unionOf } from '@venizia/ignis-helpers';\nimport { either, own } from './own';\nimport { look } from './lookalike';\n";
 
 const DURATION_IMPORT = "import { DurationUnits } from '@venizia/ignis-helpers/common';\n";
 
@@ -440,6 +443,41 @@ describe('devz codemod quantity-options: review findings', () => {
         "'use client';\nimport { DurationUnits } from '@venizia/ignis-helpers/common';\n\ndeclare function",
       ),
     ).toBe(true);
+  });
+});
+
+describe('devz codemod quantity-options: second review', () => {
+  test('a union of two IGNIS types lists a number, and leaves a { value, unit } alone', () => {
+    const quiet = `${IMPORT}unionOf({ timeout: { value: 5, unit: 'second' } });\n`;
+    const loud = `${IMPORT}unionOf({ timeout: 5, ttl: 7 });\n`;
+
+    expect(rewrite(quiet).manual).toHaveLength(0);
+    expect(rewrite(loud).manual).toHaveLength(2);
+    expect(rewrite(loud).output).toBe(loud);
+  });
+
+  test('a negative number is listed, never wrapped', () => {
+    const source = `${IMPORT}configure({ timeoutMs: -1, shutdownTimeout: -5, scheduleMs: [10, -1] });\n`;
+    const result = rewrite(source);
+
+    expect(result.output).toBe(source);
+    expect(result.manual).toHaveLength(3);
+  });
+
+  test('a method or an accessor at an old key is listed', () => {
+    const source = `${IMPORT}configure({ getDelayMs() { return 500; }, get timeoutMs() { return 5; } });\n`;
+    const result = rewrite(source);
+
+    expect(result.output).toBe(source);
+    expect(result.manual).toHaveLength(2);
+  });
+
+  test('a list renamed by hand is listed', () => {
+    const source = `${IMPORT}configure({ schedule: [100, 200] });\n`;
+    const result = rewrite(source);
+
+    expect(result.output).toBe(source);
+    expect(result.manual).toHaveLength(1);
   });
 });
 
