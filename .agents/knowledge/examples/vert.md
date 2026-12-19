@@ -1,7 +1,7 @@
 ---
 type: Example
 title: vert
-description: The production-ready reference application - JWKS-signed JWT, scoped Casbin RBAC cached in Redis, CRUD from CRUDControllerFactory, transactions, row locks, relations and file uploads, on a generated artifact index.
+description: The production-ready reference application - JWKS-signed JWT, scoped Casbin RBAC cached in Redis, CRUD from CRUDControllerFactory, transactions, row locks, relations and file uploads, on `AutoArtifacts`.
 resource: examples/vert
 tags: [examples, reference-app]
 ---
@@ -33,10 +33,8 @@ hidden columns, a default filter and per-route authentication all show up togeth
   `src/services/tests/row-locking/` are repository correctness suites, run only on request: set
   `APP_ENV_RUN_REPOSITORY_TESTS=true` and start the server (refused outright in production), and
   `postConfigure()` resolves `RepositoryTestService` and calls `runAllTests()`.
-- **Registration is a generated static index, not `discoverArtifacts`** - `src/generated/artifacts.ts`
-  (from `bun run generate:artifacts`, the `ignis-artifacts` CLI) is passed as `artifacts` in
-  `beConfigs`. `bun run lint` runs `check:artifacts` first and fails while the file is stale relative
-  to the decorated classes on disk.
+- **Registration is `AutoArtifacts`, not `discoverArtifacts`** - `artifacts: AutoArtifacts` in
+  `application.ts`; the compile script adds `IgnisArtifactsPlugin` so the binary carries the list.
 - **File uploads** - `/assets` (writes a MetaLink row per upload) and `/resources`, both on disk
   under `app_data/`.
 

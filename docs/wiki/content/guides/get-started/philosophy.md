@@ -17,14 +17,10 @@ generated OpenAPI docs), so each team doesn't invent its own.
   apart.
 - A decorator-driven artifact system. `@controller`, `@service`, `@repository` and `@datasource`
   mark your classes, and the application registers them at boot, before `preConfigure()`. You pick
-  how the list is built:
-  - `ignis-artifacts generate` writes an index file at build time. It needs no plugin, and
-    `ignis-artifacts check` fails CI when the file is stale.
-  - `@venizia/ignis-boot/auto` needs no file. A Bun plugin scans `src` when the application starts
-    (the first start parses the sources; the result is cached, so later starts skip the scan) and
-    inlines the list when you build a binary.
-
-  Neither mode enforces a file-naming convention. See [Bootstrapping](../core-concepts/application/bootstrapping).
+  how the list is built: `@venizia/ignis-boot/auto` needs no file. A Bun plugin scans `src` when
+  the application starts (the first start parses the sources; the result is cached, so later starts
+  skip the scan) and inlines the list when you build a binary. A class can also be listed by hand.
+  No file-naming convention is enforced. See [Bootstrapping](../core-concepts/application/bootstrapping).
 - Access control in the repository, not in each route: a row scope with a write guard, query
   defaults, and a CRUD controller that refuses to boot when a write route would inherit a read-only
   authorize. See [What IGNIS offers today](#what-ignis-offers-today).

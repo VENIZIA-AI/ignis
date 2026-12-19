@@ -60,6 +60,9 @@ bun install
 
 ## Step 2 - register artifacts from a generated index
 
+> [!NOTE]
+> The `ignis-artifacts` command and `ArtifactIndexGenerator` are removed in 0.5.1. Today you pass `artifacts: AutoArtifacts` instead of a generated file; see [Registering artifacts](/guides/core-concepts/application/bootstrapping). The steps below are kept as they were for the version this guide was written for.
+
 Each application that still lists its artifacts by hand follows the [bootstrapping guide](/guides/core-concepts/application/bootstrapping):
 
 1. Add `@venizia/ignis-boot` as a devDependency and the two scripts:

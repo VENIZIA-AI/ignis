@@ -8,11 +8,21 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { ArtifactStereotypes, type IScannedArtifact } from '../generator/common/index.ts';
+import {
+  ArtifactStereotypes,
+  type IScannedArtifact,
+  type IScanSkipped,
+} from '../generator/common/index.ts';
+
+/** What one scan left behind: the classes it found, and the decorated classes it skipped (so a start from a warm cache can warn about them again). */
+export interface ICachedScan {
+  artifacts: IScannedArtifact[];
+  skipped: IScanSkipped[];
+}
 
 /** The scanner's answer for one `src`, kept under the package's `node_modules/.cache` and valid while no `.ts` file under `src`, the package manifest or the lockfile changed - a hit skips TypeScript entirely. */
 export class ArtifactScanCache {
-  static readonly VERSION = 2;
+  static readonly VERSION = 3;
 
   /**
    * A 128-bit hash of `text` as 32 hex characters (cyrb128: four 32-bit lanes, public domain). It names a cache file and
@@ -108,14 +118,14 @@ export class ArtifactScanCache {
   }
 
   /** The cached scan, or `undefined` for a missing, stale or unreadable cache - never an error. */
-  static read(opts: { root: string }): IScannedArtifact[] | undefined {
+  static read(opts: { root: string }): ICachedScan | undefined {
     const file = ArtifactScanCache.location(opts);
 
     if (!existsSync(file)) {
       return undefined;
     }
 
-    let stored: { fingerprint?: unknown; artifacts?: unknown };
+    let stored: { fingerprint?: unknown; artifacts?: unknown; skipped?: unknown };
 
     try {
       stored = JSON.parse(readFileSync(file, 'utf8'));
@@ -127,16 +137,17 @@ export class ArtifactScanCache {
 
     if (
       stored.fingerprint !== ArtifactScanCache.fingerprint(opts) ||
-      !Array.isArray(stored.artifacts)
+      !Array.isArray(stored.artifacts) ||
+      !Array.isArray(stored.skipped)
     ) {
       return undefined;
     }
 
-    return stored.artifacts;
+    return { artifacts: stored.artifacts, skipped: stored.skipped };
   }
 
   /** Stores a scan; `false` when the cache directory cannot be written (a read-only install), which only costs the next start a scan. */
-  static write(opts: { root: string; artifacts: IScannedArtifact[] }): boolean {
+  static write(opts: { root: string } & ICachedScan): boolean {
     const file = ArtifactScanCache.location(opts);
     const temporary = `${file}.${process.pid}.tmp`;
 
@@ -147,6 +158,7 @@ export class ArtifactScanCache {
         JSON.stringify({
           fingerprint: ArtifactScanCache.fingerprint(opts),
           artifacts: opts.artifacts,
+          skipped: opts.skipped,
         }),
       );
       renameSync(temporary, file);

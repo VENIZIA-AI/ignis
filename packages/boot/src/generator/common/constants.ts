@@ -121,7 +121,32 @@ export class ScanSkipReasons extends ConstClass {
   static readonly IGNORED = 'ignored';
   /** The decorator comes from an `ArtifactTypes.define` the scanner cannot read (a type that is not a literal, a built package, a barrel). */
   static readonly UNREADABLE_TYPE = 'unreadable-type';
+  /** `@injectable({ type })` where `type` is neither a literal nor `ArtifactTypes.<NAME>`. */
+  static readonly NOT_LITERAL = 'not-literal';
 }
 
 /** One of the `ScanSkipReasons` values. */
 export type TScanSkipReason = TConstValue<typeof ScanSkipReasons>;
+
+/** The words of a skip warning, written once for the scanner (a fresh scan) and for a start served from the cache. */
+export class ScanSkipText {
+  static of(opts: { reason: TScanSkipReason; detail?: string }): string {
+    const { reason, detail } = opts;
+
+    if (reason === ScanSkipReasons.ABSTRACT) {
+      return 'abstract';
+    }
+
+    if (reason === ScanSkipReasons.NOT_EXPORTED) {
+      return 'not a named export';
+    }
+
+    if (reason === ScanSkipReasons.NOT_LITERAL) {
+      return '@injectable type is not a literal or ArtifactTypes.<NAME>';
+    }
+
+    const base = 'its decorator comes from an ArtifactTypes.define the scanner cannot read';
+
+    return detail === undefined ? base : `${base}: ${detail}`;
+  }
+}
