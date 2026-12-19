@@ -2,8 +2,8 @@
 
 A REST API that grows past a handful of endpoints needs somewhere for its code to live: how
 classes find each other, where data access sits, how a route is validated and documented. IGNIS
-answers that on top of Hono. Structure - dependency injection, a layered shape, generated OpenAPI
-docs - is part of the framework, so each team doesn't invent its own.
+provides that on top of Hono. The structure is part of the framework (dependency injection, a layered shape,
+generated OpenAPI docs), so each team doesn't invent its own.
 
 ## What IGNIS gives you
 
@@ -62,7 +62,7 @@ entry reaches a Node builtin. See [Using IGNIS in a Browser or Web Worker](../co
 
 ## What IGNIS offers today
 
-The 0.4 line added the pieces a multi-tenant API needs. Each links to its guide or changelog.
+These are the pieces a multi-tenant API needs.
 
 | Need | What IGNIS gives you |
 |---|---|
@@ -81,15 +81,14 @@ The `access` scope is described in [Model settings](../core-concepts/persistent/
 
 | Aspect | State |
 |---|---|
-| First npm release | December 2025 |
-| Version line | 0.4, pre-1.0: a patch release can carry a breaking change, labeled in the [changelog](/changelogs/) with how to migrate |
+| Version line | 0.5, pre-1.0: a patch release can carry a breaking change, labeled in the [changelog](/changelogs/) with how to migrate |
 | Production ready | Early stage |
 | Backing | Independent |
-| Components | Built in: authentication, API reference, health check, mail, request tracker, socket.io, static assets, WebSocket |
+| Components | Built in: authentication, authorization, API reference, health check, mail, request tracker, server info, Socket.IO, static assets, WebSocket |
 | Community packages | Few |
 | LTS | None yet |
 
-The framework is young. Expect the API to keep moving until 1.0.
+The framework is young. Choosing it today trades a mature ecosystem for a structured server framework that compiles to a single Bun executable. You don't get a large plugin ecosystem, many community packages or an LTS release yet, and the API keeps moving until 1.0.
 
 ## When to use IGNIS, and when not to
 
@@ -108,17 +107,9 @@ The framework is young. Expect the API to keep moving until 1.0.
 Plain Hono is also the better fit when you're learning web development from scratch or deploying to
 the edge, where every millisecond of cold start counts.
 
-## What's still forming
-
-Choosing IGNIS today trades a mature ecosystem for early access to a structured server framework.
-You get the dependency injection container, the repository pattern, Zod validation, and OpenAPI
-docs generated from the same schemas. IGNIS apps also compile to a single executable with Bun.
-
-What you don't get yet: a large plugin ecosystem, extensive community packages, or a formal LTS
-release.
-
 ## Next steps
 
-1. [Check prerequisites](./setup) - install the required tools.
-2. [Complete the installation](../tutorials/complete-installation) - build your first endpoint.
-3. [Build a CRUD API](../tutorials/building-a-crud-api) - build a complete API.
+1. [Set up your machine](./setup): install Bun and, if you want one, a database.
+2. [5-minute quickstart](./5-minute-quickstart): generate a project and run it.
+3. [Complete installation](../tutorials/complete-installation): build the same project by hand.
+4. [Build a CRUD API](../tutorials/building-a-crud-api): add a database and a full resource.

@@ -44,7 +44,7 @@ cd my-product && make dev
 
 Open the endpoints in your browser:
 
-- `http://localhost:3000/api/hello` - answers `{"message":"Hello from IGNIS!"}`
+- `http://localhost:3000/api/hello` returns `{"message":"Hello from IGNIS!"}`
 - `http://localhost:3000/api/doc/explorer` - the API reference
 
 Note: the app serves under `/api`.
@@ -154,7 +154,7 @@ The app's scripts are the same in every IGNIS and ARDOR app:
 | `typecheck` | `bun check` |
 | `lint`, `lint:fix` | `bun lint`, `bun lint --fix`, with `.configs/linters/lint.toml` |
 | `fmt` | `bun fmt`, with `.configs/formatters/fmt.toml` |
-| `test` | `bun test` |
+| `test` | `bun test --preload @venizia/dev-configs/testing/tmpdir-preload` |
 | `clean` | `devz clean` |
 
 ## 4. Build the image
