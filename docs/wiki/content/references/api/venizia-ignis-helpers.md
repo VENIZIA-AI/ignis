@@ -369,7 +369,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `IRedisPubSub`
 
-*interface* - [Declaration](/references/api/venizia-ignis-helpers--part-2#iredispubsub)
+*interface* - [Declaration](/references/api/venizia-ignis-helpers--part-3#iredispubsub)
 
 ## `IRedisSentinelHelperOptions`
 
