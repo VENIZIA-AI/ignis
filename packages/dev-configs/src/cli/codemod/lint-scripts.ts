@@ -13,7 +13,7 @@ when the package has no fmt script. Every other script that still holds \`devz l
 
 The config paths are relative to the package. A package with no .configs/linters/lint.toml gets one that points at
 .configs/linters/oxlint.config.ts, with ignorePatterns for declaration files, and that three-line file when it is missing
-too: it exports the preset its old .configs/lints/oxlint.config.mts used (BaseLintConfig, BrowserLintConfig or
+too: it exports the preset its old .configs/lints config used (BaseLintConfig, BrowserLintConfig or
 ReactLintConfig). A lint.toml or oxlint.config.ts that exists is never touched. The package is listed when its old lint
 files held more than the plain preset, so you move those rules by hand. fmt.toml is the package's own (.configs/formatters/fmt.toml) or else the nearest one in a
 folder above it, up to the working directory (a monorepo shares the root's file: ../../.configs/formatters/fmt.toml); a
@@ -86,14 +86,13 @@ export class LintScript {
     return existsSync(file) ? readFileSync(file, 'utf8') : '';
   }
 
-  /** The preset the old oxlint config of the package used. */
+  /** The preset the old lint config files of the package used. */
   static presetOf(opts: { directory: string }) {
-    const text = [
-      LintScript.readOld({ directory: opts.directory, name: 'oxlint.config.mts' }),
-      LintScript.readOld({ directory: opts.directory, name: 'oxlint.config.ts' }),
-    ].join('\n');
+    const text = OLD_LINT_FILES.map((name) => {
+      return LintScript.readOld({ directory: opts.directory, name });
+    }).join('\n');
 
-    if (/ReactOxlintConfigs?/.test(text)) {
+    if (/ReactOxlintConfigs?|reactHouseConfigs/.test(text)) {
       return 'react';
     }
 
@@ -158,7 +157,7 @@ export class LintScript {
 
         if (LintScript.isCustomised({ directory })) {
           notes.push(
-            'its old .configs/lints files hold more than the plain preset: move those rules to lint.toml',
+            'its old .configs/lints files hold more than the plain preset: move those rules to lint.toml, or to create() in oxlint.config.ts when they are a list or a plugin with options',
           );
         }
       }

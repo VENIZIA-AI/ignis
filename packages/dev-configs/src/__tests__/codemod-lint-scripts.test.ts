@@ -49,7 +49,7 @@ const BUN = 'bun --config=.configs/linters/lint.toml lint --no-script';
 const BUN_LINT = `${BUN} --max-warnings=0`;
 
 const CUSTOM =
-  'its old .configs/lints files hold more than the plain preset: move those rules to lint.toml';
+  'its old .configs/lints files hold more than the plain preset: move those rules to lint.toml, or to create() in oxlint.config.ts when they are a list or a plugin with options';
 
 const withLintToml = (folder: string) => {
   put({ file: `${folder}/.configs/linters/lint.toml`, text: '[lint]\n' });
@@ -92,6 +92,12 @@ describe('devz codemod lint-scripts', () => {
     // no lint.toml, but an oxlint.config.ts of its own
     put({ file: 'packages/f/.configs/linters/oxlint.config.ts', text: '// mine\n' });
     put({ file: 'packages/f/package.json', text: manifest({ lint: LINT }) });
+    // no lint.toml and only an eslint config that names the react house rules
+    put({
+      file: 'packages/g/.configs/lints/eslint.config.mjs',
+      text: "import { reactHouseConfigs } from '@venizia/dev-configs/linters';\nexport default reactHouseConfigs;\n",
+    });
+    put({ file: 'packages/g/package.json', text: manifest({ lint: LINT }) });
     // its own fmt script is kept without a note; other scripts that hold devz lint are listed
     withLintToml('packages/c');
     put({
@@ -129,6 +135,9 @@ describe('devz codemod lint-scripts', () => {
     expect(existsSync(join(directory, 'packages/b/.configs/linters/lint.toml'))).toBe(false);
     expect(logs).toContain('would rewrite packages/a/package.json');
     expect(logs).toContain('would create packages/b/.configs/linters/lint.toml');
+    expect(logs).toContain('would create packages/b/.configs/linters/oxlint.config.ts');
+    expect(logs).toContain('would create packages/f/.configs/linters/lint.toml');
+    expect(logs).not.toContain('would create packages/f/.configs/linters/oxlint.config.ts');
   });
 
   test('--write needs a path or --all', async () => {
@@ -170,6 +179,9 @@ describe('devz codemod lint-scripts', () => {
     expect(scriptsOf('apps/web/site/package.json').lint).toBe(BUN_LINT);
     expect(read('packages/b/.configs/linters/oxlint.config.ts')).toContain(
       'BaseLintConfig.create()',
+    );
+    expect(read('packages/g/.configs/linters/oxlint.config.ts')).toContain(
+      'ReactLintConfig.create()',
     );
   });
 
