@@ -89,6 +89,9 @@ describe('devz codemod lint-scripts', () => {
       text: "import { defineConfig } from 'oxlint';\nimport { oxlintConfigs } from '@venizia/dev-configs/linters/oxlint';\nexport default defineConfig({ ...oxlintConfigs, rules: { 'no-console': 'off' } });\n",
     });
     put({ file: 'packages/b/package.json', text: manifest({ lint: LINT, 'lint:fix': FIX }) });
+    // no lint.toml, but an oxlint.config.ts of its own
+    put({ file: 'packages/f/.configs/linters/oxlint.config.ts', text: '// mine\n' });
+    put({ file: 'packages/f/package.json', text: manifest({ lint: LINT }) });
     // its own fmt script is kept without a note; other scripts that hold devz lint are listed
     withLintToml('packages/c');
     put({
@@ -173,6 +176,10 @@ describe('devz codemod lint-scripts', () => {
   test('a lint.toml or oxlint.config.ts that exists is left alone', () => {
     expect(existsSync(join(directory, 'packages/a/.configs/linters/oxlint.config.ts'))).toBe(false);
     expect(read('packages/a/.configs/linters/lint.toml')).toBe('[lint]\n');
+    expect(read('packages/f/.configs/linters/oxlint.config.ts')).toBe('// mine\n');
+    expect(read('packages/f/.configs/linters/lint.toml')).toContain(
+      'config = ".configs/linters/oxlint.config.ts"',
+    );
   });
 
   test('what the code cannot move is listed by package and script name', async () => {
