@@ -482,6 +482,15 @@ describe('devz codemod quantity-options: second review', () => {
     expect(result.manual).toHaveLength(2);
   });
 
+  test('an accessor at a key that is not a quantity gets advice that fits it', () => {
+    const source = `${IMPORT}configure({ get baseUrl() { return 'https://api.example.com'; } });\n`;
+    const result = rewrite(source);
+
+    expect(result.output).toBe(source);
+    expect(result.manual[0].reason).toContain('only if the new option is a quantity');
+    expect(result.manual[0].reason).not.toContain('takes a { value, unit } now');
+  });
+
   test('a list renamed by hand is listed', () => {
     const source = `${IMPORT}configure({ schedule: [100, 200] });\n`;
     const result = rewrite(source);

@@ -787,17 +787,39 @@ controller-metadata-path-narrowed:
       - "Pin @venizia/ignis-kernel and @venizia/ignis to 0.5.0."
   data: Nothing stored changes.
 bun-1-5-test-changes:
-  symbols: [Environment]
+  symbols: [BunRuntimeGuard, BunCompiler]
   upgrade:
     before: |-
       delete import.meta.env.DEV;
+      expect(isDevelopment()).toBe(false);
     after: |-
-      // Set what your code reads instead, or pass the value in.
+      const isDevelopment = (opts: { dev: boolean }): boolean => opts.dev;
+      expect(isDevelopment({ dev: false })).toBe(false);
     steps:
-      - "delete import.meta.env.DEV leaves it true on Bun 1.5.0, so a test that deletes it to simulate production does not. Make the code under test take the flag as an argument, or set the value your code reads."
-      - "A timer function you saved before useFakeTimers() is not faked on Bun 1.5.0 (const saved = setTimeout; jest.useFakeTimers(); saved(fn, 10) never runs under advanceTimersByTime). Save it after useFakeTimers(), or call the global."
-      - "setTimeout from node:timers/promises waits in real time under fake timers on Bun 1.5.0, so advanceTimersByTime() does not release it. Inject the wait, or use the global setTimeout."
-      - "With ICU 79.1, new Intl.NumberFormat('vi-VN', { style: 'unit', unit: 'hour', unitDisplay: 'long' }).format(2) reads 2 tiếng. Update a snapshot or an expected text that holds the older wording."
+      - "On Bun 1.5.0, delete import.meta.env.DEV leaves it true (Bun 1.4.5: undefined). Make the code under test take the flag as an argument, as above, or set the value your code reads."
+      - "A timer function saved before useFakeTimers() is not faked on Bun 1.5.0 (const saved = setTimeout; jest.useFakeTimers(); saved(fn, 10) does not run under advanceTimersByTime; on Bun 1.4.5 it does). Save it after useFakeTimers(), or call the global."
+      - "setTimeout from node:timers/promises is not released by fake timers on Bun 1.5.0, so advanceTimersByTime() does not release it (Bun 1.4.5 does). Inject the wait, or use the global setTimeout."
+      - "With ICU 79.1 (Bun 1.4.5: 78.3), new Intl.NumberFormat('vi-VN', { style: 'unit', unit: 'hour', unitDisplay: 'long' }).format(2) reads 2 tiếng, not 2 giờ. Update a snapshot or an expected text that holds the older wording."
+  downgrade:
+    steps:
+      - "Use Bun 1.4 with the 0.5.0 packages. These are behaviours of Bun 1.5.0 and its ICU, not IGNIS API changes."
+  data: Nothing stored changes.
+bun-1-5-type-errors:
+  symbols: [BunRuntimeGuard, BunCompiler]
+  upgrade:
+    before: |-
+      const resolveWhere = <T extends { id: unknown }>(opts: { keyword?: string }): TWhere<T> => ({});
+
+      const load = async (): Promise<TWhere<Device> | null> => {
+        return resolveWhere({ keyword });
+      };
+    after: |-
+      const load = async (): Promise<TWhere<Device> | null> => {
+        return resolveWhere<Device>({ keyword });
+      };
+    steps:
+      - "Find it: bun check on Bun 1.5.0 reports TS2322 \"Type 'TWhere<{ id: unknown; }>' is not assignable to type 'TWhere<Device> | null'\". It appears in an async function whose return type holds TWhere<Model> and which returns a generic helper's result without its type argument. Pass the type argument, as above. The same call in a function that is not async, or with the argument passed, type checks on Bun 1.5.0, and the error is absent on Bun 1.4.5."
+      - "Find it: bun check on Bun 1.5.0 reports TS2344 \"Type 'TKnown & Operation' does not satisfy the constraint\" on a type like type R<Instance, Operation extends NameOf<Instance>> = ... when a conditional type (Operation extends TKnown ? R<Instance, Operation> : ...) passes the narrowed parameter on. Widen the parameter to Operation extends PropertyKey and index with Instance[Operation & keyof Instance]. Bun 1.4.5 reports no error."
   downgrade:
     steps:
       - "Use Bun 1.4 with the 0.5.0 packages."
@@ -810,7 +832,7 @@ execution-with-timeout-key:
     after: |-
       await Execution.withTimeout({ call, timeout: { value: 5, unit: DurationUnits.SECOND }, message });
     steps:
-      - "Execution.withTimeout takes timeout, an IDuration ({ value, unit }), not timeoutMs. This replaces the Execution.withTimeout line of the retry-class-renamed block, which names the old key."
+      - "Execution.withTimeout takes timeout, an IDuration ({ value, unit }), not timeoutMs. Only that key changes in the RetryUtility.runWithTimeout step of retry-class-renamed; the rest of the step stays valid."
   downgrade:
     steps:
       - "Pin @venizia/ignis-helpers and @venizia/ignis to 0.5.0 and use timeoutMs."

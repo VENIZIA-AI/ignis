@@ -443,11 +443,11 @@ export class ArtifactIndexHelper extends BaseHelper {
     } catch (error) {
       const prefix = `[ArtifactIndexHelper] the \`when\` of ${subject} threw`;
 
-      // A catalogued error keeps its code, args and status, so a caller that matches on them needs no change; its text is filled.
+      // A catalogued error keeps its code, args and status, so a caller that matches on them needs no change. The message stays the template: a filled one would print arg values outside the redaction of `args`. `toFilledText()` on the wrapper fills it.
       if (ApplicationError.isApplicationError(error)) {
         throw getError({
           message: {
-            text: `${prefix} | ${error.toFilledText()}`,
+            text: `${prefix} | ${error.message}`,
             code: error.normalized.code,
             args: error.normalized.args,
           },
