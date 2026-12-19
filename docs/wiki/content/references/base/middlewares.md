@@ -753,7 +753,7 @@ Several middleware behaviors are configured through `IApplicationConfigs`:
 interface IApplicationConfigs {
   favicon?: string;                    // Emoji for EmojiFaviconMiddleware.create (default: '🔥')
   error?: { rootKey?: string; environment?: string }; // Root key wrapper for AppErrorMiddleware; ambient environment name
-  middlewares?: IMiddlewareConfigs;    // Only bodyLimit is installed by the framework - see Body limit
+  middlewares?: IMiddlewareConfigs;    // cors and bodyLimit are installed by the framework - see CORS and Body limit
   // ...
 }
 ```
@@ -768,9 +768,9 @@ export class MyApplication extends BaseApplication {
     const server = this.getServer();
 
     // CORS and the body limit are configured in `configs.middlewares`. Compression, CSRF and an IP allow list are Hono's own middleware:
-    server.use(csrf({ origin: 'https://app.example.com' }));
+    server.use('/api/*', csrf({ origin: 'https://app.example.com' }));
     server.use(compress({ encoding: 'gzip' }));
-    server.use(ipRestriction(() => clientIp, { allowList: ['10.0.0.0/8'] }));
+    server.use('/admin/*', ipRestriction(getConnInfo, { allowList: ['10.0.0.0/8'] }));
 
     // Route-specific
     server.use('/api/admin/*', adminAuthMiddleware());

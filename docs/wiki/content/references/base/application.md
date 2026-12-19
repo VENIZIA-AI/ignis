@@ -558,8 +558,8 @@ Standard namespaces for organizing DI bindings:
 
 Pass `middlewares` under `configs` to the constructor and the framework installs `cors` first and `bodyLimit` right after the
 request id, ahead of every other middleware - see [CORS](/references/base/middlewares#cors-configs-middlewares-cors) and [Body limit](/references/base/middlewares#body-limit-configs-middlewares-bodylimit).
-Any other key is not read by the framework: install Hono's own middleware (`csrf`, `compress`, `requestId`, `ipRestriction`)
-in your own `setupMiddlewares()` - see [Middlewares](/references/base/middlewares).
+Any other key is not read by the framework: install Hono's own middleware (`csrf`, `compress`, `ipRestriction`)
+in your own `setupMiddlewares()`; the request id is already installed by the framework - see [Middlewares](/references/base/middlewares).
 
 ```typescript
 interface IMiddlewareConfigs {
