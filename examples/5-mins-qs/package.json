@@ -7,7 +7,7 @@
     "#src/*": "./src/*.js"
   },
   "scripts": {
-    "server:dev": "NODE_ENV=development bun run src/index.ts",
+    "server:dev": "NODE_ENV=development bun --watch src/index.ts",
     "compile": "bun scripts/compile.ts",
     "typecheck": "bun check",
     "lint": "devz lint",

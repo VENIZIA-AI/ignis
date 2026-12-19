@@ -50,7 +50,7 @@ export const HOME: THomeContent = {
   id: 'ignis',
   name: 'IGNIS',
   version: VERSION,
-  eyebrow: `IGNIS ${VERSION} · MIT · Hono · Drizzle · Bun 1.4+`,
+  eyebrow: `IGNIS ${VERSION} · MIT · Hono · Drizzle · Bun 1.5+`,
   title: [['Focus on business value.'], 'IGNIS holds the\u00A0discipline.'],
   lede: 'Controllers, services and repositories, connected by dependency injection. Validation and API docs come from the same code.',
   install: {

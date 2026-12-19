@@ -63,7 +63,7 @@ USER app
 
 COPY --from=builder --chown=app /home/bun/project/{{appPath}}/dist/bin ./bin
 
-ENV HOST=0.0.0.0 PORT={{devPort}}
+ENV NODE_ENV=production HOST=0.0.0.0 PORT={{devPort}}
 EXPOSE {{devPort}}
 
 CMD ["./bin"]

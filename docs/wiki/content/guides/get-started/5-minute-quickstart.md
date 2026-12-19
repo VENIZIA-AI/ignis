@@ -4,7 +4,7 @@ Build a working IGNIS API in one command: monorepo layout, one controller, one r
 
 **Time to complete:** ~5 minutes
 
-> **Prerequisite:** [Install Bun](./setup) 1.4 or later before you start.
+> **Prerequisite:** [Install Bun](./setup) 1.5 or later before you start.
 
 ## 1. Create the project
 
@@ -151,7 +151,7 @@ The app's scripts are the same in every IGNIS and ARDOR app:
 
 | Script | Runs |
 |---|---|
-| `server:dev` | `NODE_ENV=development bun run src/index.ts` |
+| `server:dev` | `NODE_ENV=development bun --watch src/index.ts` |
 | `compile` | `bun .configs/builders/compile.ts` - one binary, `dist/bin` |
 | `typecheck` | `bun check` |
 | `lint`, `lint:fix` | `devz lint`, `devz lint --fix` |
