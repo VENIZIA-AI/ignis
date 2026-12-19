@@ -2,6 +2,7 @@ import { DurationMultipliers, type IDuration } from '#src/common/constants/durat
 import { SizeMultipliers } from '#src/common/constants/size';
 import { getError } from '#src/modules/error/index';
 import { Parser } from '#src/modules/parser/index';
+import { HTTP } from '#src/common/constants/index';
 import { Execution, ExecutionFrames } from '#src/modules/execution/index';
 import type {
   ConsumerGroupJoinPayload,
@@ -312,9 +313,32 @@ export class KafkaConsumerHelper<
     return this.client.close(true);
   }
 
+  /** The client close, bounded by `shutdownTimeout`: a client that is still dialing a broker that never answers would otherwise hold `close()` for the driver's own connect timeout. Only the timeout is logged; a failure of the close itself still rejects. */
+  private async closeClientWithinTimeout(): Promise<void> {
+    try {
+      await this.gracefulCloseClient();
+    } catch (error) {
+      if (
+        !(
+          error instanceof Error &&
+          'statusCode' in error &&
+          error.statusCode === HTTP.ResultCodes.RS_5.GatewayTimeout
+        )
+      ) {
+        throw error;
+      }
+
+      this.logger.warn(
+        '[close] Client close timed out, the driver finishes it in the background | Error: %s',
+        error.message,
+      );
+    }
+  }
+
   /**
-   * Graceful: stream, loop and client close inside ONE `shutdownTimeout`; past it the client is force-closed. Force: no wait
-   * for the consume loop or for a `consume()` call still in flight.
+   * Graceful: stream, loop and client close inside ONE `shutdownTimeout`; past it the client is force-closed, for at most one
+   * more `shutdownTimeout`. Force: no wait for the consume loop or for a `consume()` call still in flight, and the client close
+   * waits at most one `shutdownTimeout`.
    */
   async close(opts?: { isForce?: boolean }): Promise<void> {
     const force = opts?.isForce ?? false;
@@ -323,7 +347,7 @@ export class KafkaConsumerHelper<
 
     if (force) {
       await this.closeStream({ isForce: true });
-      await this.closeClient();
+      await this.closeClientWithinTimeout();
     } else {
       try {
         await Execution.withTimeout({
@@ -336,7 +360,7 @@ export class KafkaConsumerHelper<
         });
       } catch (error) {
         this.logger.warn('[close] Graceful shutdown timed out, forcing close | Error: %s', error);
-        await this.closeClient();
+        await this.closeClientWithinTimeout();
       }
     }
 

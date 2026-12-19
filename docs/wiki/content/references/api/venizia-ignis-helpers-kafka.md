@@ -445,9 +445,12 @@ export declare class KafkaConsumerHelper<KeyType = string, ValueType = string, H
     }): void;
     stopLagMonitoring(): void;
     protected closeClient(): Promise<void>;
+    /** The client close, bounded by `shutdownTimeout`: a client that is still dialing a broker that never answers would otherwise hold `close()` for the driver's own connect timeout. Only the timeout is logged; a failure of the close itself still rejects. */
+    private closeClientWithinTimeout;
     /**
-     * Graceful: stream, loop and client close inside ONE `shutdownTimeout`; past it the client is force-closed. Force: no wait
-     * for the consume loop or for a `consume()` call still in flight.
+     * Graceful: stream, loop and client close inside ONE `shutdownTimeout`; past it the client is force-closed, for at most one
+     * more `shutdownTimeout`. Force: no wait for the consume loop or for a `consume()` call still in flight, and the client close
+     * waits at most one `shutdownTimeout`.
      */
     close(opts?: {
         isForce?: boolean;
