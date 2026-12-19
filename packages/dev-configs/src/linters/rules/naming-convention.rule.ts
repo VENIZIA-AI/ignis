@@ -1,5 +1,5 @@
-import type { Linter } from 'eslint';
 import type { TRuleSeverity } from './common';
+import type { TLintRuleEntry } from '../lint-types';
 
 /** One selector of `@typescript-eslint/naming-convention`, as its documentation types it. */
 export type TNamingSelector = Record<string, unknown> & { selector: string | string[] };
@@ -99,7 +99,7 @@ export class NamingConventionRule {
    */
   static build(
     opts: { severity?: TRuleSeverity; extraSelectors?: TNamingSelector[] } = {},
-  ): Linter.RuleEntry {
+  ): TLintRuleEntry {
     const { severity = 'error', extraSelectors = [] } = opts;
 
     return [severity, ...NamingConventionRule.SELECTORS, ...extraSelectors];

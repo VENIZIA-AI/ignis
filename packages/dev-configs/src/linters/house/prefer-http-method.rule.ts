@@ -1,9 +1,11 @@
 import { dirname } from 'node:path';
-import type { Linter, Rule } from 'eslint';
+import type { Rule } from 'eslint';
 import type { TRuleSeverity } from '../rules/common';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { FrameworkExports } from './framework-exports';
 import { ImportSupport } from './import-support';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintRuleEntry } from '../lint-types';
 
 /** What makes a string a place where an HTTP method is written, read from the syntax around it. */
 class HTTPMethodSites {
@@ -247,7 +249,7 @@ export class PreferHTTPMethodRule {
 
   static readonly DEFAULT_SOURCE = '@venizia/ignis-helpers/common';
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'suggestion',
       fixable: 'code',
@@ -361,9 +363,9 @@ export class PreferHTTPMethodRule {
         },
       };
     },
-  };
+  });
 
-  static build(opts: { severity?: TRuleSeverity; source?: string | null } = {}): Linter.RuleEntry {
+  static build(opts: { severity?: TRuleSeverity; source?: string | null } = {}): TLintRuleEntry {
     const { severity = 'error', source } = opts;
 
     return source === undefined ? [severity] : [severity, { source }];

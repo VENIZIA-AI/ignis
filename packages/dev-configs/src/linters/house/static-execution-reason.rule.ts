@@ -1,7 +1,9 @@
-import type { Linter, Rule } from 'eslint';
+import type { Rule } from 'eslint';
 import type { TRuleSeverity } from '../rules/common';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { ExecutionSupport } from './execution-support';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintRuleEntry } from '../lint-types';
 
 /**
  * `@venizia/static-execution-reason`. The reason of a system run is logged and names the place, so it is written in
@@ -132,7 +134,7 @@ export class StaticExecutionReasonRule {
       : undefined;
   }
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'problem',
       schema: [],
@@ -194,9 +196,9 @@ export class StaticExecutionReasonRule {
         },
       };
     },
-  };
+  });
 
-  static build(opts: { severity?: TRuleSeverity } = {}): Linter.RuleEntry {
+  static build(opts: { severity?: TRuleSeverity } = {}): TLintRuleEntry {
     const { severity = 'error' } = opts;
 
     return [severity];

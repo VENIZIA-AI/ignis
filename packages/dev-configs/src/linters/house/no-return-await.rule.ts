@@ -2,6 +2,8 @@ import type { Rule } from 'eslint';
 import type { TRuleSeverity } from '../rules/common';
 import { AwaitSupport, FUNCTION_TYPES, STATEMENT_LISTS } from './await-support';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
+import { LintRule } from '../lint-rule';
+import type { ILintRule } from '../lint-types';
 
 /** `node` sits inside a `try`, `catch` or `finally` of its own function. */
 const isInTry = (node: unknown): boolean => {
@@ -26,7 +28,7 @@ const isInTry = (node: unknown): boolean => {
 export class NoReturnAwaitRule {
   static readonly NAME = `${HOUSE_PLUGIN_NAMESPACE}/no-return-await`;
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'suggestion',
       fixable: 'code',
@@ -106,7 +108,7 @@ export class NoReturnAwaitRule {
         },
       };
     },
-  };
+  });
 
   static build(opts: { severity?: TRuleSeverity } = {}): TRuleSeverity {
     return opts.severity ?? 'error';

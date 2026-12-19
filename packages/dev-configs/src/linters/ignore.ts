@@ -1,5 +1,4 @@
-import type { Linter } from 'eslint';
-import type { OxlintConfig } from 'oxlint';
+import type { IOxlintConfig } from './lint-types';
 
 /**
  * Project paths a lint run skips: generated files, vendored code, bundles. The same list feeds both
@@ -23,11 +22,7 @@ export class LintIgnore {
     return pattern.startsWith('**/') ? pattern : `**/${pattern}`;
   }
 
-  static eslint(opts: { patterns: string[] }): Linter.Config {
-    return { ignores: opts.patterns };
-  }
-
-  static oxlint(opts: { config: OxlintConfig; patterns: string[] }): OxlintConfig {
+  static oxlint(opts: { config: IOxlintConfig; patterns: string[] }): IOxlintConfig {
     const { config, patterns } = opts;
 
     if (patterns.length === 0) {

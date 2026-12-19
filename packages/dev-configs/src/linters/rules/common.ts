@@ -1,5 +1,3 @@
-import type { OxlintConfig } from 'oxlint';
-
 /** The string values of a const class: its static members that are strings, as literal types. */
 export type TConstValue<T> = Extract<T[keyof T], string> & {};
 
@@ -79,8 +77,3 @@ export class SwitchCaseBracesModes {
 
 /** Valid switch case braces mode values. */
 export type TSwitchCaseBracesMode = TConstValue<typeof SwitchCaseBracesModes>;
-
-/** The entry oxlint's own types allow for rule `TName`, options included. */
-export type TOxlintRuleEntry<TName extends string> = NonNullable<
-  NonNullable<OxlintConfig['rules']>[TName]
->;

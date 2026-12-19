@@ -4,6 +4,8 @@ import { AsyncFunctionSupport } from './async-function-support';
 import { AwaitSupport } from './await-support';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { HookSupport } from './hook-support';
+import { LintRule } from '../lint-rule';
+import type { ILintRule } from '../lint-types';
 
 /**
  * `@venizia/no-async-hook-callback`. A hook callback is plain Promise style: no `async` function and no `await`
@@ -15,7 +17,7 @@ import { HookSupport } from './hook-support';
 export class NoAsyncHookCallbackRule {
   static readonly NAME = `${HOUSE_PLUGIN_NAMESPACE}/no-async-hook-callback`;
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'problem',
       schema: [],
@@ -41,7 +43,7 @@ export class NoAsyncHookCallbackRule {
         [AstNodeTypes.ARROW_FUNCTION_EXPRESSION]: check,
       };
     },
-  };
+  });
 
   /** The name of the nearest hook call that has `node` among its arguments, at any depth, or `undefined`. */
   private static hookAround(opts: { node: Rule.Node }): string | undefined {

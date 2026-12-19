@@ -1,6 +1,6 @@
 import type { RuleOptions } from '@stylistic/eslint-plugin/rule-options';
-import type { Linter } from 'eslint';
 import type { TRuleSeverity } from './common';
+import type { TLintRuleEntry } from '../lint-types';
 
 /**
  * `@stylistic/padding-line-between-statements`: blank lines after imports, before a `return` and around block-likes.
@@ -19,7 +19,7 @@ export class PaddingLineBetweenStatementsRule {
     { blankLine: 'any', prev: ['case', 'default'], next: ['case', 'default'] },
   ];
 
-  static build(opts: { severity?: TRuleSeverity } = {}): Linter.RuleEntry {
+  static build(opts: { severity?: TRuleSeverity } = {}): TLintRuleEntry {
     const { severity = 'error' } = opts;
 
     return [severity, ...PaddingLineBetweenStatementsRule.PADDINGS];

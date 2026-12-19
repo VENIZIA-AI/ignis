@@ -1,6 +1,8 @@
 import type { Rule } from 'eslint';
 import type { TRuleSeverity } from '../rules/common';
 import { AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
+import { LintRule } from '../lint-rule';
+import type { ILintRule } from '../lint-types';
 
 /** `&&` directly under a JSX child: `disabled={a && b}` is a value, not something drawn. */
 const LEAKED_RENDER_SELECTOR = [AstNodeTypes.JSX_ELEMENT, AstNodeTypes.JSX_FRAGMENT]
@@ -17,7 +19,7 @@ const LEAKED_RENDER_SELECTOR = [AstNodeTypes.JSX_ELEMENT, AstNodeTypes.JSX_FRAGM
 export class NoLeakedRenderRule {
   static readonly NAME = `${HOUSE_PLUGIN_NAMESPACE}/no-leaked-render`;
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'problem',
       fixable: 'code',
@@ -53,7 +55,7 @@ export class NoLeakedRenderRule {
         },
       };
     },
-  };
+  });
 
   static build(opts: { severity?: TRuleSeverity } = {}): TRuleSeverity {
     return opts.severity ?? 'error';

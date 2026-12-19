@@ -1,4 +1,4 @@
-import type { OxlintConfig } from 'oxlint';
+import type { IOxlintConfig } from './lint-types';
 import { LintIgnore } from './ignore';
 import {
   EqeqeqRule,
@@ -33,7 +33,7 @@ const JS_TS_FILES = ['**/*.js', '**/*.cjs', '**/*.mjs', '**/*.jsx', ...TS_FILES]
  * every other nullable type. `BaseOxlintConfig.create({ lenientFallback: true })` is the same preset
  * with `||` allowed on number operands too.
  */
-export const oxlintConfigs: OxlintConfig = {
+export const oxlintConfigs: IOxlintConfig = {
   plugins: ['typescript', 'unicorn'],
   categories: { correctness: 'off' },
   options: { typeAware: true },
@@ -238,8 +238,8 @@ export interface IOxlintPresetOptions {
  * ```
  */
 export class BaseOxlintConfig {
-  static create(opts: IOxlintPresetOptions = {}): OxlintConfig {
-    const config: OxlintConfig = opts.lenientFallback
+  static create(opts: IOxlintPresetOptions = {}): IOxlintConfig {
+    const config: IOxlintConfig = opts.lenientFallback
       ? {
           ...oxlintConfigs,
           rules: {

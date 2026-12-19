@@ -2,6 +2,8 @@ import type { Rule } from 'eslint';
 import type { TRuleSeverity } from '../rules/common';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { HookSupport } from './hook-support';
+import { LintRule } from '../lint-rule';
+import type { ILintRule } from '../lint-types';
 
 /** What the rule knows about the function whose code path is open; one per function, so a nested function is its own. */
 interface IFunctionFrame {
@@ -22,7 +24,7 @@ interface IFunctionFrame {
 export class EffectCleanupConsistencyRule {
   static readonly NAME = `${HOUSE_PLUGIN_NAMESPACE}/effect-cleanup-consistency`;
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'problem',
       schema: [],
@@ -111,7 +113,7 @@ export class EffectCleanupConsistencyRule {
         'ArrowFunctionExpression:exit': checkExit,
       };
     },
-  };
+  });
 
   static build(opts: { severity?: TRuleSeverity } = {}): TRuleSeverity {
     return opts.severity ?? 'error';

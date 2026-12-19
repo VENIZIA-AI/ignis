@@ -1,4 +1,4 @@
-import type { ESLint } from 'eslint';
+import type { ILintPlugin } from '../lint-types';
 import { HOUSE_PLUGIN_NAMESPACE } from './common';
 import { ConstClassValuesRule } from './const-class-values.rule';
 import { EffectCleanupConsistencyRule } from './effect-cleanup-consistency.rule';
@@ -30,7 +30,7 @@ import { TypedRouteContextRule } from './typed-route-context.rule';
 import { ZodSchemaConventionRule } from './zod-schema-convention.rule';
 
 /** The ESLint plugin that carries the house rules oxlint cannot express, registered as `@venizia`. */
-export const houseEslintPlugin: ESLint.Plugin = {
+export const houseEslintPlugin: ILintPlugin = {
   meta: { name: `${HOUSE_PLUGIN_NAMESPACE}/eslint-plugin` },
   rules: {
     'const-class-values': ConstClassValuesRule.RULE,

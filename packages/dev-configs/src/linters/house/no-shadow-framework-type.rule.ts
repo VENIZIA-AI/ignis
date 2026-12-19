@@ -1,9 +1,10 @@
 import { dirname } from 'node:path';
-import type { Linter, Rule } from 'eslint';
 import type { TRuleSeverity } from '../rules/common';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { FrameworkExports } from './framework-exports';
 import { ImportSupport } from './import-support';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintRuleEntry } from '../lint-types';
 
 /**
  * `@venizia/no-shadow-framework-type`. A type alias or interface written in your project under the name a `@venizia/*`
@@ -38,7 +39,7 @@ export class NoShadowFrameworkTypeRule {
     );
   }
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'problem',
       schema: [
@@ -113,9 +114,9 @@ export class NoShadowFrameworkTypeRule {
         },
       };
     },
-  };
+  });
 
-  static build(opts: { severity?: TRuleSeverity; allow?: Array<string> } = {}): Linter.RuleEntry {
+  static build(opts: { severity?: TRuleSeverity; allow?: Array<string> } = {}): TLintRuleEntry {
     const { severity = 'error', allow } = opts;
 
     return allow === undefined ? [severity] : [severity, { allow }];

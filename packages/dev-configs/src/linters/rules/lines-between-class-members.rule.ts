@@ -1,5 +1,5 @@
-import type { Linter } from 'eslint';
 import type { TRuleSeverity } from './common';
+import type { TLintRuleEntry } from '../lint-types';
 
 /**
  * `@stylistic/lines-between-class-members`. A blank line between class members, except after a one-line member, so
@@ -9,7 +9,7 @@ import type { TRuleSeverity } from './common';
 export class LinesBetweenClassMembersRule {
   static readonly NAME = '@stylistic/lines-between-class-members';
 
-  static build(opts: { severity?: TRuleSeverity } = {}): Linter.RuleEntry {
+  static build(opts: { severity?: TRuleSeverity } = {}): TLintRuleEntry {
     const { severity = 'error' } = opts;
 
     return [severity, 'always', { exceptAfterSingleLine: true }];

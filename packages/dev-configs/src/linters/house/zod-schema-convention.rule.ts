@@ -1,7 +1,9 @@
 import { matchesGlob, relative, sep } from 'node:path';
-import type { Linter, Rule, Scope } from 'eslint';
+import type { Rule, Scope } from 'eslint';
 import type { TRuleSeverity } from '../rules/common';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintRuleEntry } from '../lint-types';
 
 /** The checks of `@venizia/zod-schema-convention`, as its options take them. */
 export interface IZodSchemaConventionOptions {
@@ -397,7 +399,7 @@ export class ZodSchemaConventionRule {
     );
   }
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'suggestion',
       fixable: 'code',
@@ -651,11 +653,11 @@ export class ZodSchemaConventionRule {
         }),
       };
     },
-  };
+  });
 
   static build(
     opts: IZodSchemaConventionOptions & { severity?: TRuleSeverity } = {},
-  ): Linter.RuleEntry {
+  ): TLintRuleEntry {
     const {
       severity = 'error',
       schemaName = true,

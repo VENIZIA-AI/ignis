@@ -1,4 +1,4 @@
-import type { OxlintConfig } from 'oxlint';
+import type { IOxlintConfig } from './lint-types';
 import { BrowserOxlintConfig } from './browser';
 import { LintIgnore } from './ignore';
 import { JSX_FILES } from './jsx-files';
@@ -24,10 +24,10 @@ const SOURCE_FILES = ['**/*.js', '**/*.jsx', '**/*.ts', '**/*.tsx', '**/*.mts', 
  * ```
  */
 export class ReactOxlintConfig {
-  static create(opts: IOxlintPresetOptions = {}): OxlintConfig {
+  static create(opts: IOxlintPresetOptions = {}): IOxlintConfig {
     const browserConfigs = BrowserOxlintConfig.create({ lenientFallback: opts.lenientFallback });
 
-    const config: OxlintConfig = {
+    const config: IOxlintConfig = {
       ...browserConfigs,
       plugins: [...new Set([...(browserConfigs.plugins ?? []), 'react', 'jsx-a11y'] as const)],
       overrides: [

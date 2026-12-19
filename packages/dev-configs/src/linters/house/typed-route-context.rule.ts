@@ -1,6 +1,8 @@
-import type { Linter, Rule } from 'eslint';
+import type { Rule } from 'eslint';
 import type { TRuleSeverity } from '../rules/common';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintRuleEntry } from '../lint-types';
 
 /** A route a handler is written for, and the private method it hands its context to. */
 interface IForward {
@@ -244,7 +246,7 @@ class RouteNodes {
 export class TypedRouteContextRule {
   static readonly NAME = `${HOUSE_PLUGIN_NAMESPACE}/typed-route-context`;
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'problem',
       schema: [],
@@ -481,9 +483,9 @@ export class TypedRouteContextRule {
         },
       };
     },
-  };
+  });
 
-  static build(opts: { severity?: TRuleSeverity } = {}): Linter.RuleEntry {
+  static build(opts: { severity?: TRuleSeverity } = {}): TLintRuleEntry {
     const { severity = 'error' } = opts;
 
     return [severity];

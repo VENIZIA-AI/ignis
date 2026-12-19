@@ -1,6 +1,8 @@
-import type { Linter, Rule } from 'eslint';
+import type { Rule } from 'eslint';
 import type { TRuleSeverity } from '../rules/common';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintRuleEntry } from '../lint-types';
 
 const HOOK_NAME = /^use[A-Z]/;
 
@@ -82,7 +84,7 @@ export class MaxParamsOwnRule {
 
   static readonly DEFAULT_MAX = 5;
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'suggestion',
       schema: [{ type: 'integer', minimum: 0 }],
@@ -173,7 +175,7 @@ export class MaxParamsOwnRule {
         [AstNodeTypes.ARROW_FUNCTION_EXPRESSION]: check,
       };
     },
-  };
+  });
 
   static build(
     opts: {
@@ -182,7 +184,7 @@ export class MaxParamsOwnRule {
       /** @default 5 */
       max?: number;
     } = {},
-  ): Linter.RuleEntry {
+  ): TLintRuleEntry {
     const { severity = 'error', max = MaxParamsOwnRule.DEFAULT_MAX } = opts;
 
     return [severity, max];

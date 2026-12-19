@@ -1,4 +1,5 @@
-import type { TOxlintRuleEntry, TRuleSeverity } from './common';
+import type { TLintRuleEntry } from '../lint-types';
+import type { TRuleSeverity } from './common';
 
 /** One forbidden property access, with the message the author sees. */
 export interface IRestrictedProperty {
@@ -26,7 +27,7 @@ export class NoRestrictedPropertiesRule {
 
   static build(
     opts: { severity?: TRuleSeverity; extraProperties?: IRestrictedProperty[] } = {},
-  ): TOxlintRuleEntry<'no-restricted-properties'> {
+  ): TLintRuleEntry {
     const { severity = 'error', extraProperties = [] } = opts;
 
     return [severity, ...NoRestrictedPropertiesRule.SECURE_CONTEXT, ...extraProperties];

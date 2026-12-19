@@ -1,4 +1,5 @@
-import type { TOxlintRuleEntry, TRuleSeverity } from './common';
+import type { TLintRuleEntry } from '../lint-types';
+import type { TRuleSeverity } from './common';
 
 /** `typescript/prefer-nullish-coalescing`, type-aware. Options are oxlint's, passed through. */
 export class PreferNullishCoalescingRule {
@@ -18,7 +19,7 @@ export class PreferNullishCoalescingRule {
         string?: boolean;
       };
     } = {},
-  ): TOxlintRuleEntry<'typescript/prefer-nullish-coalescing'> {
+  ): TLintRuleEntry {
     const { severity = 'error', ...options } = opts;
 
     return Object.keys(options).length === 0 ? severity : [severity, options];

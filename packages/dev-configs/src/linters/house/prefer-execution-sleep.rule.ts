@@ -1,7 +1,9 @@
-import type { Linter, Rule, Scope } from 'eslint';
+import type { Rule, Scope } from 'eslint';
 import type { TRuleSeverity } from '../rules/common';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { ImportSupport } from './import-support';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintRuleEntry } from '../lint-types';
 
 /**
  * `@venizia/prefer-execution-sleep`. A sleep written by hand, `new Promise((resolve) => setTimeout(resolve, ms))`, is
@@ -151,7 +153,7 @@ export class PreferExecutionSleepRule {
     return false;
   }
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'suggestion',
       fixable: 'code',
@@ -258,9 +260,9 @@ export class PreferExecutionSleepRule {
         },
       };
     },
-  };
+  });
 
-  static build(opts: { severity?: TRuleSeverity; source?: string | null } = {}): Linter.RuleEntry {
+  static build(opts: { severity?: TRuleSeverity; source?: string | null } = {}): TLintRuleEntry {
     const { severity = 'error', source } = opts;
 
     return source === undefined ? [severity] : [severity, { source }];

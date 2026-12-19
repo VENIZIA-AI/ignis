@@ -1,6 +1,8 @@
-import type { Linter, Rule } from 'eslint';
+import type { Rule } from 'eslint';
 import type { TRuleSeverity } from '../rules/common';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintRuleEntry } from '../lint-types';
 
 /** A bare unit word (`ms`; `seconds`, `minutes` and `days` are also the parts of a calendar duration, so only the suffixed forms are caught), a camelCase suffix (`timeoutMs`) or a SCREAMING_CASE one (`GRACE_MS`). */
 const UNIT_NAMES = [
@@ -34,7 +36,7 @@ const NUMBER_TYPES: ReadonlySet<string> = new Set([
 export class NoUnitSuffixedQuantityRule {
   static readonly NAME = `${HOUSE_PLUGIN_NAMESPACE}/no-unit-suffixed-quantity`;
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'suggestion',
       schema: [{ type: 'object', properties: { allowed: { type: 'string' } } }],
@@ -152,9 +154,9 @@ export class NoUnitSuffixedQuantityRule {
         [AstNodeTypes.PROPERTY_DEFINITION]: check,
       };
     },
-  };
+  });
 
-  static build(opts: { severity?: TRuleSeverity; allowed?: string } = {}): Linter.RuleEntry {
+  static build(opts: { severity?: TRuleSeverity; allowed?: string } = {}): TLintRuleEntry {
     const { severity = 'error', allowed } = opts;
 
     return allowed === undefined ? [severity] : [severity, { allowed }];

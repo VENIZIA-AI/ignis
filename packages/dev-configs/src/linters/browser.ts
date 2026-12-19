@@ -1,4 +1,4 @@
-import type { OxlintConfig } from 'oxlint';
+import type { IOxlintConfig } from './lint-types';
 import { LintIgnore } from './ignore';
 import { type IOxlintPresetOptions, BaseOxlintConfig } from './oxlint';
 import { NoRestrictedPropertiesRule } from './rules';
@@ -17,7 +17,7 @@ import { NoRestrictedPropertiesRule } from './rules';
  * ```
  */
 export class BrowserOxlintConfig {
-  static create(opts: IOxlintPresetOptions = {}): OxlintConfig {
+  static create(opts: IOxlintPresetOptions = {}): IOxlintConfig {
     const baseConfigs = BaseOxlintConfig.create({ lenientFallback: opts.lenientFallback });
 
     return LintIgnore.oxlint({

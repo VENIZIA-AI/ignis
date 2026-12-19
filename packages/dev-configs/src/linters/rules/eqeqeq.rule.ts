@@ -1,4 +1,5 @@
-import { EqeqeqModes, type TEqeqeqMode, type TOxlintRuleEntry, type TRuleSeverity } from './common';
+import { EqeqeqModes, type TEqeqeqMode, type TRuleSeverity } from './common';
+import type { TLintRuleEntry } from '../lint-types';
 
 /** `eqeqeq`. `smart` still allows `== null` and comparing two literals. */
 export class EqeqeqRule {
@@ -6,7 +7,7 @@ export class EqeqeqRule {
 
   static build(
     opts: { severity?: TRuleSeverity; mode?: TEqeqeqMode } = {},
-  ): TOxlintRuleEntry<'eqeqeq'> {
+  ): TLintRuleEntry {
     const { severity = 'error', mode = EqeqeqModes.SMART } = opts;
 
     return [severity, mode];
