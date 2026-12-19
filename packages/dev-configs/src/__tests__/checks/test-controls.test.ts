@@ -150,6 +150,7 @@ describe('the check names', () => {
     const spy = spyOn(CLIOutput, 'error').mockImplementation((line: string) => {
       errors.push(line);
     });
+    const logSpy = spyOn(CLIOutput, 'log').mockImplementation(() => {});
 
     try {
       for (const name of CheckCommand.NAMES) {
@@ -157,6 +158,7 @@ describe('the check names', () => {
       }
     } finally {
       spy.mockRestore();
+      logSpy.mockRestore();
     }
 
     expect(

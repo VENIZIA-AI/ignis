@@ -67,7 +67,7 @@ tags: [process, test, bun]
 
 ## Positive controls
 
-A positive control is a test that proves a gate can fail: a fixture that must be refused, a broken subject the check must catch. Deleting one makes the gate pass for the wrong reason. `scripts/checks/controls.json` lists them as `{ gate, file, titlePattern, min }`, where `titlePattern` is a regular expression over the suite and case titles of that file and `min` is how many must match. `make controls-check` (`devz check test-controls scripts/checks/controls.json`) fails when one is gone or renamed; it reads the files and runs nothing. A change that adds a control to a gate adds its line. Before you delete a test, check it is not listed there.
+A positive control is a test that proves a gate can fail: a fixture that must be refused, a broken subject the check must catch. Deleting one makes the gate pass for the wrong reason. `scripts/checks/controls.json` lists them as `{ gate, file, titlePattern, min }`, where `titlePattern` is a regular expression over the suite and case titles of that file and `min` is how many must match. `make controls-check` (`devz check test-controls scripts/checks/controls.json`) fails when one is gone or renamed; it reads the files and runs nothing. An entry has `type: 'test'` by default, with `min: 1`. A `type: 'file'` entry names a negative fixture: a file a test needs to be absent from a result (a class the scanner must ignore), so it only has to exist; without it the test's "not found" assertion passes for the wrong reason. A change that adds a control to a gate adds its line. Before you delete a test, check it is not listed there.
 
 ## Related
 

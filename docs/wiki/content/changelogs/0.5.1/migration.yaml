@@ -698,7 +698,7 @@ route-config-hono-again:
       - "Pin @venizia/ignis-kernel to 0.5.0."
   data: Nothing stored changes.
 devz-test-checks-removed:
-  symbols: [TestWeightCheck, TestWeightCheck.analyseJunit, TestWeightCheck.formatReport, DeadTestCodeCheck, DeadTestCodeCheck.find, DeadTestCodeCandidateTypes, TestMutateCheck, TestMutateCheck.replayLedger, TestMutateCheck.formatLedgerResults, ILedger, ILedgerLine, ILedgerResult, IMutant, CandidateExpectations]
+  symbols: [TestWeightCheck, TestWeightCheck.analyseJunit, TestWeightCheck.formatReport, DeadTestCodeCheck, DeadTestCodeCheck.find, DeadTestCodeCandidateTypes, TestMutateCheck, TestMutateCheck.replayLedger, TestMutateCheck.formatLedgerResults, ILedger, ILedgerLine, ILedgerResult, IMutant, CandidateExpectations, IDeadTestCodeCandidate, ITestFileWeight, ITestWeightInput, ITestWeightReport, TCandidateExpectation, TDeadTestCodeCandidateType]
   upgrade:
     before: |-
       # Makefile
@@ -709,10 +709,11 @@ devz-test-checks-removed:
     after: |-
       # Makefile: delete both targets. The tools have no replacement in devz.
     steps:
-      - "Who is hit: a repository that runs devz check test-weight, test-dead-code or test-mutate (a Makefile target, a script, a CI step), or imports TestWeightCheck, DeadTestCodeCheck, TestMutateCheck or their types from @venizia/dev-configs/checks. Find it: grep -rn 'test-weight\\|test-dead-code\\|test-mutate\\|TestWeightCheck\\|DeadTestCodeCheck\\|TestMutateCheck' package.json Makefile make .github scripts src."
+      - "Who is hit: a repository that runs devz check test-weight, test-dead-code or test-mutate (a Makefile target, a script, a CI step), or imports their classes or types from @venizia/dev-configs/checks. Find it: grep -rn '@venizia/dev-configs/checks\\|test-weight\\|test-dead-code\\|test-mutate' package.json Makefile make .github scripts src. This replaces the TestWeightCheck, ITestFileWeight and ITestWeightReport part of checks-fields-renamed."
       - "Delete each target, script or CI step that runs one of the three commands, and the ledger files that only test-mutate read."
       - "Replace nothing: bun test --reporter=junit still writes the JUnit report that test-weight read, and bun test --coverage shows an unused line, but no devz command reads them for you."
       - "devz check test-controls is unchanged: keep its registry and its make target."
+      - "devz codemod namespace-functions no longer rewrites findDeadTestCode, replayLedger, formatLedgerResults, analyseJunit and formatTestWeight: a 0.4 project deletes those calls."
       - "A call of the removed classes in your own script: copy the class out of 0.5.0 of @venizia/dev-configs into your repository, or drop the call."
   downgrade:
     steps:
