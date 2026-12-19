@@ -117,11 +117,20 @@ class FakeConsumerClient extends EventEmitter {
   }
 }
 
+/** A reconnect that rebuilds the client gets another fake, never a real `Consumer`: a real one dials 127.0.0.1:9092 and `close()` waits for that dial, so a test that closes after the reconnect delay timed out on a slow machine. */
+class FakeClientHelper extends KafkaConsumerHelper {
+  protected override buildClient(): ReturnType<KafkaConsumerHelper['getConsumer']> {
+    const holder: object = { replacement: new FakeConsumerClient() };
+
+    return Reflect.get(holder, 'replacement');
+  }
+}
+
 const buildHelper = (opts: {
   client: FakeConsumerClient;
   hooks?: Partial<IKafkaConsumerOptions<string, string, string, string>>;
 }): KafkaConsumerHelper => {
-  const helper = KafkaConsumerHelper.newInstance({
+  const helper = new FakeClientHelper({
     bootstrapBrokers: ['127.0.0.1:9092'],
     clientId: 'ignis-consumer-test',
     groupId: 'ignis-test-group',
