@@ -6,7 +6,9 @@ difficulty: intermediate
 
 # Logger - Formatting
 
-`LogFormat.message` formats message placeholders across Winston, Pino, and `HfLogger` (when called with arguments). It masks secrets through [Redaction](/extensions/helpers/redaction/), bounds object depth, and renders `Error` instances through `ErrorPrettier`.
+`LogFormat.message` formats message placeholders across Winston, Pino, and `HfLogger` (when called with arguments). It masks secrets in arguments through [Redaction](/extensions/helpers/redaction/), bounds object depth, and renders `Error` instances through `ErrorPrettier`. The message template itself is not masked.
+
+`ConsoleLogger` (the default provider) does not run `LogFormat.message` and masks nothing: it passes arguments straight to `console.*`, where `%j`, `%s`, and `Error` rendering are the console's own. `@venizia/ignis` switches to `WinstonLogger` during `initialize()`.
 
 ```typescript
 import { ErrorPrettier, LoggerFactory } from '@venizia/ignis-helpers';
@@ -25,7 +27,7 @@ logger.error('Failed to process order | %s', ErrorPrettier.format({ error, inclu
 | Argument / placeholder | Behavior |
 |---|---|
 | String (any placeholder or none) | Passed through `Redact.scrubText` to mask URL passwords, bearer tokens, and query secrets |
-| `Error` with `%s` | Rendered on a new line via `ErrorPrettier.format` (drops driver `query` and `params`) |
+| `Error` with `%s` | Rendered on a new line via `ErrorPrettier.format`, masking `args` and `extra` (drops `query` and `params`) |
 | Object with `%s` | Redacted with `Redact.secrets` at `depth + 2`, then formatted with `util.inspect` |
 | Object with `%j` | Projected with `Redact.toJSONSafe` at `depth` before `util.format` runs |
 | Object with `%o`, `%O`, or no placeholder | Redacted with `Redact.secrets` at `depth + 2`, left as an object for `util.formatWithOptions` |
@@ -33,14 +35,14 @@ logger.error('Failed to process order | %s', ErrorPrettier.format({ error, inclu
 
 ### Logging errors: `%s` vs `%j`
 
-Pair an `Error` with `%s` as a house convention. `%s` formats the error with `ErrorPrettier`, which keeps identity, message, `cause` chain, diagnostics, and top stack frames while dropping verbose driver fields such as `query` and `params`.
+Pair an `Error` with `%s` as a house convention. Under Winston, Pino, and `HfLogger` (with arguments), `%s` formats the error with `ErrorPrettier`, which keeps identity, message, `cause` chain, diagnostics, and top stack frames while masking `args` and `extra` and dropping verbose driver fields such as `query` and `params`.
 
 ```typescript
 logger.error('Failed to create user: %s', error); // ErrorPrettier block
 logger.info('Request payload: %j', { id: 1, token: 'secret' }); // JSON-safe, redacted
 ```
 
-`%j` is supported and safe against throws. `LogFormat.message` runs `%j` arguments through `Redact.toJSONSafe` first: secret keys are masked (unless `APP_ENV_LOGGER_DO_REDACT=false`), long strings are capped, depth is bounded, and circular or repeated references collapse to `'[Circular]'`.
+Under Winston, Pino, and `HfLogger` (with arguments), `%j` is supported and safe against throws. `LogFormat.message` runs `%j` arguments through `Redact.toJSONSafe` first: secret keys in those arguments are masked (unless `APP_ENV_LOGGER_DO_REDACT=false`), long strings are capped, depth is bounded, and circular or repeated references collapse to `'[Circular]'`. Under `ConsoleLogger`, `%j` rendering is the console's own and nothing is masked.
 
 An `Error` passed to `%j` still retains `name`, `message`, `stack`, and every enumerable own property, so a database or JWT error dumps extra internals. Use `%s` for errors and `%j` or `%o` for plain data objects.
 
@@ -91,7 +93,7 @@ logger.error('Summary code: %s', summary.name ?? 'unknown');
 | Option | Type | Default | Meaning |
 |---|---|---|---|
 | `error` | `unknown` | required | Thrown value (error, object, or primitive) |
-| `messageCode` | `string` | error's `normalized.code` | Overrides `payload.code` in `json` (including `code`), or the `code:` line in `text` |
+| `messageCode` | `string` | error's `normalized.code` | In `json` it replaces the error's own code; in `text` it fills the `code:` line |
 | `extra` | `unknown` | error's `extra` | Caller context; redacted before rendering |
 | `includeStack` | `boolean` | `true` | Set `false` to omit stack frames |
 | `maxStackFrames` | `number` | `10` | Maximum frames forwarded to `summarize` |

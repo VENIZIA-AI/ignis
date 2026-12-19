@@ -23,15 +23,6 @@ Reference for `@venizia/ignis-helpers` logging. It covers provider selection, ca
 
 ## Architecture and ILogger
 
-The logger module has four files at its root (`index.ts`, `abstract.ts`, `base.ts`, `console.ts`) and six folders:
-
-- `common/` holds the contract, constants, and `LoggerDebugGate`.
-- `factory/` holds `LoggerFactory` and its delegating wrapper.
-- `formatting/` holds `LogFormat` and `ErrorPrettier`.
-- `winston/` holds `WinstonLogger`, formatters, and `DgramTransport`.
-- `pino/` holds `PinoLogger`, backing singleton, and destination planner.
-- `hf/` holds `HfLogger`, `HfLogFlusher`, and the ring buffer.
-
 ```text
 ILogger (interface)
   └─ AbstractLogger (abstract)
@@ -183,7 +174,7 @@ An invalid `level` passed to `use({ level })` is ignored and never opens `debug`
 
 ## API summary
 
-| Export | Kind | Summary |
+| Export | Type | Summary |
 |---|---|---|
 | `ILogger` | interface | `debug`, `info`, `warn`, `error`, `emerg`, `log`, and `for` |
 | `ILoggerProvider` | interface | Static provider contract: `get(scope: string): ILogger` |
@@ -216,35 +207,7 @@ An invalid `level` passed to `use({ level })` is ignored and never opens `debug`
 
 ## Color
 
-ANSI color rules moved to [Color in Debug and environment variables](/extensions/helpers/logger/reference/debug-and-env#color).
-
-## What each level means
-
-Level definitions, provider numbering, and `LogLevels` helpers moved to [Levels and scopes](./reference/levels-and-scopes).
-
-## Message Formatting
-
-`%s`, `%j`, `%o`, `ErrorPrettier`, and Winston formatters moved to [Formatting](./reference/formatting).
-
-## Transports
-
-Console, daily-rotating file, and UDP transports moved to [Transports](./reference/transports).
-
-## Debug Logging Behavior
-
-The shared `DEBUG` gate moved to [Debug logging behavior](./reference/debug-and-env#debug-logging-behavior).
-
-## High-Frequency Logger
-
-`HfLogger`, `HfLogFlusher`, and the ring layout moved to [High-frequency logger](./reference/high-frequency).
-
-## Environment Variables
-
-The `APP_ENV_LOGGER_*` tables moved to [Environment variables](./reference/debug-and-env#environment-variables).
-
-## Troubleshooting
-
-Common errors and fixes moved to [Troubleshooting](./reference/troubleshooting).
+See [Color in Debug and environment variables](/extensions/helpers/logger/reference/debug-and-env#color).
 
 ## See also
 

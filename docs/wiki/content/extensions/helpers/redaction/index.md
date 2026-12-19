@@ -6,7 +6,7 @@ difficulty: beginner
 
 # Redaction
 
-`Redact` makes a value safe to put in a log line: it masks secret-looking keys, scrubs credentials inside strings, breaks cycles, and caps very long strings. The logger runs every argument through it automatically. Call it yourself when building a log line, an error detail, or an audit record by hand.
+`Redact` makes a value safe to put in a log line: it masks secret-looking keys, scrubs credentials inside strings, breaks cycles, and caps very long strings. Winston, Pino, and `HfLogger` (when called with arguments) pass log arguments through `LogFormat` and `Redact` automatically; `@venizia/ignis` switches to `WinstonLogger` during `initialize()` via `useUnlessChosen`. `ConsoleLogger` (the default provider) masks nothing: its `emit` passes arguments straight to `console.*` with no `LogFormat` and no `Redact`. With the masking providers, arguments are masked while the message template itself is not, and an `Error` passed with `%s` has its `args` and `extra` masked. Call `Redact` yourself when building a log line, an error detail, or an audit record by hand.
 
 Import `Redact` and `REDACTED` from `@venizia/ignis-helpers` or the browser-safe subpath `@venizia/ignis-helpers/common`.
 
@@ -91,12 +91,13 @@ Redact.urlCredentials({ url: 'postgres://ada:hunter2@db:5432/app' });
 Matching checks the key name, never the value:
 
 - Common names such as `password`, `secret`, `token`, `apiKey`, `privateKey`, `credential`, `authorization`, `connectionString`, and `dsn` (camelCase and snake_case).
+- The bare names `key`, `cert`, `ca`, `pfx`, and `auth`.
 - Vault AppRole keys: `client_token`, `secret_id`, `role_id`.
 - Any camelCase or snake_case key ending in `token`, `secret`, `password`, `credential`, or `credentials`, such as `refreshToken`, `client_secret`, or `dbPassword`. (Kebab-case headers and tokens use explicit lists below.)
 - HTTP header names such as `x-api-key`, `x-vault-token`, `cookie`, `set-cookie`, `proxy-authorization`, `www-authenticate`, and any header ending in `assertion`.
 - Named values such as `signature`, `otp`, `totp`, `cvv`, `cvc`, `ssn`, `sessionId`, `signingKey`, `encryptionKey`, and `masterKey`.
 
-There is no blanket `*Key` or `code` rule: specific named keys such as `apiKey`, `accessKey`, `secretKey`, `privateKey`, and `signingKey` are masked, while `primaryKey`, `cacheKey`, and `code` stay readable.
+Specific named keys such as `apiKey`, `accessKey`, `secretKey`, `privateKey`, and `signingKey` are masked, as is the bare name `key`; `primaryKey`, `cacheKey`, and `code` stay readable.
 
 ## Settings
 
@@ -114,5 +115,5 @@ Pass `force: true` on any method to mask even when `APP_ENV_LOGGER_DO_REDACT` is
 
 ## See also
 
-- [Logger](/extensions/helpers/logger/): runs every log argument through `Redact`
+- [Logger](/extensions/helpers/logger/): Winston, Pino, and `HfLogger` (with arguments) run log arguments through `LogFormat`/`Redact`; `ConsoleLogger` does not
 - [Error](/extensions/helpers/error/): how `extra` and `normalized.args` are redacted in responses

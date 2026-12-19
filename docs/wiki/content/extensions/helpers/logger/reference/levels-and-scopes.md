@@ -85,24 +85,7 @@ const blocked = LogLevels.isEnabled({ level: 'debug', threshold: 'info' }); // f
 
 ## Method-scoped logging with `.for()`
 
-`.for(methodName)` appends `-${methodName}` to the current scope (or uses `methodName` directly when the parent scope is empty).
-
-```typescript
-import { LoggerFactory } from '@venizia/ignis-helpers';
-
-interface ICreateUserInput {
-  email: string;
-}
-
-class UserService {
-  private readonly logger = LoggerFactory.getLogger(['UserService']);
-
-  async createUser(data: ICreateUserInput): Promise<void> {
-    this.logger.for('createUser').info('Creating user: %j', data);
-    // Output: [UserService-createUser] Creating user: {"email":"..."}
-  }
-}
-```
+`.for(methodName)` appends `-${methodName}` to the current scope (or uses `methodName` directly when the parent scope is empty). See [Scope logs to a method](/extensions/helpers/logger/#scope-logs-to-a-method) for an example.
 
 - `LoggerFactory` wrappers return cached child wrappers from `LoggerFactory.getLogger([childScope])`.
 - Default-backed `WinstonLogger` and `PinoLogger` return cached children.

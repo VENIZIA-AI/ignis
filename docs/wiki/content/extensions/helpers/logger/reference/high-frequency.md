@@ -6,25 +6,17 @@ difficulty: advanced
 
 # Logger - High-Frequency Reference
 
-`HfLogger` is an `ILogger` implementation backed by a fixed-layout 16 MB ring buffer for hot paths. For usage rules and when to choose it, read the [HfLogger guide](/extensions/helpers/logger/hf-logger).
+`HfLogger` is an `ILogger` implementation backed by a fixed-layout 16 MB ring buffer for hot paths. For when to use it, [setup](/extensions/helpers/logger/hf-logger#setup), [rules](/extensions/helpers/logger/hf-logger#rules-for-safe-usage), and a [custom sink example](/extensions/helpers/logger/hf-logger#custom-sink-and-lap-accounting), read the [HfLogger guide](/extensions/helpers/logger/hf-logger).
 
-Measured enqueue latency (1M-iteration median, enqueue only without flush I/O): `59.4 ns/op` on the pre-encoded bytes path and `66.0 ns/op` on a cached no-args string call, with `0.0 MB` heap growth.
+## Measured enqueue cost
 
-```typescript
-import { HfLogFlusher, HfLogger } from '@venizia/ignis-helpers';
+| Call path | Enqueue cost |
+|---|---|
+| Pre-encoded bytes (`log(level, bytes)`) | `59.4 ns/op` |
+| Cached no-args string (`info('Order sent')`) | `66.0 ns/op` |
+| With arguments (`info('Order %s', id)`) | Uncached `LogFormat.message` + encode |
 
-const logger = HfLogger.get('OrderEngine');
-const MSG_ORDER_SENT = HfLogger.encodeMessage('Order sent');
-
-const flusher = new HfLogFlusher();
-flusher.start(100);
-
-logger.log('info', MSG_ORDER_SENT);
-logger.info('Order sent');
-
-await flusher.flush();
-flusher.stop();
-```
+Latency above is a 1M-iteration median measuring enqueue only (no flush I/O), with `0.0 MB` heap growth on the bytes path.
 
 ## `HfLogger` API
 
@@ -40,10 +32,11 @@ flusher.stop();
 Behavioral details:
 
 - `debug()` and `log('debug', ...)` return before encoding or writing when `LoggerDebugGate.isOpen()` is `false`.
-- Calls with `args.length > 0` run `LogFormat.message`, so `APP_ENV_LOGGER_INSPECT_DEPTH`, `APP_ENV_LOGGER_DO_REDACT`, and `APP_ENV_LOGGER_MAX_STRING_LENGTH` apply on that path.
-- Scope over `32` UTF-8 bytes and message over `213` UTF-8 bytes are truncated silently at a byte boundary.
+- Calls with `args.length > 0` run `LogFormat.message`, so `APP_ENV_LOGGER_INSPECT_DEPTH`, `APP_ENV_LOGGER_DO_REDACT`, and `APP_ENV_LOGGER_MAX_STRING_LENGTH` apply on that path. Arguments are masked (the message template itself is not); an `Error` with `%s` has its `args` and `extra` masked.
+- `HfLogger.encodeMessage` and no-args string calls share a FIFO cache capped at `4096` entries.
+- Scope over `32` UTF-8 bytes and message over `213` UTF-8 bytes are truncated silently at a byte boundary, which can split multibyte characters into `U+FFFD`.
 - An unrecognized `level` string passed to `log()` at runtime falls back to `info` (level code `1`).
-- If the parent scope is empty (`''`), `.for('run')` produces `'-run'` (unlike `BaseLogger` and `ConsoleLogger`).
+- If the parent scope is empty (`''`), `HfLogger.get('').for('run')` produces `'-run'` (unlike `BaseLogger` and `ConsoleLogger`).
 
 Supported levels: `debug` (`0`), `info` (`1`), `warn` (`2`), `error` (`3`), `emerg` (`4`).
 
@@ -66,27 +59,7 @@ Calling `flush()` while a drain is in progress returns the existing promise. Cal
 | `filePath` | `string` | `undefined` | Appends batches via `fs.appendFileSync` instead of stdout |
 | `batchSize` | `number` | `1024` | Entries rendered per batch; invalid values warn and fall back to `1024` |
 
-A custom `sink` receives `THfSinkBatch`: `{ lines: Array<string>; dropped: number }`. `THfSink` is typed `=> void` so both sync and `async` functions are assignable. At runtime, the flusher detects returned promises/thenables and awaits them inside `try/catch`; thrown errors and promise rejections are logged to `console.error` without aborting the drain.
-
-```typescript
-import { HfLogFlusher } from '@venizia/ignis-helpers';
-import type { THfSinkBatch } from '@venizia/ignis-helpers';
-
-const handleBatch = async (batch: THfSinkBatch): Promise<void> => {
-  if (batch.dropped > 0) {
-    console.warn('Dropped entries: %s', batch.dropped);
-  }
-
-  await Promise.resolve(batch.lines.length);
-};
-
-const flusher = new HfLogFlusher({
-  batchSize: 512,
-  sink: (batch) => {
-    return handleBatch(batch);
-  },
-});
-```
+A custom `sink` receives `THfSinkBatch`: `{ lines: Array<string>; dropped: number }`. `THfSink` is typed `=> void` so both sync and `async` functions are assignable. At runtime, the flusher detects returned promises/thenables and awaits them inside `try/catch`; thrown errors and promise rejections are logged to `console.error` without aborting the drain. See [Custom sink and lap accounting](/extensions/helpers/logger/hf-logger#custom-sink-and-lap-accounting) for an example.
 
 ## Line format
 

@@ -24,6 +24,7 @@ Every `BaseHelper` subclass gets `this.logger` from the same factory, pre-scoped
 
 - **Typed against `ILogger`.** Consumers and `BaseHelper.logger` use `ILogger`, never a concrete provider class.
 - **Provider-based.** `LoggerFactory.use({ provider, level })` picks the engine and optional level floor. The default provider is `ConsoleLogger`, which needs no extra install and runs in browsers. For higher throughput, use [Pino](/extensions/helpers/logger/pino).
+- **Redaction by provider.** Winston, Pino, and `HfLogger` (with arguments) mask secrets in arguments through `LogFormat.message`; the message template itself is not masked. `ConsoleLogger` (the default provider) masks nothing—it passes arguments straight to `console.*`, where `%j`, `%s`, and `Error` rendering are the console's own. `@venizia/ignis` switches to `WinstonLogger` during `initialize()`.
 - **Scoped and cached.** `LoggerFactory.getLogger(scopes)` filters empty strings, joins segments with `-`, and caches one delegating wrapper per scope. Existing wrappers follow `LoggerFactory.use()` automatically, even if created at import time.
 - **Direct Winston cache.** `Logger.get(scope)` (from `@venizia/ignis-helpers/winston`) keeps its own cache separate from `LoggerFactory`. Passing a custom `winston.Logger` skips the cache and returns a fresh wrapper on every call.
 - **Method scoping.** `.for(methodName)` returns a logger scoped to `<scope>-<methodName>`.
@@ -76,7 +77,7 @@ class UserService {
 
 ### Log an `Error` with `%s`
 
-Pair an `Error` argument with `%s` so `LogFormat.message` renders it through `ErrorPrettier` instead of dumping enumerable driver properties like `query` or `params`. Reserve `%j` and `%o` for plain data objects.
+Pair an `Error` argument with `%s` so `LogFormat.message` (under Winston, Pino, and `HfLogger` with arguments) renders it through `ErrorPrettier` instead of dumping enumerable driver properties like `query` or `params`. Reserve `%j` and `%o` for plain data objects. Under `ConsoleLogger`, arguments pass straight to `console.*` with the console's own `%j`, `%s`, and `Error` rendering.
 
 ```typescript
 import { LoggerFactory } from '@venizia/ignis-helpers';
@@ -87,7 +88,7 @@ const error = new Error('Unique constraint violation');
 logger.error('Failed to create user: %s', error);
 ```
 
-`%j` is still supported and safe: it runs through `Redact.toJSONSafe`, which masks secrets, bounds depth, and replaces circular or repeated references. See [Formatting](./reference/formatting) and [Redaction](/extensions/helpers/redaction/).
+Under Winston, Pino, and `HfLogger` (with arguments), `%j` is still supported and safe: it runs through `Redact.toJSONSafe`, which masks secrets in arguments, bounds depth, and replaces circular or repeated references. The message template itself is not masked, and an `Error` with `%s` has its `args` and `extra` masked. `ConsoleLogger` masks nothing. See [Formatting](./reference/formatting) and [Redaction](/extensions/helpers/redaction/).
 
 ### Format errors explicitly with `ErrorPrettier`
 
