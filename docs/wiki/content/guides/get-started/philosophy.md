@@ -54,8 +54,8 @@ what your endpoints do.
 | Where | Runtime |
 |---|---|
 | Server (`@venizia/ignis`) | Bun >= 1.5 |
-| `inversion`, `filter`, `kernel`, `worker`, and `connectors` without a database driver | Also a browser or Web Worker |
-| `helpers` | The root is server-only; `/core`, `/common`, `/uuid`, `/temporal` and `/socket-io/client` run in a browser |
+| `inversion`, `filter`, `kernel`, `worker`, and the `connectors` entries that need no wire-protocol client (not `node-postgres`, `postgres-js` or `typesense`) | Also a browser or Web Worker |
+| `helpers` | The root is server-only; `/core`, `/common`, `/uuid`, `/numeric`, `/temporal` and `/socket-io/client` run in a browser |
 
 A browser entry bundles with plain `vite build`, no Node polyfill. The CI purity gate fails when an
 entry reaches a Node builtin. See [Using IGNIS in a Browser or Web Worker](../core-concepts/browser-and-web-worker).
@@ -84,7 +84,7 @@ The `access` scope is described in [Model settings](../core-concepts/persistent/
 | Version line | 0.5, pre-1.0: a patch release can carry a breaking change, labeled in the [changelog](/changelogs/) with how to migrate |
 | Production ready | Early stage |
 | Backing | Independent |
-| Components | Built in: authentication, authorization, API reference, health check, mail, request tracker, server info, Socket.IO, static assets, WebSocket |
+| Components | Built in: authentication, authorization, API reference, gRPC, health check, mail, request tracker, server info, Socket.IO, static assets, WebSocket |
 | Community packages | Few |
 | LTS | None yet |
 

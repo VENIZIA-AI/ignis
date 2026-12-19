@@ -5,13 +5,15 @@ Build a working IGNIS API in one command: monorepo layout, one controller, one r
 **Time to complete:** ~5 minutes
 
 > **Prerequisite:** [Install Bun](./setup) 1.5 or later before you start.
+>
+> 0.5.1 is a prerelease, so the commands use `@next`; without it you get 0.5.0, which generates a different project.
 
 ## 1. Create the project
 
 Run the initializer:
 
 ```bash
-bun x @venizia/vulcan project init --preset ignis
+bun x @venizia/vulcan@next project init --preset ignis@next
 ```
 
 In a terminal it asks four names:
@@ -45,7 +47,7 @@ cd my-product && make dev
 Open the endpoints in your browser:
 
 - `http://localhost:3000/api/hello` returns `{"message":"Hello from IGNIS!"}`
-- `http://localhost:3000/api/doc/explorer` - the API reference
+- `http://localhost:3000/api/doc/explorer` serves the API reference.
 
 Note: the app serves under `/api`.
 
@@ -56,8 +58,8 @@ The command produces this tree, plus the files of the coding agents on your mach
 ```text
 ./.agents/knowledge/index.md
 ./.agents/knowledge/packages/core-api.md
-./.agents/rules.md
-./.agents/vulcan.manifest.json
+./.agents/rules/README.md
+./.configs/formatters/fmt.toml
 ./.configs/vulcan.config.mts
 ./.configs/vulcan/agent.mts
 ./.configs/vulcan/board.mts
@@ -79,6 +81,7 @@ The command produces this tree, plus the files of the coding agents on your mach
 ./services/core-api/.configs/builders/compile.ts
 ./services/core-api/.configs/formatters/fmt.toml
 ./services/core-api/.configs/linters/lint.toml
+./services/core-api/.configs/linters/oxlint.config.ts
 ./services/core-api/.env.example
 ./services/core-api/package.json
 ./services/core-api/src/application.ts
@@ -93,12 +96,13 @@ The app root holds only `.configs/`, `src/`, `package.json`, `tsconfig.json` and
 
 Important files:
 
-- `package.json` - defines workspaces and the catalog of package versions.
-- `Makefile` - the Makefile has `make dev` (starts every app) and VULCAN's shared targets; `make help` lists them.
-- `AGENTS.md` / `.agents/` - stores rules and knowledge for coding agents.
-- `.configs/vulcan.config.mts` and `.configs/vulcan/` - configure VULCAN tooling for the repo, one file per group (`project`, `agent`, `guard`, `board`, `knowledge`, `check`, `common`).
-- `services/core-api/src/application.ts` - defines the application: `AutoArtifacts` finds decorated classes, and `APIReferenceComponent` serves the docs.
-- `services/core-api/src/controllers/hello.controller.ts` - defines the sample controller:
+- `package.json`: the workspaces and the catalog of package versions.
+- `Makefile`: `make dev` starts every app, and VULCAN's shared targets; `make help` lists them.
+- `AGENTS.md` and `.agents/`: the rules and knowledge for coding agents.
+- `.configs/vulcan.config.mts` and `.configs/vulcan/`: the VULCAN settings of the repo, one file per group (`project`, `agent`, `guard`, `board`, `knowledge`, `check`, `common`).
+- `.configs/formatters/fmt.toml`: the format of the files at the repo root.
+- `services/core-api/src/application.ts`: the application. `AutoArtifacts` finds decorated classes, and `APIReferenceComponent` serves the docs.
+- `services/core-api/src/controllers/hello.controller.ts`: the sample controller:
 
 ```ts
 import { z } from '@hono/zod-openapi';
@@ -137,37 +141,38 @@ export class HelloController extends BaseRESTController {
 }
 ```
 
-- `services/core-api/src/index.ts` - initializes and starts the application.
-- `services/core-api/src/boot.test.ts` - proves the application boots, with no database, port or network: it calls `ApplicationBootAssertion.assert` from `@venizia/ignis/testing`.
-- `services/core-api/src/smoke.test.ts` - exercises the running server with an end-to-end smoke test.
-- `services/core-api/.env.example` - lists every `APP_ENV_*` key the app reads (application, server, logger), each with a comment. Copy it to `.env` for a local run: bun loads `.env` on start.
-- `services/core-api/.configs/linters/lint.toml`, `.configs/formatters/fmt.toml` - the lint settings (which preset, your own rules and ignored paths) and the format. `lint.toml` ships with a comment on how to add a rule.
-- `services/core-api/tsconfig.json` - restates decorator flags because Bun ignores a package-scoped `extends`.
-- `services/core-api/.configs/` - holds the lint and format configs and the build files.
+- `services/core-api/src/index.ts`: initializes and starts the application.
+- `services/core-api/src/boot.test.ts`: proves the application boots, with no database, port or network, through `ApplicationBootAssertion.assert` from `@venizia/ignis/testing`.
+- `services/core-api/src/smoke.test.ts`: exercises the running server with a smoke test.
+- `services/core-api/.env.example`: lists every `APP_ENV_*` key the app reads (application, server, logger), each with a comment. Copy it to `.env` for a local run: bun loads `.env` on start.
+- `services/core-api/.configs/linters/oxlint.config.ts`: the lint rules, from `BaseLintConfig.create()`. `lint.toml` points `bun lint` at it and holds your own rules and ignored paths, with a comment on how to add a rule. `fmt.toml` next to them is the format.
+- `services/core-api/tsconfig.json`: restates the decorator flags, because Bun ignores a package-scoped `extends`.
+- `services/core-api/.configs/builders/`: the compile script and the Dockerfile.
 
 The app's scripts are the same in every IGNIS and ARDOR app:
 
 | Script | Runs |
 |---|---|
 | `server:dev` | `NODE_ENV=development bun --watch src/index.ts` |
-| `compile` | `bun .configs/builders/compile.ts` - one binary, `dist/bin` |
+| `compile` | `bun .configs/builders/compile.ts`, which builds one binary, `dist/bin` |
 | `typecheck` | `bun check` |
-| `lint`, `lint:fix` | `bun lint`, `bun lint --fix`, with `.configs/linters/lint.toml` |
-| `fmt` | `bun fmt`, with `.configs/formatters/fmt.toml` |
+| `lint`, `lint:fix` | `bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0`, and the same with `--fix` |
+| `fmt` | `bun --config=.configs/formatters/fmt.toml fmt --no-script` |
 | `test` | `bun test --preload @venizia/dev-configs/testing/tmpdir-preload` |
 | `clean` | `devz clean` |
 
 ## 4. Build the image
 
-The app ships its Dockerfile. Build it from the project root, and pass the commit the image runs:
+The app ships its Dockerfile. The image records the commit it runs, so make the first commit, then build from the project root:
 
 ```bash
+git add -A && git commit -m init
 docker build -f services/core-api/.configs/builders/Dockerfile -t core-api \
   --build-arg APP_BUILD_COMMIT="$(git rev-parse HEAD)" .
 docker run -p 3000:3000 core-api
 ```
 
-The project needs a first commit: `git add -A && git commit -m init`. See [Docker deployment](/best-practices/deployment-strategies#docker-deployment-recommended) for the build arguments.
+See [Docker deployment](/best-practices/deployment-strategies#docker-deployment-recommended) for the build arguments.
 
 ## 5. Add more apps
 
@@ -183,7 +188,7 @@ A frontend needs `--api <app>` (the backend it calls) or `--no-api`. Run `vulcan
 ## Next steps
 
 - Add a database: [Building a CRUD API](../tutorials/building-a-crud-api.md)
-- Add lint, formatting, and build scripts: [Complete Installation](../tutorials/complete-installation.md)
+- Build the same project by hand: [Complete Installation](../tutorials/complete-installation.md)
 - Add more routes and methods: [REST Controllers](../core-concepts/rest-controllers.md)
 - Ship a single-file binary: [Compiling with `bun build --compile`](../core-concepts/application/bootstrapping.md#compiling-with-bun-build-compile)
 - Understand the application lifecycle: [Core Concepts: Application](../core-concepts/application/)
