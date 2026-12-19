@@ -1,14 +1,13 @@
 # The lint settings of this project, read by `bun lint` through `--config` (the `lint` script in package.json).
 # `config` and the paths below are relative to the project folder; `plugins` is relative to this folder.
 [lint]
-# In a workspace whose packages are hoisted to the root, point `config` at the root: "../../node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts".
-config = "node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts"
+# The preset is imported by .configs/linters/oxlint.config.ts, so it resolves from wherever the package is installed (a hoisted workspace needs no edit).
+config = ".configs/linters/oxlint.config.ts"
 ignorePatterns = ["**/*.d.ts"]
 
 # Rules of your own: a rule here replaces the preset's entry for that rule, options included, so repeat them.
 # [lint.rules]
 # "typescript/no-deprecated" = "error"
 #
-# A rule that adds to a list (an own plugin with options, a list of paths) needs a file of your own: create
-# .configs/linters/oxlint.config.ts with `export default BaseLintConfig.create({ jsPlugins, rules, overrides })`
-# (import it from '@venizia/dev-configs/linters') and point `config` at it.
+# A rule that adds to a list (an own plugin with options, a list of paths) goes into oxlint.config.ts:
+# `export default BaseLintConfig.create({ jsPlugins, rules, overrides })`.
