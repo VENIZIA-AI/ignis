@@ -481,6 +481,7 @@ export class KafkaConsumerHelper<
         normalizedError.message,
         this.consumeStartOptions?.topics,
       );
+
       // After close() the error is only logged: nobody is left to hear the hook.
       if (this.consumeStartOptions) {
         QueueHook.invoke({
