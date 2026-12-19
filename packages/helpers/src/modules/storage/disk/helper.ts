@@ -236,24 +236,31 @@ export class DiskHelper extends BaseStorageHelper {
     return result?.isFile() ?? false;
   }
 
-  /** One `stat` answers existence and type. */
+  /** Throws OBJECT_NOT_FOUND unless `objectPath` is a regular file; `operation` names the caller in the message. */
+  private async assertObjectFile(opts: {
+    bucket: IBucketRef;
+    object: IObjectRef;
+    objectPath: string;
+    operation: string;
+  }): Promise<void> {
+    const { bucket, object, objectPath, operation } = opts;
+
+    const result = await this.isFile({ target: objectPath });
+
+    if (result) {
+      return;
+    }
+
+    throw getError({
+      error: StorageErrors.OBJECT_NOT_FOUND,
+      message: `[${operation}] Object not found | bucket: ${Echo.text({ value: bucket.name })} | key: ${Echo.text({ value: object.key })}`,
+    });
+  }
+
   async hasBucket(opts: { bucket: IBucketRef }): Promise<boolean> {
-    if (!this.isValidBucketName(opts)) {
-      return false;
-    }
+    const bucket = await this.getBucket(opts);
 
-    const target = this.getBucketPath(opts);
-
-    // A bucket that is a link leading outside the root is not a bucket.
-    const result = await this.isInsideRoot({ target });
-
-    if (!result) {
-      return false;
-    }
-
-    const stat = await this.statOrNull({ target });
-
-    return stat?.isDirectory() ?? false;
+    return bucket !== null;
   }
 
   async getBuckets(): Promise<IBucketInfo[]> {
@@ -288,12 +295,14 @@ export class DiskHelper extends BaseStorageHelper {
     }
 
     const target = this.getBucketPath(opts);
+    // A bucket that is a link leading outside the root is not a bucket.
     const inside = await this.isInsideRoot({ target });
 
     if (!inside) {
       return null;
     }
 
+    // One `stat` answers existence and type.
     const stat = await this.statOrNull({ target });
 
     if (!stat?.isDirectory()) {
@@ -377,14 +386,7 @@ export class DiskHelper extends BaseStorageHelper {
     const { bucket, object } = opts;
     const objectPath = await this.resolveContainedObjectPath({ bucket, object });
 
-    const result = await this.isFile({ target: objectPath });
-
-    if (!result) {
-      throw getError({
-        error: StorageErrors.OBJECT_NOT_FOUND,
-        message: `[getObject] Object not found | bucket: ${Echo.text({ value: bucket.name })} | key: ${Echo.text({ value: object.key })}`,
-      });
-    }
+    await this.assertObjectFile({ bucket, object, objectPath, operation: 'getObject' });
 
     return fs.createReadStream(objectPath);
   }
@@ -395,14 +397,7 @@ export class DiskHelper extends BaseStorageHelper {
     this.refuseReadCondition({ condition: opts, operation: 'getObjectStream' });
     const objectPath = await this.resolveContainedObjectPath({ bucket, object });
 
-    const result = await this.isFile({ target: objectPath });
-
-    if (!result) {
-      throw getError({
-        error: StorageErrors.OBJECT_NOT_FOUND,
-        message: `[getObjectStream] Object not found | bucket: ${Echo.text({ value: bucket.name })} | key: ${Echo.text({ value: object.key })}`,
-      });
-    }
+    await this.assertObjectFile({ bucket, object, objectPath, operation: 'getObjectStream' });
 
     const source = fs.createReadStream(
       objectPath,
@@ -438,14 +433,7 @@ export class DiskHelper extends BaseStorageHelper {
     const { bucket, object } = opts;
     const objectPath = await this.resolveContainedObjectPath({ bucket, object });
 
-    const result = await this.isFile({ target: objectPath });
-
-    if (!result) {
-      throw getError({
-        error: StorageErrors.OBJECT_NOT_FOUND,
-        message: `[removeObject] Object not found | bucket: ${Echo.text({ value: bucket.name })} | key: ${Echo.text({ value: object.key })}`,
-      });
-    }
+    await this.assertObjectFile({ bucket, object, objectPath, operation: 'removeObject' });
 
     await fsp.unlink(objectPath);
   }

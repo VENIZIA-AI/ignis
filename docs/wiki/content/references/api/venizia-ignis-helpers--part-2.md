@@ -49,7 +49,8 @@ export declare class DiskHelper extends BaseStorageHelper {
     private exists;
     /** An object is a regular file: a directory under the same path is not one, so it reads as not found. */
     private isFile;
-    /** One `stat` answers existence and type. */
+    /** Throws OBJECT_NOT_FOUND unless `objectPath` is a regular file; `operation` names the caller in the message. */
+    private assertObjectFile;
     hasBucket(opts: {
         bucket: IBucketRef;
     }): Promise<boolean>;
