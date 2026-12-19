@@ -266,14 +266,14 @@ export declare class ScanSkipReasons extends ConstClass {
 
 Source: `packages/boot/src/generator/common/constants.ts`
 
-## `ScanSkipTexts`
+## `ScanSkipText`
 
 *class*
 
 The words of a skip warning, written once for the scanner (a fresh scan) and for a start served from the cache.
 
 ```ts
-export declare class ScanSkipTexts {
+export declare class ScanSkipText {
     static of(opts: {
         reason: TScanSkipReason;
         detail?: string;

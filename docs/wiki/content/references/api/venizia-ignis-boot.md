@@ -24,7 +24,7 @@ description: "Every export of @venizia/ignis-boot, from the built declarations (
 - `IScanReport` from [`@venizia/ignis-boot/generator`](/references/api/venizia-ignis-boot-generator)
 - `IScanSkipped` from [`@venizia/ignis-boot/generator`](/references/api/venizia-ignis-boot-generator)
 - `ScanSkipReasons` from [`@venizia/ignis-boot/generator`](/references/api/venizia-ignis-boot-generator)
-- `ScanSkipTexts` from [`@venizia/ignis-boot/generator`](/references/api/venizia-ignis-boot-generator)
+- `ScanSkipText` from [`@venizia/ignis-boot/generator`](/references/api/venizia-ignis-boot-generator)
 - `TArtifactIndexField` from [`@venizia/ignis-boot/generator`](/references/api/venizia-ignis-boot-generator)
 - `TArtifactType` from [`@venizia/ignis-boot/generator`](/references/api/venizia-ignis-boot-generator)
 - `TBuildStamp` from [`@venizia/ignis-boot/build-info`](/references/api/venizia-ignis-boot-build-info)

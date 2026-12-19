@@ -4,7 +4,7 @@ import { dirname, join, matchesGlob, relative, resolve, sep } from 'node:path';
 import {
   ArtifactStereotypes,
   ScanSkipReasons,
-  ScanSkipTexts,
+  ScanSkipText,
   type IScannedArtifact,
   type IScanSkipped,
 } from '../generator/common/index.ts';
@@ -75,7 +75,7 @@ export class ArtifactSources {
           'Skipped %s in %s | %s',
           entry.className,
           entry.filePath,
-          ScanSkipTexts.of({ reason: entry.reason, detail: entry.detail }),
+          ScanSkipText.of({ reason: entry.reason, detail: entry.detail }),
         );
     }
   }

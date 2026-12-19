@@ -129,7 +129,7 @@ export class ScanSkipReasons extends ConstClass {
 export type TScanSkipReason = TConstValue<typeof ScanSkipReasons>;
 
 /** The words of a skip warning, written once for the scanner (a fresh scan) and for a start served from the cache. */
-export class ScanSkipTexts {
+export class ScanSkipText {
   static of(opts: { reason: TScanSkipReason; detail?: string }): string {
     const { reason, detail } = opts;
 

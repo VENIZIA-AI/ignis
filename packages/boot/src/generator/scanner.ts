@@ -5,7 +5,7 @@ import {
   ArtifactStereotypes,
   ArtifactTypes,
   ScanSkipReasons,
-  ScanSkipTexts,
+  ScanSkipText,
   type IScanOptions,
   type IScanReport,
   type IScanSkipped,
@@ -179,7 +179,7 @@ export class ArtifactScanner extends BaseHelper {
               'Skipped %s in %s | %s',
               className,
               filePath,
-              ScanSkipTexts.of({ reason, detail }),
+              ScanSkipText.of({ reason, detail }),
             );
         }
 
@@ -205,7 +205,7 @@ export class ArtifactScanner extends BaseHelper {
           skipped?.push({ className, filePath, reason });
           this.logger
             .for('scanFile')
-            .warn('Skipped %s in %s | %s', className, filePath, ScanSkipTexts.of({ reason }));
+            .warn('Skipped %s in %s | %s', className, filePath, ScanSkipText.of({ reason }));
         }
 
         continue;

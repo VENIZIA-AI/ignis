@@ -1325,7 +1325,7 @@ generated:
 - `IScanReport` interface
 - `IScanSkipped` interface
 - `ScanSkipReasons` class
-- `ScanSkipTexts` class
+- `ScanSkipText` class
 - `TArtifactIndexField` type
 - `TArtifactType` type
 - `TBuildStamp` type
@@ -1345,7 +1345,7 @@ generated:
 - `IScanReport` interface
 - `IScanSkipped` interface
 - `ScanSkipReasons` class
-- `ScanSkipTexts` class
+- `ScanSkipText` class
 - `TArtifactIndexField` type
 - `TArtifactType` type
 - `TGeneratedArtifactIndex` type
