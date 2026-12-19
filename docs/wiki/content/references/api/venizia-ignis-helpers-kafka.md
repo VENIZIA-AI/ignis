@@ -445,6 +445,10 @@ export declare class KafkaConsumerHelper<KeyType = string, ValueType = string, H
     }): void;
     stopLagMonitoring(): void;
     protected closeClient(): Promise<void>;
+    /**
+     * Graceful: stream, loop and client close inside ONE `shutdownTimeout`; past it the client is force-closed. Force: no wait
+     * for the consume loop or for a `consume()` call still in flight.
+     */
     close(opts?: {
         isForce?: boolean;
     }): Promise<void>;
@@ -482,7 +486,10 @@ export declare class KafkaConsumerHelper<KeyType = string, ValueType = string, H
     }): Promise<void>;
     protected handleAllBrokersDown(reason: TKafkaBrokersDownReason): void;
     protected destroyDeadStream(): void;
-    protected closeStream(): Promise<void>;
+    /** Ends the stream and the loop. Graceful waits for the loop; force does not. The loop's late end is caught either way. */
+    protected closeStream(opts: {
+        isForce: boolean;
+    }): Promise<void>;
     protected unconfigureBrokerEvents(): void;
     protected configureBrokerEvents(): void;
 }

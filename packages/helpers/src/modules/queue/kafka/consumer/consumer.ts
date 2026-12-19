@@ -304,17 +304,28 @@ export class KafkaConsumerHelper<
     return this.client.close(true);
   }
 
+  /**
+   * Graceful: stream, loop and client close inside ONE `shutdownTimeout`; past it the client is force-closed. Force: no wait
+   * for the consume loop or for a `consume()` call still in flight.
+   */
   async close(opts?: { isForce?: boolean }): Promise<void> {
     const force = opts?.isForce ?? false;
 
     this.stopLagMonitoring();
-    await this.closeStream();
 
     if (force) {
+      await this.closeStream({ isForce: true });
       await this.closeClient();
     } else {
       try {
-        await this.gracefulCloseClient();
+        await Execution.withTimeout({
+          call: async () => {
+            await this.closeStream({ isForce: false });
+            await this.closeClient();
+          },
+          timeout: this.shutdownTimeout,
+          message: '[close] Shutdown timed out',
+        });
       } catch (error) {
         this.logger.warn('[close] Graceful shutdown timed out, forcing close | Error: %s', error);
         await this.closeClient();
@@ -552,6 +563,14 @@ export class KafkaConsumerHelper<
         mode: this.consumeStartOptions.mode ?? KafkaDefaults.CONSUME_MODE,
         fallbackMode: this.consumeStartOptions.fallbackMode ?? KafkaDefaults.CONSUME_FALLBACK_MODE,
       });
+
+      // Shut down while the call was in flight: nobody owns this stream, so it is closed here.
+      if (!this.consumeStartOptions) {
+        await result.close();
+
+        return;
+      }
+
       this.stream = result;
 
       // Always attached, hook or not, like the listener in start(): a stream 'error' with ZERO listeners is rethrown by EventEmitter and takes the process down.
@@ -670,19 +689,34 @@ export class KafkaConsumerHelper<
     this.stream = null;
   }
 
-  protected async closeStream(): Promise<void> {
+  /** Ends the stream and the loop. Graceful waits for the loop; force does not. The loop's late end is caught either way. */
+  protected async closeStream(opts: { isForce: boolean }): Promise<void> {
     const stream = this.stream;
+    const loop = this.consumeLoop;
     this.stream = null;
     this.consumeStartOptions = null;
+    this.consumeLoop = null;
+
+    const ended = loop?.catch((error) => {
+      this.logger.warn(
+        '[closeStream] Consume loop ended with an error | Error: %s',
+        Parser.toError({ error }).message,
+      );
+    });
 
     try {
-      await stream?.close();
+      if (opts.isForce) {
+        stream?.destroy();
+      } else {
+        await stream?.close();
+      }
     } catch (error) {
       this.logger.warn('[closeStream] Error closing stream: %s', Parser.toError({ error }).message);
     }
 
-    await this.consumeLoop;
-    this.consumeLoop = null;
+    if (!opts.isForce) {
+      await ended;
+    }
   }
 
   protected override unconfigureBrokerEvents(): void {

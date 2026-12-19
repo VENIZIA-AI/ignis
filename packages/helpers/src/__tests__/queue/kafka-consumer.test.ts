@@ -80,6 +80,14 @@ class FakeConsumerClient extends EventEmitter {
   private resolveFirstConsume: () => void = () => {};
 
   isConsumeFailing = false;
+
+  /** `consume()` stays in flight until the test settles `pendingConsume`: a driver call that dials a dead broker. */
+  holdsConsume = false;
+  pendingConsume: {
+    resolve: (stream: FakeMessagesStream) => void;
+    reject: (error: Error) => void;
+  } | null = null;
+
   lagMonitoringStarts = 0;
   lagMonitoringStops = 0;
 
@@ -93,6 +101,12 @@ class FakeConsumerClient extends EventEmitter {
   async consume(opts: unknown): Promise<FakeMessagesStream> {
     this.consumeCalls.push(opts);
     this.resolveFirstConsume();
+
+    if (this.holdsConsume) {
+      return new Promise<FakeMessagesStream>((resolve, reject) => {
+        this.pendingConsume = { resolve, reject };
+      });
+    }
 
     if (this.isConsumeFailing) {
       throw new Error('fake broker refused consume'); // raw driver error
@@ -132,6 +146,9 @@ class FakeConsumerClient extends EventEmitter {
 /** The fakes `FakeClientHelper` built, in order; `buildHelper` clears the one its constructor makes. */
 const builtClients: FakeConsumerClient[] = [];
 
+/** While set, the clients `FakeClientHelper` builds keep their first `consume()` in flight. */
+let holdRebuiltConsume = false;
+
 const builtListeners: Array<(client: FakeConsumerClient) => void> = [];
 
 /** Settles with the next fake `FakeClientHelper` builds: the rebuild as an event. */
@@ -145,6 +162,7 @@ const nextBuiltClient = (): Promise<FakeConsumerClient> => {
 class FakeClientHelper extends KafkaConsumerHelper {
   protected override buildClient(): ReturnType<KafkaConsumerHelper['getConsumer']> {
     const replacement = new FakeConsumerClient();
+    replacement.holdsConsume = holdRebuiltConsume;
     builtClients.push(replacement);
     builtListeners.splice(0).forEach((listener) => {
       listener(replacement);
@@ -168,6 +186,7 @@ const buildHelper = (opts: {
   });
 
   builtClients.length = 0;
+  holdRebuiltConsume = false;
 
   // The Consumer is built inside the constructor; swapClient is the supported seam for replacing it (it is what the reconnect path itself uses), so the fake gets the exact production wiring.
   Reflect.apply(helper['swapClient'], helper, [opts.client]);
@@ -546,6 +565,97 @@ describe('KafkaConsumerHelper — lifecycle, hooks, shutdown', () => {
 
     expect(client.consumeCalls.length).toBe(consumeCallsAtClose); // no reconnect after shutdown
     expect(helper.getStream()).toBeNull();
+    expect(unhandledRejections).toEqual([]);
+  });
+});
+
+/** Puts the helper where a reconnect has rebuilt the client and its `consume()` is still in flight. */
+const startWithConsumeInFlight = async (opts: {
+  hooks?: Parameters<typeof buildHelper>[0]['hooks'];
+}) => {
+  const client = new FakeConsumerClient();
+  const helper = buildHelper({ client, hooks: { onMessage: () => {}, ...opts.hooks } });
+
+  await helper.start({
+    topics: ['orders'],
+    reconnectDelay: { value: 5, unit: DurationUnits.MILLISECOND },
+    maxReconnectAttempts: 3,
+  });
+
+  holdRebuiltConsume = true;
+  const rebuilt = nextBuiltClient();
+  client.emit('client:broker:connect', { broker: { host: 'a', port: 9092 } });
+  client.emit('client:broker:disconnect', { broker: { host: 'a', port: 9092 } });
+
+  const replacement = await rebuilt;
+  await replacement.firstConsume;
+
+  return { helper, replacement };
+};
+
+describe('KafkaConsumerHelper - close() with a consume call in flight', () => {
+  const unhandledRejections: unknown[] = [];
+
+  const onUnhandledRejection = (reason: unknown) => {
+    unhandledRejections.push(reason);
+  };
+
+  beforeEach(() => {
+    unhandledRejections.length = 0;
+    process.on('unhandledRejection', onUnhandledRejection);
+  });
+
+  afterEach(() => {
+    process.off('unhandledRejection', onUnhandledRejection);
+  });
+
+  test('a forced close does not wait for it, and closes the stream it hands over late', async () => {
+    const { helper, replacement } = await startWithConsumeInFlight({});
+
+    await helper.close({ isForce: true }); // waits forever if it waits for the call
+
+    expect(replacement.closeCalls).toEqual([{ isForce: true }]);
+
+    const late = new FakeMessagesStream();
+    replacement.pendingConsume?.resolve(late);
+    await flush();
+
+    expect(late.isClosed).toBe(true);
+    expect(helper.getStream()).toBeNull();
+    expect(unhandledRejections).toEqual([]);
+  });
+
+  test('a forced close catches the late failure of that call', async () => {
+    const { helper, replacement } = await startWithConsumeInFlight({});
+
+    await helper.close({ isForce: true });
+
+    replacement.pendingConsume?.reject(new Error('dial failed')); // raw driver error
+    await flush();
+
+    expect(helper.getStream()).toBeNull();
+    expect(unhandledRejections).toEqual([]);
+  });
+
+  test('a graceful close ends after one shutdownTimeout, forces the client, and still catches the late end', async () => {
+    const { helper, replacement } = await startWithConsumeInFlight({
+      hooks: { shutdownTimeout: { value: 20, unit: DurationUnits.MILLISECOND } },
+    });
+
+    await helper.close(); // the loop never ends: only the timeout does
+
+    expect(replacement.closeCalls.length).toBeGreaterThanOrEqual(1);
+    expect(
+      replacement.closeCalls.every((call) => {
+        return call.isForce;
+      }),
+    ).toBe(true);
+
+    const late = new FakeMessagesStream();
+    replacement.pendingConsume?.resolve(late);
+    await flush();
+
+    expect(late.isClosed).toBe(true);
     expect(unhandledRejections).toEqual([]);
   });
 });
