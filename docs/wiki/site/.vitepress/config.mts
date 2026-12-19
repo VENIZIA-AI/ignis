@@ -526,7 +526,20 @@ const config = defineConfig({
               collapsed: true,
               items: [
                 { text: 'Overview', link: '/best-practices/code-style-standards/' },
-                { text: 'Tooling', link: '/best-practices/code-style-standards/tooling' },
+                {
+                  text: 'Tooling',
+                  link: '/best-practices/code-style-standards/tooling',
+                  collapsed: true,
+                  items: [
+                    { text: 'Lint', link: '/best-practices/code-style-standards/tooling/lint' },
+                    { text: 'Format', link: '/best-practices/code-style-standards/tooling/format' },
+                    { text: 'devz', link: '/best-practices/code-style-standards/tooling/devz' },
+                    { text: 'Codemods', link: '/best-practices/code-style-standards/tooling/codemods' },
+                    { text: 'Frontend', link: '/best-practices/code-style-standards/tooling/frontend' },
+                    { text: 'TypeScript', link: '/best-practices/code-style-standards/tooling/typescript' },
+                    { text: 'IDE', link: '/best-practices/code-style-standards/tooling/ide' },
+                  ],
+                },
                 {
                   text: 'Naming Conventions',
                   link: '/best-practices/code-style-standards/naming-conventions',
