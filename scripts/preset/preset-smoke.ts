@@ -313,7 +313,7 @@ const assertBareLintRunsHouseRules = async (opts: { dir: string }): Promise<void
     });
     const output = `${result.stdout.toString()}${result.stderr.toString()}`;
 
-    if (result.exitCode === 0 || !output.includes('@venizia/no-new-error')) {
+    if (result.exitCode === 0 || !/@venizia[/(]no-new-error/.test(output)) {
       throw new Error(
         `[preset-smoke] a bare bun lint did not report a planted @venizia/no-new-error | Output: ${output}`,
       );
