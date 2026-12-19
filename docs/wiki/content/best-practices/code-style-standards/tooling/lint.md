@@ -1,4 +1,6 @@
-# Lint with `bun lint`
+# Lint and format
+
+Check code with `bun lint` and format it with `bun fmt`; both are part of Bun 1.5 or newer. `@venizia/dev-configs@next` supplies the IGNIS presets and house rules, and the [tooling page](../tooling) lists the files and scripts that set them up.
 
 ## Running lint and format
 
@@ -7,7 +9,7 @@
 | `bun lint` | Checks the project |
 | `bun lint --fix` | Fixes what has a fix |
 | `bun lint src/a.ts src/b.tsx` | Checks only those files |
-| `bun lint --staged` | Checks the staged files - what a pre-commit hook runs |
+| `bun lint --staged` | Checks the staged files, for a pre-commit hook |
 | `bun fmt --check` | Checks the format of the whole project |
 | `bun fmt` | Formats the project |
 | `bun fmt src/a.ts` | Formats only that file |
@@ -37,7 +39,104 @@ A bare `bun lint` runs the `lint` script of the `package.json`, and that script 
 
 The import resolves like any other package import, so a hoisted monorepo (one `node_modules` at the root) needs no relative path. A `config` path that does not exist stops with exit 2.
 
-The base preset is the ported ESLint and typescript-eslint rules, the type-aware rules (`no-floating-promises`, `await-thenable`, `return-await`, `prefer-nullish-coalescing`, which run with nothing extra installed and no flag), `unicorn/switch-case-braces` and `curly: all`, `func-style`, `no-console` and `default-case` as errors (off in test files; `func-style` asks for expressions, so a function that needs overloads is a static method of a class), the naming convention and the house rules below. `typescript/no-explicit-any` is off.
+## The rules of the base preset
+
+The base preset is the ported ESLint and typescript-eslint rules; the type-aware rules (`no-floating-promises`, `await-thenable`, `return-await`, `prefer-nullish-coalescing`, which allows `||` on a string), which run with nothing extra installed and no flag; and these, all errors: `curly: all`, `unicorn/switch-case-braces`, `func-style` (expressions, so a function that needs overloads is a static method of a class), `no-console`, `default-case`, `max-depth` 3, `arrow-body-style` always, `typescript/consistent-type-imports` (a type is imported with `import type`, which Bun needs when it runs a decorated class) and the naming convention. `typescript/no-explicit-any` is off.
+
+| Rule | What it reports | Fix | Off in tests |
+|---|---|---|---|
+| `@venizia/blank-line-between-declarations` | Two module-level statements with no blank line between them | yes | |
+| `@venizia/lines-between-class-members` | Two class members with no blank line between them, except after a one-line member | yes | |
+| `@venizia/padding-line-between-statements` | A missing blank line after the imports, before a `return` that follows other statements and around block-like statements | yes | |
+| `@venizia/max-params-own` | A function you write with more than 5 positional parameters: take one options object | | |
+| `@venizia/no-call-in-loop-head` | A call in the head of a `for...of` or `for...in`: put the iterable in a `const` first | | |
+| `@venizia/no-inline-await` | An `await` inside another expression: `await` stands alone or is the whole initializer | yes | |
+| `@venizia/no-return-await` | `return await f()`: return the promise | yes | |
+| `@venizia/no-await-new-chain` | `await new Runner().run()`: declare the instance first | yes | |
+| `@venizia/no-await-promise-chain` | An `await` of `.then`, `.catch` or `.finally`: one expression uses one async style | yes | |
+| `@venizia/no-silent-catch` | A `.catch` or `catch` that swallows the error and leaves no trace | | |
+| `@venizia/prefer-promise-all` | Two awaited declarations in a row where the second does not use the first | | yes |
+| `@venizia/no-new-error` | `new Error(...)`: throw through `getError` or an `ApplicationError` | | yes |
+| `@venizia/no-typed-request-json` | `req.json<T>()`, a type nobody checked: use `valid('json')` or validate with zod | | |
+| `@venizia/typed-route-context` | A route config declared `IAuthRouteConfig` instead of `satisfies`, `valid<T>()` on a typed context, a context typed from another route | | |
+| `@venizia/prefer-tnullable` | `X \| null \| undefined`: write `TNullable<X>` | yes | |
+| `@venizia/prefer-shared-value-types` | `X \| Promise<X>` and `X \| (() => X)`: write `TValueOrPromise<X>` and `TValueOrResolver<X>` | | yes |
+| `@venizia/no-shadow-framework-type` | A type or interface named like a type the `@venizia/*` packages you depend on export | | yes |
+| `@venizia/no-unit-suffixed-quantity` | A `number` in an exported type named `timeoutMs`, `maxBytes`, `ttlSeconds` or a bare `timeout`, `delay`, `interval`, `ttl`, `duration`: use `IDuration` or `ISize` | | yes |
+| `@venizia/prefer-execution-sleep` | A hand-written `new Promise(resolve => setTimeout(resolve, ms))`: write `Execution.sleep({ duration })` | yes, when `DurationUnits` is imported as a value | yes |
+| `@venizia/static-execution-reason` | The `reason` of a system `Execution.run` that is not a fixed, non-blank string | | yes |
+| `@venizia/prefer-http-method` | A hand-written HTTP method (`method: 'get'`): write `HTTP.Methods.GET` | yes | yes |
+| `@venizia/prefer-framework-api` | A hand-written version of something a framework API does (see its options) | | yes |
+| `@venizia/const-class-values` | A union of string literals in an exported declaration: write a const class and `TConstValue` | | yes |
+| `@venizia/zod-schema-convention` | A zod schema or inferred type named against the convention, `.strict()` instead of `z.strictObject`, `.passthrough()` | partly | |
+| `typescript/consistent-type-assertions` | An `as X` cast (`as const` and `satisfies` pass) | | yes |
+
+The rules above are `error` except `@venizia/const-class-values` and the cast rule, which warn. `no-useless-escape` is the third warning, and tests keep it. Two more exist and are off until you turn them on: `@venizia/restrict-execution-call-sites` and `@venizia/no-parent-import` (an import that climbs out of its folder is written `#src/...`; the fix needs a `package.json` that maps `#src/*`).
+
+The naming convention (`typescript/naming-convention`) asks that a type alias starts with `T` or ends with `Type` and an interface starts with `I`. `ValueOptional`, `ValueOptionalExcept`, `PGliteCRUDRepository` and the interfaces `declare module` adds to (`ContextRenderer`, `ContextVariableMap`, `ImportMeta`, `ImportMetaEnv`, `Matchers`, `ProcessEnv`, `Register`, `Window`) keep their names.
+
+`bun lint` fixes what the **Fix** column marks. `@venizia/blank-line-between-declarations` is an error with a fix, so the first `bun lint --fix` of a project can rewrite many files: commit that change on its own. `@venizia/no-unit-suffixed-quantity` and `@venizia/prefer-shared-value-types` have no fix. To defer them, switch them off:
+
+```toml
+# .configs/linters/lint.toml
+[lint.rules]
+"@venizia/no-unit-suffixed-quantity" = "off"
+"@venizia/prefer-shared-value-types" = "off"
+```
+
+The async rules are explained in [async style](../async-style); the React preset adds [the hook rules](./frontend#the-react-tier).
+
+### Blank-line padding
+
+`@venizia/padding-line-between-statements`, `@venizia/lines-between-class-members` and `@venizia/blank-line-between-declarations` are `error`s with fixes. They are our own ports of the `@stylistic` rules with the house options fixed in. Block-like means `if`, `for`, `while`, `do`, `switch`, `try`, a bare block, and a declaration whose value ends in a block, such as `const f = () => { ... }`. An `else` or `catch` chain is one statement, so the padding never splits it. Between `case` and `default` clauses the padding is left as written, because a blank line between stacked labels makes `no-fallthrough` read the empty one as a fall-through.
+
+### Options of the house rules
+
+Set an option in `lint.toml` as `"@venizia/<rule>" = ["error", { option = value }]`, or pass it to the rule's `build()` inside `create()`. A TOML table has no `null`: where a rule takes `source: null`, `source = false` is its TOML spelling.
+
+| Rule | Option | Default | Meaning |
+|---|---|---|---|
+| `max-params-own` | `max` | `5` | Positional parameters a function may take |
+| `no-shadow-framework-type` | `allow` | none | Names that may stay |
+| `no-shadow-framework-type` | `minLength` | `4` | A shorter name is never reported |
+| `prefer-tnullable` | `source` | `@venizia/ignis-helpers/common` | Where `TNullable` is imported from; `false` turns the import, and the fix, off |
+| `prefer-execution-sleep` | `source` | `@venizia/ignis-helpers/core` | Where `Execution` is imported from; `false` turns the import, and the fix, off |
+| `prefer-http-method` | `source` | `@venizia/ignis-helpers/common` | Where `HTTP` is imported from; `null` (in a `.ts` config) turns the import, and the fix, off |
+| `no-unit-suffixed-quantity` | `allowed` | `^(offset\|atEpoch\|expireAt)\|EpochSec$` | A regular expression for names that are points in time or counts |
+| `prefer-framework-api` | `ignore` | none | Row ids to skip (listed below) |
+| `prefer-framework-api` | `extra` | none | Your own rows |
+| `const-class-values` | `namePattern` | every exported union | A regular expression: only exported type aliases whose name matches are checked, so a project adopts the rule one name at a time |
+| `zod-schema-convention` | `schemaName`, `typeName` | `true` | The schema name and the inferred type name checks |
+| `zod-schema-convention` | `strictCall`, `noPassthrough` | `true` | `.strict()` becomes `z.strictObject`; `.passthrough()` is refused |
+| `zod-schema-convention` | `strictPaths`, `noAnyPaths`, `noCoercePaths` | none | Globs, from the working directory, of the files where an object schema must be strict, `z.any()` is refused and `z.coerce` is refused |
+| `zod-schema-convention` | `ignoreTests` | `true` | Skips test files |
+| `zod-schema-convention` | `ignore` | none | Names of consts and types the two name checks leave alone |
+| `restrict-execution-call-sites` | `allow` | none | Globs of the files that may call `Execution.run` without `isRoot` |
+| `restrict-execution-call-sites` | `allowRoot` | none | Globs of the files that may also open a root frame: `isRoot`, `ExecutionFrames.run`, `ExecutionFrames.root` |
+
+The `prefer-framework-api` rows. Application code: `application-error-instanceof`, `process-env`, `env-boolean-comparison`, `env-read-conversion`, `web-storage`, `localhost-url`, `promise-race-timeout`, `parse-number`, `raw-fetch`, `abort-signal-any`, `http-status-literal`. Browser code, reported only inside a component or a hook: `match-media`, `window-size`, `window-resize`, `resize-observer`, `intersection-observer`, `online-status`, `online-listener`, `document-visibility`, `visibility-listener`, `before-unload`, `clipboard-write`, `confirm`. The browser rows are on only in the React preset.
+
+### Tests
+
+Test files (`**/__tests__/**`, `**/*.test.{ts,tsx,mts,cts}`, `**/*.spec.{ts,tsx,mts,cts}`) are exempt from the rules marked in the last column, and from the native `func-style`, `no-console` and `default-case`. `no-useless-escape` stays on in tests.
+
+### Warnings fail the `lint` script
+
+Three rules warn in every preset: `no-useless-escape`, `@venizia/const-class-values` and `typescript/consistent-type-assertions` (an explicit `as` cast). The `lint` script passes `--max-warnings=0`, so a warning fails it; `lint:fix` does not.
+
+A level you set in `[lint.rules]` replaces the preset's whole entry, so repeat the options, and add a test override when tests stay exempt:
+
+```toml
+# .configs/linters/lint.toml
+[lint.rules]
+"typescript/consistent-type-assertions" = ["error", { assertionStyle = "never" }]
+
+[[lint.overrides]]
+files = ["**/__tests__/**", "**/*.test.{ts,tsx,mts,cts}", "**/*.spec.{ts,tsx,mts,cts}"]
+
+[lint.overrides.rules]
+"typescript/consistent-type-assertions" = "off"
+```
 
 ## Customising
 
@@ -101,7 +200,7 @@ export default BaseLintConfig.create({
 });
 ```
 
-`BrowserLintConfig.create` and `ReactLintConfig.create` take the same options. `core-worker` and `examples/browser-bff` use this to ban Node globals and imports in browser code.
+`BrowserLintConfig.create` and `ReactLintConfig.create` take the same options.
 
 ### Preset options and what TOML cannot say
 
@@ -125,98 +224,57 @@ Bun reads that `options` object: with it, a floating promise is no longer report
 - **`bun check` and `bun lint` do not cover everything.** A semantic error such as a duplicate declaration is the compiler's to report, and `bun check` reads only the files a tsconfig includes: a `.js` or `.mjs` file outside one has neither check.
 - **Unused disable comments are not reported.** `// oxlint-disable-next-line rule` and `// eslint-disable-next-line rule` both work.
 
-## Naming and the house rules
+## Formatting with `bun fmt`
 
-The base preset carries the `@venizia/*` rules. `@typescript-eslint/naming-convention` (as `typescript/naming-convention`) also asks that a type alias starts with `T` or ends with `Type`, and an interface starts with `I`; `ValueOptional`, `ValueOptionalExcept` and `PGliteCRUDRepository` (a type that shares its name with a class value) keep their names, and so do the interfaces `declare module` adds to (`ContextRenderer`, `ContextVariableMap`, `ImportMeta`, `ImportMetaEnv`, `Matchers`, `ProcessEnv`, `Register`, `Window`), listed by name because the rule cannot see where an interface is declared. The house rules:
-`@venizia/max-params-own` (a function we write takes at most 5 positional parameters; beyond that, one options object), `@venizia/no-new-error` (throw through `getError`, never `new Error`), `@venizia/prefer-tnullable` (`X | null | undefined` is `TNullable<X>`, autofixed with its import), `@venizia/prefer-shared-value-types` (`X | Promise<X>` is `TValueOrPromise<X>`, `X | (() => X)` is `TValueOrResolver<X>`; off in tests), `@venizia/no-unit-suffixed-quantity` (a number named `timeoutMs`, `maxBytes`, `ttlSeconds` or a bare `timeout`, `delay`, `interval` in an exported type is `IDuration` or `ISize`; `allowed` is a regular expression for points in time and counts; off in tests), `@venizia/static-execution-reason` (the `reason` of a system `Execution.run` is a fixed, non-blank string: a literal, a template without expressions, a `const` of the file or a `static readonly` field; off in tests), `@venizia/restrict-execution-call-sites` (off by default: `Execution.run` only in the files of `allow`, and `isRoot`, `ExecutionFrames.run` and `ExecutionFrames.root` only in the files of `allowRoot`), `@venizia/prefer-execution-sleep` (a hand-written `new Promise(resolve => setTimeout(resolve, ms))` is `Execution.sleep({ duration })`, autofixed; off in tests), `@venizia/no-shadow-framework-type` (a type or interface named like a type the `@venizia/*` packages you depend on export, such as `TNullable` or `TValueOrPromise`, is imported instead; message only, option `allow`; off in tests; it reads the installed packages once per run, so restart the editor after an upgrade), `@venizia/prefer-framework-api` (anywhere in a file: `instanceof ApplicationError` and an `APP_ENV_` read of `process.env` in a package that depends on `@venizia/ignis*`, a member of `localStorage` or `sessionStorage` with `@venizia/ardor*`, and a `localhost` URL used as a fallback; your own rows go in the `extra` option; in the React preset also a browser API that `@venizia/ardor-react` wraps in a hook - `window.matchMedia`, a `ResizeObserver`, `navigator.onLine`, a `beforeunload` listener, `navigator.clipboard.writeText`, `window.confirm` - is used through the hook; message only, and only inside a component or a hook; option `ignore` takes row ids; off in tests, and silent in the `@venizia/ardor-react` package itself), `@venizia/zod-schema-convention` (a zod schema const is PascalCase ending in `Schema`, a type inferred from `XSchema` is `TX` or `XType`, `z.object().strict()` is written `z.strictObject()` and `.passthrough()` is refused; `noCoercePaths` refuses `z.coerce` in the files you list; strict objects and no `z.any()` in the files you list), and two that only warn: `@venizia/const-class-values` (a string-literal union in an exported declaration is a const class plus `TConstValue`) and `typescript/consistent-type-assertions` (`as X` casts; `as const` and `satisfies` pass).
+`bun fmt` reads the `[fmt]` table of `.configs/formatters/fmt.toml`; the `fmt` script passes it with `--config`. The table of a new project sets four keys. The same table serves a React app.
 
-`@venizia/no-parent-import` (an import starting with `../` is written `#src/...`; autofixed when `package.json` maps `#src/*`) is off in every preset. Turn it on in `lint.toml`: `"@venizia/no-parent-import" = "warn"` under `[lint.rules]`.
+| Key | Set in a new project | Default | Meaning |
+|---|---|---|---|
+| `printWidth` | `100` | `80` | Maximum line length |
+| `singleQuote` | `true` | `false` | `'string'` instead of `"string"` |
+| `arrowParens` | `"always"` | `"always"` | `(x) => x` rather than `x => x` |
+| `flavor` | `"oxfmt"` | Bun's own | Pins the formatter flavor IGNIS is formatted with |
+| `ignorePatterns` | | none | Paths `bun fmt` skips, such as drizzle-kit's `migration/meta/**` |
+| `sortPackageJson` | | `true` | Sorts the keys of a `package.json` |
+| `sortTailwindcss` | | off | Sorts Tailwind classes, where `tailwindcss` is installed |
 
-The async rules (`no-inline-await`, `no-return-await`, `no-await-new-chain`, `no-await-promise-chain`, `no-silent-catch`, ...) are in the base preset: see [async style](../async-style.md); the React preset adds the two hook rules.
+The rest follow Bun's defaults: `tabWidth` 2, `trailingComma` `"all"`, `semi` `true`, `bracketSpacing` `true`. On Bun 1.5.0 a long union type formatted the same with and without `flavor`.
 
-`make lint` runs with `--max-warnings=0`, so the two warning rules fail it too. `const-class-values` skips key sets (`Pick`, `Omit`, `Extract`, `Exclude`, `Record` arguments and mapped-type keys). `const-class-values` and the cast rule are off in tests.
+**What it formats.** The code (`.ts`, `.tsx`, `.mts`, `.js`, `.mjs`) and every `.json`, `.jsonc`, `.yml`, `.yaml`, `.css`, `.html`, `.vue` and `.md` file. A file a tool generates and rewrites on its own, such as drizzle-kit's `migration/meta/*_snapshot.json`, goes in `ignorePatterns`; Markdown you do not want reformatted goes there too (`"**/*.md"`).
 
-`max-params-own` does not count a signature that belongs to someone else: a callback passed inline to a call (`map`, `sort`, a library handler) or to a JSX prop, a function a declared type fixes, or a constructor whose parameters are all `@inject`. A hook callback (`useCallback(...)`) is yours, so it counts. Tests are exempt from `no-new-error`, because a test throws a plain `Error` to stand in for a driver. For a bootstrap that cannot import `getError`, disable the rule on that line and give the reason.
+**`package.json` is sorted.** `bun fmt` sorts the keys of a `package.json` in the order `sort-package-json` uses (`name`, `version`, `description`, ..., `scripts`, `dependencies`, `devDependencies`, `peerDependencies`, ..., `engines`) and the names inside the dependency blocks. The order of `exports`, `scripts`, `files` and `publishConfig` is kept. `npm version`, `bun add`, `bun update` and `bun remove` keep a sorted file sorted. Set `sortPackageJson = false` to keep your own order.
 
-To change the allowed names, build the rule with extra selectors in your own `oxlint.config.ts` (see [Add to a list](#add-to-a-list-create)). An extra selector beats a base selector of the same kind only when it is more specific, so give it a `filter` - `{ selector: 'property', format: ['snake_case'] }` alone changes nothing, because the base `property` selector still wins:
+**A monorepo** keeps one `fmt.toml` at its root, and a package without its own file passes it by a relative path: `bun --config=../../.configs/formatters/fmt.toml fmt --no-script`. A path that does not exist stops `bun fmt` with exit 2. The app preset ships its own `fmt.toml`, because an app must work at any depth. The shared file cannot skip a path of one package alone; pass it on the command line, with `../` for the package's depth: `--ignore-pattern 'src/generated/**'`.
 
-```typescript
-import { BaseLintConfig, NamingConventionRule } from '@venizia/dev-configs/linters';
+> [!NOTE]
+> Bun reads `fmt.toml`, not `oxfmt.config.mts`. Delete a leftover `oxfmt.config.mts`: it imports `@venizia/dev-configs/formatters`, which no longer exists.
 
-export default BaseLintConfig.create({
-  rules: {
-    [NamingConventionRule.NAME]: NamingConventionRule.build({
-      extraSelectors: [{ selector: 'variable', format: null, filter: '^__' }],
-    }),
-  },
-});
+## Editor
+
+`bun lint` is the reference: what it reports is what CI reports. An editor extension is optional.
+
+**VS Code**: install Oxc (`oxc.oxc-vscode`) and add to `.vscode/settings.json`:
+
+```json
+{
+  "oxc.configPath": ".configs/linters/oxlint.config.ts",
+  "oxc.typeAware": true,
+  "typescript.preferences.importModuleSpecifier": "relative"
+}
 ```
 
-### Blank-line padding
+The extension reads `oxlint.config.ts`, not `lint.toml`: it shows the rules of the preset, not the rules, plugins and overrides your `lint.toml` adds. Trust `bun lint` over the editor. The path resolves against the folder VS Code opened, so open the project folder itself. The editor has no `bun fmt` hook here: run `bun fmt`. A project that imports through `#src/*` sets `importModuleSpecifier` to `"non-relative"` instead, so the editor writes `#src/...` and not `../`.
 
-Two rules keep a statement list readable, both at `error` and both fixed by `bun lint --fix`:
-
-| Rule | A blank line |
-|---|---|
-| `@venizia/padding-line-between-statements` | after the import block, around `return` and around block-like statements |
-| `@venizia/lines-between-class-members` | between class members, except after a one-line member |
-
-They are our own ports of `@stylistic/padding-line-between-statements` and `@stylistic/lines-between-class-members`, with the house options fixed in. The first asks for a blank line after the import block; before a `return` that follows other statements; after every block-like statement when another statement follows; and before one that follows other statements.
-
-Block-like means `if`, `for`, `while`, `do`, `switch`, `try`, a bare block, and a declaration whose value ends in a block, such as `const f = () => { ... }`. An `else` or `catch` chain is one statement, so the padding never splits it. Between `case` and `default` clauses the padding is left as written, because a blank line between stacked labels makes `no-fallthrough` read the empty one as a fall-through.
-
-To turn one off, set it to `"off"` under `[lint.rules]`.
-
-### What the preset leaves off in tests
-
-Test files (`**/__tests__/**`, `**/*.test.{ts,tsx,mts,cts}`, `**/*.spec.{ts,tsx,mts,cts}`) are exempt from:
-
-- native rules: `func-style`, `no-console`, `default-case`, `typescript/consistent-type-assertions`
-- house rules: `@venizia/no-unit-suffixed-quantity`, `@venizia/prefer-shared-value-types`, `@venizia/no-new-error`, `@venizia/no-shadow-framework-type`, `@venizia/prefer-execution-sleep`, `@venizia/static-execution-reason`, `@venizia/prefer-http-method`, `@venizia/prefer-framework-api`, `@venizia/const-class-values`, `@venizia/prefer-promise-all`
-
-### Warnings fail the `lint` script
-
-Three rules warn in every preset: `no-useless-escape`, `@venizia/const-class-values` and `typescript/consistent-type-assertions` (an explicit `as` cast). The `lint` script passes `--max-warnings=0`, so a warning fails it; `lint:fix` does not.
-
-A level you set in `[lint.rules]` replaces the preset's whole entry, so repeat the options, and add a test override when tests stay exempt:
-
-```toml
-# .configs/linters/lint.toml
-[lint.rules]
-"typescript/consistent-type-assertions" = ["error", { assertionStyle = "never" }]
-
-[[lint.overrides]]
-files = ["**/__tests__/**", "**/*.test.{ts,tsx,mts,cts}", "**/*.spec.{ts,tsx,mts,cts}"]
-
-[lint.overrides.rules]
-"typescript/consistent-type-assertions" = "off"
-```
-
-## Linting the IGNIS repository
-
-In the IGNIS repository, the Makefile runs each package with its own tools:
-
-| Command | What it does |
-|---------|--------------|
-| `make lint-<pkg>` | Lint one package by directory name, e.g. `make lint-kernel`: `bun lint` with the package's `lint.toml`, then a `bun fmt --check` |
-| `make lint-fix-<pkg>` | Same tools with `--fix` and write mode |
-| `make lint-packages` | Every package |
-| `make lint-fix` | Fixes everything `lint-all` checks |
-| `make lint-all` | Packages, `scripts/`, the files no package reaches and the wiki |
-| `make lint-wiki` | Lint and format-check `docs/wiki/scripts` |
-
-`make lint-fix` covers every package, the files no package reaches, `scripts/` and `docs/wiki/scripts` (`fmt-files`, `fmt-scripts`, `fmt-wiki`).
-
-Packages carry no lint scripts of their own. Examples keep `lint`, `lint:fix` and `fmt` because they are templates you copy.
+**WebStorm and IntelliJ**: run `bun lint` and `bun fmt` through the `lint`, `lint:fix` and `fmt` scripts.
 
 ## Troubleshooting
 
-## Which files `bun lint` reads
+### Which files `bun lint` reads
 
 - A `.vue` or `.svelte` file: `bun lint` checks its script block.
 - A file that git ignores: `bun lint` prints "No files found to lint". Pass the file path, or add `--no-ignore`.
 - A folder outside your workspaces (such as `scripts/`) has no lint settings of its own. Give it `.configs/linters/lint.toml`, `.configs/linters/oxlint.config.ts` (`BaseLintConfig.create()`) and a `package.json` with the `lint`, `lint:fix` and `fmt` scripts; `fmt` passes a local `fmt.toml` or the root one by a relative path.
 
-## Is my config used?
+### Is my config used?
 
 `bun lint` prints "No config file found ... Using oxlint's defaults" when a `package.json`, the project's own or one above it, lists both `eslint` and `oxlint`. The config you passed with `--config` still applies. To check, add `throw new Error('x')` to a non-test `.ts` file and run `bun lint` on it: `@venizia/no-new-error` must report it. Remove the line afterwards. Removing both packages from the `package.json` stops the message.

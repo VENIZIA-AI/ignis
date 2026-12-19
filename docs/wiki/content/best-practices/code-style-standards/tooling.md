@@ -1,9 +1,9 @@
 # Tooling Configuration
 
-IGNIS lints with **`bun lint`** and formats with **`bun fmt`**: both are part of Bun (1.5 or newer), so there is no linter to install. `@venizia/dev-configs` (0.5.1-7 or newer) supplies the rules. A project holds three small files and three scripts:
+IGNIS lints with **`bun lint`** and formats with **`bun fmt`**: both are part of Bun (1.5 or newer), so there is no linter to install. `@venizia/dev-configs` supplies the rules. A project holds three small files and three scripts:
 
 ```toml
-# .configs/linters/lint.toml - the lint settings of the project
+# .configs/linters/lint.toml: the lint settings of the project
 [lint]
 config = ".configs/linters/oxlint.config.ts"
 ```
@@ -16,7 +16,7 @@ export default BaseLintConfig.create();
 ```
 
 ```toml
-# .configs/formatters/fmt.toml - the format of the project
+# .configs/formatters/fmt.toml: the format of the project
 [fmt]
 printWidth = 100
 singleQuote = true
@@ -35,25 +35,28 @@ flavor = "oxfmt"
 ```
 
 > [!IMPORTANT]
-> **Bun is the only package manager** - never npm, yarn, or pnpm. **Compile with `tsc` directly**,
-> through a package script; never reach for `npx` or `bun x`.
+> **Bun is the only package manager**: never npm, yarn or pnpm. `bun check` type checks a project; `tsc` runs only to emit a library's build, through a package script.
 >
-> `bunx` is only for a scoped or well-known package name, never for `vulcan`, `devz`, `ardor` or `ignis`: those names on npm belong to unrelated packages (see [Run the tools with `bun run`](./tooling/devz#run-the-tools-with-bun-run)).
+> Run `devz`, `vulcan`, `ardor` and `ignis` from the installed copy (`bun run devz`), never with `npx`, `bunx` or `bun x`: those names on npm belong to unrelated packages (see [Run the tools with `bun run`](./tooling/devz#run-the-tools-with-bun-run)).
 
 ## Installation
 
 ```bash
-bun add -d @venizia/dev-configs typescript
+bun add -d @venizia/dev-configs@next typescript
 ```
+
+`@next` is needed until 0.5.1 is stable: the `latest` release does not have the files and exports this page uses.
 
 | Package | Job |
 |------|-----|
 | `@venizia/dev-configs` | The lint presets, the house rules, the compiler helper and the tsconfig presets |
-| `typescript` | Type checking (`bun check`) and the build |
+| `typescript` | Type checking (`bun check`) and a library's `tsc` build |
 
 `eslint` and `typescript-eslint` are optional: only the `devz codemod` commands that run a lint fixer (`async-style`, `zod-schema-names`) need them, and they print the `bun add -d` line when one is missing.
 
 ## The `.configs/` layout
+
+Every project keeps its tool settings in `.configs/`, one folder per job:
 
 Every project keeps its tool settings in `.configs/`, one folder per job:
 
@@ -78,35 +81,17 @@ my-app/
 | `formatters/` | `fmt.toml`: only a `[fmt]` table. `[fmt]` has no rules of its own to switch |
 | `builders/` | Every other tsconfig and the bundler config |
 
-`builders/` holds a library's `tsconfig.build.json`, an app's `vite.config.mts`, and the projects a solution `tsconfig.json` references (`tsconfig.app.json`, `tsconfig.node.json`, `tsconfig.test.json`).
-
-`tsconfig.json` is the only tsconfig at the project root. Bun, the editor's TypeScript server and the type-aware lint rules only look for it there; without it, Bun silently stops applying legacy decorators. A project split into app, node and test programs keeps those in `.configs/builders/` and lists them in the root `tsconfig.json`:
-
-```json
-{
-  "files": [],
-  "references": [
-    { "path": "./.configs/builders/tsconfig.app.json" },
-    { "path": "./.configs/builders/tsconfig.node.json" }
-  ]
-}
-```
-
-Inside a file in `.configs/builders/`, every path is relative to that folder: `"include": ["../../src"]`. `bun check` follows the references, like `tsc -b`.
-
-A monorepo root also keeps `.configs/vulcan.config.mts` and the group files in `.configs/vulcan/`, where VULCAN reads them. A monorepo keeps one `fmt.toml` at the root and a package without its own file passes it by a relative path (`bun --config=../../.configs/formatters/fmt.toml fmt --no-script`: a path that does not exist stops `bun fmt` with exit 2); each project keeps its own `lint.toml`. The app preset ships its own `fmt.toml`, because an app must work at any depth.
+`builders/` holds a library's `tsconfig.build.json`, an app's `vite.config.mts`, and the projects a solution `tsconfig.json` references (see [Several tsconfig files](./tooling/typescript#several-tsconfig-files)). A monorepo root also keeps `.configs/vulcan.config.mts` and the group files in `.configs/vulcan/`, where VULCAN reads them.
 
 ## The pages of this section
 
 | Page | Holds |
 |---|---|
-| [Lint](./tooling/lint) | `bun lint`, the presets, customising, the house rules, the Makefile targets, troubleshooting |
-| [Format](./tooling/format) | `bun fmt` and `fmt.toml` |
-| [The `devz` command](./tooling/devz) | `devz clean`, the `devz check` commands, checking browser purity, running the tools with `bun run` |
-| [The `devz codemod` commands](./tooling/codemods) | Every codemod, with its flags |
+| [Lint and format](./tooling/lint) | `bun lint`, the presets, the house rules and their options, customising, `bun fmt`, the editor, troubleshooting |
+| [The `devz` command](./tooling/devz) | `devz clean`, the `devz check` commands, browser purity, running the tools with `bun run` |
+| [The `devz codemod` commands](./tooling/codemods) | Every codemod, what it needs and what to know before you run it |
 | [A browser or React frontend](./tooling/frontend) | The browser and React lint tiers |
-| [TypeScript configuration](./tooling/typescript) | `tsconfig.json` and the Bun `extends` trap |
-| [IDE integration](./tooling/ide) | VS Code and WebStorm |
+| [TypeScript configuration](./tooling/typescript) | The tsconfig presets and the Bun `extends` trap |
 
 ## Moved sections
 
@@ -130,5 +115,5 @@ See [Checking browser purity](./tooling/devz#checking-browser-purity).
 
 ## See Also
 
-- [Naming Conventions](./naming-conventions) - File and class naming
-- [Type Safety](./type-safety) - TypeScript best practices
+- [Naming Conventions](./naming-conventions): File and class naming
+- [Type Safety](./type-safety): TypeScript best practices

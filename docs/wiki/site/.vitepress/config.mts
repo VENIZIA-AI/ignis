@@ -531,13 +531,11 @@ const config = defineConfig({
                   link: '/best-practices/code-style-standards/tooling',
                   collapsed: true,
                   items: [
-                    { text: 'Lint', link: '/best-practices/code-style-standards/tooling/lint' },
-                    { text: 'Format', link: '/best-practices/code-style-standards/tooling/format' },
+                    { text: 'Lint and format', link: '/best-practices/code-style-standards/tooling/lint' },
                     { text: 'devz', link: '/best-practices/code-style-standards/tooling/devz' },
                     { text: 'Codemods', link: '/best-practices/code-style-standards/tooling/codemods' },
                     { text: 'Frontend', link: '/best-practices/code-style-standards/tooling/frontend' },
                     { text: 'TypeScript', link: '/best-practices/code-style-standards/tooling/typescript' },
-                    { text: 'IDE', link: '/best-practices/code-style-standards/tooling/ide' },
                   ],
                 },
                 {

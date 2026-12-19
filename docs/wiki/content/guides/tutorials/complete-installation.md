@@ -423,7 +423,7 @@ Run `bun run fmt` once after you edit `package.json`: the formatter sorts its ke
 
 > **Note:** Database scripts (`db:push`, `db:generate`, `db:migrate`) are added in the [CRUD Tutorial](./building-a-crud-api.md) when you set up Drizzle ORM.
 
-The scripts name the two config files, so a bare `bun lint` and `bun fmt` use them (without the scripts Bun would lint with its own defaults). Pass file paths to lint only those - see [Running lint and format](/best-practices/code-style-standards/tooling#running-lint-and-format).
+The scripts name the two config files, so a bare `bun lint` and `bun fmt` use them (without the scripts Bun would lint with its own defaults). Pass file paths to lint only those - see [Running lint and format](/best-practices/code-style-standards/tooling/lint#running-lint-and-format).
 
 `devz clean` removes `dist` and the tool caches. The compile logic lives in `.configs/builders/compile.ts`, beside the other build settings, so the app root keeps only `.configs/`, `src/`, `package.json`, `tsconfig.json` and `.env.example`:
 
