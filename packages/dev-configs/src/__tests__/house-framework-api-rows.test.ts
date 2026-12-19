@@ -5,7 +5,8 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
 import type { IFrameworkAPIPattern } from '../linters/house';
-import { houseConfigs, houseEslintPlugin, PreferFrameworkAPIRule } from '../linters/house';
+import { houseEslintPlugin, PreferFrameworkAPIRule } from '../linters/house';
+import { houseConfigs } from './support/flat-configs';
 
 const NAME = PreferFrameworkAPIRule.NAME;
 

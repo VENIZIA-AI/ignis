@@ -1,8 +1,7 @@
 import type { Rule } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { LintRule } from '../lint-rule';
-import type { ILintRule, TLintRuleEntry } from '../lint-types';
+import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
 
 /**
  * `@venizia/no-call-in-loop-head`. The head of a `for...of` or `for...in` names what it walks: `for (const item of items)`.
@@ -58,7 +57,7 @@ export class NoCallInLoopHeadRule {
     },
   });
 
-  static build(opts: { severity?: TRuleSeverity } = {}): TLintRuleEntry {
+  static build(opts: { severity?: TLintSeverity } = {}): TLintRuleEntry {
     const { severity = 'error' } = opts;
 
     return [severity];

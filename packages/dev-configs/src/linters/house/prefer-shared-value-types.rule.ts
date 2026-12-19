@@ -1,8 +1,7 @@
 import type { Rule } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { LintRule } from '../lint-rule';
-import type { ILintRule, TLintRuleEntry } from '../lint-types';
+import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
 
 /**
  * `@venizia/prefer-shared-value-types`. A hand-written union that the framework already names uses the name
@@ -112,7 +111,7 @@ export class PreferSharedValueTypesRule {
     },
   });
 
-  static build(opts: { severity?: TRuleSeverity } = {}): TLintRuleEntry {
+  static build(opts: { severity?: TLintSeverity } = {}): TLintRuleEntry {
     return [opts.severity ?? 'error'];
   }
 }

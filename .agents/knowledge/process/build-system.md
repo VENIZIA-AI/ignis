@@ -68,8 +68,7 @@ tags: [process, build]
    `node_modules/.bin`, so a recipe never depends on `PATH`. `clean` removes `dist`,
    `*.tsbuildinfo` and `.configs/builders/*.tsbuildinfo`. A package that must skip paths in `lint`/`lint-fix`
    (generated files, bundles) sets `LINT_IGNORE := src/generated.ts dev-dist/**` before the include:
-   `--ignore-pattern` for oxlint and ESLint, `--ignore-pattern` for `bun fmt` too, all resolved from the package root
-   (`ignorePatterns` inside `.configs/` would resolve against `.configs/` and match nothing). No package ships its
+   `--ignore-pattern` for `bun lint` and for `bun fmt`, resolved from the package root (a package may also list paths in `ignorePatterns` of its `lint.toml`). No package ships its
    tests in `dist` - they stay sources under `src/__tests__/` that `bun test` runs directly. A
    package that emits them into `dist` makes a bare `bun test` execute every test once per copy -
    `inversion` reported 111 for 37 tests until its `.configs/builders/tsconfig.build.json` excluded them.
@@ -102,22 +101,16 @@ tags: [process, build]
    the exact read the gate exists to catch.
 10. `make lint` / `make lint-all` (packages only vs. packages + scripts + `lint-files` for the root package.json, `.github`, `.agents`, `.configs`, the preset templates and the examples + `lint-wiki`) do not build
     anything - run them after a build, not instead of one. `make lint-<package>` takes the directory
-    name (`lint-kernel`): it `cd`s into the package and runs its own `node_modules/.bin/oxlint`,
-    `eslint` and `bun fmt --no-script --check` (oxlint and ESLint take `-c .configs/<tool>.config.mts`; `bun fmt` reads the root `bunfig.toml` `[fmt]`). `make lint-fix` and
+    name (`lint-kernel`): it `cd`s into the package and runs `bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0 .` and then `bun fmt --no-script --check` with the root `.configs/formatters/fmt.toml` (`BUN_LINT` and `BUN_FMT` in `make/project.mk`; the two file names are in `make/lint-names.mk`). A warning fails the gate. `make lint-fix` and
     `make lint-fix-<package>` do the same with fixes. `make lint-wiki` lints `docs/wiki/scripts` and
     format-checks the wiki. Packages carry no lint scripts in `package.json`; apps (the
     examples and the VULCAN preset) carry the app script standard in step 13. make does not drive the
-    examples; each one runs its own `bun run lint`, `bun run typecheck` and `bun test` from its folder. Each project lists
-    `eslint`, `oxlint` and `oxlint-tsgolint` in its own `devDependencies` (`catalog:`);
-    the root declares `@venizia/dev-configs` for `scripts/`, and `@venizia/vulcan` for the
+    examples; each one runs its own `bun run lint`, `bun run typecheck` and `bun test` from its folder. No project lists `eslint`, `oxlint` or `oxlint-tsgolint`: `bun lint` carries them. The root declares `@venizia/dev-configs` for `scripts/`, and `@venizia/vulcan` for the
     knowledge, atlas and agent tooling. Versions are pinned in
-    the root `workspaces.catalog`. Type-aware oxlint on `packages/kernel` (253 files) took about
-    0.8s against 8.16s for ESLint.
-    `--report-unused-disable-directives` is not used: oxlint does not run the naming rule, so it
-    would flag every naming-convention disable comment as unused.
+    the root `workspaces.catalog`. Unused disable directives are not reported.
 11. Repository scripts under `scripts/` are TypeScript run by Bun with no build; `scripts/tsconfig.json`
     (bun types, bundler resolution, `noEmit`) is what the editor and `make lint-scripts` check - that
-    target runs oxlint, `bun fmt` and `tsc -p scripts/tsconfig.json` and is part of `make lint-all`.
+    target runs `bun fmt --check` and `bun check -p scripts/tsconfig.json` and is part of `make lint-all`.
     `make test-scripts` runs their unit tests (the `__tests__` directories under each `scripts/<group>/`, positive and negative case per gate).
 12. `make clean-install` packs every package and installs each one alone into an empty project
     under the system `tmpdir()` (the one gate that does not use the repository's `.agents/local/tmp`), with its required peers plus the peers `scripts/checks/clean-install/manifest.ts`
@@ -141,7 +134,7 @@ tags: [process, build]
     src/index.ts`, or the Vite dev server), `compile` is `bun scripts/compile.ts` for a backend example (the app preset runs
     `bun .configs/builders/compile.ts`; the two frontend examples keep `sh scripts/compile.sh`),
     `typecheck` is
-    `bun check`, `lint` and `lint:fix` are `devz lint [--fix]`, `test` is `bun test` and `clean`
+    `bun check`, `lint` and `lint:fix` are `bun --config=.configs/linters/lint.toml lint --no-script [--fix]`, `fmt` is `bun --config=.configs/formatters/fmt.toml fmt --no-script` (a script, so a bare `bun lint` and `bun fmt` use the project's files), `test` is `bun test` and `clean`
     is `sh scripts/clean.sh`. There is no `dev`, `start`, `build`, `rebuild`, `preview`, `server:prod` or
     `compile:linux`; domain extras (`migrate:dev`, `seed:authz`, `generate`) stay beside them. The other
     logic lives in `scripts/*.sh` (POSIX `sh`, `set -eu`, run with `sh`). A backend `compile` runs
@@ -154,10 +147,10 @@ tags: [process, build]
     (TS1309). `make preset-smoke` runs typecheck, lint, test and compile on a generated app, checks
     the stamp is inside `dist/bin`, calls `/api/hello` on the binary and checks `clean` removes `dist`.
 
-`make examples-check` type-checks every example (its `typecheck` script, `bun check`, which follows the project references of a solution `tsconfig.json`; `tsc --noEmit -p` on one checks nothing) and runs its `lint` script, against the built
+`make examples-check` type-checks every example (its `typecheck` script, `bun check`, which follows the project references of a solution `tsconfig.json`; `tsc --noEmit -p` on one checks nothing) and runs its `lint` script with `--max-warnings=0`, against the built
 packages and reports every failing example before it fails; CI runs it after `make build-all` and the workspace
 bin link. `make lint-all` only format-checks the examples, so a lint error or a type a package forgot to export
-breaks here first. An error fails the gate, and so does an oxlint warning; an ESLint warning (the type-cast rule) does not.
+breaks here first. An error fails the gate, and so does a warning (the type-cast rule).
 
 ## Related
 

@@ -1,8 +1,7 @@
 import type { Rule } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { LintRule } from '../lint-rule';
-import type { ILintRule, TLintRuleEntry } from '../lint-types';
+import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
 
 /** Utility types whose type argument is a set of keys, not an enumerable value: `Pick<T, 'a' | 'b'>`. */
 const KEY_SET_TYPES = new Set(['Pick', 'Omit', 'Extract', 'Exclude', 'Record']);
@@ -157,7 +156,7 @@ export class ConstClassValuesRule {
     },
   });
 
-  static build(opts: { severity?: TRuleSeverity; namePattern?: string } = {}): TLintRuleEntry {
+  static build(opts: { severity?: TLintSeverity; namePattern?: string } = {}): TLintRuleEntry {
     const { severity = 'error', namePattern } = opts;
 
     return namePattern === undefined ? [severity] : [severity, { namePattern }];

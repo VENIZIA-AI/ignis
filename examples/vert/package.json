@@ -16,8 +16,9 @@
     "server:dev": "NODE_ENV=development bun --watch src/index.ts",
     "compile": "bun scripts/compile.ts",
     "typecheck": "bun check",
-    "lint": "bun run check:artifacts && devz lint",
-    "lint:fix": "devz lint --fix",
+    "lint": "bun run check:artifacts && bun --config=.configs/linters/lint.toml lint --no-script",
+    "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix",
+    "fmt": "bun --config=.configs/formatters/fmt.toml fmt --no-script",
     "test": "bun test --max-concurrency=6",
     "clean": "sh scripts/clean.sh",
     "migrate:dev": "NODE_ENV=development bun --bun drizzle-kit migrate --config=src/migration.ts",
@@ -46,9 +47,6 @@
     "@types/pg": "catalog:",
     "@venizia/dev-configs": "workspace:*",
     "drizzle-kit": "catalog:",
-    "eslint": "catalog:",
-    "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
     "typescript": "catalog:"
   },
   "engines": {

@@ -1,10 +1,9 @@
 import type { Rule, Scope, SourceCode } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
 import { AwaitSupport, STATEMENT_LISTS } from './await-support';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { PromiseChainSupport } from './promise-chain-support';
 import { LintRule } from '../lint-rule';
-import type { ILintRule } from '../lint-types';
+import type { ILintRule, TLintSeverity } from '../lint-types';
 
 /** The catch variable the fix writes when the handler has no parameter. */
 const CATCH_NAME = 'error';
@@ -419,7 +418,7 @@ export class NoAwaitPromiseChainRule {
     },
   });
 
-  static build(opts: { severity?: TRuleSeverity } = {}): TRuleSeverity {
+  static build(opts: { severity?: TLintSeverity } = {}): TLintSeverity {
     return opts.severity ?? 'error';
   }
 }

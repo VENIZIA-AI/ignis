@@ -1,8 +1,7 @@
 import type { Rule } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { LintRule } from '../lint-rule';
-import type { ILintRule } from '../lint-types';
+import type { ILintRule, TLintSeverity } from '../lint-types';
 
 /**
  * `@venizia/no-new-error`. An error is thrown through `getError({ message })` (or an `ApplicationError`),
@@ -52,7 +51,7 @@ export class NoNewErrorRule {
     },
   });
 
-  static build(opts: { severity?: TRuleSeverity } = {}): TRuleSeverity {
+  static build(opts: { severity?: TLintSeverity } = {}): TLintSeverity {
     return opts.severity ?? 'error';
   }
 }

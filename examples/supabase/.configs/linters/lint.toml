@@ -1,0 +1,8 @@
+# The lint settings of this project, read by `bun lint` through `--config` (the `lint` script in package.json).
+# `config` and the paths below are relative to the project folder; `plugins` is relative to this folder.
+[lint]
+config = "node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts"
+ignorePatterns = ["**/*.d.ts"]
+
+[lint.rules]
+"typescript/no-deprecated" = "error"

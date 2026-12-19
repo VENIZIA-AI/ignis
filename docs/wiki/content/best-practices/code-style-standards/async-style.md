@@ -164,16 +164,15 @@ useEffect(() => {
 
 ## Turning the rules on
 
-The rules are in `houseConfigs`, so one array turns them on:
+The rules are in the base preset, so pointing `lint.toml` at it turns them on:
 
-```javascript
-// .configs/lints/eslint.config.mjs
-import { houseConfigs } from '@venizia/dev-configs/linters';
-
-export default houseConfigs;
+```toml
+# .configs/linters/lint.toml
+[lint]
+config = "node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts"
 ```
 
-A project that adds its own entries spreads the array: `[...houseConfigs, { ... }]`. A React project uses `reactHouseConfigs` the same way: it carries the six async rules and the two hook rules (`@venizia/no-async-hook-callback`, `@venizia/effect-cleanup-consistency`).
+A React project points `config` at `linters/react/oxlint.config.ts` instead: it carries the six async rules and the two hook rules (`@venizia/no-async-hook-callback`, `@venizia/effect-cleanup-consistency`).
 
 To fix an existing codebase, run the codemod. It applies the safe fixes of `no-inline-await`, `no-return-await`, `no-await-new-chain` and `no-await-promise-chain`, and lists the rest with file, line and rule, including every silent catch, which it never fixes:
 
@@ -182,4 +181,4 @@ bun run devz codemod async-style packages/my-package          # dry run
 bun run devz codemod async-style packages/my-package --write  # commit your work first; --write needs a path, or --all for the whole tree
 ```
 
-The ESLint setup these rules extend is in [Tooling](./tooling).
+The lint setup these rules extend is in [Tooling](./tooling). The codemod needs `eslint` and `typescript-eslint`: `bun add -d eslint typescript-eslint`.

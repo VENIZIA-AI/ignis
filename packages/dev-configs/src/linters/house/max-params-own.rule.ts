@@ -1,8 +1,7 @@
 import type { Rule } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { LintRule } from '../lint-rule';
-import type { ILintRule, TLintRuleEntry } from '../lint-types';
+import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
 
 const HOOK_NAME = /^use[A-Z]/;
 
@@ -180,7 +179,7 @@ export class MaxParamsOwnRule {
   static build(
     opts: {
       /** @default 'error' */
-      severity?: TRuleSeverity;
+      severity?: TLintSeverity;
       /** @default 5 */
       max?: number;
     } = {},

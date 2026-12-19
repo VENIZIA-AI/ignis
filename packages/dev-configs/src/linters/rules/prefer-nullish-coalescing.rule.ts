@@ -1,5 +1,4 @@
-import type { TLintRuleEntry } from '../lint-types';
-import type { TRuleSeverity } from './common';
+import type { TLintRuleEntry, TLintSeverity } from '../lint-types';
 
 /** `typescript/prefer-nullish-coalescing`, type-aware. Options are oxlint's, passed through. */
 export class PreferNullishCoalescingRule {
@@ -7,7 +6,7 @@ export class PreferNullishCoalescingRule {
 
   static build(
     opts: {
-      severity?: TRuleSeverity;
+      severity?: TLintSeverity;
       ignoreConditionalTests?: boolean;
       ignoreMixedLogicalExpressions?: boolean;
       ignoreTernaryTests?: boolean;

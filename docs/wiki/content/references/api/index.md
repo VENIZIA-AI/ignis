@@ -12,8 +12,8 @@ description: Every export of every package entry, from the built declarations (g
 | [`@venizia/dev-configs`](/references/api/venizia-dev-configs) | 0 | 0 |
 | [`@venizia/dev-configs/checks`](/references/api/venizia-dev-configs-checks) | 43 | 43 |
 | [`@venizia/dev-configs/compilers`](/references/api/venizia-dev-configs-compilers) | 1 | 1 |
-| [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters) | 50 | 50 |
-| [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint) | 30 | 30 |
+| [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters) | 62 | 62 |
+| [`@venizia/dev-configs/linters/house-plugin`](/references/api/venizia-dev-configs-linters-house-plugin) | 1 | 1 |
 | [`@venizia/dev-configs/testing`](/references/api/venizia-dev-configs-testing) | 5 | 5 |
 | [`@venizia/ignis`](/references/api/venizia-ignis) | 122 | 122 |
 | [`@venizia/ignis-boot`](/references/api/venizia-ignis-boot) | 0 | 0 |

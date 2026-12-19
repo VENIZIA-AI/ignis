@@ -98,7 +98,7 @@ Next: the [5-minute quickstart](https://ignis.venizia.ai/guides/get-started/5-mi
 | [`@venizia/ignis-helpers`](packages/helpers/) | Logger, Redis, queues, storage, crypto, network, IDs, secrets, time zones |
 | [`@venizia/ignis-boot`](packages/boot/) | Build-time tools: the artifact index and the build stamp |
 | [`@venizia/ignis-worker`](packages/core-worker/) | Runs an IGNIS application inside a browser Worker, with no server |
-| [`@venizia/dev-configs`](packages/dev-configs/) | Shared oxlint, ESLint and TypeScript presets, and the `devz` CLI |
+| [`@venizia/dev-configs`](packages/dev-configs/) | Shared lint presets for `bun lint`, TypeScript presets, and the `devz` CLI |
 
 The documentation site lives in [`docs/wiki`](docs/wiki/) and is not published to npm. Runnable
 projects are in [`examples/`](examples/).

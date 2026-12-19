@@ -16,7 +16,8 @@ import { NoReturnAwaitRule } from './no-return-await.rule';
 import { NoShadowFrameworkTypeRule } from './no-shadow-framework-type.rule';
 import { NoSilentCatchRule } from './no-silent-catch.rule';
 import { NoTypedRequestJSONRule } from './no-typed-request-json.rule';
-import { NoUnbracedCaseRule } from './no-unbraced-case.rule';
+import { LinesBetweenClassMembersRule } from './lines-between-class-members.rule';
+import { PaddingLineBetweenStatementsRule } from './padding-line-between-statements.rule';
 import { NoUnitSuffixedQuantityRule } from './no-unit-suffixed-quantity.rule';
 import { PreferFrameworkAPIRule } from './prefer-framework-api.rule';
 import { PreferHTTPMethodRule } from './prefer-http-method.rule';
@@ -29,7 +30,7 @@ import { StaticExecutionReasonRule } from './static-execution-reason.rule';
 import { TypedRouteContextRule } from './typed-route-context.rule';
 import { ZodSchemaConventionRule } from './zod-schema-convention.rule';
 
-/** The ESLint plugin that carries the house rules oxlint cannot express, registered as `@venizia`. */
+/** The plugin of the house rules, registered as `@venizia`: the rules oxlint has no native twin for. */
 export const houseEslintPlugin: ILintPlugin = {
   meta: { name: `${HOUSE_PLUGIN_NAMESPACE}/eslint-plugin` },
   rules: {
@@ -49,8 +50,9 @@ export const houseEslintPlugin: ILintPlugin = {
     'no-shadow-framework-type': NoShadowFrameworkTypeRule.RULE,
     'no-silent-catch': NoSilentCatchRule.RULE,
     'no-typed-request-json': NoTypedRequestJSONRule.RULE,
-    'no-unbraced-case': NoUnbracedCaseRule.RULE,
     'no-unit-suffixed-quantity': NoUnitSuffixedQuantityRule.RULE,
+    'lines-between-class-members': LinesBetweenClassMembersRule.RULE,
+    'padding-line-between-statements': PaddingLineBetweenStatementsRule.RULE,
     'prefer-framework-api': PreferFrameworkAPIRule.RULE,
     'prefer-http-method': PreferHTTPMethodRule.RULE,
     'prefer-promise-all': PreferPromiseAllRule.RULE,

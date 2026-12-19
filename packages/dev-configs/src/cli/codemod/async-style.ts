@@ -76,14 +76,25 @@ export interface IAsyncStyleResult {
 
 /** Runs the async-style rules, and only those, over source text with ESLint's own fixer loop. */
 export class AsyncStyle {
-  /** The `Linter` config: the TypeScript parser and the rules of `asyncRuleConfigs`, at error. */
+  /** The `Linter` config: the TypeScript parser and the async style rules that fix, at error. */
   static async createConfig(): Promise<Linter.Config[]> {
-    const [{ default: tseslint }, { asyncRuleConfigs }, { PreferPromiseAllRule }] =
-      await Promise.all([
-        import('typescript-eslint'),
-        import('../../linters/house/async-rules.js'),
-        import('../../linters/house/prefer-promise-all.rule.js'),
-      ]);
+    const [
+      { default: tseslint },
+      { houseEslintPlugin },
+      { NoInlineAwaitRule },
+      { NoReturnAwaitRule },
+      { NoAwaitNewChainRule },
+      { NoAwaitPromiseChainRule },
+      { NoSilentCatchRule },
+    ] = await Promise.all([
+      import('typescript-eslint'),
+      import('../../linters/house/plugin.js'),
+      import('../../linters/house/no-inline-await.rule.js'),
+      import('../../linters/house/no-return-await.rule.js'),
+      import('../../linters/house/no-await-new-chain.rule.js'),
+      import('../../linters/house/no-await-promise-chain.rule.js'),
+      import('../../linters/house/no-silent-catch.rule.js'),
+    ]);
 
     return [
       {
@@ -92,12 +103,14 @@ export class AsyncStyle {
         // Only the async-style rules run here, so a `// eslint-disable-next-line` for any other rule looks unused and
         // ESLint's fixer would delete it. A codemod never touches a directive.
         linterOptions: { reportUnusedDisableDirectives: 'off' },
-      },
-      ...asyncRuleConfigs,
-      // This one reports and never fixes, so the codemod has nothing to do with it.
-      {
-        files: ['**/*.{ts,tsx,mts,cts}'],
-        rules: { [PreferPromiseAllRule.NAME]: 'off' },
+        plugins: { '@venizia': houseEslintPlugin },
+        rules: {
+          [NoInlineAwaitRule.NAME]: NoInlineAwaitRule.build(),
+          [NoReturnAwaitRule.NAME]: NoReturnAwaitRule.build(),
+          [NoAwaitNewChainRule.NAME]: NoAwaitNewChainRule.build(),
+          [NoAwaitPromiseChainRule.NAME]: NoAwaitPromiseChainRule.build(),
+          [NoSilentCatchRule.NAME]: NoSilentCatchRule.build(),
+        },
       },
     ];
   }
@@ -305,10 +318,13 @@ export class AsyncStyleCommand {
     let linter: Linter;
 
     try {
+      await import('typescript-eslint');
       const { Linter: EslintLinter } = await import('eslint');
       linter = new EslintLinter({ cwd: root });
     } catch {
-      CLIOutput.error('devz codemod: the "eslint" package is required to run the lint fixers');
+      CLIOutput.error(
+        'devz codemod: the "eslint" and "typescript-eslint" packages are required to run the lint fixers: bun add -d eslint typescript-eslint',
+      );
 
       return 1;
     }

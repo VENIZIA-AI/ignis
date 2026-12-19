@@ -1,9 +1,8 @@
 import type { Rule } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { ImportSupport } from './import-support';
 import { LintRule } from '../lint-rule';
-import type { ILintRule, TLintRuleEntry } from '../lint-types';
+import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
 
 /**
  * `@venizia/prefer-tnullable`. `X | null | undefined` is `TNullable<X>`, the framework's own name for it
@@ -11,7 +10,7 @@ import type { ILintRule, TLintRuleEntry } from '../lint-types';
  * something different.
  *
  * The fix rewrites the union and adds the import. `source` is where `TNullable` comes from (default the helpers
- * `common` entry); `null` turns the import, and so the fix, off for a project that has no such package.
+ * `common` entry); `null` (or `false`, the spelling a `lint.toml` has) turns the import, and so the fix, off for a project that has no such package.
  */
 export class PreferTNullableRule {
   static readonly NAME = `${HOUSE_PLUGIN_NAMESPACE}/prefer-tnullable`;
@@ -49,7 +48,7 @@ export class PreferTNullableRule {
       schema: [
         {
           type: 'object',
-          properties: { source: { type: ['string', 'null'] } },
+          properties: { source: { anyOf: [{ type: ['string', 'null'] }, { enum: [false] }] } },
           additionalProperties: false,
         },
       ],
@@ -62,7 +61,7 @@ export class PreferTNullableRule {
       const options: unknown = context.options[0];
       const configured = AstNode.readField({ node: options, key: 'source' });
       const source =
-        configured === null
+        configured === null || configured === false
           ? undefined
           : typeof configured === 'string'
             ? configured
@@ -154,7 +153,9 @@ export class PreferTNullableRule {
     },
   });
 
-  static build(opts: { severity?: TRuleSeverity; source?: string | null } = {}): TLintRuleEntry {
+  static build(
+    opts: { severity?: TLintSeverity; source?: string | null | false } = {},
+  ): TLintRuleEntry {
     const { severity = 'error', source } = opts;
 
     return source === undefined ? [severity] : [severity, { source }];

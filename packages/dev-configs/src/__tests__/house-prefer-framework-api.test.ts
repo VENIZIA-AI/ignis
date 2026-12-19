@@ -4,13 +4,8 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
-import {
-  BrowserAPIPatterns,
-  houseConfigs,
-  houseEslintPlugin,
-  PreferFrameworkAPIRule,
-  reactHouseConfigs,
-} from '../linters/house';
+import { BrowserAPIPatterns, houseEslintPlugin, PreferFrameworkAPIRule } from '../linters/house';
+import { houseConfigs, reactHouseConfigs } from './support/flat-configs';
 
 const NAME = PreferFrameworkAPIRule.NAME;
 

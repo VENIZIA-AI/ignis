@@ -1,0 +1,15 @@
+# The lint settings of this package, read by `bun lint` through `--config` (make/lint-names.mk).
+# `config` and the paths below are relative to the package folder; `plugins` is relative to this folder.
+[lint]
+config = "node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts"
+ignorePatterns = ["**/*.d.ts"]
+
+[lint.rules]
+"typescript/no-deprecated" = "error"
+
+# The files whose job is writing to the console: the logger itself.
+[[lint.overrides]]
+files = ["**/src/common/quiet-logger.ts"]
+
+[lint.overrides.rules]
+"no-console" = "off"

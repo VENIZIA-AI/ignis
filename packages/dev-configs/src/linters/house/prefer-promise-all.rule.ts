@@ -1,9 +1,8 @@
 import type { Rule } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
 import { AwaitSupport } from './await-support';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { LintRule } from '../lint-rule';
-import type { ILintRule } from '../lint-types';
+import type { ILintRule, TLintSeverity } from '../lint-types';
 
 /** Names that stand for one transaction or connection, where two calls must not overlap. */
 const SHARED_RECEIVER = /^(tx|trx|transaction|conn|connection)$/i;
@@ -182,7 +181,7 @@ export class PreferPromiseAllRule {
     });
   }
 
-  static build(opts: { severity?: TRuleSeverity } = {}): TRuleSeverity {
+  static build(opts: { severity?: TLintSeverity } = {}): TLintSeverity {
     return opts.severity ?? 'error';
   }
 }

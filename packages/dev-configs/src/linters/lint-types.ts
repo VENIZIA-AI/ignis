@@ -25,7 +25,7 @@ export interface ILintPlugin {
 export type TLintJsPlugin = string | { name: string; specifier: string };
 
 /** Rules for the files that match one of the globs. A glob matches from the folder of the config file, so start it with a double star and a slash. */
-export interface IOxlintOverride {
+export interface ILintOverride {
   files: string[];
   rules?: Record<string, TLintRuleEntry>;
   plugins?: string[];
@@ -33,7 +33,7 @@ export interface IOxlintOverride {
 }
 
 /** The part of an oxlint config the presets read and write. bun lint and oxlint accept it as it is. */
-export interface IOxlintConfig {
+export interface ILintConfig {
   plugins?: string[];
   jsPlugins?: TLintJsPlugin[];
   categories?: Record<string, 'off' | 'warn' | 'error'>;
@@ -41,5 +41,5 @@ export interface IOxlintConfig {
   env?: Record<string, boolean>;
   ignorePatterns?: string[];
   rules?: Record<string, TLintRuleEntry>;
-  overrides?: IOxlintOverride[];
+  overrides?: ILintOverride[];
 }

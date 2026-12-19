@@ -23,7 +23,7 @@ generated:
 | `make boot` | `helpers` | Rebuild one package, after its dependencies. |
 | `make build` | `build-all` | Rebuilds all packages (alias for 'build-all'). |
 | `make build-all` | `core core-worker boot docs wiki-links-check wiki-anchors-check api-check api-undocumented` | Rebuilds all packages in order, then the wiki and its checks. |
-| `make build-checks` | - | Gate: the built output - self-contained sourcemaps, the oxlint subpath loads no ESLint, every value typed in an entry exists at runtime. Needs a build. |
+| `make build-checks` | - | Gate: the built output - self-contained sourcemaps, the lint entries load no ESLint, every value typed in an entry exists at runtime. Needs a build. |
 | `make catalog-check` | - | Gate: every catalogued dep is referenced as "catalog:", none drifted. |
 | `make changelog-check` | - | Gate: every Breaking Change changelog entry since the cutover carries a valid migration block. |
 | `make clean` | - | Clean build artifacts from all packages. |
@@ -58,29 +58,29 @@ generated:
 | `make kernel` | `helpers filter` | Rebuild one package, after its dependencies. |
 | `make lint` | `lint-packages` | lint-<pkg> for every package. |
 | `make lint-all` | `lint-packages lint-scripts lint-files lint-wiki changelog-check` | lint-packages, lint-scripts, lint-files (package.json, .github, .agents, .configs, presets, examples), lint-wiki and changelog-check. |
-| `make lint-boot` | - | oxlint + ESLint (naming-convention) + bun fmt check of one package. |
-| `make lint-connectors` | - | oxlint + ESLint (naming-convention) + bun fmt check of one package. |
-| `make lint-core` | `lint-core-server` | oxlint + ESLint (naming-convention) + bun fmt check of one package. |
-| `make lint-core-server` | - | oxlint + ESLint (naming-convention) + bun fmt check of one package. |
-| `make lint-core-worker` | - | oxlint + ESLint (naming-convention) + bun fmt check of one package. |
-| `make lint-dev-configs` | - | oxlint + ESLint (naming-convention) + bun fmt check of one package. |
+| `make lint-boot` | - | bun lint (type-aware, no warning allowed) + bun fmt check of one package. |
+| `make lint-connectors` | - | bun lint (type-aware, no warning allowed) + bun fmt check of one package. |
+| `make lint-core` | `lint-core-server` | bun lint (type-aware, no warning allowed) + bun fmt check of one package. |
+| `make lint-core-server` | - | bun lint (type-aware, no warning allowed) + bun fmt check of one package. |
+| `make lint-core-worker` | - | bun lint (type-aware, no warning allowed) + bun fmt check of one package. |
+| `make lint-dev-configs` | - | bun lint (type-aware, no warning allowed) + bun fmt check of one package. |
 | `make lint-files` | - | Format check / write of package.json, .github, .agents, .configs, presets and examples. |
-| `make lint-filter` | - | oxlint + ESLint (naming-convention) + bun fmt check of one package. |
+| `make lint-filter` | - | bun lint (type-aware, no warning allowed) + bun fmt check of one package. |
 | `make lint-fix` | `lint-fix-packages fmt-files fmt-scripts fmt-wiki` | Fix what lint-all checks: lint-fix-<pkg> for every package, fmt-files, fmt-scripts and fmt-wiki. |
-| `make lint-fix-boot` | - | Apply oxlint --fix, ESLint --fix and bun fmt to one package. |
-| `make lint-fix-connectors` | - | Apply oxlint --fix, ESLint --fix and bun fmt to one package. |
-| `make lint-fix-core` | `lint-fix-core-server` | Apply oxlint --fix, ESLint --fix and bun fmt to one package. |
-| `make lint-fix-core-server` | - | Apply oxlint --fix, ESLint --fix and bun fmt to one package. |
-| `make lint-fix-core-worker` | - | Apply oxlint --fix, ESLint --fix and bun fmt to one package. |
-| `make lint-fix-dev-configs` | - | Apply oxlint --fix, ESLint --fix and bun fmt to one package. |
-| `make lint-fix-filter` | - | Apply oxlint --fix, ESLint --fix and bun fmt to one package. |
-| `make lint-fix-helpers` | - | Apply oxlint --fix, ESLint --fix and bun fmt to one package. |
-| `make lint-fix-inversion` | - | Apply oxlint --fix, ESLint --fix and bun fmt to one package. |
-| `make lint-fix-kernel` | - | Apply oxlint --fix, ESLint --fix and bun fmt to one package. |
+| `make lint-fix-boot` | - | Apply bun lint --fix and bun fmt to one package. |
+| `make lint-fix-connectors` | - | Apply bun lint --fix and bun fmt to one package. |
+| `make lint-fix-core` | `lint-fix-core-server` | Apply bun lint --fix and bun fmt to one package. |
+| `make lint-fix-core-server` | - | Apply bun lint --fix and bun fmt to one package. |
+| `make lint-fix-core-worker` | - | Apply bun lint --fix and bun fmt to one package. |
+| `make lint-fix-dev-configs` | - | Apply bun lint --fix and bun fmt to one package. |
+| `make lint-fix-filter` | - | Apply bun lint --fix and bun fmt to one package. |
+| `make lint-fix-helpers` | - | Apply bun lint --fix and bun fmt to one package. |
+| `make lint-fix-inversion` | - | Apply bun lint --fix and bun fmt to one package. |
+| `make lint-fix-kernel` | - | Apply bun lint --fix and bun fmt to one package. |
 | `make lint-fix-packages` | `lint-fix-dev-configs lint-fix-inversion lint-fix-filter lint-fix-helpers lint-fix-boot lint-fix-kernel lint-fix-connectors lint-fix-core-worker lint-fix-core-server` | - |
-| `make lint-helpers` | - | oxlint + ESLint (naming-convention) + bun fmt check of one package. |
-| `make lint-inversion` | - | oxlint + ESLint (naming-convention) + bun fmt check of one package. |
-| `make lint-kernel` | - | oxlint + ESLint (naming-convention) + bun fmt check of one package. |
+| `make lint-helpers` | - | bun lint (type-aware, no warning allowed) + bun fmt check of one package. |
+| `make lint-inversion` | - | bun lint (type-aware, no warning allowed) + bun fmt check of one package. |
+| `make lint-kernel` | - | bun lint (type-aware, no warning allowed) + bun fmt check of one package. |
 | `make lint-packages` | `lint-dev-configs lint-inversion lint-filter lint-helpers lint-boot lint-kernel lint-connectors lint-core-worker lint-core-server` | lint-<pkg> for every package. |
 | `make lint-scripts` | - | Format check + bun check type-check of scripts/ / format scripts/. |
 | `make lint-wiki` | - | Lint docs/wiki scripts and check its format / the same with --fix and write mode. |

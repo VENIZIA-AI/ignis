@@ -1,12 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
-import {
-  houseConfigs,
-  houseEslintPlugin,
-  reactHouseConfigs,
-  TypedRouteContextRule,
-} from '../linters/house';
+import { houseEslintPlugin, TypedRouteContextRule } from '../linters/house';
+import { houseConfigs, reactHouseConfigs } from './support/flat-configs';
 
 const NAME = TypedRouteContextRule.NAME;
 

@@ -1,8 +1,7 @@
 import type { Rule } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { LintRule } from '../lint-rule';
-import type { ILintRule } from '../lint-types';
+import type { ILintRule, TLintSeverity } from '../lint-types';
 
 /**
  * `@venizia/no-typed-request-json`. `req.json<T>()` types a body nobody checked: the type argument asserts a shape
@@ -61,7 +60,7 @@ export class NoTypedRequestJSONRule {
     },
   });
 
-  static build(opts: { severity?: TRuleSeverity } = {}): TRuleSeverity {
+  static build(opts: { severity?: TLintSeverity } = {}): TLintSeverity {
     return opts.severity ?? 'error';
   }
 }

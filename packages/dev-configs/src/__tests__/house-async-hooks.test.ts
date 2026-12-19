@@ -1,11 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { Linter } from 'eslint';
-import {
-  EffectCleanupConsistencyRule,
-  NoAsyncHookCallbackRule,
-  houseConfigs,
-  reactHouseConfigs,
-} from '../linters/house';
+import { EffectCleanupConsistencyRule, NoAsyncHookCallbackRule } from '../linters/house';
+import { houseConfigs, reactHouseConfigs } from './support/flat-configs';
 
 /** Runs the React house configs on `code`, and returns the findings of `ruleId`. */
 const findings = (opts: { code: string; ruleId: string; filename?: string }) => {

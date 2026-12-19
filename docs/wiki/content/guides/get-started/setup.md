@@ -9,7 +9,7 @@ covers macOS, Linux, and Windows through WSL2.
 |------|---------|----------|-----|
 | **Bun** | >= 1.5 | Yes | Installs packages and runs every build; IGNIS never uses npm, yarn, or pnpm |
 | **PostgreSQL** | Any supported version | For the CRUD tutorial | A server database. PGlite and SQLite run in-process and need no install |
-| **VS Code** | Latest | Optional | Best editor support, through the Oxc and ESLint extensions |
+| **VS Code** | Latest | Optional | Best editor support, through the Oxc extension |
 
 > IGNIS runs on Bun >= 1.5 only. `ServerApplication.start()` throws on any other runtime.
 
@@ -69,10 +69,9 @@ sudo -u postgres psql -c "CREATE DATABASE my_app_db;"
 
 ## Step 3: Configure Your Editor (Optional)
 
-Install the extensions that match IGNIS' oxlint and ESLint setup:
+Install the extension that shows the lint rules in the editor (optional: `bun lint` is the reference):
 
 ```bash
-code --install-extension dbaeumer.vscode-eslint
 code --install-extension oxc.oxc-vscode
 code --install-extension usernamehw.errorlens
 code --install-extension humao.rest-client
@@ -82,16 +81,12 @@ Create `.vscode/settings.json` in your project:
 
 ```json
 {
-  "oxc.configPath": ".configs/lints/oxlint.config.mts",
-  "oxc.typeAware": true,
-  "eslint.options": { "overrideConfigFile": ".configs/lints/eslint.config.mjs" },
-  "editor.codeActionsOnSave": {
-    "source.fixAll.eslint": "explicit"
-  }
+  "oxc.configPath": "node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts",
+  "oxc.typeAware": true
 }
 ```
 
-The tools do not look inside `.configs/` on their own, so the settings point at each file. The paths resolve against the folder VS Code opened: open the project folder itself.
+The extension reads an oxlint config file, not `.configs/linters/lint.toml`, so the setting points at the preset file; it does not show the rules your `lint.toml` adds. The path resolves against the folder VS Code opened: open the project folder itself.
 
 ## Verify Your Setup
 

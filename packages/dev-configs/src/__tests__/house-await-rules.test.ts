@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { Linter } from 'eslint';
-import { houseConfigs } from '../linters/house';
 import { PADDING_OFF } from './padding-off';
+import { houseConfigs } from './support/flat-configs';
 
 const CONFIGS = [...houseConfigs, PADDING_OFF];
 

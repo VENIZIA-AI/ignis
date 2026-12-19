@@ -101,9 +101,6 @@
     "@types/bun": "catalog:",
     "@venizia/dev-configs": "workspace:*",
     "casbin": "^5.51.1",
-    "eslint": "catalog:",
-    "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
     "typescript": "catalog:"
   },
   "peerDependencies": {

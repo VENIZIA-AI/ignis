@@ -45,12 +45,11 @@ tags: [conventions, gotchas, debugging]
 - [Only tsconfig.json stays at a project root](#only-tsconfigjson-stays-at-a-project-root)
 - [`#src` resolves in `dist` only through the marker file](#src-resolves-in-dist-only-through-the-marker-file)
 - [A stale .configs/builders/*.tsbuildinfo makes tsc emit nothing](#a-stale-configsbuilderstsbuildinfo-makes-tsc-emit-nothing)
-- [ignorePatterns in a .configs file resolve against .configs](#ignorepatterns-in-a-configs-file-resolve-against-configs)
-- [oxlint finds bugs ESLint missed](#oxlint-finds-bugs-eslint-missed)
+- [A config file named base.ts is read as ESLint and lints nothing](#a-config-file-named-basets-is-read-as-eslint-and-lints-nothing)
+- [A rule in [lint.rules] replaces the preset's entry and applies to tests](#a-rule-in-lintrules-replaces-the-presets-entry-and-applies-to-tests)
+- [A cast ends an optional chain](#a-cast-ends-an-optional-chain)
 - [bun fmt formats long unions in its default flavor unless flavor is oxfmt](#bun-fmt-formats-long-unions-in-its-default-flavor-unless-flavor-is-oxfmt)
 - [Makefile: a $(call) glob with a comma, and .PHONY pattern rules](#makefile-a-call-glob-with-a-comma-and-phony-pattern-rules)
-- [The ESLint config is .mjs: a TypeScript one needs jiti](#the-eslint-config-is-mjs-a-typescript-one-needs-jiti)
-- [oxlint exits 0 on warnings](#oxlint-exits-0-on-warnings)
 - [Related](#related)
 
 <!-- okf:generated:contents end -->
@@ -69,12 +68,11 @@ Traps worth knowing before you hit them yourself. Look for yours here first.
 - [Only `tsconfig.json` stays at a project root](#only-tsconfigjson-stays-at-a-project-root)
 - [`#src` resolves in `dist` only through the marker file](#src-resolves-in-dist-only-through-the-marker-file)
 - [A stale `.configs/builders/*.tsbuildinfo` makes `tsc` emit nothing](#a-stale-configstsbuildinfo-makes-tsc-emit-nothing)
-- [`ignorePatterns` in a `.configs/` file resolve against `.configs/`](#ignorepatterns-in-a-configs-file-resolve-against-configs)
-- [oxlint finds bugs ESLint missed](#oxlint-finds-bugs-eslint-missed)
+- [A config file named base.ts is read as ESLint and lints nothing](#a-config-file-named-basets-is-read-as-eslint-and-lints-nothing)
+- [A rule in [lint.rules] replaces the preset's entry and applies to tests](#a-rule-in-lintrules-replaces-the-presets-entry-and-applies-to-tests)
+- [A cast ends an optional chain](#a-cast-ends-an-optional-chain)
 - [bun fmt formats long unions in its default flavor unless flavor is oxfmt](#bun-fmt-formats-long-unions-in-its-default-flavor-unless-flavor-is-oxfmt)
 - [Makefile: a `$(call ...)` glob with a comma, and `.PHONY` pattern rules](#makefile-a-call-glob-with-a-comma-and-phony-pattern-rules)
-- [The ESLint config is `.mjs`: a TypeScript one needs `jiti`](#the-eslint-config-is-mjs-a-typescript-one-needs-jiti)
-- [oxlint exits 0 on warnings](#oxlint-exits-0-on-warnings)
 
 **Browser purity**
 
@@ -188,17 +186,17 @@ not close it either - the directive then resolves through node module resolution
 
 This reaches **any** consumer of those published types, not just `core-worker`.
 `examples/browser-bff` reproduces it from its own import graph. So the author-time defence in both is
-a `no-restricted-globals` and `no-restricted-imports` block in `.configs/lints/eslint.config.mjs`, with the builtin
+a `no-restricted-globals` and `no-restricted-imports` block in `.configs/linters/oxlint.config.ts`, with the builtin
 list derived from `node:module`'s `builtinModules` rather than hand-written. Scope the `files` glob to
 `{ts,tsx,mts,cts}`: a package that sets `jsx` can have a `.tsx` production file, and a `.ts`-only glob
 leaves it with no rule at all.
 
 `setImmediate` and `clearImmediate` are the accident case. They ride the same `@types/node` leak, so
-the editor offers them in autocomplete, ESLint is silent without the rule, and the bundle scan sees
+the editor offers them in autocomplete, the linter is silent without the rule, and the bundle scan sees
 nothing. In a browser Worker they are a `ReferenceError`.
 
 What no static rule reaches: computed member access (`globalThis['process']`), a variable import
-specifier, and an inline `eslint-disable`. `make purity` backstops the first two.
+specifier, and an inline `oxlint-disable` or `eslint-disable`. `make purity` backstops the first two.
 
 ## make purity derives its rows from `exports`, never from a hand-written list
 
@@ -415,7 +413,7 @@ restated the flags (2026-10-17).
 `bun src/index.ts` transpiles each file alone. A decorated member whose type is imported by value -
 `@provide` returning `IHealthCheckOptions`, a class-decorated constructor taking `IControllerOptions` -
 keeps that import alive for `design:*` metadata, and linking then fails with `Export named 'X' not
-found` against the dist. `import type { ... }` fixes it, and since issue #184 the base oxlint preset enforces
+found` against the dist. `import type { ... }` fixes it, and since issue #184 the base lint preset enforces
 it (`typescript/consistent-type-imports`, `fixStyle: inline-type-imports`), so a value import of a type fails lint. `tsc` output is unaffected (types are
 elided), so an application that builds first and runs `bun dist/index.js` never sees it - only a
 source-run probe does. The 2026-09-23 examples refresh removed the last value-imported
@@ -603,7 +601,7 @@ to keep a writable `createdAt`.
 
 Each project keeps every other tsconfig in `.configs/builders/`: the build program (`tsconfig.build.json`) and the projects a solution `tsconfig.json` references (`tsconfig.app.json`, `tsconfig.node.json`, `tsconfig.test.json`, with paths `../../`-relative). `bun check` follows the references like `tsc -b`.
 `tsconfig.json` stays at the root. Bun (legacy decorators and `emitDecoratorMetadata`), the editor's
-TS server and oxlint's type-aware pass (`oxlint-tsgolint`) only look for `tsconfig.json` at the root.
+TS server and the type-aware rules of `bun lint` only look for `tsconfig.json` at the root.
 
 Proven: with the tsconfig only in `.configs/`, Bun ran TC39 decorators and `Reflect.getMetadata`
 threw. See [Bun silently drops `@inject`](#bun-can-silently-drop-inject-when-tsconfig-extends-isnt-resolved).
@@ -623,22 +621,22 @@ Check: `grep -rn "from '@/" packages/*/dist` finds 0 and `cat packages/<pkg>/dis
 `make clean` removes `.configs/builders/*.tsbuildinfo` along with `dist` and `*.tsbuildinfo`. If a build is
 green and `dist` is empty, delete those files by hand.
 
-## ignorePatterns in a .configs file resolve against .configs
+## A config file named base.ts is read as ESLint and lints nothing
 
-The tools are run with `-c .configs/<tool>.config.mts`. An `ignorePatterns` entry inside that file is
-relative to `.configs/`, not the project, so it matches nothing. Do not rely on it.
+`bun lint` reads `oxlint.config.ts`, `oxlint.config.mts` and `.oxlintrc.json` as an oxlint config; every other name is an ESLint flat config, and a preset called `base.ts` ignored every file with no error. That is why each preset file is named `oxlint.config.ts`. A `config` path that does not exist exits 2 (no fallback), and a misspelled rule exits 2.
 
-`dist` and `node_modules` are skipped through `.gitignore`. For anything else, pass a CLI flag:
-`examples/vert` skips `scripts/` with `--ignore-pattern "scripts/**"` in its `lint` script.
+## A rule in [lint.rules] replaces the preset's entry and applies to tests
 
-## oxlint finds bugs ESLint missed
+In `lint.toml` a `[lint.rules]` line replaces the preset's whole entry for that rule: `"max-depth" = "warn"` drops the `3` and stops reporting depth 4, so repeat the options. It also wins over the preset's own test-file exemptions, so a project rule applies to `__tests__` too; add an `[[lint.overrides]]` row with `files = ["**/__tests__/**"]` and the rule `"off"` to exempt them (kernel does for `@venizia/no-shadow-framework-type`). `config`, `ignorePatterns` and override `files` are relative to the project folder; `plugins` is relative to the folder of the toml file; globs inside an `oxlint.config.ts` are relative to that file's folder and start with `**/`. Only `ignorePatterns` in `lint.toml` skips paths: the one inside a preset or `oxlint.config.ts` is not read, so `*.d.ts`, `build/` and `release/` are linted unless `.gitignore` names them or `lint.toml` lists them (the app preset and the examples carry `**/*.d.ts`).
+
+## A cast ends an optional chain
 
 oxlint caught four real `no-unsafe-optional-chaining` cases. `(x?.y as T).z` still throws when `x` is
 undefined, because the cast ends the optional chain. They were in the connectors tests and are fixed.
 
 ## bun fmt formats long unions in its default flavor unless flavor is oxfmt
 
-`bun fmt` picks its flavor from `package.json`: with `oxfmt` listed it formats like oxfmt, which puts a leading `|` on each line of a long union type; without it, in its default flavor, which does not. The `[fmt]` table of the root `bunfig.toml` therefore sets `flavor = "oxfmt"`; dropping the key changed 14 files. The oxfmt switch reformatted 16 files once.
+`bun fmt` picks its flavor from `package.json`: with `oxfmt` listed it formats like oxfmt, which puts a leading `|` on each line of a long union type; without it, in its default flavor, which does not. The `[fmt]` table of `fmt.toml` therefore sets `flavor = "oxfmt"`; dropping the key changed 14 files. The oxfmt switch reformatted 16 files once.
 `docs/wiki/site/.vitepress/config.mts` is excluded from formatting to keep its one-entry-per-line
 sidebar layout.
 
@@ -647,22 +645,6 @@ sidebar layout.
 - A `$(call ...)` argument containing `{ts,js}` splits on the comma. Put such a glob in a variable.
 - Make skips the implicit-rule search for `.PHONY` targets, so `lint-%` and `lint-fix-%` are static
   pattern rules (`$(LINT_PKG_TARGETS): lint-%:`), not plain `lint-%:` rules.
-
-## The ESLint config is .mjs: a TypeScript one needs jiti
-
-ESLint 10 loads a TypeScript config (`.ts`, `.mts`, `.cts`) only through `jiti`, and fails without it:
-"The 'jiti' library is required for loading TypeScript configuration files". A workspace can hide
-this - bun links `jiti` as ESLint's optional peer when another package already pulled it in - so the
-repository ran green while a clean install of the packed `@venizia/dev-configs` failed. To keep the
-dependency out, every `.configs/eslint.config.*` is `.mjs` (plain JavaScript, loaded natively). oxlint
-reads `.mts` configs on its own, so those stay `.mts`.
-
-## oxlint exits 0 on warnings
-
-oxlint returns success when it finds only warnings (`oxlintConfigs` has `no-useless-escape: 'warn'`),
-so a warning would pass a gate that B-02 says must fail. Every oxlint call in `make/project.mk`,
-`lint-wiki` and the example `lint` scripts passes `--deny-warnings`; one deliberate warning makes
-`make lint-kernel` exit 2.
 
 ## Related
 

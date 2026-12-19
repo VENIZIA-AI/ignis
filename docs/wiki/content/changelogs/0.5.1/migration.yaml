@@ -94,7 +94,7 @@ utilities-renamed-2:
   data: Nothing stored changes.
 
 plural-classes-renamed:
-  symbols: [OxlintConfigs, BaseOxlintConfig, BrowserOxlintConfigs, BrowserOxlintConfig, ReactOxlintConfigs, ReactOxlintConfig, BindingKeys, BindingKey, ArtifactBindingKeys, ArtifactBindingKey, OpenApiSchemas, OpenAPISchema, OpenApiResponses, OpenAPIResponse, ResponseExtras, ResponseExtra, FilterKeys, FilterKey, HttpBodies, HTTPBody, HttpHeaders, HTTPHeader, UrlSafetyRefusals, URLSafetyRefusal, PlatformaticKafkaPlugins, PlatformaticKafkaPlugin, CommitOutcomes, CommitOutcome, UniqueKeys, UniqueKey, RelationDeclarations, RelationDeclaration, AuthModelColumns, AuthModelColumn]
+  symbols: [OxlintConfigs, BaseLintConfig, BrowserOxlintConfigs, BrowserLintConfig, ReactOxlintConfigs, ReactLintConfig, BindingKeys, BindingKey, ArtifactBindingKeys, ArtifactBindingKey, OpenApiSchemas, OpenAPISchema, OpenApiResponses, OpenAPIResponse, ResponseExtras, ResponseExtra, FilterKeys, FilterKey, HttpBodies, HTTPBody, HttpHeaders, HTTPHeader, UrlSafetyRefusals, URLSafetyRefusal, PlatformaticKafkaPlugins, PlatformaticKafkaPlugin, CommitOutcomes, CommitOutcome, UniqueKeys, UniqueKey, RelationDeclarations, RelationDeclaration, AuthModelColumns, AuthModelColumn]
   upgrade:
     before: |-
       import { OxlintConfigs } from '@venizia/dev-configs';
@@ -103,14 +103,14 @@ plural-classes-renamed:
       const config = OxlintConfigs.create({ rules });
       const key = BindingKeys.build<Mailer>({ key: 'services.Mailer' });
     after: |-
-      import { BaseOxlintConfig } from '@venizia/dev-configs';
+      import { BaseLintConfig } from '@venizia/dev-configs';
       import { BindingKey, HTTPHeader } from '@venizia/ignis';
 
-      const config = BaseOxlintConfig.create({ rules });
+      const config = BaseLintConfig.create({ rules });
       const key = BindingKey.build<Mailer>({ key: 'services.Mailer' });
     steps:
       - "Run the codemod from the project root: bun node_modules/.bin/devz codemod class-renames --write --all. It renames each class at the import and every use, and the members OpenAPIResponse.htmlResponse, jsonResponse and errorResponses to html, json and errors, PlatformaticKafkaPlugin.buildRequirePlugin and buildWasmPlugin to buildRequire and buildWasm, and RelationDeclaration.toRelationConfigs to toConfigs. A lint config such as .configs/lints/oxlint.config.mts is a file like any other: the codemod renames OxlintConfigs there too."
-      - "A destructured read such as const { create } = OxlintConfigs is renamed at the class only: write const { create } = BaseOxlintConfig by hand."
+      - "A destructured read such as const { create } = OxlintConfigs is renamed at the class only: write const { create } = BaseLintConfig by hand. A config written for the 0.5.1 prereleases (BaseOxlintConfig, BrowserOxlintConfig, ReactOxlintConfig) is renamed to the same names. The import path of such a file still says @venizia/dev-configs/linters/oxlint, which bun lint removed: see linters-oxlint-subpath-removed."
   downgrade:
     steps:
       - "Pin the packages to 0.5.0, then run bun node_modules/.bin/devz codemod class-renames --write --all --reverse (it gives the plural class names and the old member names back)."
@@ -481,4 +481,139 @@ bun-1-5-required:
   downgrade:
     steps:
       - "Pin the packages to 0.5.0 and use Bun 1.4 or newer."
+  data: Nothing stored changes.
+bun-lint:
+  symbols: [BaseLintConfig, BrowserLintConfig, ReactLintConfig]
+  upgrade:
+    before: |-
+      // package.json
+      "scripts": { "lint": "devz lint", "lint:fix": "devz lint --fix" },
+      "devDependencies": { "eslint": "...", "oxlint": "...", "oxlint-tsgolint": "..." }
+
+      // .configs/lints/oxlint.config.mts
+      import { defineConfig } from 'oxlint';
+      import { oxlintConfigs } from '@venizia/dev-configs/linters/oxlint';
+      export default defineConfig({ ...oxlintConfigs, rules: { ...oxlintConfigs.rules, 'typescript/no-deprecated': 'error' } });
+
+      // .configs/lints/eslint.config.mjs
+      import { houseConfigs } from '@venizia/dev-configs/linters';
+      export default houseConfigs;
+
+      // bunfig.toml
+      [fmt]
+      printWidth = 100
+      singleQuote = true
+      arrowParens = "always"
+      flavor = "oxfmt"
+    after: |-
+      // package.json
+      "scripts": {
+        "lint": "bun --config=.configs/linters/lint.toml lint --no-script",
+        "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix",
+        "fmt": "bun --config=.configs/formatters/fmt.toml fmt --no-script"
+      },
+      "devDependencies": { "@venizia/dev-configs": "...", "typescript": "..." }
+
+      # .configs/linters/lint.toml
+      [lint]
+      config = "node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts"
+
+      [lint.rules]
+      "typescript/no-deprecated" = "error"
+
+      # .configs/formatters/fmt.toml
+      [fmt]
+      printWidth = 100
+      singleQuote = true
+      arrowParens = "always"
+      flavor = "oxfmt"
+
+      # bunfig.toml keeps only telemetry and [test]
+    steps:
+      - "Upgrade Bun to 1.5.0 or newer. bun lint and bun fmt are part of Bun; nothing else installs a linter."
+      - "In every project, create .configs/linters/lint.toml with a [lint] table whose config is the preset your old oxlint config used: node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts for oxlintConfigs or BaseOxlintConfig, .../browser/oxlint.config.ts for BrowserOxlintConfig, .../react/oxlint.config.ts for ReactOxlintConfig (with reactHouseConfigs). In a hoisted monorepo a package has no node_modules/@venizia of its own: write ../../node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts, one ../ per level. A config path that does not exist stops bun lint with exit 2."
+      - "Create .configs/formatters/fmt.toml holding the [fmt] table of your bunfig.toml, and delete that table from bunfig.toml. Keep telemetry and the [test] table in bunfig.toml: a bare bun test reads only ./bunfig.toml. A monorepo keeps one fmt.toml at its root: a package without its own file uses it by a relative path (../../.configs/formatters/fmt.toml), because a path that does not exist stops bun fmt with exit 2. An app made from the app preset ships its own fmt.toml, since it must work at any depth."
+      - "Rewrite the script lines with the codemod, from the repository root: bun node_modules/.bin/devz codemod lint-scripts (a dry run), then the same with --write --all. Per package.json it turns \"lint\": \"devz lint\" into bun --config=.configs/linters/lint.toml lint --no-script (anything before devz lint, such as bun run check:artifacts &&, stays), \"lint:fix\" into the same with --fix, and adds \"fmt\" when the package has none. The paths are relative to each package: its own lint.toml, and fmt.toml from the package or the nearest folder above it (../../.configs/formatters/fmt.toml). A package with no lint.toml, or with no fmt.toml anywhere above, is listed by name and its script is left alone: create the file (steps 2 and 3), then run it again. node_modules is skipped. --check exits 1 while work is left, for CI."
+      - "Move what you customised. A rule you changed in rules: { ... } goes under [lint.rules] as a toml line, with ALL its options repeated: a line replaces the preset's whole entry for that rule, so a bare severity drops the options (max-depth set to warn stops reporting depth 4). A per-folder change is a [[lint.overrides]] table with files and its own rules. A path you ignored (.configs/lints/.ignore, LintIgnore, the ignore option, --ignore-pattern) is ignorePatterns in lint.toml, and a path .configs/formatters/.ignore listed is ignorePatterns in fmt.toml; both are project paths with no **/ in front. A plugin of yours is plugins = [\"./your-plugin.mjs\"], relative to the folder of lint.toml, and it is added to the house plugin. A rule whose option is a list, or one built in code, goes in your own .configs/linters/oxlint.config.ts that exports BaseLintConfig.create({ jsPlugins, rules, overrides }), and config points at that file (keep the file name oxlint.config.ts: Bun reads any other name as an ESLint config and lints nothing)."
+      - "A rule you set applies to your test files too, over the preset's own test exemptions. To keep a rule off in tests, add an [[lint.overrides]] table with files = [\"**/__tests__/**\"] and the rule set to off."
+      - "Add ignorePatterns = [\"**/*.d.ts\"] to [lint] in lint.toml. The old tools skipped declaration files; bun lint does not read the ignorePatterns of a preset file, so without the line your .d.ts files (vite-env.d.ts, a generated schema.d.ts) are linted and the house rules report them. Bun skips what .gitignore names; add build/** and release/** to the list when .gitignore does not cover them."
+      - "Delete .configs/lints/ (oxlint.config.mts, eslint.config.mjs, .ignore) and .configs/formatters/.ignore. Remove the packages from every project that lists them: bun remove eslint oxlint oxlint-tsgolint (and @stylistic/eslint-plugin and jiti if only ESLint used them), and the entries from a root catalog. While package.json lists both eslint and oxlint, bun lint prints 'No config file found, and package.json depends on both eslint and oxlint' and still uses your config; the line goes away with them. Keep eslint and typescript-eslint only for devz codemod async-style and zod-schema-names: bun add -d eslint typescript-eslint."
+      - "Rename the disable comments of the two stylistic rules: @stylistic/padding-line-between-statements is @venizia/padding-line-between-statements and @stylistic/lines-between-class-members is @venizia/lines-between-class-members (a comment that names a rule that no longer exists suppresses nothing, and bun lint reports the line again). @venizia/no-unbraced-case is unicorn/switch-case-braces. eslint-disable and oxlint-disable comments for every other rule keep working, @typescript-eslint/naming-convention included."
+      - "Run CI and hooks as bun lint (add --max-warnings=0 to fail on a warning, as make lint does), bun fmt --check, and bun lint --staged in a pre-commit hook. Add --no-error-on-unmatched-pattern when a hook can pass only ignored files: without it bun lint exits 1 with 'No files found'. Put --config before the command: bun --config=<file> lint."
+      - "Read what bun lint does not cover: a semantic error such as a duplicate declaration is reported by the compiler, not by bun lint, and bun check reads only the files a tsconfig includes, so a .js or .mjs file outside one is checked by neither. react/display-name is on in the React preset: name the component first (const PanelView = ...; export const Panel = memo(PanelView);)."
+      - "In an editor, the Oxc extension reads an oxlint config file, not lint.toml: point oxc.configPath at the preset file, and trust bun lint where the two differ."
+  downgrade:
+    steps:
+      - "Pin @venizia/dev-configs to 0.5.0, add eslint, oxlint and oxlint-tsgolint back to every project, restore .configs/lints/ and the [fmt] table of bunfig.toml, and set the lint and lint:fix scripts to devz lint and devz lint --fix."
+  data: Nothing stored changes.
+devz-lint-removed:
+  symbols: [BaseLintConfig]
+  upgrade:
+    before: |-
+      "lint": "devz lint",
+      "lint:fix": "devz lint --fix"
+    after: |-
+      "lint": "bun --config=.configs/linters/lint.toml lint --no-script",
+      "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix",
+      "fmt": "bun --config=.configs/formatters/fmt.toml fmt --no-script"
+    steps:
+      - "Follow the steps of bun-lint: they rewrite the script lines of every package.json with one command."
+      - "A script, hook or workflow that calls devz lint on files calls bun lint file.ts (add --no-error-on-unmatched-pattern when every file may be ignored), and bun lint --staged for the staged files. devz clean, devz check and devz codemod stay."
+  downgrade:
+    steps:
+      - "Pin @venizia/dev-configs to 0.5.0 and set the scripts back to devz lint and devz lint --fix."
+  data: Nothing stored changes.
+linters-oxlint-subpath-removed:
+  symbols: [BaseLintConfig, BrowserLintConfig, ReactLintConfig, ILintPresetOptions, TLintRuleEntry, TLintSeverity, ILintConfig, ILintOverride]
+  upgrade:
+    before: |-
+      import { defineConfig } from 'oxlint';
+      import { BaseOxlintConfig, type TOxlintRuleEntry } from '@venizia/dev-configs/linters/oxlint';
+      export default defineConfig(BaseOxlintConfig.create());
+    after: |-
+      import { BaseLintConfig, type TLintRuleEntry } from '@venizia/dev-configs/linters';
+      export default BaseLintConfig.create();
+    steps:
+      - "Most projects have no import left: lint.toml points config at a preset file (see bun-lint). Import from @venizia/dev-configs/linters, never from /linters/oxlint, only in your own .configs/linters/oxlint.config.ts."
+      - "Rename: OxlintConfigs (0.5.0) and BaseOxlintConfig (a 0.5.1 prerelease) to BaseLintConfig, BrowserOxlintConfigs and BrowserOxlintConfig to BrowserLintConfig, ReactOxlintConfigs and ReactOxlintConfig to ReactLintConfig, IOxlintPresetOptions to ILintPresetOptions, TOxlintRuleEntry to TLintRuleEntry, TRuleSeverity to TLintSeverity. oxlintConfigs, houseConfigs, reactHouseConfigs, eslintConfigs, namingConventionConfigs, reactNamingConventionConfigs, paddingConfigs and LintIgnore have no replacement object: the preset file does their job."
+      - "Do not wrap the result in defineConfig from oxlint: create() already returns the config object."
+  downgrade:
+    steps:
+      - "Pin @venizia/dev-configs to 0.5.0 and restore the imports."
+  data: Nothing stored changes.
+lenient-fallback-removed:
+  symbols: [BaseLintConfig]
+  upgrade:
+    before: |-
+      export default defineConfig(BaseOxlintConfig.create({ lenientFallback: true }));
+    after: |-
+      [lint.rules]
+      "typescript/prefer-nullish-coalescing" = ["error", { ignorePrimitives = { string = true, number = true } }]
+    steps:
+      - "Delete the lenientFallback option and write the rule with its options under [lint.rules] in lint.toml, as above. The string exception is in every preset already, so a project that never set the option changes nothing."
+  downgrade:
+    steps:
+      - "Pin @venizia/dev-configs to 0.5.0 and set lenientFallback: true again."
+  data: Nothing stored changes.
+lint-ignore-removed:
+  symbols: [BaseLintConfig]
+  upgrade:
+    before: |-
+      // .configs/lints/.ignore
+      src/generated/**
+      // .configs/formatters/.ignore
+      migration/meta/**
+    after: |-
+      # .configs/linters/lint.toml
+      [lint]
+      ignorePatterns = ["src/generated/**"]
+
+      # .configs/formatters/fmt.toml
+      [fmt]
+      ignorePatterns = ["migration/meta/**"]
+    steps:
+      - "Move each line of .configs/lints/.ignore to ignorePatterns of lint.toml, and each line of .configs/formatters/.ignore to ignorePatterns of fmt.toml, written as project paths with no **/ in front. Replace LintIgnore.oxlint, LintIgnore.eslint and the ignore option of create() the same way. A Makefile that sets LINT_IGNORE keeps working."
+  downgrade:
+    steps:
+      - "Pin @venizia/dev-configs to 0.5.0 and restore the .ignore files."
   data: Nothing stored changes.

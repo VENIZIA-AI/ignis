@@ -1,0 +1,16 @@
+# The lint settings of this project, read by `bun lint` through `--config` (the `lint` script in package.json).
+# `config` and the paths below are relative to the project folder; `plugins` is relative to this folder.
+[lint]
+# Seed scripts and one-off tools are not linted.
+ignorePatterns = ["scripts/**", "**/*.d.ts"]
+config = "node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts"
+
+[lint.rules]
+"typescript/no-deprecated" = "error"
+
+# The scenario files run one step after the other against the database (a write, then the read that checks it).
+[[lint.overrides]]
+files = ["src/services/tests/**/*.ts"]
+
+[lint.overrides.rules]
+"@venizia/prefer-promise-all" = "off"

@@ -1,0 +1,15 @@
+# The lint settings of this package, read by `bun lint` through `--config` (make/lint-names.mk).
+# `config` and the paths below are relative to the package folder; `plugins` is relative to this folder.
+[lint]
+config = "node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts"
+
+[lint.rules]
+"typescript/no-deprecated" = "error"
+
+# The search datasource reads one flag through `globalThis.process?.`: it also loads in a browser, and the name keeps
+# the `APP_ENV_` spelling whatever prefix an app configures.
+[[lint.overrides]]
+files = ["src/search/core/datasources/base.ts"]
+
+[lint.overrides.rules]
+"@venizia/prefer-framework-api" = ["error", { hooks = false, ignore = ["process-env"] }]

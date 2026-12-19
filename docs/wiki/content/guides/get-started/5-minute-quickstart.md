@@ -77,10 +77,8 @@ The command produces this tree, plus the files of the coding agents on your mach
 ./package.json
 ./services/core-api/.configs/builders/Dockerfile
 ./services/core-api/.configs/builders/compile.ts
-./services/core-api/.configs/formatters/.ignore
-./services/core-api/.configs/lints/.ignore
-./services/core-api/.configs/lints/eslint.config.mjs
-./services/core-api/.configs/lints/oxlint.config.mts
+./services/core-api/.configs/formatters/fmt.toml
+./services/core-api/.configs/linters/lint.toml
 ./services/core-api/.env.example
 ./services/core-api/package.json
 ./services/core-api/src/application.ts
@@ -91,7 +89,7 @@ The command produces this tree, plus the files of the coding agents on your mach
 ./services/core-api/tsconfig.json
 ```
 
-The app root holds only `.configs/`, `src/`, `package.json`, `tsconfig.json` and `.env.example`. Every other setting lives in `.configs/`: `lints/` for oxlint and ESLint, `formatters/` for the `bun fmt` ignore list, `builders/` for the compile script and the Dockerfile.
+The app root holds only `.configs/`, `src/`, `package.json`, `tsconfig.json` and `.env.example`. Every other setting lives in `.configs/`: `linters/` for the `bun lint` settings, `formatters/` for the `bun fmt` format, `builders/` for the compile script and the Dockerfile.
 
 Important files:
 
@@ -143,7 +141,7 @@ export class HelloController extends BaseRESTController {
 - `services/core-api/src/boot.test.ts` - proves the application boots, with no database, port or network: it calls `ApplicationBootAssertion.assert` from `@venizia/ignis/testing`.
 - `services/core-api/src/smoke.test.ts` - exercises the running server with an end-to-end smoke test.
 - `services/core-api/.env.example` - lists every `APP_ENV_*` key the app reads (application, server, logger), each with a comment. Copy it to `.env` for a local run: bun loads `.env` on start.
-- `services/core-api/.configs/lints/.ignore`, `.configs/formatters/.ignore` - paths `devz lint` skips, one pattern per line. They ship with comments only.
+- `services/core-api/.configs/linters/lint.toml`, `.configs/formatters/fmt.toml` - the lint settings (which preset, your own rules and ignored paths) and the format. `lint.toml` ships with a comment on how to add a rule.
 - `services/core-api/tsconfig.json` - restates decorator flags because Bun ignores a package-scoped `extends`.
 - `services/core-api/.configs/` - holds the lint and format configs and the build files.
 
@@ -154,7 +152,8 @@ The app's scripts are the same in every IGNIS and ARDOR app:
 | `server:dev` | `NODE_ENV=development bun --watch src/index.ts` |
 | `compile` | `bun .configs/builders/compile.ts` - one binary, `dist/bin` |
 | `typecheck` | `bun check` |
-| `lint`, `lint:fix` | `devz lint`, `devz lint --fix` |
+| `lint`, `lint:fix` | `bun lint`, `bun lint --fix`, with `.configs/linters/lint.toml` |
+| `fmt` | `bun fmt`, with `.configs/formatters/fmt.toml` |
 | `test` | `bun test` |
 | `clean` | `devz clean` |
 

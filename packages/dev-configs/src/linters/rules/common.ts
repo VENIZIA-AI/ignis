@@ -1,3 +1,5 @@
+import type { TLintSeverity } from '../lint-types';
+
 /** The string values of a const class: its static members that are strings, as literal types. */
 export type TConstValue<T> = Extract<T[keyof T], string> & {};
 
@@ -9,13 +11,10 @@ export class RuleSeverities {
 
   static readonly SCHEME_SET = new Set<string>([this.OFF, this.WARN, this.ERROR]);
 
-  static isValid(value: string): value is TRuleSeverity {
+  static isValid(value: string): value is Extract<TLintSeverity, string> {
     return this.SCHEME_SET.has(value);
   }
 }
-
-/** Valid rule severity values. */
-export type TRuleSeverity = TConstValue<typeof RuleSeverities>;
 
 /** `eqeqeq` modes: ALWAYS wants `===` everywhere, SMART still allows `== null` and comparing two literals. */
 export class EqeqeqModes {

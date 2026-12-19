@@ -434,29 +434,25 @@ The task's own error reaches the caller, and no frame is left once it returns.
 
 | Rule | Default | Reports |
 |---|---|---|
-| `@venizia/static-execution-reason` | On in `houseConfigs`, off in tests | A system run whose `reason` is not written in the code, or is blank |
+| `@venizia/static-execution-reason` | On in the base preset, off in tests | A system run whose `reason` is not written in the code, or is blank |
 | `@venizia/restrict-execution-call-sites` | Off | `Execution.run` in a file you did not list |
 
 The reason can be a string, a template without expressions, a `const` of the file, or a `static readonly` field of a class of the file. A constant imported from another file is reported.
 
-Turn the call-site rule on with your own lists. Globs are relative to the working directory:
+Turn the call-site rule on with your own lists. This is a rule with list options, so it goes in your own `.configs/linters/oxlint.config.ts` (see [Add to a list](/best-practices/code-style-standards/tooling#add-to-a-list-create)), and `config` in `lint.toml` points at that file. Globs are relative to the working directory:
 
-```javascript
-// .configs/lints/eslint.config.mjs
-import { houseConfigs, RestrictExecutionCallSitesRule } from '@venizia/dev-configs/linters';
+```typescript
+// .configs/linters/oxlint.config.ts
+import { BaseLintConfig, RestrictExecutionCallSitesRule } from '@venizia/dev-configs/linters';
 
-export default [
-  ...houseConfigs,
-  {
-    files: ['**/*.ts'],
-    rules: {
-      [RestrictExecutionCallSitesRule.NAME]: RestrictExecutionCallSitesRule.build({
-        allow: ['src/jobs/**'],
-        allowRoot: ['src/listeners/**'],
-      }),
-    },
+export default BaseLintConfig.create({
+  rules: {
+    [RestrictExecutionCallSitesRule.NAME]: RestrictExecutionCallSitesRule.build({
+      allow: ['src/jobs/**'],
+      allowRoot: ['src/listeners/**'],
+    }),
   },
-];
+});
 ```
 
 - `allow`: files that may call `Execution.run` without `isRoot`.

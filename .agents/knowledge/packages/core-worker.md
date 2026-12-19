@@ -14,7 +14,7 @@ tags: [packages, core-worker, browser, bff, worker, isomorphic]
 - [`SharedBFFTransport` - one Worker per origin, not per tab](#sharedbfftransport---one-worker-per-origin-not-per-tab)
 - [`BFFFetchBridge.install` - the seam that makes the swap invisible](#bfffetchbridgeinstall---the-seam-that-makes-the-swap-invisible)
 - [`listen()` and what it registers](#listen-and-what-it-registers)
-- [Browser purity is enforced by ESLint, not by tsc](#browser-purity-is-enforced-by-eslint-not-by-tsc)
+- [Browser purity is enforced by the linter, not by tsc](#browser-purity-is-enforced-by-the-linter-not-by-tsc)
 - [Testing without a browser](#testing-without-a-browser)
 - [Gotchas](#gotchas)
 - [Related](#related)
@@ -198,7 +198,7 @@ otherwise an RFC 9562 v4 assembled from `crypto.getRandomValues()`, which carrie
 paths return the identical 36-character shape, so nothing downstream can tell them apart. Measured:
 51 ns/op native, 128 ns/op on the fallback, against 609 ns/op for the Snowflake this replaced.
 
-## Browser purity is enforced by ESLint, not by tsc
+## Browser purity is enforced by the linter, not by tsc
 
 The spec once promised that `process.env` here would be a compile error. It is not, and no tsconfig
 knob can make it one. `types: []` disables only **automatic** `@types/*` inclusion; it cannot cancel a
@@ -212,13 +212,13 @@ Both are type-only, so `make purity` stays green - which is why nobody noticed. 
 [gotchas](/conventions/gotchas.md).
 
 So the author-time defence is a `no-restricted-globals` and `no-restricted-imports` block in
-`.configs/lints/eslint.config.mjs` (on top of `namingConventionConfigs`), scoped to `src/**/*.{ts,tsx,mts,cts}` and pinned by
-`src/__tests__/browser-purity.test.ts`, which drives the real tsc and the real ESLint (`-c .configs/lints/eslint.config.mjs`) against
+`.configs/linters/oxlint.config.ts` (`BrowserLintConfig.create({ overrides })`, pointed at by `lint.toml`), scoped to `src/**/*.{ts,tsx,mts,cts}` and pinned by
+`src/__tests__/browser-purity.test.ts`, which drives the real tsc and the real `bun lint` (`--config=.configs/linters/lint.toml`) against
 committed fixtures. `.configs/builders/tsconfig.build.json` still sets `types: []`, which does remove the `Bun`
 namespace. `make rebuild` type-checks the production graph **before** cleaning `dist/`.
 
 What no static rule reaches: computed member access (`globalThis['process']`), a variable import
-specifier, and an inline `eslint-disable`. `make purity` backstops the first two at bundle level;
+specifier, and an inline `oxlint-disable` or `eslint-disable`. `make purity` backstops the first two at bundle level;
 nothing catches the computed form.
 
 ## Testing without a browser

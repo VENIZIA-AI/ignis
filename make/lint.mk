@@ -1,12 +1,14 @@
 # Lint and format the packages, the wiki scripts and scripts/.
 
 # Each project lints itself, from its own .configs/ and with its own tools (its node_modules/.bin).
-# oxlint owns the rules, ESLint runs only naming-convention (oxlint has no port yet), bun fmt formats from the [fmt] table of the root bunfig.toml.
-# Paths are ignored through .gitignore: `ignorePatterns` resolve against .configs/, not the project.
+# `bun lint` and `bun fmt` read the files named in make/lint-names.mk: a project's .configs/linters/lint.toml and the
+# repository's .configs/formatters/fmt.toml. Paths are ignored through .gitignore and the files' `ignorePatterns`.
+include make/lint-names.mk
 FMT_GLOB := "**/*.{ts,mts,tsx,js,mjs,json,jsonc,yml,yaml,css,html,vue}"
-BUN_FMT_FLAGS := --no-script
-# $(1) project dir; $(2) what oxlint and ESLint lint (default .); $(3) what bun fmt checks.
-LINT_PROJECT = cd $(1) && node_modules/.bin/oxlint -c .configs/lints/oxlint.config.mts --deny-warnings $(or $(2),.) && node_modules/.bin/eslint -c .configs/lints/eslint.config.mjs $(or $(2),.) && bun fmt $(BUN_FMT_FLAGS) --check $(or $(3),$(FMT_GLOB))
+BUN_LINT := bun --config=$(LINT_CONFIG_FILE) lint --no-script
+BUN_FMT := bun --config=$(CURDIR)/$(FMT_CONFIG_FILE) fmt --no-script
+# $(1) project dir; $(2) what bun lint checks (default .); $(3) what bun fmt checks.
+LINT_PROJECT = cd $(1) && $(BUN_LINT) --max-warnings=0 $(or $(2),.) && $(BUN_FMT) --check $(or $(3),$(FMT_GLOB))
 
 LINT_PKG_TARGETS := $(addprefix lint-,$(PACKAGES))
 LINT_FIX_PKG_TARGETS := $(addprefix lint-fix-,$(PACKAGES))
@@ -51,7 +53,7 @@ lint-wiki:
 
 # The wiki's fixer: the same tools as lint-wiki, with --fix and write mode.
 fmt-wiki:
-	@cd docs/wiki && node_modules/.bin/oxlint -c .configs/lints/oxlint.config.mts --fix scripts && node_modules/.bin/eslint -c .configs/lints/eslint.config.mjs --fix scripts && bun fmt $(BUN_FMT_FLAGS) $(WIKI_FMT_GLOB)
+	@cd docs/wiki && $(BUN_LINT) --fix scripts && $(BUN_FMT) $(WIKI_FMT_GLOB)
 
 # Files no project target reaches: the root package.json, the workflows, .agents, .configs, the preset
 # templates and the examples
@@ -62,17 +64,17 @@ FILES_IGNORE := --ignore-pattern "examples/*/migration/meta/**" --ignore-pattern
 
 lint-files:
 	@echo "🔍 Linting package.json, .github, .agents, .configs, presets and examples..."
-	@bun fmt $(BUN_FMT_FLAGS) --check $(FILES_GLOB) $(FILES_IGNORE)
+	@$(BUN_FMT) --check $(FILES_GLOB) $(FILES_IGNORE)
 
 fmt-files:
-	@bun fmt $(BUN_FMT_FLAGS) $(FILES_GLOB) $(FILES_IGNORE)
+	@$(BUN_FMT) $(FILES_GLOB) $(FILES_IGNORE)
 
-# `scripts/` is not a workspace member: it formats from the root bunfig.toml too.
+# `scripts/` is not a workspace member: it formats with the same fmt.toml.
 SCRIPTS_FMT_GLOB := "scripts/**/*.{ts,mts,tsx,js,mjs,json,jsonc,yml,yaml,css,html,vue}"
 lint-scripts:
 	@echo "🔍 Linting scripts/..."
-	@bun fmt $(BUN_FMT_FLAGS) --check $(SCRIPTS_FMT_GLOB)
+	@$(BUN_FMT) --check $(SCRIPTS_FMT_GLOB)
 	@bun check --no-pretty -p scripts/tsconfig.json
 
 fmt-scripts:
-	@bun fmt $(BUN_FMT_FLAGS) $(SCRIPTS_FMT_GLOB)
+	@$(BUN_FMT) $(SCRIPTS_FMT_GLOB)

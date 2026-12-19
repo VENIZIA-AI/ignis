@@ -2,7 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import { Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
 import type { IZodSchemaConventionOptions } from '../linters/house';
-import { houseConfigs, houseEslintPlugin, ZodSchemaConventionRule } from '../linters/house';
+import { houseEslintPlugin, ZodSchemaConventionRule } from '../linters/house';
+import { houseConfigs } from './support/flat-configs';
 
 const run = (opts: { code: string; rule: string; entry: Linter.RuleEntry; filename?: string }) => {
   const config: Linter.Config[] = [

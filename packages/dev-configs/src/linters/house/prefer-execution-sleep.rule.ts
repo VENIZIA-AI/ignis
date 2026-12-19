@@ -1,9 +1,8 @@
 import type { Rule, Scope } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { ImportSupport } from './import-support';
 import { LintRule } from '../lint-rule';
-import type { ILintRule, TLintRuleEntry } from '../lint-types';
+import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
 
 /**
  * `@venizia/prefer-execution-sleep`. A sleep written by hand, `new Promise((resolve) => setTimeout(resolve, ms))`, is
@@ -13,7 +12,7 @@ import type { ILintRule, TLintRuleEntry } from '../lint-types';
  *
  * The fix replaces the expression with `{ value: <delay>, unit: DurationUnits.MILLISECOND }` and adds the `Execution`
  * import; it needs `DurationUnits` already imported as a value, and without it the finding is reported but not fixed.
- * `source` is where `Execution` comes from, `null` turns the fix off.
+ * `source` is where `Execution` comes from, `null` (or `false`, the spelling a `lint.toml` has) turns the fix off.
  */
 export class PreferExecutionSleepRule {
   static readonly NAME = `${HOUSE_PLUGIN_NAMESPACE}/prefer-execution-sleep`;
@@ -160,7 +159,7 @@ export class PreferExecutionSleepRule {
       schema: [
         {
           type: 'object',
-          properties: { source: { type: ['string', 'null'] } },
+          properties: { source: { anyOf: [{ type: ['string', 'null'] }, { enum: [false] }] } },
           additionalProperties: false,
         },
       ],
@@ -173,7 +172,7 @@ export class PreferExecutionSleepRule {
       const options: unknown = context.options[0];
       const configured = AstNode.readField({ node: options, key: 'source' });
       const source =
-        configured === null
+        configured === null || configured === false
           ? undefined
           : typeof configured === 'string'
             ? configured
@@ -262,7 +261,9 @@ export class PreferExecutionSleepRule {
     },
   });
 
-  static build(opts: { severity?: TRuleSeverity; source?: string | null } = {}): TLintRuleEntry {
+  static build(
+    opts: { severity?: TLintSeverity; source?: string | null | false } = {},
+  ): TLintRuleEntry {
     const { severity = 'error', source } = opts;
 
     return source === undefined ? [severity] : [severity, { source }];

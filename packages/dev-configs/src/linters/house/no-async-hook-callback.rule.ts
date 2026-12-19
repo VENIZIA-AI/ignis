@@ -1,11 +1,10 @@
 import type { Rule } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
 import { AsyncFunctionSupport } from './async-function-support';
 import { AwaitSupport } from './await-support';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { HookSupport } from './hook-support';
 import { LintRule } from '../lint-rule';
-import type { ILintRule } from '../lint-types';
+import type { ILintRule, TLintSeverity } from '../lint-types';
 
 /**
  * `@venizia/no-async-hook-callback`. A hook callback is plain Promise style: no `async` function and no `await`
@@ -68,7 +67,7 @@ export class NoAsyncHookCallbackRule {
     return undefined;
   }
 
-  static build(opts: { severity?: TRuleSeverity } = {}): TRuleSeverity {
+  static build(opts: { severity?: TLintSeverity } = {}): TLintSeverity {
     return opts.severity ?? 'error';
   }
 }

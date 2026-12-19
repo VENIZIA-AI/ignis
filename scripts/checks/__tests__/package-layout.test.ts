@@ -48,9 +48,11 @@ describe('package layout', () => {
 
   test.each(PACKAGES)('%s publishes the shared files list', async (name) => {
     const manifest = await Bun.file(join(ROOT, 'packages', name, 'package.json')).json();
-    // dev-configs also ships its tsconfig bases, which consumers extend.
+    // dev-configs also ships its tsconfig bases, which consumers extend, and the lint preset files `bun lint` reads.
     const expected =
-      name === 'dev-configs' ? [...FILES.slice(0, 3), 'src/tsconfig', ...FILES.slice(3)] : FILES;
+      name === 'dev-configs'
+        ? [...FILES.slice(0, 3), 'src/tsconfig', 'linters', ...FILES.slice(3)]
+        : FILES;
 
     expect(manifest.files).toEqual(expected);
   });

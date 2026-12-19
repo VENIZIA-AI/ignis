@@ -1,8 +1,7 @@
 import type { Rule } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { LintRule } from '../lint-rule';
-import type { ILintRule, TLintRuleEntry } from '../lint-types';
+import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
 
 /** A bare unit word (`ms`; `seconds`, `minutes` and `days` are also the parts of a calendar duration, so only the suffixed forms are caught), a camelCase suffix (`timeoutMs`) or a SCREAMING_CASE one (`GRACE_MS`). */
 const UNIT_NAMES = [
@@ -156,7 +155,7 @@ export class NoUnitSuffixedQuantityRule {
     },
   });
 
-  static build(opts: { severity?: TRuleSeverity; allowed?: string } = {}): TLintRuleEntry {
+  static build(opts: { severity?: TLintSeverity; allowed?: string } = {}): TLintRuleEntry {
     const { severity = 'error', allowed } = opts;
 
     return allowed === undefined ? [severity] : [severity, { allowed }];
