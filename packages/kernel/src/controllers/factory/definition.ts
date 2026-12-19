@@ -31,11 +31,7 @@ type TResolvedResponseSchema<C, D extends z.ZodType> = C extends {
   ? S
   : D;
 
-/**
- * Every method here is an unbound static, called from the exported aliases below without a
- * receiver - a method must call another via `RouteConfigResolver.other(...)`, never
- * `this.other(...)`, or `this` is `undefined` at the call site.
- */
+/** Builds the route configs of a CRUD controller. Every method is an unbound static, so one calls another as `RouteConfigResolver.other(...)`, never `this.other(...)`. */
 export class RouteConfigResolver {
   /** Path params always reach the validator as strings, so a number-typed id must be coerced before `z.number()` sees it - `OpenAPISchema.idParams` alone rejects `/accounts/7`. */
   private static idPathParamsSchema(opts: { idType: TIdSchemaType }) {

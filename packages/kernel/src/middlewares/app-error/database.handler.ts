@@ -60,62 +60,31 @@ export class DatabaseErrorHandler {
     };
   }
 
+  /** The code of each SQLSTATE a request can cause by itself. */
+  private static readonly MESSAGE_CODES: Record<string, TDatabaseErrorCode> = {
+    [PostgresErrorCodes.STRING_DATA_TOO_LONG]: DatabaseErrorCodes.STRING_TOO_LONG,
+    [PostgresErrorCodes.NUMERIC_VALUE_OUT_OF_RANGE]: DatabaseErrorCodes.NUMERIC_OUT_OF_RANGE,
+    [PostgresErrorCodes.INVALID_TEXT_REPRESENTATION]:
+      DatabaseErrorCodes.INVALID_TEXT_REPRESENTATION,
+    [PostgresErrorCodes.NOT_NULL_VIOLATION]: DatabaseErrorCodes.NOT_NULL_VIOLATION,
+    [PostgresErrorCodes.FOREIGN_KEY_VIOLATION]: DatabaseErrorCodes.FOREIGN_KEY_VIOLATION,
+    [PostgresErrorCodes.UNIQUE_VIOLATION]: DatabaseErrorCodes.UNIQUE_VIOLATION,
+    [PostgresErrorCodes.CHECK_VIOLATION]: DatabaseErrorCodes.CHECK_VIOLATION,
+  };
+
+  /** The code of any other SQLSTATE of a client class, by its class. */
+  private static readonly CLASS_MESSAGE_CODES: Record<string, TDatabaseErrorCode> = {
+    '22': DatabaseErrorCodes.INVALID_INPUT,
+    '23': DatabaseErrorCodes.CONSTRAINT_VIOLATION,
+    '44': DatabaseErrorCodes.CONSTRAINT_VIOLATION,
+  };
+
   /** The code of a client-class SQLSTATE; `undefined` for any other, which then answers the default code. */
   private static resolveMessageCode(opts: { code: string }): TDatabaseErrorCode | undefined {
-    switch (opts.code) {
-      case PostgresErrorCodes.STRING_DATA_TOO_LONG: {
-        return DatabaseErrorCodes.STRING_TOO_LONG;
-      }
-
-      case PostgresErrorCodes.NUMERIC_VALUE_OUT_OF_RANGE: {
-        return DatabaseErrorCodes.NUMERIC_OUT_OF_RANGE;
-      }
-
-      case PostgresErrorCodes.INVALID_TEXT_REPRESENTATION: {
-        return DatabaseErrorCodes.INVALID_TEXT_REPRESENTATION;
-      }
-
-      case PostgresErrorCodes.NOT_NULL_VIOLATION: {
-        return DatabaseErrorCodes.NOT_NULL_VIOLATION;
-      }
-
-      case PostgresErrorCodes.FOREIGN_KEY_VIOLATION: {
-        return DatabaseErrorCodes.FOREIGN_KEY_VIOLATION;
-      }
-
-      case PostgresErrorCodes.UNIQUE_VIOLATION: {
-        return DatabaseErrorCodes.UNIQUE_VIOLATION;
-      }
-
-      case PostgresErrorCodes.CHECK_VIOLATION: {
-        return DatabaseErrorCodes.CHECK_VIOLATION;
-      }
-
-      default: {
-        return DatabaseErrorHandler.resolveClassMessageCode({
-          sqlStateClass: opts.code.slice(0, 2),
-        });
-      }
-    }
-  }
-
-  private static resolveClassMessageCode(opts: {
-    sqlStateClass: string;
-  }): TDatabaseErrorCode | undefined {
-    switch (opts.sqlStateClass) {
-      case '22': {
-        return DatabaseErrorCodes.INVALID_INPUT;
-      }
-
-      case '23':
-      case '44': {
-        return DatabaseErrorCodes.CONSTRAINT_VIOLATION;
-      }
-
-      default: {
-        return undefined;
-      }
-    }
+    return (
+      DatabaseErrorHandler.MESSAGE_CODES[opts.code] ??
+      DatabaseErrorHandler.CLASS_MESSAGE_CODES[opts.code.slice(0, 2)]
+    );
   }
 
   /** True for a transient, retryable transaction conflict (serialization failure / deadlock - SQLSTATE 40001 / 40P01) -> HTTP 409: the client can retry the same request. */

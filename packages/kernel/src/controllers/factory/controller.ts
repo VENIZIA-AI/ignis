@@ -275,12 +275,6 @@ export class CRUDControllerFactory extends BaseHelper {
     }
   }
 
-  private static describeSpec(opts: { spec: IAuthorizationSpec }): string {
-    const { spec } = opts;
-
-    return `{ action: ${String(spec.action)}, resource: ${String(spec.resource)} }`;
-  }
-
   /**
    * Refuses a CRUD controller that lists a write verb which would inherit a controller-level `authorize`
    * that is only a `read` permission: the verb would then answer to anyone who may read.
@@ -327,7 +321,7 @@ export class CRUDControllerFactory extends BaseHelper {
 
     const inherited = specs
       .map((spec) => {
-        return CRUDControllerFactory.describeSpec({ spec });
+        return `{ action: ${String(spec.action)}, resource: ${String(spec.resource)} }`;
       })
       .join(', ');
     const verbs = offending

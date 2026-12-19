@@ -1,8 +1,8 @@
 import type { TConstValue } from '@venizia/ignis-helpers/common';
-import { MessageCode, CoreErrorCodes } from '@venizia/ignis-helpers/core';
+import { MessageCode } from '@venizia/ignis-helpers/core';
 
-const buildCode = (parts: Array<string>): string => {
-  return MessageCode.build({ parts });
+const buildCode = (name: string): string => {
+  return MessageCode.build({ parts: ['core', 'database', name] });
 };
 
 /** PostgreSQL SQLSTATE codes representing a CLIENT error (HTTP 400) - caused by the request/data, not a server fault. @see https://www.postgresql.org/docs/current/errcodes-appendix.html */
@@ -87,30 +87,24 @@ export const POSTGRES_RETRYABLE_ERROR_CODES: readonly string[] = [
 export const DATABASE_RETRYABLE_ERROR_MESSAGE =
   'The request conflicted with a concurrent operation; please retry.';
 
-export const DATABASE_RETRYABLE_ERROR_CODE = CoreErrorCodes.DATABASE_CONFLICT;
-
 /**
  * The `normalized.code` of a database error the request caused (HTTP 400): one per common SQLSTATE, then one per class.
  */
 export class DatabaseErrorCodes {
-  static readonly STRING_TOO_LONG = buildCode(['core', 'database', 'string_too_long']);
-  static readonly NUMERIC_OUT_OF_RANGE = buildCode(['core', 'database', 'numeric_out_of_range']);
-  static readonly INVALID_TEXT_REPRESENTATION = buildCode([
-    'core',
-    'database',
-    'invalid_text_representation',
-  ]);
+  static readonly STRING_TOO_LONG = buildCode('string_too_long');
+  static readonly NUMERIC_OUT_OF_RANGE = buildCode('numeric_out_of_range');
+  static readonly INVALID_TEXT_REPRESENTATION = buildCode('invalid_text_representation');
 
-  static readonly NOT_NULL_VIOLATION = buildCode(['core', 'database', 'not_null_violation']);
-  static readonly FOREIGN_KEY_VIOLATION = buildCode(['core', 'database', 'foreign_key_violation']);
-  static readonly UNIQUE_VIOLATION = buildCode(['core', 'database', 'unique_violation']);
-  static readonly CHECK_VIOLATION = buildCode(['core', 'database', 'check_violation']);
+  static readonly NOT_NULL_VIOLATION = buildCode('not_null_violation');
+  static readonly FOREIGN_KEY_VIOLATION = buildCode('foreign_key_violation');
+  static readonly UNIQUE_VIOLATION = buildCode('unique_violation');
+  static readonly CHECK_VIOLATION = buildCode('check_violation');
 
   /** Any other class `22` (data exception). */
-  static readonly INVALID_INPUT = buildCode(['core', 'database', 'invalid_input']);
+  static readonly INVALID_INPUT = buildCode('invalid_input');
 
   /** Any other class `23` (integrity constraint) or `44` (view check option). */
-  static readonly CONSTRAINT_VIOLATION = buildCode(['core', 'database', 'constraint_violation']);
+  static readonly CONSTRAINT_VIOLATION = buildCode('constraint_violation');
 }
 
 /** Valid `DatabaseErrorCodes` values. */
