@@ -61,7 +61,6 @@ export class IgnisArtifactsPlugin {
         : artifacts,
       outFile,
       exportName: IgnisArtifactsPlugin.EXPORT_NAME,
-      command: { root, out: outFile },
       absoluteImports: true,
     });
   }

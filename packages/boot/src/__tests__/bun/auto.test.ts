@@ -37,10 +37,10 @@ describe('@venizia/ignis-boot/auto', () => {
     }).toThrow(/resolved when artifacts are registered/);
   });
 
-  test('without Bun it fails with the CLI fallback named', () => {
+  test('without Bun it fails and says the classes can be listed by hand', () => {
     expect(() => {
       return AutoArtifactsLoader.assertRuntime({ hasBun: false });
-    }).toThrow(/ignis-artifacts generate/);
+    }).toThrow(/list the classes by hand in configs.artifacts/);
     expect(() => {
       return AutoArtifactsLoader.assertRuntime({ hasBun: true });
     }).not.toThrow();

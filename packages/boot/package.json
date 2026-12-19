@@ -29,9 +29,6 @@
     "url": "git+https://github.com/VENIZIA-AI/ignis.git",
     "directory": "packages/boot"
   },
-  "bin": {
-    "ignis-artifacts": "./dist/esm/clis/artifacts.js"
-  },
   "files": [
     "README.md",
     "LICENSE.md",

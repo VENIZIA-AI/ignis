@@ -15,7 +15,7 @@ export class AutoArtifactsLoader {
     if (!opts.hasBun) {
       throw getError({
         message:
-          '[@venizia/ignis-boot/auto] Auto artifacts need Bun (a Bun plugin builds the index) | On Node, generate the index with `ignis-artifacts generate --root src --out src/_artifacts.ts` and pass it to configs.artifacts',
+          '[@venizia/ignis-boot/auto] Auto artifacts need Bun (a Bun plugin builds the index) | Run the application with Bun, or list the classes by hand in configs.artifacts',
       });
     }
   }
