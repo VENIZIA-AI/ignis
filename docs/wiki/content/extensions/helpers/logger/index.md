@@ -24,7 +24,7 @@ Every `BaseHelper` subclass gets `this.logger` from the same factory, pre-scoped
 
 - **Typed against `ILogger`.** Consumers and `BaseHelper.logger` use `ILogger`, never a concrete provider class.
 - **Provider-based.** `LoggerFactory.use({ provider, level })` picks the engine and optional level floor. The default provider is `ConsoleLogger`, which needs no extra install and runs in browsers. For higher throughput, use [Pino](/extensions/helpers/logger/pino).
-- **Redaction by provider.** Winston, Pino, and `HfLogger` (with arguments) mask secrets in arguments through `LogFormat.message`; the message template itself is not masked. `ConsoleLogger` (the default provider) masks nothing—it passes arguments straight to `console.*`, where `%j`, `%s`, and `Error` rendering are the console's own. `@venizia/ignis` switches to `WinstonLogger` during `initialize()`.
+- **Redaction by provider.** Winston, Pino, and `HfLogger` (with arguments) mask secrets in arguments through `LogFormat.message`; the message template itself is not masked. `@venizia/ignis` switches to `WinstonLogger` during `initialize()` only when `winston` is installed; on a server without `winston`, the logger stays on `ConsoleLogger` (the default provider), which masks nothing and passes arguments straight to `console.*`, where `%j`, `%s`, and `Error` rendering are the console's own.
 - **Scoped and cached.** `LoggerFactory.getLogger(scopes)` filters empty strings, joins segments with `-`, and caches one delegating wrapper per scope. Existing wrappers follow `LoggerFactory.use()` automatically, even if created at import time.
 - **Direct Winston cache.** `Logger.get(scope)` (from `@venizia/ignis-helpers/winston`) keeps its own cache separate from `LoggerFactory`. Passing a custom `winston.Logger` skips the cache and returns a fresh wrapper on every call.
 - **Method scoping.** `.for(methodName)` returns a logger scoped to `<scope>-<methodName>`.
@@ -88,7 +88,7 @@ const error = new Error('Unique constraint violation');
 logger.error('Failed to create user: %s', error);
 ```
 
-Under Winston, Pino, and `HfLogger` (with arguments), `%j` is still supported and safe: it runs through `Redact.toJSONSafe`, which masks secrets in arguments, bounds depth, and replaces circular or repeated references. The message template itself is not masked, and an `Error` with `%s` has its `args` and `extra` masked. `ConsoleLogger` masks nothing. See [Formatting](./reference/formatting) and [Redaction](/extensions/helpers/redaction/).
+Under Winston, Pino, and `HfLogger` (with arguments), `%j` is still supported and safe: it runs through `Redact.toJSONSafe`, which masks secrets in arguments, bounds depth, and replaces circular or repeated references. The message template itself is not masked, and an `Error` with `%s` masks credentials in `message`, `cause`, `errors[]`, diagnostics (`hint`, `detail`, `table`, `constraint`), `stack`, `args`, and `extra`. `ErrorPrettier.summarize()` stays raw. `ConsoleLogger` masks nothing. See [Formatting](./reference/formatting) and [Redaction](/extensions/helpers/redaction/).
 
 ### Format errors explicitly with `ErrorPrettier`
 

@@ -41,7 +41,7 @@ Only `HashiCorpVaultHelper` supports dynamic, lease-bearing credentials. The oth
 - **Shared base class.** `AbstractSecretHelper` provides TTL caching, lease tracking, renewal scheduling, and rotation dispatch. Concrete providers implement `fetchRaw`, `renewRaw`, and `revokeRaw`.
 - **TTL-cached reads.** `get()` and `getBundle()` cache bundles by `path` for `cacheTTL` (an `IDuration`).
 - **Lazy eviction.** There is no background cache sweep. Every `get()` or `getBundle()` call removes all expired entries before checking the requested path.
-- **Automatic lease renewal.** `lease()` schedules renewal at `ttl * renewBeforeRatio`, clamped between `1,000 ms` and `2,147,483,647 ms`.
+- **Automatic lease and token renewal.** `lease()` and Vault token renewal compute delays through `renewalDelayOf({ ttl })` (`ttl * renewBeforeRatio`, clamped between `1,000 ms` and `2,147,483,647 ms`).
 - **Rotation and backoff.** When a lease is non-renewable or `renewRaw()` returns `null`, the helper fetches a fresh lease and dispatches rotation. When `renewRaw()` or `rotate()` throws, it retries with exponential backoff (starting at `1,000 ms`, no jitter).
 - **Lazy peer loading.** `node-vault` and `@dotenvx/dotenvx` load through `Modular.load()` at runtime, so importing `@venizia/ignis-helpers` never requires either peer.
 
@@ -207,7 +207,7 @@ await vault.shutdown();
 - **Validation errors.** The constructor throws when `renewBeforeRatio` is outside `(0, 1]` or when `cacheTTL` is invalid. `HashiCorpVaultHelper` validates `auth` at construction and throws on invalid shapes.
 - **Vault lifecycle.** Calling Vault methods before `configure()` throws `[HashiCorpVaultHelper] configure() must run before use`. Vault connects with `apiVersion: 'v1'`, unwraps KV v2 `data.data` objects, and stringifies non-string values with `JSON.stringify`.
 - **Vault renewal errors.** `HashiCorpVaultHelper.renewRaw()` catches errors and returns `null`, so built-in Vault renewal failures rotate immediately rather than backing off.
-- **Token renewal.** When a Vault token is renewable, `configure()` schedules self-renewal and re-authenticates on failure, retrying failed re-auth with capped exponential backoff (`1,000 ms` to `60,000 ms`).
+- **Token renewal.** When a Vault token is renewable, `configure()` schedules self-renewal through `renewalDelayOf({ ttl })` (clamped between `1,000 ms` and `2,147,483,647 ms`) inside `ExecutionFrames.listener` (its own root frame when an execution runner is installed). On failure it re-authenticates, retrying failed re-auth with capped exponential backoff (`1,000 ms` to `60,000 ms`). After `shutdown()`, `isClosed` stops in-flight `configure()` (after module load), renewals, and retries from arming a timer or logging in again.
 - **Dotenv overload.** `DotenvVaultHelper` calls `@dotenvx/dotenvx` with `overload: true`, which overwrites matching `process.env` entries when loading the vault file.
 - **In-flight calls during `shutdown()`.** An in-flight `lease()` throws `[lease] Provider is shut down`. An in-flight `getBundle()` returns the fetched value without writing it to the cache.
 - **Rotation isolation.** `onRotate` handlers and `ISecretRotatable` targets run inside `ExecutionFrames.root()`, and each failure is logged without stopping other handlers. The next renewal timer is armed before dispatch.
