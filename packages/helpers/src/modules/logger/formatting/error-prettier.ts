@@ -314,6 +314,37 @@ export class ErrorPrettier {
     });
   }
 
+  /** A copy of the summary with the credentials its text carries masked: `summarize` stays the raw projection it documents, and the one place a log line is rendered is the one place it is masked. */
+  private static scrubSummary(opts: { summary: IErrorSummary }): IErrorSummary {
+    const { summary } = opts;
+
+    const scrub = (value: string | undefined): string | undefined => {
+      return value === undefined ? undefined : Redact.scrubText({ value });
+    };
+
+    const scrubbed: IErrorSummary = { ...summary };
+
+    for (const key of ['message', 'stack', ...this.DIAGNOSTIC_KEYS] as const) {
+      const text = scrub(summary[key]);
+
+      if (text !== undefined) {
+        scrubbed[key] = text;
+      }
+    }
+
+    if (summary.cause !== undefined) {
+      scrubbed.cause = this.scrubSummary({ summary: summary.cause });
+    }
+
+    if (summary.errors !== undefined) {
+      scrubbed.errors = summary.errors.map((member) => {
+        return this.scrubSummary({ summary: member });
+      });
+    }
+
+    return scrubbed;
+  }
+
   /** Resolved per call, not at module load, so a test passes a value instead of mutating the environment. */
   private static resolveFormat(configured?: TLoggerFormat): TLoggerFormat {
     if (configured !== undefined) {
@@ -497,7 +528,9 @@ export class ErrorPrettier {
       inspectOptions = this.INSPECT_OPTIONS,
     } = opts;
 
-    const summary = this.summarize({ error, includeStack, maxStackFrames });
+    const summary = this.scrubSummary({
+      summary: this.summarize({ error, includeStack, maxStackFrames }),
+    });
 
     if (this.resolveFormat(format) === LoggerFormats.JSON) {
       return this.renderJSON({ summary, messageCode, extra });
