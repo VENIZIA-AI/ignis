@@ -589,6 +589,7 @@ describe('a removed hook setting is refused when the datasource is built', () =>
   const removedSettings = [
     { name: 'headersResolver', replacement: 'resolvers.headers' },
     { name: 'authTokenResolver', replacement: 'resolvers.authToken' },
+    { name: 'baseUrl', replacement: 'baseURL' },
   ];
 
   for (const { name, replacement } of removedSettings) {
@@ -605,6 +606,17 @@ describe('a removed hook setting is refused when the datasource is built', () =>
       }).toThrow(`The ${name} setting was removed | Pass it as ${replacement}`);
     });
   }
+});
+
+describe('a baseUrl left from an older version', () => {
+  test('is refused by name, with the datasource name, when it is the only base', () => {
+    const settings = { baseUrl: 'https://api.example.com' };
+
+    expect(() => {
+      // @ts-expect-error the old key alone, with no baseURL, is the case being refused
+      return new HTTPDataSource({ ...settings });
+    }).toThrow('[http] The baseUrl setting was removed | Pass it as baseURL');
+  });
 });
 
 describe('a throwing hook fails the request with its own error', () => {

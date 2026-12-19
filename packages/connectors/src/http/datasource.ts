@@ -27,6 +27,7 @@ import { HTTPWire } from './common/wire.ts';
 const RemovedSettings = {
   headersResolver: 'resolvers.headers',
   authTokenResolver: 'resolvers.authToken',
+  baseUrl: 'baseURL',
 } as const;
 
 /** Reads an IGNIS REST server through the repository contract. Targets IGNIS, not any REST API. */

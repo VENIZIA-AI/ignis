@@ -34,6 +34,8 @@ export interface IOptions {
   tokenLength?: number;
   tokenBytes?: never;
   oldAndGone?: never;
+  baseURL?: string;
+  baseUrl?: never;
   /** A key that takes a number or an object. */
   delay?: number | IDuration;
 }
@@ -255,6 +257,14 @@ describe('devz codemod quantity-options: renamed keys', () => {
     expect(result.manual[0].reason).toContain('"oldAndGone" is an old option name');
   });
 
+  test('the line for a key with no row is right for a plain string too', () => {
+    const result = rewrite(`${IMPORT}configure({ baseUrl: 'https://api.example.com' });\n`);
+
+    expect(result.manual[0].reason).toContain('"baseUrl" is an old option name');
+    expect(result.manual[0].reason).not.toContain('give the new key a { value, unit } by hand');
+    expect(result.manual[0].reason).toContain('only if the new option is a quantity');
+  });
+
   test('an option inside the value is rewritten in the same pass', () => {
     const result = rewrite(`${IMPORT}configure({ timeoutMs: compute({ maxBytes: 10 }) });\n`);
 
@@ -470,6 +480,15 @@ describe('devz codemod quantity-options: second review', () => {
 
     expect(result.output).toBe(source);
     expect(result.manual).toHaveLength(2);
+  });
+
+  test('an accessor at a key that is not a quantity gets advice that fits it', () => {
+    const source = `${IMPORT}configure({ get baseUrl() { return 'https://api.example.com'; } });\n`;
+    const result = rewrite(source);
+
+    expect(result.output).toBe(source);
+    expect(result.manual[0].reason).toContain('only if the new option is a quantity');
+    expect(result.manual[0].reason).not.toContain('takes a { value, unit } now');
   });
 
   test('a list renamed by hand is listed', () => {

@@ -579,7 +579,7 @@ export class QuantityOptionsCodemod {
       if (!row) {
         list(
           property,
-          `"${key}" is an old option name the codemod has no row for: rename it and give the new key a { value, unit } by hand`,
+          `"${key}" is an old option name the codemod has no row for: rename it by hand (give the new key a { value, unit } only if the new option is a quantity)`,
         );
 
         return;
@@ -908,7 +908,7 @@ export class QuantityOptionsCodemod {
         if (isRetired) {
           list(
             property,
-            `"${key}" is an old option name and takes a { value, unit } now: change the method or accessor by hand`,
+            `"${key}" is an old option name: rename the method or accessor by hand (give the new key a { value, unit } only if the new option is a quantity)`,
           );
         }
 
