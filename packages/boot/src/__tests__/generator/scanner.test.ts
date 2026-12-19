@@ -1,8 +1,8 @@
 import { ArtifactStereotypes } from '#src/generator/common/index';
 import { ArtifactScanner } from '#src/generator/scanner';
-import { describe, expect, spyOn, test } from 'bun:test';
+import { afterAll, describe, expect, spyOn, test } from 'bun:test';
 import { StereotypeReexportResolver } from '#src/generator/reexport';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -231,8 +231,17 @@ describe('ArtifactScanner - declaration files', () => {
 });
 
 describe('ArtifactScanner - a file the parser cannot read', () => {
+  const staged: string[] = [];
+
+  afterAll(() => {
+    for (const directory of staged) {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
   const stage = (): string => {
     const root = mkdtempSync(join(tmpdir(), 'boot-syntax-'));
+    staged.push(root);
     mkdirSync(join(root, 'services'), { recursive: true });
     writeFileSync(
       join(root, 'services', 'good.service.ts'),
