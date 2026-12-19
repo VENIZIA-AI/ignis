@@ -68,7 +68,7 @@ export declare abstract class ArtifactApplication extends Container {
     /** The options are checked against the ones a `BaseConfiguration` subclass declares. */
     configuration<Base extends BaseConfiguration<Options>, Options extends object = {}>(target: TClass<Base>, opts?: TMixinOpts<Options>): Binding<Base>;
     /** A plain class: no options, because nothing declares their type. */
-    configuration(target: TClass<unknown>, opts?: TMixinOpts<never>): Binding<unknown>;
+    configuration<Base>(target: TClass<Base>, opts?: TMixinOpts<never>): Binding<Base>;
     /** The options are checked against the ones the class declares. */
     component<Base extends BaseComponent>(target: TClass<Base>, opts?: TMixinOpts<TOptionsOf<Base>>): Binding<Base>;
     /** A generic class or an explicit options type: the options decide the type argument. */
