@@ -71,6 +71,9 @@ const FILES = new Map<string, string>([
   ['/virtual/src/own.d.ts', OWN_TYPES],
 ]);
 
+/** The parsed lib and stub files, shared by every program: parsing them again for each case is what costs the time. */
+const PARSED = new Map<string, ts.SourceFile>();
+
 /** A program over `source` and the stub packages: the checker answers what the contextual type of an object is. */
 const programOf = (source: string) => {
   const options: ts.CompilerOptions = {
@@ -93,11 +96,27 @@ const programOf = (source: string) => {
   };
 
   host.getSourceFile = (name, languageVersion, ...rest) => {
-    const text = files.get(name);
+    if (name === FILE) {
+      return ts.createSourceFile(name, source, languageVersion, true);
+    }
 
-    return text === undefined
-      ? originalGetSourceFile(name, languageVersion, ...rest)
-      : ts.createSourceFile(name, text, languageVersion, true);
+    const known = PARSED.get(name);
+
+    if (known) {
+      return known;
+    }
+
+    const text = files.get(name);
+    const parsed =
+      text === undefined
+        ? originalGetSourceFile(name, languageVersion, ...rest)
+        : ts.createSourceFile(name, text, languageVersion, true);
+
+    if (parsed) {
+      PARSED.set(name, parsed);
+    }
+
+    return parsed;
   };
 
   host.resolveModuleNameLiterals = (literals) => {
