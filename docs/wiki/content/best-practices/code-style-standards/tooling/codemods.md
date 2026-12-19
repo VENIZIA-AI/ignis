@@ -123,3 +123,23 @@ Per `package.json`:
 - `--write` needs a path, or `--all`, and refuses a whole rename that reaches a file with local changes. A name it would never rename is listed with its own reason instead. There is no `--reverse`.
 - `--check` exits 1 while a file would change, and also while a name is listed: pass a listed name you keep to `--ignore` (and to the rule's `ignore`) to get exit 0.
 - It does not read your lint config: pass the rule's `ignore` names with `--ignore`. A schema declared in a test file is neither renamed nor listed, also with `ignoreTests: false`.
+
+**`devz codemod async-style [paths...] [--write | --check]`**
+
+- Applies the fixers of four house rules: `@venizia/no-inline-await`, `@venizia/no-return-await`, `@venizia/no-await-new-chain` and `@venizia/no-await-promise-chain`. It changes only what the fixers can change safely, and lists the rest with its file, line and rule.
+- Needs `eslint` and `typescript-eslint`. The rules are in [async style](../async-style).
+
+**`devz codemod any-aliases [paths...] [--strict] [--write [--all] | --check]`**
+
+- Replaces the `AnyType` and `AnyObject` aliases that the helpers and inversion releases deleted: `AnyType` becomes `any`, `AnyObject` becomes `Record<string | symbol | number, any>`. It reads imports from `@venizia/ignis`, `@venizia/ignis-helpers`, `@venizia/ignis-inversion`, `@venizia/ardor` and `@venizia/ardor-kernel`, under any local name, and drops an import left empty.
+- `--strict` writes `unknown` and `Record<string, unknown>` instead, for code that wants to stop using `any`. It surfaces errors `any` hid, and acts only on the alias names, so run it instead of the default run, one path at a time.
+
+**`devz codemod binding-keys [paths...] [--write [--all] | --check] [--import-from <module>]`**
+
+- Rewrites a raw binding key (`{ key: 'services.Mailer' }`, `{ key: { namespace, key } }`, a template literal) to a key made by `BindingKey.build`, in `bind`, `get`, `@inject` and `BindingKey.build({ key })` itself. The key string never changes.
+- `--import-from` names the module the `BindingKey` import comes from.
+
+**`devz codemod function-to-arrow [paths...] [--write [--all] | --check | --dry-run]`**
+
+- Rewrites a `function` declaration as `const name = (...) => {...};`, keeping `export`, `async`, type parameters, the return type and comments. `--dry-run` is the default.
+- It lists and leaves a declaration used before it is declared, an overload, a generator, one that reads `this`, `arguments` or `new.target`, `export default`, one used with `new`, an assertion signature and a merged declaration. A function another module calls while an import cycle is still loading is not detected: run your tests.
