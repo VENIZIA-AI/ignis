@@ -731,3 +731,21 @@ ignis-artifacts-removed:
     steps:
       - "Pin @venizia/ignis-boot, @venizia/ignis and the other @venizia packages to 0.5.0, put the generate:artifacts and check:artifacts scripts back, run bun run generate:artifacts, commit src/generated/artifacts.ts and set artifacts: GeneratedArtifacts. The scan cache misses once going back."
   data: Nothing stored changes.
+plain-configuration-class:
+  symbols: [IArtifactIndex, ArtifactApplication.configuration]
+  upgrade:
+    before: |-
+      const configurations: ReadonlyArray<TClass<BaseConfiguration>> = index.configurations ?? [];
+      for (const target of configurations) {
+        await new target().configure();
+      }
+    after: |-
+      const configurations: ReadonlyArray<TClass<unknown>> = index.configurations ?? [];
+      // Narrow each class yourself before you call configure().
+    steps:
+      - "Find it: grep -rn '\\.configurations' src for code that reads IArtifactIndex.configurations. If it types the list as BaseConfiguration classes, type it as TClass<unknown> and narrow each class before you use it."
+      - "Registering a class that has neither @configuration() nor a configure() method now throws '[configuration] <Class> has no @configuration() and no configure()'. Decorate the class with @configuration(), or remove it from the list."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-kernel and @venizia/ignis to the earlier version."
+  data: Nothing stored changes.

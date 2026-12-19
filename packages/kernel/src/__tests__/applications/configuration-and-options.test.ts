@@ -108,6 +108,75 @@ describe('@configuration ordering and topological sort', () => {
   });
 });
 
+describe('a configuration class that does not extend BaseConfiguration', () => {
+  test('listed by hand it starts, and its @provide value resolves', async () => {
+    const app = buildApp();
+
+    @configuration()
+    class PlainConfig {
+      @provide({ key: BindingKey.build<unknown>({ key: 'configurations.plainValue' }) })
+      value(): string {
+        return 'plain';
+      }
+    }
+
+    await app.registerArtifacts({ configurations: [PlainConfig] });
+    await app.initialize();
+
+    expect(app.get({ key: BindingKey.build<string>({ key: 'configurations.plainValue' }) })).toBe(
+      'plain',
+    );
+  });
+
+  test('a class with neither @configuration() nor configure() is refused, naming the class', () => {
+    const app = buildApp();
+
+    class UndecoratedEmpty {}
+
+    return expect(app.registerArtifacts({ configurations: [UndecoratedEmpty] })).rejects.toThrow(
+      /UndecoratedEmpty.*@configuration\(\)/,
+    );
+  });
+
+  test('an undecorated BaseConfiguration subclass still runs', async () => {
+    const app = buildApp();
+
+    class UndecoratedBase extends BaseConfiguration {
+      override setup() {
+        app.executionLog.push('UndecoratedBase');
+      }
+    }
+
+    await app.registerArtifacts({ configurations: [UndecoratedBase] });
+    await app.initialize();
+
+    expect(app.executionLog).toEqual(['UndecoratedBase']);
+  });
+
+  test('after sorts plain classes', async () => {
+    const app = buildApp();
+
+    @configuration()
+    class PlainFirst {
+      configure() {
+        app.executionLog.push('PlainFirst');
+      }
+    }
+
+    @configuration({ after: [PlainFirst] })
+    class PlainSecond {
+      configure() {
+        app.executionLog.push('PlainSecond');
+      }
+    }
+
+    await app.registerArtifacts({ configurations: [PlainSecond, PlainFirst] });
+    await app.initialize();
+
+    expect(app.executionLog).toEqual(['PlainFirst', 'PlainSecond']);
+  });
+});
+
 describe('configuration @provide and options pass-through to components', () => {
   test('@configuration binds @provide keys and can provide values for components', async () => {
     const app = buildApp();

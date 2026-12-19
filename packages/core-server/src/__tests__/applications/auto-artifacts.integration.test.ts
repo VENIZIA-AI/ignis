@@ -57,12 +57,12 @@ describe('auto artifacts across the kernel and boot', () => {
     expect(ArtifactGroup.isGroup(group)).toBe(true);
   });
 
-  test('an index whose configurations are not configurations is rejected by the kernel type', () => {
-    class NotAConfiguration {}
+  test('an index whose datasources are not datasources is rejected by the kernel type', () => {
+    class NotADataSource {}
 
-    // @ts-expect-error - NotAConfiguration is not a BaseConfiguration, so the group is not an IArtifactGroup
+    // @ts-expect-error - NotADataSource is not an IDataSource, so the group is not an IArtifactGroup
     const group: IArtifactGroup = new AutoArtifactGroup({
-      content: { configurations: [NotAConfiguration] },
+      content: { dataSources: [NotADataSource] },
     });
 
     expect(ArtifactGroup.isGroup(group)).toBe(true);

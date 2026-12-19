@@ -574,7 +574,7 @@ The shape `@venizia/ignis-boot`'s generator emits and `registerArtifacts()` cons
 
 ```ts
 export interface IArtifactIndex {
-    configurations?: ReadonlyArray<TClass<BaseConfiguration>>;
+    configurations?: ReadonlyArray<TClass<unknown>>;
     dataSources?: ReadonlyArray<TClass<IDataSource>>;
     components?: ReadonlyArray<TClass<BaseComponent>>;
     repositories?: ReadonlyArray<TClass<IBaseRepository>>;

@@ -339,10 +339,24 @@ export abstract class ArtifactApplication extends Container {
       .setScope(declared?.scope ?? defaultScope);
   }
 
+  /** The options are checked against the ones a `BaseConfiguration` subclass declares. */
   configuration<Base extends BaseConfiguration<Options>, Options extends object = {}>(
     target: TClass<Base>,
     opts?: TMixinOpts<Options>,
-  ): Binding<Base> {
+  ): Binding<Base>;
+  /** A plain class: no options, because nothing declares their type. */
+  configuration(target: TClass<unknown>, opts?: TMixinOpts<never>): Binding<unknown>;
+  configuration(target: TClass<unknown>, opts?: TMixinOpts<object>): Binding<unknown> {
+    // A class with neither the stereotype nor a `configure()` would be registered and then do nothing.
+    if (
+      MetadataRegistry.getInstance().artifacts.get({ target }) === undefined &&
+      typeof Reflect.get(target.prototype, 'configure') !== 'function'
+    ) {
+      throw getError({
+        message: `[configuration] '${target.name}' has no @configuration() and no configure() | Decorate it with @configuration()`,
+      });
+    }
+
     return this.registerArtifact({
       target,
       namespace: BindingNamespaces.CONFIGURATION,
