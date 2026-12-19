@@ -383,6 +383,15 @@ Every codemod below is a dry run unless you pass `--write`, and `--check` exits 
 - It does not read `.js` files or `import('pkg').Name`, and does not follow a name through a barrel of your own. Run your typecheck afterwards.
 - `--write` needs a path, or `--all`, and refuses a file with local changes. `--check` exits 1 while a file would change or a line is left to you. There is no `--reverse`.
 
+**`devz codemod quantity-options [paths...] [--write [--all] \| --check]`**
+
+- Moves the duration and size options of IGNIS from the old shape to `{ value, unit }`. It asks the TypeScript checker, so it touches only a property whose type is an IGNIS option, and it needs the 0.5.1 packages installed.
+- A key the IGNIS types still declare as `?: never` (`timeoutMs`, `maxBytes`, `ms`, `scheduleMs`, `cacheTTLSeconds`...) moves to its new name and its value is wrapped in the unit the old name had: `{ timeoutMs: 5000 }` becomes `{ timeout: { value: 5000, unit: DurationUnits.MILLISECOND } }`. Any expression of type `number` is wrapped; one that can be `undefined` is listed.
+- A key that kept its name and now takes an object (`shutdownTimeout`, `idleTimeout`, `maxSize`...) wraps a number literal in the unit that key had. A key whose unit differed between options (`expiresIn`, `ttl`, `interval`, `duration`, `cacheTTL`) is never guessed: it is listed, unless the type still carries one retired key (`seconds?: never`, `ms?: never`), which gives the unit. A negative number is listed too: it used to mean no limit and is an error now.
+- Imports `DurationUnits` and `SizeUnits` from `@venizia/ignis-helpers/common` when the file lacks them.
+- Lists, with the line, a number that is not a literal at a key that kept its name, a function value (`getDelayMs`, `readRetryAfterMs`) and a key the table has no row for. It does not read what a callback receives (`elapsedMs`), a property assigned later or a positional argument. Run your typecheck afterwards.
+- `--write` needs a path, or `--all`, and refuses a file with local changes. `--check` exits 1 while a file would change or a line is left to you. There is no `--reverse`.
+
 **`devz codemod typed-route-context [paths...] [--write [--all] \| --check]`**
 
 - Writes a route config declared as `IAuthRouteConfig` with `satisfies`, so it keeps its schemas: `const A: IAuthRouteConfig = {...}` becomes `const A = {...} satisfies IAuthRouteConfig`. It covers `Record`, `Omit` and `Readonly` of it, a type alias of those in the same file, a `readonly` class property and `as IAuthRouteConfig` on an object literal.

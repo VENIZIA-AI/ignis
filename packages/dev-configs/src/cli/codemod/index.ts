@@ -12,6 +12,7 @@ import { FunctionToArrowCommand } from './function-to-arrow';
 import { DropRedundantCastsCommand } from './drop-redundant-casts';
 import { NamespaceFunctionsCommand } from './namespace-functions';
 import { PublicNamesCommand } from './public-names';
+import { QuantityOptionsCommand } from './quantity-options';
 import { TypedRouteContextCommand } from './typed-route-context';
 import { ZodSchemaNamesCommand } from './zod-schema-names';
 import { CLIOutput } from '../../common/cli-output';
@@ -32,6 +33,7 @@ const USAGE = [
   TypedRouteContextCommand.USAGE,
   AsyncContextCommand.USAGE,
   PublicNamesCommand.USAGE,
+  QuantityOptionsCommand.USAGE,
   ZodSchemaNamesCommand.USAGE,
 ].join('\n\n');
 
@@ -52,6 +54,7 @@ const NAME_LIST = [
   'function-to-arrow',
   'typed-route-context',
   'public-names',
+  'quantity-options',
   'zod-schema-names',
 ];
 
@@ -71,6 +74,7 @@ const NOT_REVERSIBLE = new Set([
   'function-to-arrow',
   'typed-route-context',
   'public-names',
+  'quantity-options',
   'zod-schema-names',
 ]);
 
@@ -146,6 +150,10 @@ export class CodemodCommand {
 
     if (name === 'public-names') {
       return PublicNamesCommand.run({ root: opts.root, args: rest });
+    }
+
+    if (name === 'quantity-options') {
+      return QuantityOptionsCommand.run({ root: opts.root, args: rest });
     }
 
     if (name === 'zod-schema-names') {
