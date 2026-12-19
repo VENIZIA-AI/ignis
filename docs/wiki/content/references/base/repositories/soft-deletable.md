@@ -6,13 +6,7 @@ difficulty: intermediate
 
 # SoftDeletableRepository
 
-Reference for `SoftDeletableRepository` - delete methods set a `deletedAt` timestamp instead of removing the row, with matching restore methods. For the common tasks, start with the [Repositories overview](/references/base/repositories/).
-
-**Files:**
-
-- [`packages/connectors/src/relational/core/repositories/soft-deletable.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/soft-deletable.ts) - `SoftDeletableRelationalRepository` - delete/restore overrides, `isStrict` findById, `TDeletedAtColumn`
-- [`packages/connectors/src/relational/postgres/repositories/soft-deletable.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/repositories/soft-deletable.ts) - `SoftDeletableRepository`, the Postgres binding
-- [`packages/connectors/src/relational/postgres/models/enrichers/tz.enricher.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/models/enrichers/tz.enricher.ts) - `PostgresTzEnricher.generateColumnDefs` - adds the `deletedAt` column
+Reference for `SoftDeletableRepository`. Delete methods set a `deletedAt` timestamp instead of removing the row, with matching restore methods. For the common tasks, start with the [Repositories overview](/references/base/repositories/).
 
 ## Setup
 
@@ -50,7 +44,7 @@ export class Category extends BaseEntity<typeof Category.schema> {
 > - The model **must** have a `deletedAt` column. `SoftDeletableRepository` requires `TSoftDeletableTableSchema`, which enforces `{ deletedAt: AnyColumn<{ data: Date | string | null }> }`. The bound is Drizzle's dialect-free `AnyColumn`, the exact twin of `AnyPgColumn`, so the same column satisfies it on SQLite too.
 > - Set `query: { filter: { where: { deletedAt: null } } }` in `@model` settings so soft-deleted records are excluded by default.
 > - Optionally add `deletedAt` to `properties.hidden` to hide it from API responses.
-> - Use `PostgresTzEnricher.generateColumnDefs` with `deleted: { use: true, ... }` to add the column, or define it manually with `timestamp('deleted_at', { mode: 'date', withTimezone: true })`.
+> - Use `PostgresTzEnricher.generateColumnDefs` with `deleted: { use: true, ... }` (which uses `isoTimestamp`) to add the column, or define it manually with `timestamp('deleted_at', { mode: 'date', withTimezone: true })`.
 
 ### 2. Extend `SoftDeletableRepository`
 
@@ -72,7 +66,7 @@ export class CategoryRepository extends SoftDeletableRepository<typeof Category.
 ### deleteById
 
 ```typescript
-// Soft delete - sets deletedAt timestamp
+// Soft delete: sets deletedAt timestamp
 const result = await repository.deleteById({ id: '123' });
 // { count: 1, data: { id: '123', name: 'Electronics', deletedAt: '2026-03-06T...' } }
 
@@ -85,7 +79,7 @@ const result = await repository.deleteById({
 // Soft delete and set another column in the same statement
 const result = await repository.deleteById({ id: '123', data: { status: 'ARCHIVED' } });
 
-// Hard delete - physically removes the row
+// Hard delete: physically removes the row
 const result = await repository.deleteById({
   id: '123',
   options: { shouldHardDelete: true },
@@ -94,15 +88,15 @@ const result = await repository.deleteById({
 
 ### deleteBy
 
-`where` only needs `options.force: true` when `where` is empty - a non-empty condition never needs `force`.
+`where` only needs `options.force: true` when `where` is empty. A non-empty condition never needs `force`.
 
 ```typescript
-// Soft delete matching records - non-empty where, no force needed
+// Soft delete matching records (non-empty where, no force needed)
 const result = await repository.deleteBy({
   where: { status: 'archived' },
 });
 
-// Soft delete every row - empty where requires force
+// Soft delete every row (empty where requires force)
 const result = await repository.deleteBy({
   where: {},
   options: { force: true },
@@ -111,23 +105,6 @@ const result = await repository.deleteBy({
 // Hard delete matching records
 const result = await repository.deleteBy({
   where: { status: 'archived' },
-  options: { shouldHardDelete: true },
-});
-```
-
-### deleteBy
-
-Same behavior as `deleteBy`, but `where` is a required parameter instead of optional.
-
-```typescript
-// Soft delete by where condition
-const result = await repository.deleteBy({
-  where: { name: 'Obsolete' },
-});
-
-// Hard delete by where condition
-const result = await repository.deleteBy({
-  where: { name: 'Obsolete' },
   options: { shouldHardDelete: true },
 });
 ```
@@ -165,15 +142,6 @@ const result = await repository.restoreBy({
 });
 ```
 
-### restoreBy
-
-```typescript
-// Calls restoreBy internally
-const result = await repository.restoreBy({
-  where: { status: 'archived' },
-});
-```
-
 ## Read Operations
 
 ### findById with isStrict
@@ -189,14 +157,15 @@ const category = await repository.findById({
   id: '123',
   options: { isStrict: true },
 });
-// Throws: [CategoryRepository][findById] Entity with id 123 not found (HTTP 404)
+// Throws 404 (RepositoryErrors.ENTITY_NOT_FOUND, code 'core.repository.entity_not_found'):
+// [CategoryRepository][findById] Entity with id 123 not found
 ```
 
-- **`isStrict` is the only thing the override adds.** Every other `findById` option - `retry`, `transaction`, `log`, `shouldSkipDefaultFilter`, `lock` - behaves exactly as on `DefaultCRUDRepository`. So does the `filter` argument.
-- **Everything else is inherited unchanged.** `find`, `findOne`, `count`, `existsWith` behave exactly as on `DefaultCRUDRepository`.
-- **The default filter excludes soft-deleted rows.** IGNIS applies `{ deletedAt: null }` automatically - pass `options: { shouldSkipDefaultFilter: true }` to include them.
+- **`isStrict` is the only thing the override adds.** Every other `findById` option (`retry`, `transaction`, `shouldSkipDefaultFilter`, `lock`) behaves as on `DefaultCRUDRepository`, as does `filter`. `log` is accepted on the type but ignored on reads.
+- **Everything else is inherited unchanged.** `find`, `findOne`, `count`, `existsWith` behave as on `DefaultCRUDRepository`.
+- **The default filter excludes soft-deleted rows.** IGNIS applies `{ deletedAt: null }` automatically; pass `options: { shouldSkipDefaultFilter: true }` to include them.
 
-You can combine `isStrict` with [read retry](/references/base/repositories/advanced#read-retry-replica-lag). The retry loop runs first, so a strict read waits out replica lag before it throws:
+You can combine `isStrict` with [read retry](./advanced/locking-and-read-retry#read-retry-replica-lag). The retry loop runs first, so a strict read waits out replica lag before it throws:
 
 ```typescript
 const category = await repository.findById({
@@ -214,8 +183,8 @@ const category = await repository.findById({
 | `shouldHardDelete` | `boolean` | `false` | Bypass soft delete and physically remove the row. Refused when the call also passes `data` |
 | `shouldReturn` | `boolean` | `true` | Return the updated/deleted record |
 | `force` | `boolean` | `false` | Allow an empty `where` condition (`deleteBy`) |
-| `transaction` | `ITransaction` | - | Transaction context |
-| `log` | `{ use: boolean; level?: TLogLevel }` | - | Enable operation logging |
+| `transaction` | `IDatabaseTransaction` | none | Transaction context (neutral: `IRelationalTransaction`) |
+| `log` | `{ use: boolean; level?: TLogLevel }` | none | Enable operation logging |
 | `shouldSkipDefaultFilter` | `boolean` | `false` | Bypass the default filter |
 
 ### Restore Options
@@ -223,22 +192,24 @@ const category = await repository.findById({
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `shouldReturn` | `boolean` | `true` | Return the restored record |
-| `force` | `boolean` | `false` | Allow an empty `where` condition (`restoreBy` only - `restoreById` has no `force` option) |
-| `transaction` | `ITransaction` | - | Transaction context |
+| `force` | `boolean` | `false` | Allow an empty `where` (`restoreBy` only; `restoreById` has no `force`) |
+| `transaction` | `IDatabaseTransaction` | none | Transaction context (neutral: `IRelationalTransaction`) |
+| `log` | `{ use: boolean; level?: TLogLevel }` | none | Enable operation logging |
+| `shouldSkipDefaultFilter` | `boolean` | `true` (forced) | Always forced to `true` so soft-deleted rows can be found |
 
 ## How It Works
 
 | Operation | SQL Behavior |
 |-----------|-------------|
-| `deleteById` | `UPDATE SET deletedAt = NOW() [, ...data] WHERE id = ?` |
-| `deleteBy` | `UPDATE SET deletedAt = NOW() [, ...data] WHERE ...` |
+| `deleteById` | `UPDATE SET deletedAt = new Date() [, ...data] WHERE id = ?` |
+| `deleteBy` | `UPDATE SET deletedAt = new Date() [, ...data] WHERE ...` |
 | `restoreById` | `UPDATE SET deletedAt = NULL WHERE id = ?` (with `shouldSkipDefaultFilter: true`) |
 | `restoreBy` | `UPDATE SET deletedAt = NULL WHERE ...` (with `shouldSkipDefaultFilter: true`) |
 | `find` / `findOne` / `count` | Default filter automatically adds `WHERE deletedAt IS NULL` |
 | `deleteById({ shouldHardDelete: true })` | `DELETE FROM ... WHERE id = ?` (delegates to the parent repository) |
 
 > [!TIP]
-> `shouldHardDelete` bypasses soft delete entirely and calls `super`, which is `DefaultRelationalRepository`'s delete implementation - a real SQL `DELETE`.
+> `shouldHardDelete` bypasses soft delete entirely and calls `super`, which is `DefaultRelationalRepository`'s delete implementation: a real SQL `DELETE`.
 
 ## Writing deletedAt
 
@@ -313,7 +284,7 @@ AbstractRepository (engine-neutral, @venizia/ignis-kernel)
           -> SoftDeletableRelationalRepository
 ```
 
-`SoftDeletableRepository` is the Postgres binding of that last rung - a subclass, not an alias:
+`SoftDeletableRepository` is the Postgres binding of that last rung: a subclass, not an alias:
 
 ```
 SoftDeletableRelationalRepository
@@ -338,7 +309,7 @@ It rebinds `ExtraOptions` to `IDatabaseExtraOptions` and `TDataSource` to `IPost
 
 ## See also
 
-- [Repositories overview](/references/base/repositories/) - CRUD basics, common tasks
-- [Advanced Features](./advanced) - transactions, hidden properties, performance
-- [Default Filter](/references/base/filter-system/default-filter) - configuring `@model` default filters
-- [Models - Full Reference](/references/base/models-reference) - `@model`, entity hierarchy, schema enrichers
+- [Repositories overview](/references/base/repositories/): CRUD basics, common tasks
+- [Advanced Features](./advanced): `shouldQueryRange`, locking, bulk operations, performance
+- [Default Filter](/references/base/filter-system/default-filter): configuring `@model` default filters
+- [Models: Full Reference](/references/base/models-reference): `@model`, entity hierarchy, schema enrichers
