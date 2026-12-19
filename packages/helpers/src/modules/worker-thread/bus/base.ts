@@ -33,33 +33,19 @@ export class BaseWorkerBusHelper<IConsumePayload, IPublishPayload> extends Abstr
       }),
     );
 
-    this.port.on(
-      'error',
-      ExecutionFrames.listener({
-        handler: (error) => {
-          this.invokeHook({
-            scope: 'onError',
-            execution: () => {
-              return this.handler.onError({ error });
-            },
-          });
-        },
-      }),
-    );
+    const onError = ExecutionFrames.listener({
+      handler: (error: Error) => {
+        this.invokeHook({
+          scope: 'onError',
+          execution: () => {
+            return this.handler.onError({ error });
+          },
+        });
+      },
+    });
 
-    this.port.on(
-      'messageerror',
-      ExecutionFrames.listener({
-        handler: (error) => {
-          this.invokeHook({
-            scope: 'onError',
-            execution: () => {
-              return this.handler.onError({ error });
-            },
-          });
-        },
-      }),
-    );
+    this.port.on('error', onError);
+    this.port.on('messageerror', onError);
 
     this.port.on(
       'exit',
