@@ -190,6 +190,7 @@ Serves `ignis:artifacts` - the application's generated index, rendered in memory
 export declare class IgnisArtifactsPlugin {
     static readonly NAME = "ignis-artifacts";
     static readonly VIRTUAL = "ignis:artifacts";
+    private static readonly FILE_START;
     static readonly EXPORT_NAME = "GeneratedArtifacts";
     /** `@venizia/ignis-boot/auto`, from source or from `dist/esm` - replaced at build time by a static re-export of the virtual module. */
     static readonly AUTO_MODULE: RegExp;

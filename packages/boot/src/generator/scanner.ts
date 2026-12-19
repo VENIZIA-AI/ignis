@@ -333,7 +333,16 @@ export class ArtifactScanner extends BaseHelper {
     const clauses = SourceSyntax.exportClauses({ program: opts.source.program });
 
     for (const clause of clauses) {
+      // A clause with a source re-exports another module's name; a type-only one exports no value.
+      if (clause.isTypeOnly || clause.source !== undefined) {
+        continue;
+      }
+
       for (const element of clause.names) {
+        if (element.isTypeOnly) {
+          continue;
+        }
+
         names.add(element.local);
       }
     }
