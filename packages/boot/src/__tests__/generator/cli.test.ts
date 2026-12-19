@@ -1,6 +1,6 @@
 import { ArtifactIndexGenerator } from '#src/generator/index';
 import { afterAll, describe, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -291,10 +291,32 @@ describe('the ignis-artifacts command line', () => {
     }
   });
 
+  test('generate --help prints the usage and generates nothing', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'ignis-artifacts-'));
+    const out = join(directory, 'artifacts.ts');
+    const result = run(['generate', '--root', FIXTURES, '--out', out, '--help']);
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain('--help');
+    expect(existsSync(out)).toBe(false);
+
+    rmSync(directory, { recursive: true, force: true });
+  });
+
+  test('an option without its value prints one error line and the usage and exits 2', () => {
+    const result = run(['generate', '--root']);
+
+    expect(result.exitCode).toBe(2);
+    expect(result.stdout).toBe('');
+    expect(result.stderr).toContain('--root');
+    expect(result.stderr).toContain('ignis-artifacts <generate|check>');
+  });
+
   test('an unknown option prints one error line and the usage, with no stack, and exits 2', () => {
     const result = run(['generate', '--bogus']);
 
     expect(result.exitCode).toBe(2);
+    expect(result.stdout).toBe('');
     expect(result.stderr).toContain('--bogus');
     expect(result.stderr).toContain('ignis-artifacts <generate|check>');
     expect(result.stderr).not.toContain('ERR_PARSE_ARGS');
