@@ -332,8 +332,9 @@ const UNFRAMED: Readonly<Record<string, { count: number; reason: string }>> = {
     reason: 'client events: not framed',
   },
   'helpers/modules/queue/kafka/consumer/consumer.ts | on(STREAM_ERROR)': {
-    count: 2,
-    reason: 'reported through reportStreamError, which frames the hook',
+    count: 3,
+    reason:
+      'two report through reportStreamError, which frames the hook; the third only logs on a stream the consumer throws away, so it runs no user code',
   },
   'helpers/modules/queue/mqtt/helper.ts | on(close)': {
     count: 1,

@@ -149,7 +149,7 @@ class FakeConsumerClient extends EventEmitter {
     if (callback) {
       closing.then(() => {
         callback(null);
-      });
+      }, callback);
 
       return;
     }
