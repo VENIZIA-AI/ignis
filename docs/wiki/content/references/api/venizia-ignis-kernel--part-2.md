@@ -173,10 +173,7 @@ Source: `packages/kernel/src/auth/authorize/common/constants/authorization.ts`
 Builds the authorization middleware for a route from an `IAuthorizationSpec`; `enforcerName` selects a registered enforcer, else the default one is used.
 
 ```ts
-export declare const authorize: (opts: {
-    spec: IAuthorizationSpec;
-    enforcerName?: string;
-}) => import("hono").MiddlewareHandler;
+export declare const authorize: import("../index.ts").TAuthorizeFn;
 ```
 
 Source: `packages/kernel/src/auth/authorize/middlewares/authorize.middleware.ts`

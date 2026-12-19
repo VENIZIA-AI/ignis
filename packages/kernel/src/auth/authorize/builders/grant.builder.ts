@@ -12,23 +12,6 @@ import {
 } from '../common/index.ts';
 import { AuthorizationPolicyBuilder, type TPolicyDomainInput } from './policy.builder.ts';
 
-/** One closure pass over the action lattice: adds every child reachable from an already-covered parent, reporting whether the set grew. */
-const expandCoveredActions = (opts: { covered: Set<string> }): boolean => {
-  const { covered } = opts;
-  let grew = false;
-
-  for (const edge of AuthorizationActions.LATTICE) {
-    if (!covered.has(edge.parent) || covered.has(edge.child)) {
-      continue;
-    }
-
-    covered.add(edge.child);
-    grew = true;
-  }
-
-  return grew;
-};
-
 /** Pure planner for grant rows: validates and shapes grant intents (tier or per-operation) into `PolicyDefinition` rows. Persisting and the operation catalog stay with the caller. */
 export class GrantBuilder extends BaseHelper {
   static readonly SINGLETON_REAL_KEY = 'grant-builder';
@@ -92,20 +75,16 @@ export class GrantBuilder extends BaseHelper {
     }
 
     const seen = new Set<string>();
-    const unique: string[] = [];
 
     for (const op of ops) {
       if (typeof op !== 'string' || op.length === 0) {
         return null;
       }
 
-      if (!seen.has(op)) {
-        seen.add(op);
-        unique.push(op);
-      }
+      seen.add(op);
     }
 
-    return { ops: unique };
+    return { ops: [...seen] };
   }
 
   /** Split operation names into those present in the catalog for `subject` and those that are not. Pure - the caller supplies the catalog slice; the adapter re-runs this independently at read time. */
@@ -143,8 +122,18 @@ export class GrantBuilder extends BaseHelper {
 
     let grew = true;
 
+    // One pass over the lattice adds every child of an already-covered parent; repeat until a pass adds none.
     while (grew) {
-      grew = expandCoveredActions({ covered });
+      grew = false;
+
+      for (const edge of AuthorizationActions.LATTICE) {
+        if (!covered.has(edge.parent) || covered.has(edge.child)) {
+          continue;
+        }
+
+        covered.add(edge.child);
+        grew = true;
+      }
     }
 
     return covered;
@@ -182,17 +171,7 @@ export class GrantBuilder extends BaseHelper {
       ];
     }
 
-    const seen = new Set<string>();
-    const ops: string[] = [];
-
-    for (const op of opts.intent.ops) {
-      if (seen.has(op)) {
-        continue;
-      }
-
-      seen.add(op);
-      ops.push(op);
-    }
+    const ops = [...new Set(opts.intent.ops)];
 
     if (!ops.length) {
       throw getError({ message: '[planGrant] intent.ops must not be empty.' });
@@ -297,32 +276,12 @@ export class GrantBuilder extends BaseHelper {
       });
     });
 
-    const manageCovered = this.actionsCoveredBy({ tier: AuthorizationActions.MANAGE });
-    const manageOps = subjectCatalog
-      .filter((entry) => {
-        return manageCovered.has(entry.action);
-      })
-      .map((entry) => {
-        return entry.method;
-      });
+    // `manage` is tried first, and only when it equals the narrow tiers together.
+    const tiers: ReadonlyArray<TAuthorizationAction> = spansAllNarrowTiers
+      ? [AuthorizationActions.MANAGE, ...GrantBuilder.NARROW_TIERS]
+      : GrantBuilder.NARROW_TIERS;
 
-    if (
-      spansAllNarrowTiers &&
-      manageOps.length &&
-      manageOps.every((method) => {
-        return remaining.has(method);
-      })
-    ) {
-      rows.push(tierRow(AuthorizationActions.MANAGE));
-
-      for (const method of manageOps) {
-        remaining.delete(method);
-      }
-
-      return;
-    }
-
-    for (const tier of GrantBuilder.NARROW_TIERS) {
+    for (const tier of tiers) {
       const covered = this.actionsCoveredBy({ tier });
       const methods = subjectCatalog
         .filter((entry) => {

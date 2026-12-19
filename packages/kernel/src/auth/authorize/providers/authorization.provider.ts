@@ -3,7 +3,6 @@ import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import type { IProvider } from '@venizia/ignis-inversion';
 import { defineMiddleware } from 'hono/handler';
 import type { IAuthUser } from '../../authenticate/common/types/index.ts';
-// Deep import (not the authenticate barrel): the barrel re-exports ./controllers, whose factory extends BaseRESTController - a value import here forms the base/controllers <-> auth init cycle.
 import { Authentication } from '../../authenticate/common/constants/index.ts';
 import type { IAuthorizationSpec, TAuthorizeFn } from '../common/index.ts';
 import { Authorization, AuthorizationDecisions, AuthorizationErrors } from '../common/index.ts';
@@ -107,9 +106,7 @@ export class AuthorizationProvider extends BaseHelper implements IProvider<TAuth
         }
 
         if (decision === AuthorizationDecisions.ALLOW) {
-          await next();
-
-          return;
+          return next();
         }
 
         // ABSTAIN → continue to enforcer

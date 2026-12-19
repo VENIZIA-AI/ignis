@@ -105,6 +105,21 @@ export class AuthorizationPolicyBuilder {
     };
   }
 
+  /** The five columns every edge row shares; `V` keeps the variant literal. */
+  private static edge<V extends string>(opts: {
+    variant: V;
+    subject: { type: string; id: IdType };
+    target: { type: string; id: IdType };
+  }) {
+    return {
+      variant: opts.variant,
+      subjectType: opts.subject.type,
+      subjectId: opts.subject.id,
+      targetType: opts.target.type,
+      targetId: opts.target.id,
+    };
+  }
+
   /** Assign a role to a user (casbin `g`). `domain` null ⇒ `*` (every domain). */
   static assignRole(opts: {
     user: { type: string; id: IdType };
@@ -112,11 +127,11 @@ export class AuthorizationPolicyBuilder {
     domain?: TNullable<TPolicyDomainInput>;
   }) {
     return {
-      variant: AuthorizationPolicyVariants.ASSIGN_ROLE.action,
-      subjectType: opts.user.type,
-      subjectId: opts.user.id,
-      targetType: opts.role.type,
-      targetId: opts.role.id,
+      ...AuthorizationPolicyBuilder.edge({
+        variant: AuthorizationPolicyVariants.ASSIGN_ROLE.action,
+        subject: opts.user,
+        target: opts.role,
+      }),
       ...AuthorizationPolicyBuilder.splitDomain(opts.domain),
     };
   }
@@ -126,13 +141,11 @@ export class AuthorizationPolicyBuilder {
     user: { type: string; id: IdType };
     domain: { type: string; id: IdType };
   }) {
-    return {
+    return AuthorizationPolicyBuilder.edge({
       variant: AuthorizationPolicyVariants.JOIN_DOMAIN.action,
-      subjectType: opts.user.type,
-      subjectId: opts.user.id,
-      targetType: opts.domain.type,
-      targetId: opts.domain.id,
-    };
+      subject: opts.user,
+      target: opts.domain,
+    });
   }
 
   /** A role inherits another role (casbin `g`, shared relation with assign_role). */
@@ -140,13 +153,11 @@ export class AuthorizationPolicyBuilder {
     child: { type: string; id: IdType };
     parent: { type: string; id: IdType };
   }) {
-    return {
+    return AuthorizationPolicyBuilder.edge({
       variant: AuthorizationPolicyVariants.ROLE_INHERITS.action,
-      subjectType: opts.child.type,
-      subjectId: opts.child.id,
-      targetType: opts.parent.type,
-      targetId: opts.parent.id,
-    };
+      subject: opts.child,
+      target: opts.parent,
+    });
   }
 
   /** A resource inherits another (casbin `g4`): a grant on the PARENT covers the CHILD. Many-to-many - a subject may inherit several module parents, one edge each. */
@@ -154,13 +165,11 @@ export class AuthorizationPolicyBuilder {
     child: { type: string; id: IdType }; // Permission
     parent: { type: string; id: IdType }; // Permission
   }) {
-    return {
+    return AuthorizationPolicyBuilder.edge({
       variant: AuthorizationPolicyVariants.RESOURCE_INHERITS.action,
-      subjectType: opts.child.type,
-      subjectId: opts.child.id,
-      targetType: opts.parent.type,
-      targetId: opts.parent.id,
-    };
+      subject: opts.child,
+      target: opts.parent,
+    });
   }
 
   /** An action inherits another (casbin `g5`): the child action is implied by the parent, e.g. read ⊂ manage. */
@@ -186,13 +195,11 @@ export class AuthorizationPolicyBuilder {
     child: { type: string; id: IdType };
     parent: { type: string; id: IdType };
   }) {
-    return {
+    return AuthorizationPolicyBuilder.edge({
       variant: AuthorizationPolicyVariants.DOMAIN_INHERITS.action,
-      subjectType: opts.child.type,
-      subjectId: opts.child.id,
-      targetType: opts.parent.type,
-      targetId: opts.parent.id,
-    };
+      subject: opts.child,
+      target: opts.parent,
+    });
   }
 
   /** Build a role's coarse grant rows from resolved permission ids. The caller resolves each `resourceCode` (subject/module) to a `Permission` and supplies the lookup; unresolved codes are skipped. */
