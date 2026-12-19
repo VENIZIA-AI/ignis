@@ -42,29 +42,32 @@ describe('ArtifactScanCache', () => {
     { className: 'AlphaService', filePath: '/x/alpha.service.ts', type: 'service' as const },
   ];
 
-  test('a written scan reads back while no source file changed', () => {
+  test('a written scan reads back, skipped classes included, while no source file changed', () => {
     const root = join(copyApp('hit'), 'src');
-    expect(ArtifactScanCache.write({ root, artifacts })).toBe(true);
-    expect(ArtifactScanCache.read({ root })).toEqual(artifacts);
+    const skipped = [
+      { className: 'Hidden', filePath: '/x/hidden.ts', reason: 'not-exported' as const },
+    ];
+    expect(ArtifactScanCache.write({ root, artifacts, skipped })).toBe(true);
+    expect(ArtifactScanCache.read({ root })).toEqual({ artifacts, skipped });
   });
 
   test('an edited source file is a miss', () => {
     const root = join(copyApp('edit'), 'src');
-    ArtifactScanCache.write({ root, artifacts });
+    ArtifactScanCache.write({ root, artifacts, skipped: [] });
     appendFileSync(join(root, 'services', 'alpha.service.ts'), '\n// edited\n');
     expect(ArtifactScanCache.read({ root })).toBeUndefined();
   });
 
   test('an added source file is a miss', () => {
     const root = join(copyApp('add'), 'src');
-    ArtifactScanCache.write({ root, artifacts });
+    ArtifactScanCache.write({ root, artifacts, skipped: [] });
     writeFileSync(join(root, 'services', 'delta.service.ts'), 'export const delta = 1;\n');
     expect(ArtifactScanCache.read({ root })).toBeUndefined();
   });
 
   test('a corrupt cache file is a miss, not an error', () => {
     const root = join(copyApp('corrupt'), 'src');
-    ArtifactScanCache.write({ root, artifacts });
+    ArtifactScanCache.write({ root, artifacts, skipped: [] });
     writeFileSync(ArtifactScanCache.location({ root }), '{ not json');
     expect(ArtifactScanCache.read({ root })).toBeUndefined();
   });
@@ -86,6 +89,27 @@ describe('a source start with a warm cache', () => {
 
     expect(run()).toContain('names=AlphaService,BetaRepository parser=true');
     expect(run()).toContain('names=AlphaService,BetaRepository parser=false');
+  });
+});
+
+describe('a decorated class the scanner skips', () => {
+  test('is warned about on every start from source, not only on the first scan', () => {
+    const root = copyApp('skipped');
+    writeFileSync(
+      join(root, 'src', 'services', 'hidden.service.ts'),
+      "import { service } from '@venizia/ignis-kernel';\n\n@service()\nclass HiddenService {}\n",
+    );
+    const probe = join(root, 'src', 'probe.ts');
+    writeFileSync(probe, `import auto from ${JSON.stringify(AUTO)};\nawait auto.resolve();\n`);
+
+    const run = () => {
+      const result = Bun.spawnSync(['bun', '--preload', STUB, probe], { cwd: workspace });
+
+      return result.stdout.toString() + result.stderr.toString();
+    };
+
+    expect(run()).toContain('Skipped HiddenService');
+    expect(run()).toContain('Skipped HiddenService');
   });
 });
 
