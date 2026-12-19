@@ -2,7 +2,7 @@ import type { IApplicationInfo } from '#src/applications/common/index';
 import { RESTApplication } from '#src/applications/rest';
 import { BaseComponent } from '#src/components/index';
 import { BaseConfiguration } from '#src/configurations/index';
-import { configuration, provide } from '#src/decorators/index';
+import { configuration, provide, service } from '#src/decorators/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 import { BindingKey } from '#src/helpers/inversion/index';
@@ -134,7 +134,18 @@ describe('a configuration class that does not extend BaseConfiguration', () => {
     class UndecoratedEmpty {}
 
     return expect(app.registerArtifacts({ configurations: [UndecoratedEmpty] })).rejects.toThrow(
-      /UndecoratedEmpty.*@configuration\(\)/,
+      /'UndecoratedEmpty' is not a configuration/,
+    );
+  });
+
+  test('a @service() class without configure() is refused, not bound as a configuration', () => {
+    const app = buildApp();
+
+    @service()
+    class ListedService {}
+
+    return expect(app.registerArtifacts({ configurations: [ListedService] })).rejects.toThrow(
+      /'ListedService' is not a configuration/,
     );
   });
 

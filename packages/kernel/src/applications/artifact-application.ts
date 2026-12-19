@@ -345,15 +345,15 @@ export abstract class ArtifactApplication extends Container {
     opts?: TMixinOpts<Options>,
   ): Binding<Base>;
   /** A plain class: no options, because nothing declares their type. */
-  configuration(target: TClass<unknown>, opts?: TMixinOpts<never>): Binding<unknown>;
-  configuration(target: TClass<unknown>, opts?: TMixinOpts<object>): Binding<unknown> {
-    // A class with neither the stereotype nor a `configure()` would be registered and then do nothing.
-    if (
-      MetadataRegistry.getInstance().artifacts.get({ target }) === undefined &&
-      typeof Reflect.get(target.prototype, 'configure') !== 'function'
-    ) {
+  configuration<Base>(target: TClass<Base>, opts?: TMixinOpts<never>): Binding<Base>;
+  configuration<Base>(target: TClass<Base>, opts?: TMixinOpts<object>): Binding<Base> {
+    // Any other stereotype (a `@service()` class) would be bound here and lose its own binding key.
+    const declared = MetadataRegistry.getInstance().artifacts.get({ target });
+    const isConfiguration = declared?.type === ArtifactTypes.CONFIGURATION;
+
+    if (!isConfiguration && !BootTargets.isConfigurable(target.prototype)) {
       throw getError({
-        message: `[configuration] '${target.name}' has no @configuration() and no configure() | Decorate it with @configuration()`,
+        message: `[configuration] '${target.name}' is not a configuration | Decorate it with @configuration(), give it a configure(), or remove it from the list`,
       });
     }
 
