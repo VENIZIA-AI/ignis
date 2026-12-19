@@ -4,7 +4,8 @@ import { CleanCommand } from './clean';
 import { CodemodCommand } from './codemod';
 import { CLIOutput } from '../common/cli-output';
 
-const USAGE = (): string => `Usage: devz <command> [options]
+const buildUsage = (): string => {
+  return `Usage: devz <command> [options]
 
 Commands:
   check <name> [options]                        a repository check: purity, module-cycles, split-report, catalog, test-weight, test-dead-code, test-mutate, test-controls; devz check --help explains each
@@ -14,12 +15,13 @@ Commands:
 Codemods: ${CodemodCommand.NAMES.join(', ')}
 
 Run \`devz clean --help\`, \`devz codemod --help\` or \`devz codemod <name> --help\` for a command's options.`;
+};
 
 const main = async (opts: { argv: string[] }): Promise<number> => {
   const [command, ...args] = opts.argv;
 
   if (command === undefined || command === '--help' || command === '-h') {
-    CLIOutput.log(USAGE());
+    CLIOutput.log(buildUsage());
 
     return 0;
   }
