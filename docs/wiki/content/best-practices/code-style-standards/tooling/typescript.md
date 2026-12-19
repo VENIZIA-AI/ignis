@@ -32,6 +32,15 @@ The app preset (`vulcan project init --preset ignis`) writes this `tsconfig.json
 
 A library that emits its build sets `outDir` and `rootDir` instead of `noEmit`, and keeps `declaration` on.
 
+## Bun ignores an `extends` that names a package
+
+> [!WARNING]
+> Bun ignores an `extends` that names a package, so none of the options of the presets reach `bun run` or
+> `bun test`. `tsc` follows the chain, so typecheck and build stay green and nothing reports it. In
+> every `tsconfig.json` that Bun runs, restate `"experimentalDecorators": true` and
+> `"useDefineForClassFields": false` in `compilerOptions`. Without them `@inject` parameter decorators
+> are dropped silently, and class fields get other semantics than the `tsc` build.
+
 ## What the base preset sets
 
 | Option | Value | Why |
@@ -53,12 +62,6 @@ A library that emits its build sets `outDir` and `rootDir` instead of `noEmit`, 
 
 Every package in the monorepo pins TypeScript `^6.0.3`, and `@venizia/dev-configs` accepts `^6.0.0`. Do not upgrade past 6, because `typescript-eslint` breaks. The type-aware lint engine is built on TypeScript 7 and still works with a project on 6.
 
-> [!WARNING]
-> Bun ignores an `extends` that names a package, so none of the options above reach `bun run` or
-> `bun test`. `tsc` follows the chain, so typecheck and build stay green and nothing reports it. In
-> every `tsconfig.json` that Bun runs, restate `"experimentalDecorators": true` and
-> `"useDefineForClassFields": false` in `compilerOptions`. Without them `@inject` parameter decorators
-> are dropped silently, and class fields get other semantics than the `tsc` build.
 
 ## Several tsconfig files
 

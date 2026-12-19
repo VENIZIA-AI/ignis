@@ -58,8 +58,6 @@ bun add -d @venizia/dev-configs@next typescript
 
 Every project keeps its tool settings in `.configs/`, one folder per job:
 
-Every project keeps its tool settings in `.configs/`, one folder per job:
-
 ```
 my-app/
 ├── .configs/

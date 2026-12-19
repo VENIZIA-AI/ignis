@@ -16,15 +16,6 @@ Check code with `bun lint` and format it with `bun fmt`; both are part of Bun 1.
 
 A bare `bun lint` runs the `lint` script of the `package.json`, and that script passes `lint.toml`. Without the script, Bun would lint with its own defaults and none of our rules. The same holds for `bun fmt`. `bun lint` exits 1 on an error; the `lint` script also passes `--max-warnings=0`, so a warning fails it too (`lint:fix` does not). When a listed file is ignored, or no file matches, `bun lint` fails with "No files found": add `--no-error-on-unmatched-pattern` in a hook.
 
-`@venizia/blank-line-between-declarations` is an error with an autofix, so the first `bun lint --fix` of a project can rewrite many files: commit that change on its own. `@venizia/no-unit-suffixed-quantity` and `@venizia/prefer-shared-value-types` are errors with no autofix. To defer them, switch them off:
-
-```toml
-# .configs/linters/lint.toml
-[lint.rules]
-"@venizia/no-unit-suffixed-quantity" = "off"
-"@venizia/prefer-shared-value-types" = "off"
-```
-
 `--config` goes before the command: `bun --config=<file> lint`, never after it. A `config` file that does not exist stops the run with exit 2; there is no fallback to the defaults.
 
 ## Choosing a preset
@@ -37,7 +28,7 @@ A bare `bun lint` runs the `lint` script of the `package.json`, and that script 
 | Browser code without React | `BrowserLintConfig.create()` |
 | React app | `ReactLintConfig.create()` |
 
-The import resolves like any other package import, so a hoisted monorepo (one `node_modules` at the root) needs no relative path. A `config` path that does not exist stops with exit 2.
+The import resolves like any other package import, so a hoisted monorepo (one `node_modules` at the root) needs no relative path.
 
 ## The rules of the base preset
 
@@ -71,7 +62,7 @@ The base preset is the ported ESLint and typescript-eslint rules; the type-aware
 | `@venizia/zod-schema-convention` | A zod schema or inferred type named against the convention, `.strict()` instead of `z.strictObject`, `.passthrough()` | partly | |
 | `typescript/consistent-type-assertions` | An `as X` cast (`as const` and `satisfies` pass) | | yes |
 
-The rules above are `error` except `@venizia/const-class-values` and the cast rule, which warn. `no-useless-escape` is the third warning, and tests keep it. Two more exist and are off until you turn them on: `@venizia/restrict-execution-call-sites` and `@venizia/no-parent-import` (an import that climbs out of its folder is written `#src/...`; the fix needs a `package.json` that maps `#src/*`).
+The rules above are `error`; three warn (see [Warnings fail the `lint` script](#warnings-fail-the-lint-script)). Two more exist and are off until you turn them on: `@venizia/restrict-execution-call-sites` and `@venizia/no-parent-import` (an import that climbs out of its folder is written `#src/...`; the fix needs a `package.json` that maps `#src/*`).
 
 The naming convention (`typescript/naming-convention`) asks that a type alias starts with `T` or ends with `Type` and an interface starts with `I`. `ValueOptional`, `ValueOptionalExcept`, `PGliteCRUDRepository` and the interfaces `declare module` adds to (`ContextRenderer`, `ContextVariableMap`, `ImportMeta`, `ImportMetaEnv`, `Matchers`, `ProcessEnv`, `Register`, `Window`) keep their names.
 
@@ -246,8 +237,6 @@ The rest follow Bun's defaults: `tabWidth` 2, `trailingComma` `"all"`, `semi` `t
 
 **A monorepo** keeps one `fmt.toml` at its root, and a package without its own file passes it by a relative path: `bun --config=../../.configs/formatters/fmt.toml fmt --no-script`. A path that does not exist stops `bun fmt` with exit 2. The app preset ships its own `fmt.toml`, because an app must work at any depth. The shared file cannot skip a path of one package alone; pass it on the command line, with `../` for the package's depth: `--ignore-pattern 'src/generated/**'`.
 
-> [!NOTE]
-> Bun reads `fmt.toml`, not `oxfmt.config.mts`. Delete a leftover `oxfmt.config.mts`: it imports `@venizia/dev-configs/formatters`, which no longer exists.
 
 ## Editor
 
