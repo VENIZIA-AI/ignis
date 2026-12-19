@@ -304,7 +304,7 @@
     },
     "packages/boot": {
       "name": "@venizia/ignis-boot",
-      "version": "0.5.1-6",
+      "version": "0.5.1-7",
       "bin": {
         "ignis-artifacts": "./dist/esm/clis/artifacts.js",
       },
@@ -322,7 +322,7 @@
     },
     "packages/connectors": {
       "name": "@venizia/ignis-connectors",
-      "version": "0.5.1-5",
+      "version": "0.5.1-6",
       "dependencies": {
         "@venizia/ignis-filter": "workspace:*",
         "@venizia/ignis-helpers": "workspace:*",
@@ -363,7 +363,7 @@
     },
     "packages/core-server": {
       "name": "@venizia/ignis",
-      "version": "0.5.1-6",
+      "version": "0.5.1-7",
       "dependencies": {
         "@hono/bun": "^1.0.1",
         "@venizia/ignis-connectors": "workspace:*",
@@ -434,7 +434,7 @@
     },
     "packages/core-worker": {
       "name": "@venizia/ignis-worker",
-      "version": "0.5.1-5",
+      "version": "0.5.1-6",
       "dependencies": {
         "@venizia/ignis-helpers": "workspace:*",
         "@venizia/ignis-inversion": "workspace:*",
@@ -453,7 +453,7 @@
     },
     "packages/dev-configs": {
       "name": "@venizia/dev-configs",
-      "version": "0.5.1-5",
+      "version": "0.5.1-6",
       "bin": {
         "devz": "./dist/cli/index.js",
       },
@@ -476,7 +476,7 @@
     },
     "packages/filter": {
       "name": "@venizia/ignis-filter",
-      "version": "0.5.1-3",
+      "version": "0.5.1-4",
       "dependencies": {
         "@venizia/ignis-inversion": "workspace:*",
         "zod": "catalog:",
@@ -489,7 +489,7 @@
     },
     "packages/helpers": {
       "name": "@venizia/ignis-helpers",
-      "version": "0.5.1-5",
+      "version": "0.5.1-6",
       "dependencies": {
         "@venizia/ignis-inversion": "workspace:*",
         "reflect-metadata": "catalog:",
@@ -568,7 +568,7 @@
     },
     "packages/inversion": {
       "name": "@venizia/ignis-inversion",
-      "version": "0.5.1-3",
+      "version": "0.5.1-4",
       "dependencies": {
         "reflect-metadata": "catalog:",
       },
@@ -580,7 +580,7 @@
     },
     "packages/kernel": {
       "name": "@venizia/ignis-kernel",
-      "version": "0.5.1-5",
+      "version": "0.5.1-6",
       "dependencies": {
         "@venizia/ignis-filter": "workspace:*",
         "@venizia/ignis-helpers": "workspace:*",
