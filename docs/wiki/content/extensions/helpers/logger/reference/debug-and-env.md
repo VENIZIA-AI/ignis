@@ -43,6 +43,8 @@ ANSI color codes are turned off outside development environments so deployed log
 | `NODE_ENV` is `local`, `debug`, `development`, `dev`, `sit`, or unset (`undefined`) | Provider decides (`undefined`) |
 | Anything else, including `""`, `production`, `staging`, `uat`, and unrecognized names | Off (`false`) |
 
+Matching against `DEVELOPMENT_ENVS` is case-sensitive, so uppercase names such as `DEV` or `DEVELOPMENT` return `false`.
+
 To force color on in a production terminal:
 
 ```bash
@@ -73,6 +75,8 @@ Provider behavior when `resolveColorize()` returns `undefined`:
 | `APP_ENV_LOGGER_MAX_STRING_LENGTH` | `2048` | Max string length before truncation; `0` disables capping (see [Redaction](/extensions/helpers/redaction/)) |
 | `APP_ENV_LOGGER_COLOR` | unset | Explicit ANSI color override; see [Color](#color) |
 | `NO_COLOR` | unset | Any non-empty value disables console color unless `APP_ENV_LOGGER_COLOR` overrides it |
+
+When `APP_ENV_LOGGER_FOLDER_PATH` is unset, the startup banner still prints `LogPath: ./` and the server startup log prints the current working directory even though file logging stays off.
 
 > [!WARNING]
 > Only the literal string `false` disables `APP_ENV_LOGGER_DO_REDACT`. Any other value keeps masking enabled. Never disable redaction in production because passwords, tokens, and connection URLs will reach log sinks.
