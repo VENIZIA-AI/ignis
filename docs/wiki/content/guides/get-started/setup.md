@@ -69,7 +69,7 @@ sudo -u postgres psql -c "CREATE DATABASE my_app_db;"
 
 ## Step 3: Configure Your Editor (Optional)
 
-Install the extension that shows the lint rules in the editor (optional: `bun lint` is the reference):
+Install the extension that shows the lint rules in the editor (optional: `bun lint` is the reference). `errorlens` shows the errors inline, and `rest-client` sends requests from `.http` files:
 
 ```bash
 code --install-extension oxc.oxc-vscode
@@ -77,7 +77,7 @@ code --install-extension usernamehw.errorlens
 code --install-extension humao.rest-client
 ```
 
-Create `.vscode/settings.json` in your project:
+Create `.vscode/settings.json` in a project that has the lint config (the [quickstart](./5-minute-quickstart) or [complete installation](../tutorials/complete-installation) creates it):
 
 ```json
 {
@@ -92,7 +92,8 @@ The extension reads `.configs/linters/oxlint.config.ts`, not `.configs/linters/l
 
 ```bash
 bun --version                   # >= 1.5
-psql my_app_db -c "SELECT 1;"   # returns 1 (only if you installed PostgreSQL)
+psql my_app_db -c "SELECT 1;"   # returns 1 (only if you installed PostgreSQL; on Linux run it as
+                                # `sudo -u postgres psql my_app_db -c "SELECT 1;"`)
 ```
 
 The first command must succeed before you continue.
@@ -130,5 +131,5 @@ sudo service postgresql start       # Linux
 
 ## See Also
 
-- [5-Minute Quickstart](./5-minute-quickstart.md) - build your first API
-- [Complete Installation](../tutorials/complete-installation.md) - full project setup
+- [5-Minute Quickstart](./5-minute-quickstart.md): generate and run your first API
+- [Complete Installation](../tutorials/complete-installation.md): build the same project by hand
