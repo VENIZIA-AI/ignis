@@ -8,7 +8,7 @@ difficulty: intermediate
 
 `LogFormat.message` formats message placeholders across Winston, Pino, and `HfLogger` (when called with arguments). It masks secrets in arguments through [Redaction](/extensions/helpers/redaction/), bounds object depth, and renders `Error` instances through `ErrorPrettier`. The message template itself is not masked.
 
-`ConsoleLogger` (the default provider) does not run `LogFormat.message` and masks nothing: it passes arguments straight to `console.*`, where `%j`, `%s`, and `Error` rendering are the console's own. `@venizia/ignis` switches to `WinstonLogger` during `initialize()`.
+`ConsoleLogger` (the default provider) does not run `LogFormat.message` and masks nothing: it passes arguments straight to `console.*`, where `%j`, `%s`, and `Error` rendering are the console's own. `@venizia/ignis` switches to `WinstonLogger` during `initialize()` only when `winston` is installed; on a server without `winston`, the logger stays on `ConsoleLogger`.
 
 ```typescript
 import { ErrorPrettier, LoggerFactory } from '@venizia/ignis-helpers';
@@ -27,7 +27,7 @@ logger.error('Failed to process order | %s', ErrorPrettier.format({ error, inclu
 | Argument / placeholder | Behavior |
 |---|---|
 | String (any placeholder or none) | Passed through `Redact.scrubText` to mask URL passwords, bearer tokens, and query secrets |
-| `Error` with `%s` | Rendered on a new line via `ErrorPrettier.format`, masking `args` and `extra` (drops `query` and `params`) |
+| `Error` with `%s` | Rendered via `ErrorPrettier.format`; masks credentials in text, stack, `args`, and `extra` |
 | Object with `%s` | Redacted with `Redact.secrets` at `depth + 2`, then formatted with `util.inspect` |
 | Object with `%j` | Projected with `Redact.toJSONSafe` at `depth` before `util.format` runs |
 | Object with `%o`, `%O`, or no placeholder | Redacted with `Redact.secrets` at `depth + 2`, left as an object for `util.formatWithOptions` |
@@ -35,7 +35,7 @@ logger.error('Failed to process order | %s', ErrorPrettier.format({ error, inclu
 
 ### Logging errors: `%s` vs `%j`
 
-Pair an `Error` with `%s` as a house convention. Under Winston, Pino, and `HfLogger` (with arguments), `%s` formats the error with `ErrorPrettier`, which keeps identity, message, `cause` chain, diagnostics, and top stack frames while masking `args` and `extra` and dropping verbose driver fields such as `query` and `params`.
+Pair an `Error` with `%s` as a house convention. Under Winston, Pino, and `HfLogger` (with arguments), `%s` formats the error with `ErrorPrettier`, which keeps identity, message, `cause` chain, diagnostics, and top stack frames while masking credentials in `message`, `cause`, `errors[]`, diagnostics, `stack`, `args`, and `extra` and dropping verbose driver fields such as `query` and `params`.
 
 ```typescript
 logger.error('Failed to create user: %s', error); // ErrorPrettier block
@@ -104,7 +104,7 @@ In `json` mode, absent fields are omitted and `stack` is an array of trimmed fra
 
 ### `ErrorPrettier.summarize(opts)` options
 
-Returns an `IErrorSummary` object. `args` and `extra` stay unredacted in the returned object; `format()` redacts them when rendering.
+Returns an `IErrorSummary` object. All text fields, `args`, and `extra` stay raw in the returned object (unrecognized objects are inspected with `Redact.secrets`); `format()` masks them when rendering (unless `APP_ENV_LOGGER_DO_REDACT=false`).
 
 | Option | Type | Default | Meaning |
 |---|---|---|---|

@@ -141,7 +141,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `DEFAULT_KDF_SALT`
 
-*const* - [Declaration](/references/api/venizia-ignis-helpers--part-1#default-kdf-salt)
+*const* - [Declaration](/references/api/venizia-ignis-helpers--part-2#default-kdf-salt)
 
 ## `DiskHelper`
 
@@ -369,7 +369,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `IRedisPubSub`
 
-*interface* - [Declaration](/references/api/venizia-ignis-helpers--part-2#iredispubsub)
+*interface* - [Declaration](/references/api/venizia-ignis-helpers--part-3#iredispubsub)
 
 ## `IRedisSentinelHelperOptions`
 

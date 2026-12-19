@@ -6,7 +6,7 @@ difficulty: beginner
 
 # Redaction
 
-`Redact` makes a value safe to put in a log line: it masks secret-looking keys, scrubs credentials inside strings, breaks cycles, and caps very long strings. Winston, Pino, and `HfLogger` (when called with arguments) pass log arguments through `LogFormat` and `Redact` automatically; `@venizia/ignis` switches to `WinstonLogger` during `initialize()` via `useUnlessChosen`. `ConsoleLogger` (the default provider) masks nothing: its `emit` passes arguments straight to `console.*` with no `LogFormat` and no `Redact`. With the masking providers, arguments are masked while the message template itself is not, and an `Error` passed with `%s` has its `args` and `extra` masked. Call `Redact` yourself when building a log line, an error detail, or an audit record by hand.
+`Redact` makes a value safe to put in a log line: it masks secret-looking keys, scrubs credentials inside strings, breaks cycles, and caps very long strings. Winston, Pino, and `HfLogger` (when called with arguments) pass log arguments through `LogFormat` and `Redact` automatically; `@venizia/ignis` switches to `WinstonLogger` during `initialize()` only when `winston` is installed, and a server without `winston` stays on `ConsoleLogger` (which masks nothing). With the masking providers, arguments are masked while the message template itself is not, and an `Error` passed with `%s` or rendered by `ErrorPrettier.format` masks credentials in `message`, `cause`, `errors[]`, diagnostics (`hint`, `detail`, `table`, `constraint`), `stack`, `args`, and `extra` (`ErrorPrettier.summarize()` stays raw, except unrecognized objects). Regardless of logger provider, the kernel's default `BaseAppErrorMiddleware` log fragment masks credentials in `message`, `stack`, thrown strings, and `args`/`extra` before logging. Call `Redact` yourself when building a log line, an error detail, or an audit record by hand.
 
 Import `Redact` and `REDACTED` from `@venizia/ignis-helpers` or the browser-safe subpath `@venizia/ignis-helpers/common`.
 
@@ -58,7 +58,7 @@ It masks:
 
 - Passwords in a URL (`://user:password@host`) and a lone token in the user part (`://token@host`).
 - `Bearer` or `Basic` credentials of 8 or more characters.
-- Credential `name=value` pairs after `?`, `&`, `;`, `,`, `#`, or whitespace, such as `access_token`, `refresh_token`, `id_token`, `password`, `api_key`, `jwt`, `session_id`, `signature`, and `code`.
+- Credential `name=value` pairs at the start of a string or after `?`, `&`, `;`, `,`, `#`, or whitespace, such as `access_token`, `refresh_token`, `id_token`, `password`, `api_key`, `jwt`, `session_id`, `signature`, and `code`. It does not match after `(`, so `Key (token=abc)` and Postgres `Key (token)=(abc)` stay unmasked.
 
 ### Make a value printable
 
@@ -77,7 +77,7 @@ The structural pass (cycles, functions, binary summaries, `depth`, and long-stri
 
 ### Mask a connection URL
 
-`Redact.urlCredentials` masks the password in the authority part of a URL. A value that fails to parse as a URL, or has no password (including a lone-token URL like `https://token@host`), comes back unchanged. Use `Redact.scrubText` for lone-token URLs.
+`Redact.urlCredentials` masks the password in the authority part of a URL. Only the encoded `[REDACTED]` password marker is replaced: other percent escapes in the path or query (such as `%20`) stay as `URL` writes them, and a malformed escape (such as `?x=%zz`) no longer throws `URIError`. A value that fails to parse as a URL, or has no password (including a lone-token URL like `https://token@host`), comes back unchanged. Use `Redact.scrubText` for lone-token URLs.
 
 ```typescript
 import { Redact } from '@venizia/ignis-helpers';

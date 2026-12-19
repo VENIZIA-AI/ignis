@@ -181,6 +181,11 @@ export abstract class AbstractSecretHelper extends BaseHelper implements ISecret
     this.rotatables.set(opts.key, list);
   }
 
+  /** True once `shutdown()` has begun: a subclass checks it after an await before it arms a timer. */
+  protected get isClosed(): boolean {
+    return this.closed;
+  }
+
   async shutdown(): Promise<void> {
     const logger = this.logger.for(this.shutdown.name);
     this.closed = true;
@@ -259,17 +264,20 @@ export abstract class AbstractSecretHelper extends BaseHelper implements ISecret
     this.timerHandles.set(opts.key, handle);
   }
 
+  /** The wait before a lease or token with this `ttl` is renewed: `renewBeforeRatio` of it, kept inside what `setTimeout` honours (above its limit it fires after 1 ms) and above a 1 s floor. In milliseconds. */
+  protected renewalDelayOf(opts: { ttl: IDuration }): number {
+    return this.clampDelayMs({
+      delayMs: (DurationMultipliers.toMilliseconds(opts.ttl) ?? Number.NaN) * this.renewBeforeRatio,
+    });
+  }
+
   private scheduleRenewal(opts: { key: string; lease: ISecretLease }): void {
     if (this.closed) {
       return;
     }
 
     this.backoffAttempts.delete(opts.key);
-    const delayMs = this.clampDelayMs({
-      delayMs:
-        (DurationMultipliers.toMilliseconds(opts.lease.ttl) ?? Number.NaN) * this.renewBeforeRatio,
-    });
-    this.armTimer({ key: opts.key, delayMs });
+    this.armTimer({ key: opts.key, delayMs: this.renewalDelayOf({ ttl: opts.lease.ttl }) });
   }
 
   // A transient Vault failure must not kill the loop; retry with bounded exponential backoff.

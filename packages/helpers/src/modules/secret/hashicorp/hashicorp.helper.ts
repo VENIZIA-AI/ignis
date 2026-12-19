@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { DurationMultipliers, DurationUnits, type IDuration } from '#src/common/constants/duration';
 import { getError } from '#src/modules/error/index';
+import { ExecutionFrames } from '#src/modules/execution/index';
 import { RetryJitterModes } from '#src/modules/retry/common/constants';
 import { Retry } from '#src/modules/retry/retry';
 import { Modular } from '#src/modules/modular/index';
@@ -101,6 +102,11 @@ export class HashiCorpVaultHelper extends AbstractSecretHelper {
       this.client = result.default({ endpoint: this.endpoint, apiVersion: 'v1' });
     }
 
+    // Shut down while the module loaded: no login, which is a write to Vault.
+    if (this.isClosed) {
+      return;
+    }
+
     const { ttlSeconds, renewable } = await this.login();
 
     if (renewable && ttlSeconds > 0) {
@@ -197,22 +203,38 @@ export class HashiCorpVaultHelper extends AbstractSecretHelper {
   }
 
   private scheduleTokenRenewal(opts: { ttlSeconds: number }): void {
+    // A renewal or a login that was in flight when `shutdown()` ran must not arm a timer nothing will clear.
+    if (this.isClosed) {
+      return;
+    }
+
     if (this.tokenTimer) {
       this.timers.clear(this.tokenTimer);
     }
 
-    const delayMs = Math.max(0, opts.ttlSeconds * this.renewBeforeRatio * 1000);
-    this.tokenTimer = this.timers.set(() => {
-      this.handleTokenRenewal().catch((error) => {
-        this.logger
-          .for(this.scheduleTokenRenewal.name)
-          .error('Token renewal handler crashed | error: %s', error);
-      });
-    }, delayMs);
+    const delayMs = this.renewalDelayOf({
+      ttl: { value: opts.ttlSeconds, unit: DurationUnits.SECOND },
+    });
+    this.tokenTimer = this.timers.set(
+      ExecutionFrames.listener({
+        handler: () => {
+          this.handleTokenRenewal().catch((error) => {
+            this.logger
+              .for(this.scheduleTokenRenewal.name)
+              .error('Token renewal handler crashed | error: %s', error);
+          });
+        },
+      }),
+      delayMs,
+    );
   }
 
   /** Without a reschedule here, a transient re-auth failure lets the token expire silently with no recovery - retry with the same capped exponential backoff as lease renewal. */
   private scheduleTokenRenewalRetry(): void {
+    if (this.isClosed) {
+      return;
+    }
+
     if (this.tokenTimer) {
       this.timers.clear(this.tokenTimer);
     }
@@ -232,16 +254,25 @@ export class HashiCorpVaultHelper extends AbstractSecretHelper {
         jitter: RetryJitterModes.NONE,
       },
     });
-    this.tokenTimer = this.timers.set(() => {
-      this.handleTokenRenewal().catch((error) => {
-        this.logger
-          .for(this.scheduleTokenRenewalRetry.name)
-          .error('Token renewal retry handler crashed | error: %s', error);
-      });
-    }, delayMs);
+    this.tokenTimer = this.timers.set(
+      ExecutionFrames.listener({
+        handler: () => {
+          this.handleTokenRenewal().catch((error) => {
+            this.logger
+              .for(this.scheduleTokenRenewalRetry.name)
+              .error('Token renewal retry handler crashed | error: %s', error);
+          });
+        },
+      }),
+      delayMs,
+    );
   }
 
   private async handleTokenRenewal(): Promise<void> {
+    if (this.isClosed) {
+      return;
+    }
+
     const logger = this.logger.for(this.handleTokenRenewal.name);
 
     try {
@@ -257,9 +288,22 @@ export class HashiCorpVaultHelper extends AbstractSecretHelper {
         return;
       }
 
+      if (this.isClosed) {
+        return;
+      }
+
       logger.warn('Token renewal returned a non-renewable/expired token; re-authenticating');
     } catch (error) {
+      if (this.isClosed) {
+        return;
+      }
+
       logger.warn('Token renewal failed; re-authenticating | error: %s', error);
+    }
+
+    // Shut down while the renewal was in flight: no login, which is a write to Vault.
+    if (this.isClosed) {
+      return;
     }
 
     try {
@@ -270,6 +314,10 @@ export class HashiCorpVaultHelper extends AbstractSecretHelper {
         this.scheduleTokenRenewal({ ttlSeconds });
       }
     } catch (error) {
+      if (this.isClosed) {
+        return;
+      }
+
       logger.error('Token re-authentication failed; scheduling bounded retry | error: %s', error);
       this.scheduleTokenRenewalRetry();
     }

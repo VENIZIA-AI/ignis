@@ -9,6 +9,20 @@ description: "Every export of @venizia/ignis-helpers, from the built declaration
 
 Part 2 of 4 of [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers).
 
+## `DEFAULT_KDF_SALT`
+
+*const*
+
+Public and identical across every deployment, so it stops a bare dictionary attack but not a
+table precomputed against this value - pass `kdfSalt` for per-deployment isolation. Never
+change this: every ciphertext already encrypted under it becomes undecryptable.
+
+```ts
+export declare const DEFAULT_KDF_SALT = "ignis-kdf-salt-v1";
+```
+
+Source: `packages/helpers/src/modules/crypto/common/constants.ts`
+
 ## `DiskHelper`
 
 *class*
@@ -1442,27 +1456,3 @@ export interface IRedisNode {
 ```
 
 Source: `packages/helpers/src/modules/redis/common/types.ts`
-
-## `IRedisPubSub`
-
-*interface*
-
-Publish to many topics and subscribe on the helper client. `publish` serialises the payload as JSON and deflates it when `useCompress` is set.
-
-```ts
-export interface IRedisPubSub {
-    publish<T>(opts: {
-        topics: Array<string>;
-        payload: T;
-        useCompress?: boolean;
-    }): Promise<void>;
-    subscribe(opts: {
-        topic: string;
-    }): void;
-    unsubscribe(opts: {
-        topic: string;
-    }): void;
-}
-```
-
-Source: `packages/helpers/src/modules/redis/common/interfaces.ts`

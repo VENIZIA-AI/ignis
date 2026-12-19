@@ -9,6 +9,30 @@ description: "Every export of @venizia/ignis-helpers, from the built declaration
 
 Part 3 of 4 of [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers).
 
+## `IRedisPubSub`
+
+*interface*
+
+Publish to many topics and subscribe on the helper client. `publish` serialises the payload as JSON and deflates it when `useCompress` is set.
+
+```ts
+export interface IRedisPubSub {
+    publish<T>(opts: {
+        topics: Array<string>;
+        payload: T;
+        useCompress?: boolean;
+    }): Promise<void>;
+    subscribe(opts: {
+        topic: string;
+    }): void;
+    unsubscribe(opts: {
+        topic: string;
+    }): void;
+}
+```
+
+Source: `packages/helpers/src/modules/redis/common/interfaces.ts`
+
 ## `IRedisSentinelHelperOptions`
 
 *interface*

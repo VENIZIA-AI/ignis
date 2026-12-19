@@ -355,11 +355,17 @@ export declare abstract class AbstractSecretHelper extends BaseHelper implements
         key: string;
         target: ISecretRotatable;
     }): void;
+    /** True once `shutdown()` has begun: a subclass checks it after an await before it arms a timer. */
+    protected get isClosed(): boolean;
     shutdown(): Promise<void>;
     private writeCache;
     private evictExpiredCache;
     private clampDelayMs;
     private armTimer;
+    /** The wait before a lease or token with this `ttl` is renewed: `renewBeforeRatio` of it, kept inside what `setTimeout` honours (above its limit it fires after 1 ms) and above a 1 s floor. In milliseconds. */
+    protected renewalDelayOf(opts: {
+        ttl: IDuration;
+    }): number;
     private scheduleRenewal;
     private scheduleBackoffRetry;
     private handleRenewal;
@@ -1280,20 +1286,6 @@ PBKDF2 iteration count used when `kdfIterations` is omitted. Changing it makes c
 
 ```ts
 export declare const DEFAULT_KDF_ITERATIONS = 100000;
-```
-
-Source: `packages/helpers/src/modules/crypto/common/constants.ts`
-
-## `DEFAULT_KDF_SALT`
-
-*const*
-
-Public and identical across every deployment, so it stops a bare dictionary attack but not a
-table precomputed against this value - pass `kdfSalt` for per-deployment isolation. Never
-change this: every ciphertext already encrypted under it becomes undecryptable.
-
-```ts
-export declare const DEFAULT_KDF_SALT = "ignis-kdf-salt-v1";
 ```
 
 Source: `packages/helpers/src/modules/crypto/common/constants.ts`
