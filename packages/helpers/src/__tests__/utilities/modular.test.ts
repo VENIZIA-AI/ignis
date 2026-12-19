@@ -1,4 +1,9 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { describe, expect, test } from 'bun:test';
+import { Spawn } from '@venizia/dev-configs/testing';
+import { PACKAGE_ROOT } from '../package/package-root.ts';
 import { ApplicationError } from '#src/modules/error/index';
 import type { ILogger } from '#src/modules/logger/index';
 import { LoggerFactory } from '#src/modules/logger/index';
@@ -198,5 +203,52 @@ describe('Modular.register', () => {
     expect(Modular.loadSync<number>({ module: '@registered/first' })).toBe(1);
     expect(Modular.loadSync<number>({ module: '@registered/second' })).toBe(2);
     expect(Modular.loadSync<number>({ module: '@registered/third' })).toBe(3);
+  });
+});
+
+describe('Modular in a compiled binary', () => {
+  test('a peer that cannot load names the two ways out, not an install', () => {
+    const directory = mkdtempSync(path.join(tmpdir(), 'modular-compiled-'));
+    const binary = path.join(directory, 'probe');
+
+    try {
+      const built = Spawn.syncBounded({
+        cmd: [
+          'bun',
+          'build',
+          '--compile',
+          'src/__tests__/utilities/fixtures/modular-compiled.ts',
+          '--outfile',
+          binary,
+        ],
+        cwd: PACKAGE_ROOT,
+        stdout: 'pipe',
+        stderr: 'pipe',
+      });
+
+      expect(built.exitCode).toBe(0);
+
+      const ran = Spawn.syncBounded({
+        cmd: [binary],
+        cwd: directory,
+        stdout: 'pipe',
+        stderr: 'pipe',
+      });
+      const output = ran.stdout.toString();
+      const workerAt = output.indexOf('worker: ');
+      const load = output.slice(0, workerAt);
+      const worker = output.slice(workerAt);
+
+      expect(load).toContain('@definitely/not-installed cannot be loaded in this compiled binary');
+      expect(load).toContain('resolved from');
+      expect(load).toContain("Modular.register({ modules: { '@definitely/not-installed':");
+      expect(load).toContain('aotAllowCodeFromDisk: true');
+      expect(load).not.toContain('Please install');
+
+      expect(worker).toContain('aotAllowCodeFromDisk: true');
+      expect(worker).not.toContain('Modular.register({');
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 });

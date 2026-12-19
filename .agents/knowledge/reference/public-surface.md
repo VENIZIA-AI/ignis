@@ -12,7 +12,7 @@ generated:
 
 ## dev-configs
 
-### `@venizia/dev-configs` (63)
+### `@venizia/dev-configs` (65)
 
 - `BaseLintConfig` class
 - `BlankLineBetweenDeclarationsRule` class
@@ -64,6 +64,8 @@ generated:
 - `StaticExecutionReasonRule` class
 - `SwitchCaseBracesModes` class
 - `SwitchCaseBracesRule` class
+- `TBunCompilerBuildOptions` type
+- `TBunCompilerCompileOptions` type
 - `TConstValue` type
 - `TEqeqeqMode` type
 - `TLintJsPlugin` type
@@ -78,9 +80,11 @@ generated:
 - `UnusedVarsScopes` class
 - `ZodSchemaConventionRule` class
 
-### `@venizia/dev-configs/compilers` (1)
+### `@venizia/dev-configs/compilers` (3)
 
 - `BunCompiler` class
+- `TBunCompilerBuildOptions` type
+- `TBunCompilerCompileOptions` type
 
 ### `@venizia/dev-configs/linters` (62)
 

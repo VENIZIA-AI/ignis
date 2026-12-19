@@ -44,11 +44,36 @@ export class Modular {
     return createRequire(path.join(this.root(), 'node_modules'));
   }
 
-  private static fail(opts: { method: string; module: string; error: unknown; scope?: string }) {
-    const { method, module, error, scope } = opts;
+  /** True in a `bun build --compile` binary. Bun serves its modules from a virtual folder: `/$bunfs/` on Linux and macOS, `B:/~BUN/` on Windows (the Windows form is from Bun's source, not run here). */
+  private static isCompiled(): boolean {
+    return import.meta.url.includes('/$bunfs/') || import.meta.url.includes('/~BUN/');
+  }
+
+  private static fail(opts: {
+    method: string;
+    module: string;
+    error: unknown;
+    scope?: string;
+    registrable?: boolean;
+  }) {
+    const { method, module, error, scope, registrable = true } = opts;
     const reason = error instanceof Error ? error.message : String(error);
 
     logger.for(method).error("Failed to load '%s' | Error: %s", module, reason);
+
+    if (this.isCompiled()) {
+      const fromDisk =
+        'in an AOT build set compile: { aot: true, aotAllowCodeFromDisk: true } and keep node_modules, with the package in it, next to the binary';
+      const way = registrable
+        ? `Import '${module}' statically in the entrypoint and hand it over with Modular.register({ modules: { '${module}': <the import> } }), or ${fromDisk}`
+        : `This caller loads it by itself, where Modular.register does not reach (a worker thread): ${fromDisk}, or use a setup without it`;
+
+      return getError({
+        message: `[Modular.${method}] ${module} cannot be loaded in this compiled binary, resolved from ${this.root()}${
+          scope ? ` for ${scope}` : ''
+        } | Error: ${reason} | ${way}`,
+      });
+    }
 
     return getError({
       message: `[Modular.${method}] ${module} is required, resolved from ${this.root()}${
@@ -162,7 +187,13 @@ export class Modular {
       try {
         appRequire.resolve(module);
       } catch (error) {
-        throw this.fail({ method: 'assertInstalled', module, error, scope });
+        throw this.fail({
+          method: 'assertInstalled',
+          module,
+          error,
+          scope,
+          registrable: allowRegistered,
+        });
       }
     }
   }

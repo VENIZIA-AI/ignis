@@ -7,7 +7,7 @@ description: "Every export of @venizia/dev-configs, from the built declarations 
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-0 exports, 0 with TSDoc. 63 more are re-exported from other entries (listed at the end).
+0 exports, 0 with TSDoc. 65 more are re-exported from other entries (listed at the end).
 
 ## Re-exported
 
@@ -61,6 +61,8 @@ description: "Every export of @venizia/dev-configs, from the built declarations 
 - `StaticExecutionReasonRule` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `SwitchCaseBracesModes` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `SwitchCaseBracesRule` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
+- `TBunCompilerBuildOptions` from [`@venizia/dev-configs/compilers`](/references/api/venizia-dev-configs-compilers)
+- `TBunCompilerCompileOptions` from [`@venizia/dev-configs/compilers`](/references/api/venizia-dev-configs-compilers)
 - `TConstValue` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `TEqeqeqMode` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `TLintJsPlugin` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
