@@ -143,6 +143,8 @@ export declare class ErrorPrettier {
         maxCauseDepth?: number;
         maxStackFrames?: number;
     }): IErrorSummary;
+    /** A copy of the summary with the credentials its text carries masked: `summarize` stays the raw projection it documents, and the one place a log line is rendered is the one place it is masked. */
+    private static scrubSummary;
     /** Resolved per call, not at module load, so a test passes a value instead of mutating the environment. */
     private static resolveFormat;
     /** `JSON.stringify` throws on a cycle, and `format` runs inside the error handler - a throw there turns a handled failure into an unhandled one. `Redact.secrets` breaks cycles on its own, but it is switched off by `APP_ENV_LOGGER_DO_REDACT=false`, so structural safety cannot lean on it. A repeated reference reads as `[Circular]` too: the first occurrence still carries the data. */
@@ -1464,16 +1466,3 @@ export interface IRedisPubSub {
 ```
 
 Source: `packages/helpers/src/modules/redis/common/interfaces.ts`
-
-## `IRedisSentinelHelperOptions`
-
-*interface*
-
-Options for `RedisSentinelHelper`: connection props, lifecycle callbacks and an optional `ioredis` module.
-
-```ts
-export interface IRedisSentinelHelperOptions extends IRedisSentinelHelperProps, IRedisHelperCallbacks, IRedisModuleOption {
-}
-```
-
-Source: `packages/helpers/src/modules/redis/sentinel/types.ts`

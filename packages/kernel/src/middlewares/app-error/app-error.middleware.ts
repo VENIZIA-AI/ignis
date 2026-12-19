@@ -76,7 +76,7 @@ const renderValue = (opts: { value: unknown }): string => {
   const { value } = opts;
 
   if (typeof value === 'string') {
-    return value;
+    return Redact.scrubText({ value });
   }
 
   const safe = Redact.toJSONSafe({ value });
@@ -193,7 +193,7 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
     }
 
     lines.push(
-      `message: ${typeof thrown.message === 'string' ? thrown.message : renderValue({ value: error })}`,
+      `message: ${typeof thrown.message === 'string' ? Redact.scrubText({ value: thrown.message }) : renderValue({ value: error })}`,
     );
 
     const args = Parser.isRecord(thrown.normalized) ? thrown.normalized.args : undefined;
@@ -218,7 +218,7 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
       const capped = maxStackFrames === undefined ? frames : frames.slice(0, maxStackFrames);
 
       if (capped.length > 0) {
-        lines.push(`stack:\n${capped.join('\n')}`);
+        lines.push(`stack:\n${Redact.scrubText({ value: capped.join('\n') })}`);
       }
     }
 

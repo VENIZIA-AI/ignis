@@ -9,6 +9,31 @@ description: "Every export of @venizia/ignis-helpers, from the built declaration
 
 Part 4 of 4 of [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers).
 
+## `QueueHook`
+
+*class*
+
+Runs user-supplied hooks so a throw or rejection is logged and never breaks the caller.
+
+```ts
+export declare class QueueHook {
+    /** Fire-and-forget a hook from inside an event listener. Takes a thunk because `Execution.fireAndForget` takes a VALUE - a synchronous throw would escape the guard and, inside an emitter callback, take the process down. Rejections still route to the logger. */
+    static invoke(opts: {
+        logger: ILogger;
+        scope: string;
+        execution: () => TValueOrPromise<unknown>;
+    }): void;
+    /** Await a user-supplied hook, absorbing sync throws and rejections without breaking the caller's state machine. */
+    static execute(opts: {
+        logger: ILogger;
+        scope: string;
+        execution: () => TValueOrPromise<unknown>;
+    }): Promise<void>;
+}
+```
+
+Source: `packages/helpers/src/modules/queue/common/hook.ts`
+
 ## `QueueStatuses`
 
 *class*
