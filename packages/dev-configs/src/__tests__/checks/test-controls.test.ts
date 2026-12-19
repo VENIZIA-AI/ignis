@@ -1,7 +1,8 @@
-import { afterAll, describe, expect, test } from 'bun:test';
+import { afterAll, describe, expect, spyOn, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CheckCommand } from '../../cli/check';
+import { CLIOutput } from '../../common/cli-output';
 import { TestControlsCheck } from '../../checks/test-controls';
 import type { IControlEntry } from '../../checks/test-controls';
 
@@ -140,5 +141,28 @@ describe('unknown values in the JSON input', () => {
     expect(report.problems[0].entry.gate).toBe('typo');
     expect(report.problems[0].message).toContain("unknown type 'fil'");
     expect(report.problems[0].message).toContain('x.test.ts');
+  });
+});
+
+describe('the check names', () => {
+  test('every name CheckCommand lists is a check it runs, not an unknown one', async () => {
+    const errors: string[] = [];
+    const spy = spyOn(CLIOutput, 'error').mockImplementation((line: string) => {
+      errors.push(line);
+    });
+
+    try {
+      for (const name of CheckCommand.NAMES) {
+        await CheckCommand.run({ root: makeFolder({}), args: [name, '--help'] });
+      }
+    } finally {
+      spy.mockRestore();
+    }
+
+    expect(
+      errors.filter((line) => {
+        return line.includes('unknown check');
+      }),
+    ).toEqual([]);
   });
 });

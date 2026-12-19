@@ -128,6 +128,15 @@ const parseRepeatable = (opts: {
 
 /** `devz check <name>`: runs one of the shared repository gates in the current folder. */
 export class CheckCommand {
+  /** The checks `run` dispatches, in the order `devz --help` lists them. */
+  static readonly NAMES: readonly string[] = [
+    'purity',
+    'module-cycles',
+    'split-report',
+    'catalog',
+    'test-controls',
+  ];
+
   private static async runTestControls(opts: { root: string; args: string[] }): Promise<number> {
     const [file, ...extra] = opts.args;
 
