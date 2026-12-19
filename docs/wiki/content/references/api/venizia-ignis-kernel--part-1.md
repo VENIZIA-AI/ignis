@@ -980,6 +980,8 @@ export declare class AuthorizationPolicyBuilder {
         domain?: TNullable<TPolicyDomainInput>;
         effect: TAuthorizationDecision;
     }): TBuilderCustomGrantRow;
+    /** The five columns every edge row shares; `V` keeps the variant literal. */
+    private static edge;
     /** Assign a role to a user (casbin `g`). `domain` null ⇒ `*` (every domain). */
     static assignRole(opts: {
         user: {
