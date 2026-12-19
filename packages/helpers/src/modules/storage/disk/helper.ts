@@ -257,7 +257,6 @@ export class DiskHelper extends BaseStorageHelper {
     });
   }
 
-  /** One `stat` answers existence and type. */
   async hasBucket(opts: { bucket: IBucketRef }): Promise<boolean> {
     const bucket = await this.getBucket(opts);
 
@@ -296,12 +295,14 @@ export class DiskHelper extends BaseStorageHelper {
     }
 
     const target = this.getBucketPath(opts);
+    // A bucket that is a link leading outside the root is not a bucket.
     const inside = await this.isInsideRoot({ target });
 
     if (!inside) {
       return null;
     }
 
+    // One `stat` answers existence and type.
     const stat = await this.statOrNull({ target });
 
     if (!stat?.isDirectory()) {
