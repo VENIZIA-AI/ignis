@@ -68,6 +68,8 @@ export declare class ArtifactSources {
     static isCached(opts: {
         packageSource: string;
     }): boolean;
+    /** The one place a scan comes off the disk cache: it keeps the artifacts for this process and warns about the classes the scan skipped, as a fresh scan does. */
+    private static takeFromDisk;
     /** The scanner warns about a skipped class while it scans; a start served from the cache never scans, so it says the same from what the cache kept. */
     private static warnSkipped;
     /** Every decorated class under `packageSource`: this process's scan, else the disk cache, else the scanner (which must be loaded), written back to the cache. */
