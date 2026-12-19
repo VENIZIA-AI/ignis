@@ -349,11 +349,11 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `IAuthorizationRequest`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-3#iauthorizationrequest)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#iauthorizationrequest)
 
 ## `IAuthorizationRole`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-3#iauthorizationrole)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#iauthorizationrole)
 
 ## `IAuthorizationSpec`
 
@@ -573,7 +573,7 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `IModelQuerySettings`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#imodelquerysettings)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#imodelquerysettings)
 
 ## `IModelRegistryEntry`
 
