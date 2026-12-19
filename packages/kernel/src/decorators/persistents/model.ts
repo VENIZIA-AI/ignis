@@ -82,22 +82,16 @@ export const model = (input: IModelMetadata = {}): ClassDecorator => {
       });
     }
 
-    const defaultLimit = settings?.query?.limit?.default;
+    // Validated at DECORATION time: a bad limit is a wiring mistake, and catching it at boot beats catching it on the one
+    // request that happens to reach it.
+    for (const key of ['default', 'max'] as const) {
+      const limit = settings?.query?.limit?.[key];
 
-    if (defaultLimit !== undefined && (!Number.isInteger(defaultLimit) || defaultLimit <= 0)) {
-      throw getError({
-        message: `[model][${target.name}] Invalid 'query.limit.default' | Expected a positive integer | Got: ${defaultLimit}`,
-      });
-    }
-
-    // Validated at DECORATION time, like the default limit: a bad ceiling is a wiring mistake, and
-    // catching it at boot beats catching it on the one request that happens to reach the limit.
-    const maxLimit = settings?.query?.limit?.max;
-
-    if (maxLimit !== undefined && (!Number.isInteger(maxLimit) || maxLimit <= 0)) {
-      throw getError({
-        message: `[model][${target.name}] Invalid 'query.limit.max' | Expected a positive integer | Got: ${maxLimit}`,
-      });
+      if (limit !== undefined && (!Number.isInteger(limit) || limit <= 0)) {
+        throw getError({
+          message: `[model][${target.name}] Invalid 'query.limit.${key}' | Expected a positive integer | Got: ${limit}`,
+        });
+      }
     }
 
     // The principal a model declares becomes its authorization subject; a subject the class declares itself is kept. A model
