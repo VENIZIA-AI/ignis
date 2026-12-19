@@ -2,6 +2,17 @@ import type { IncomingHttpHeaders } from 'node:http2';
 
 /** The headers of a native gRPC call: from the node request to Hono, and from Hono into the answer. */
 export class GRPCHeader {
+  /** The headers that belong to one HTTP/1.1 connection: HTTP/2 refuses them, and a proxy must not pass them on. */
+  private static readonly CONNECTION_HEADERS = [
+    'connection',
+    'http2-settings',
+    'keep-alive',
+    'proxy-connection',
+    'te',
+    'transfer-encoding',
+    'upgrade',
+  ];
+
   /** The headers of a node request, without the `:` pseudo headers of HTTP/2. */
   static fromNode(opts: { headers: IncomingHttpHeaders }): Headers {
     const headers = new Headers();
@@ -29,17 +40,11 @@ export class GRPCHeader {
    */
   static toRefusal(opts: { headers: Headers }) {
     const dropped = new Set([
-      'connection',
+      ...GRPCHeader.CONNECTION_HEADERS,
       'content-encoding',
       'content-length',
       'content-type',
-      'http2-settings',
-      'keep-alive',
-      'proxy-connection',
       'set-cookie',
-      'te',
-      'transfer-encoding',
-      'upgrade',
     ]);
     const kept: Record<string, string | string[]> = {};
 
@@ -58,12 +63,16 @@ export class GRPCHeader {
     return kept;
   }
 
-  /** Adds to an answer the headers it does not set itself. The content type is the protocol's own. */
+  /** Adds to an answer the headers it does not set itself. The content type is the protocol's own; a connection header is not carried over. */
   static merge(opts: { from: Headers; into: Headers }) {
     const own = new Set(opts.into.keys());
 
     for (const [name, value] of opts.from) {
-      if (name !== 'content-type' && !own.has(name)) {
+      if (
+        name !== 'content-type' &&
+        !own.has(name) &&
+        !GRPCHeader.CONNECTION_HEADERS.includes(name)
+      ) {
         opts.into.append(name, value);
       }
     }

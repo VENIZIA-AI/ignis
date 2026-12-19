@@ -109,7 +109,7 @@ describe('BunCompiler.compile check', () => {
       check: true,
     });
 
-    expect(compiled).rejects.toThrow('TS2322');
+    return expect(compiled).rejects.toThrow('TS2322');
   });
 
   test('without check, the same entry compiles', async () => {

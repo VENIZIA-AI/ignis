@@ -157,7 +157,7 @@ describe('ArtifactApplication - the registration guards', () => {
       },
     });
 
-    expect(
+    return expect(
       application.readHooks({
         name: 'preConfigure',
         hook: () => {

@@ -196,6 +196,8 @@ const isRelativeSpecifier = (specifier: string): boolean => {
   return specifier.startsWith('./') || specifier.startsWith('../');
 };
 
+const DISABLED_INPUT_PREFIX = '(disabled):';
+
 const findUnresolvedExternalSpecifiers = (opts: {
   metafile: IMetafile;
   builtins: Set<string>;
@@ -218,7 +220,8 @@ const findUnresolvedExternalSpecifiers = (opts: {
 
   for (const input of metafileInputsValues) {
     for (const dependency of input.imports) {
-      if (!dependency.external) {
+      // Bun 1.4 left a browser-field remap to `false` external; Bun 1.5 resolves it to an empty `(disabled):<name>` input.
+      if (!dependency.external && !dependency.path.startsWith(DISABLED_INPUT_PREFIX)) {
         continue;
       }
 

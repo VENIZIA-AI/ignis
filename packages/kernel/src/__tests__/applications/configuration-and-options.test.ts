@@ -85,7 +85,7 @@ describe('@configuration ordering and topological sort', () => {
     configuration({ after: [CycleB] })(CycleA);
     configuration({ after: [CycleA] })(CycleB);
 
-    expect(
+    return expect(
       app.registerArtifacts({
         configurations: [CycleA, CycleB],
       }),
@@ -100,7 +100,7 @@ describe('@configuration ordering and topological sort', () => {
     @configuration({ after: [GhostConfig] })
     class DependentConfig extends BaseConfiguration {}
 
-    expect(
+    return expect(
       app.registerArtifacts({
         configurations: [DependentConfig],
       }),
