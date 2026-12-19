@@ -286,6 +286,13 @@ Source: `packages/kernel/src/controllers/common/constants.ts`
 
 *const*
 
+Brands the datasource root so `@repository` can recognise a subclass WITHOUT `instanceof`.
+
+Two copies of this package give two `DataSourceRoot` classes, and `instanceof` across them is
+false - the same trap `ApplicationError.isApplicationError` exists to avoid for `ApplicationError`. `Symbol.for` is
+realm-keyed, so both copies produce this exact symbol, and a static is inherited by every
+subclass however deep.
+
 The key keeps its old name, `abstract-data-source`, so a copy of the package from before `DataSourceRoot` still recognises the
 classes of a newer one, and the other way round.
 
@@ -1007,37 +1014,3 @@ export interface IAuthorizationEnforcer<E extends Env = Env, TAction = string, T
 ```
 
 Source: `packages/kernel/src/auth/authorize/common/types/enforcer.ts`
-
-## `IAuthorizationRequest`
-
-*interface*
-
-What an enforcer evaluates: an action on a resource, with optional attribute conditions and domain.
-
-```ts
-export interface IAuthorizationRequest<TAction = string, TResource = string> {
-    action: TAction;
-    resource: TResource;
-    conditions?: TAuthorizationConditions;
-    /** Resolved domain scope for this request as a casbin domain string `"<DomainType>_<id>"` (e.g. `"Merchant_7"`), or the `"SYSTEM_WIDE"` sentinel to enforce across all domains. */
-    domain?: string;
-}
-```
-
-Source: `packages/kernel/src/auth/authorize/common/types/request.ts`
-
-## `IAuthorizationRole`
-
-*interface*
-
-A role with a numeric `priority` (higher outranks lower) and a string `identifier`.
-
-```ts
-export interface IAuthorizationRole {
-    readonly name: string;
-    readonly priority: number;
-    readonly identifier: string;
-}
-```
-
-Source: `packages/kernel/src/auth/authorize/common/types/request.ts`

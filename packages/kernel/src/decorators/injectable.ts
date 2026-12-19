@@ -131,32 +131,14 @@ export class InjectableConfig {
     metadata: IArtifactRegistrationOptions<ApplicationType>;
   }): IArtifactRegistrationOptions<ApplicationType> {
     const { binding, allowOverride, scope, order, when, after } = opts.metadata;
-    const registration: IArtifactRegistrationOptions<ApplicationType> = {};
 
-    if (binding !== undefined) {
-      registration.binding = binding;
-    }
-
-    if (allowOverride !== undefined) {
-      registration.allowOverride = allowOverride;
-    }
-
-    if (scope !== undefined) {
-      registration.scope = scope;
-    }
-
-    if (order !== undefined) {
-      registration.order = order;
-    }
-
-    if (when !== undefined) {
-      registration.when = when;
-    }
-
-    if (after !== undefined) {
-      registration.after = after;
-    }
-
-    return registration;
+    return {
+      ...(binding === undefined ? {} : { binding }),
+      ...(allowOverride === undefined ? {} : { allowOverride }),
+      ...(scope === undefined ? {} : { scope }),
+      ...(order === undefined ? {} : { order }),
+      ...(when === undefined ? {} : { when }),
+      ...(after === undefined ? {} : { after }),
+    };
   }
 }

@@ -763,7 +763,7 @@ Source: `packages/kernel/src/datasources/common/types.ts`
 
 A driver CLASS, named by `@datasource({ driver })`. The class reference is what pulls the peer
 package into a bundle - a name string pulls nothing, and a bare side-effect import may be
-dropped. Untyped because `IRelationalDriver` lives under `connectors/`, off-limits to `base/`.
+dropped. Untyped because `IRelationalDriver` lives in `@venizia/ignis-connectors`, which depends on this package.
 
 ```ts
 export type TDataSourceDriverClass = TClass<unknown>;

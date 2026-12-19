@@ -20,8 +20,7 @@ import { OPENING_HANDLES } from './opening-handles.ts';
  * false - the same trap `ApplicationError.isApplicationError` exists to avoid for `ApplicationError`. `Symbol.for` is
  * realm-keyed, so both copies produce this exact symbol, and a static is inherited by every
  * subclass however deep.
- */
-/**
+ *
  * The key keeps its old name, `abstract-data-source`, so a copy of the package from before `DataSourceRoot` still recognises the
  * classes of a newer one, and the other way round.
  */

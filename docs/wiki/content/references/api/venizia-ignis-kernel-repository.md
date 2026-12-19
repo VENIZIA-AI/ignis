@@ -480,15 +480,9 @@ Source: `packages/kernel/src/repositories/common/constants.ts`
 
 *const*
 
-Largest `limit` a caller may ask for when a model declares no `query.limit.max`.
-
-POLICY, not capacity - it sits far below what an engine can physically serve. It exists because
-removing an accidental guardrail without replacing it would leave the framework less safe than
-before: a search engine refused a page over 250 hits, so `limit: 5000` failed fast and cheap.
-Once that page is served, something has to decide when a page is unreasonable.
-
-1000 sits above any list screen and well below the physical ceiling, so reaching it means the
-caller is doing something unusual - and a model raises it by saying so explicitly.
+Largest `limit` a caller may ask for when a model declares no `query.limit.max`. POLICY, not capacity: it sits above any
+list screen and far below what an engine can serve, so reaching it means something unusual, and a model raises it by
+saying so explicitly.
 
 ```ts
 export declare const DEFAULT_MAX_LIMIT = 1000;

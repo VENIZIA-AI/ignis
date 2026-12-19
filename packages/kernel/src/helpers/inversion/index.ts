@@ -1,4 +1,4 @@
-// DI-specific symbols only available in inversion (not in helpers)
+// The DI symbols of `@venizia/ignis-inversion`, re-exported for the kernel's own code.
 export {
   Binding,
   BindingKey,
