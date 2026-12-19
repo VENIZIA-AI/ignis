@@ -447,3 +447,24 @@ describe('precedence', () => {
     expect(dom).toBe(SW);
   });
 });
+
+describe('a domain method is called on its spec', () => {
+  test('a method that reads this sees the spec it belongs to', async () => {
+    const spec = {
+      action: 'read',
+      resource: 'Order',
+      tenant: 'Merchant',
+      domain(this: { tenant: string }) {
+        return { type: this.tenant, id: 7 };
+      },
+    };
+
+    const dom = await RequestDomainResolver.resolveRequestDomain({
+      spec,
+      context: ctxStub({}),
+      options: undefined,
+    });
+
+    expect(dom).toBe('Merchant_7');
+  });
+});
