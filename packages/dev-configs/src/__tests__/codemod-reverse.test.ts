@@ -324,6 +324,7 @@ describe('devz codemod --list and --reverse', () => {
         'function-to-arrow',
         'typed-route-context',
         'public-names',
+        'quantity-options',
         'zod-schema-names',
       ].join('\n'),
     ]);
