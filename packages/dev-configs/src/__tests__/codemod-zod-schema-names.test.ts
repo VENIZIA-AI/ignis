@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
+import { afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -59,6 +59,34 @@ const run = (...args: string[]) => {
   return ZodSchemaNamesCommand.run({ root, args });
 };
 
+/**
+ * The parsed `lib` and `zod` files, kept for the whole file. Every test checks a fresh scratch project, and parsing the same
+ * declaration files again took 0.4 s a test; the first test paid 1 s more and timed out on a busy CI machine.
+ */
+const parsedOutsideScratch = new Map<string, ts.SourceFile | undefined>();
+
+const scratchHost = (options: ts.CompilerOptions) => {
+  const host = ts.createCompilerHost(options);
+  const getSourceFile = host.getSourceFile.bind(host);
+
+  host.getSourceFile = (fileName, languageVersionOrOptions, ...rest) => {
+    if (fileName.startsWith(join(process.cwd(), 'app_data'))) {
+      return getSourceFile(fileName, languageVersionOrOptions, ...rest);
+    }
+
+    if (!parsedOutsideScratch.has(fileName)) {
+      parsedOutsideScratch.set(
+        fileName,
+        getSourceFile(fileName, languageVersionOrOptions, ...rest),
+      );
+    }
+
+    return parsedOutsideScratch.get(fileName);
+  };
+
+  return host;
+};
+
 /** The type errors of the scratch project, test files included. */
 const typeErrors = () => {
   const files = execFileSync('git', ['ls-files', '*.ts'], { cwd: root, encoding: 'utf8' })
@@ -70,7 +98,7 @@ const typeErrors = () => {
       return join(root, path);
     });
   const parsed = ts.parseJsonConfigFileContent(TSCONFIG, ts.sys, root);
-  const program = ts.createProgram(files, parsed.options);
+  const program = ts.createProgram(files, parsed.options, scratchHost(parsed.options));
 
   return ts.getPreEmitDiagnostics(program).map((error) => {
     return ts.flattenDiagnosticMessageText(error.messageText, ' ');
@@ -80,6 +108,17 @@ const typeErrors = () => {
 const printed = () => {
   return output.join('\n');
 };
+
+beforeAll(() => {
+  // Pays the one-time parse of `lib` and `zod` here, outside any test's own time limit.
+  const scratch = join(process.cwd(), 'app_data');
+  mkdirSync(scratch, { recursive: true });
+  root = mkdtempSync(join(scratch, 'zod-names-warm-'));
+  execFileSync('git', ['init', '-q'], { cwd: root });
+  project({ 'src/warm.ts': lines(Z, 'export const warm = z.string();') });
+  typeErrors();
+  rmSync(root, { recursive: true, force: true });
+});
 
 beforeEach(() => {
   const scratch = join(process.cwd(), 'app_data');
