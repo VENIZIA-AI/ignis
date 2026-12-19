@@ -301,11 +301,9 @@ Source -> [`component.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/package
 
 ```typescript
 class AuthorizeBindingKeys {
-  static readonly OPTIONS = '@app/authorize/options';
-  static readonly ALWAYS_ALLOW_ROLES = '@app/authorize/always-allow-roles';
-  static enforcerOptions(name: string): string {
-    return `@app/authorize/enforcers/${name}/options`;
-  }
+  static readonly OPTIONS: TBindingKey<IAuthorizeOptions>; // '@app/authorize/options'
+  static readonly ALWAYS_ALLOW_ROLES: TBindingKey<string[]>; // '@app/authorize/always-allow-roles'
+  static enforcerOptions<T = unknown>(name: string): TBindingKey<T>; // '@app/authorize/enforcers/{name}/options'
 }
 ```
 
