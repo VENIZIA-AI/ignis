@@ -9,6 +9,20 @@ description: "Every export of @venizia/ignis-helpers, from the built declaration
 
 Part 2 of 4 of [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers).
 
+## `DEFAULT_KDF_SALT`
+
+*const*
+
+Public and identical across every deployment, so it stops a bare dictionary attack but not a
+table precomputed against this value - pass `kdfSalt` for per-deployment isolation. Never
+change this: every ciphertext already encrypted under it becomes undecryptable.
+
+```ts
+export declare const DEFAULT_KDF_SALT = "ignis-kdf-salt-v1";
+```
+
+Source: `packages/helpers/src/modules/crypto/common/constants.ts`
+
 ## `DiskHelper`
 
 *class*
@@ -1464,16 +1478,3 @@ export interface IRedisPubSub {
 ```
 
 Source: `packages/helpers/src/modules/redis/common/interfaces.ts`
-
-## `IRedisSentinelHelperOptions`
-
-*interface*
-
-Options for `RedisSentinelHelper`: connection props, lifecycle callbacks and an optional `ioredis` module.
-
-```ts
-export interface IRedisSentinelHelperOptions extends IRedisSentinelHelperProps, IRedisHelperCallbacks, IRedisModuleOption {
-}
-```
-
-Source: `packages/helpers/src/modules/redis/sentinel/types.ts`

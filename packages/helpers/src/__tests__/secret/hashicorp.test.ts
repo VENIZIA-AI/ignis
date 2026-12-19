@@ -1,9 +1,10 @@
-import { describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, test } from 'bun:test';
 import { LogFormat } from '#src/modules/logger/index';
 import { HashiCorpVaultHelper } from '#src/modules/secret/hashicorp/hashicorp.helper';
 import { VaultAuthMethods } from '#src/modules/secret/common/index';
 import type { IClock, ITimerAdapter, TTimerHandle } from '#src/modules/secret/common/index';
 import { getError } from '#src/modules/error/index';
+import type { IExecutionRunner } from '#src/modules/execution/index';
 
 /** Routes captured log calls through the REAL formatter, so the test proves the raw error object (with its enumerable `config.headers['X-Vault-Token']`) is redacted by the logger's deep-inspect path before reaching a sink. */
 const formatLogArgs = ([message, ...args]: unknown[]) => {
@@ -402,6 +403,193 @@ describe('HashiCorpVaultHelper', () => {
 
       await timers.fireAll();
       expect(client.calls.tokenRenewSelf).toBe(0);
+    });
+  });
+
+  describe('token timer limits and shutdown', () => {
+    const SETTLE = async () => {
+      for (let i = 0; i < 10; i += 1) {
+        await Promise.resolve();
+      }
+    };
+
+    const helperOf = (opts: { client: ReturnType<typeof fakeClient>; timers: ManualTimers }) => {
+      return new HashiCorpVaultHelper({
+        endpoint: 'http://vault',
+        auth: { method: VaultAuthMethods.APP_ROLE, roleId: 'r', secretId: 's' },
+        client: opts.client,
+        timers: opts.timers,
+      });
+    };
+
+    const loginAnswer = (opts: { leaseDuration: number }) => {
+      const auth: Record<string, unknown> = {};
+      auth['client_token'] = 't1';
+      auth['lease_duration'] = opts.leaseDuration;
+      auth['renewable'] = true;
+
+      return { auth };
+    };
+
+    const deferred = <Value>() => {
+      let resolve: (value: Value) => void = () => {};
+
+      let reject: (reason: unknown) => void = () => {};
+
+      const promise = new Promise<Value>((onResolve, onReject) => {
+        resolve = onResolve;
+        reject = onReject;
+      });
+
+      return { promise, resolve, reject };
+    };
+
+    test('a token lease above what setTimeout honours is held at its limit, not fired after 1 ms', async () => {
+      const timers = new ManualTimers();
+      const client = fakeClient();
+
+      client.approleLogin = async () => {
+        return loginAnswer({ leaseDuration: 4_000_000 });
+      };
+
+      await helperOf({ client, timers }).configure();
+
+      expect(timers.delays).toEqual([2_147_483_647]);
+    });
+
+    test('a token lease so short it would fire at once waits at least 1 s', async () => {
+      const timers = new ManualTimers();
+      const client = fakeClient();
+
+      client.approleLogin = async () => {
+        return loginAnswer({ leaseDuration: 1 });
+      };
+
+      await helperOf({ client, timers }).configure();
+
+      expect(timers.delays).toEqual([1000]);
+    });
+
+    test('shutdown while tokenRenewSelf is pending arms no timer when it answers', async () => {
+      const timers = new ManualTimers();
+      const client = fakeClient();
+      const pending = deferred<{ auth: Record<string, unknown> }>();
+      const provider = helperOf({ client, timers });
+      await provider.configure();
+
+      client.tokenRenewSelf = () => {
+        return pending.promise;
+      };
+
+      await timers.fireAll();
+      await provider.shutdown();
+      pending.resolve(loginAnswer({ leaseDuration: 100 }));
+      await SETTLE();
+
+      expect(timers.pendingCount).toBe(0);
+    });
+
+    test('shutdown while the fallback login is pending arms no timer and the login is not repeated', async () => {
+      const timers = new ManualTimers();
+      const client = fakeClient({ tokenRenewSelfBehavior: 'fail' });
+      const pending = deferred<ReturnType<typeof loginAnswer>>();
+      const provider = helperOf({ client, timers });
+      await provider.configure();
+
+      client.approleLogin = () => {
+        return pending.promise;
+      };
+
+      await timers.fireAll();
+      await provider.shutdown();
+      pending.resolve(loginAnswer({ leaseDuration: 100 }));
+      await SETTLE();
+
+      expect(timers.pendingCount).toBe(0);
+    });
+
+    test('shutdown while tokenRenewSelf is pending: when it fails, no login is made and no retry is armed', async () => {
+      const timers = new ManualTimers();
+      const client = fakeClient();
+      const pending = deferred<{ auth: Record<string, unknown> }>();
+      const provider = helperOf({ client, timers });
+      await provider.configure();
+      const loginsBefore = client.calls.approleLogin;
+
+      client.tokenRenewSelf = () => {
+        return pending.promise;
+      };
+
+      await timers.fireAll();
+      await provider.shutdown();
+      pending.reject(new Error('renew rejected'));
+      await SETTLE();
+
+      expect(client.calls.approleLogin).toBe(loginsBefore);
+      expect(timers.pendingCount).toBe(0);
+    });
+
+    test('shutdown while the first login is pending arms no timer', async () => {
+      const timers = new ManualTimers();
+      const client = fakeClient();
+      const pending = deferred<ReturnType<typeof loginAnswer>>();
+
+      client.approleLogin = () => {
+        return pending.promise;
+      };
+
+      const provider = helperOf({ client, timers });
+
+      const configured = provider.configure();
+      await SETTLE();
+      await provider.shutdown();
+      pending.resolve(loginAnswer({ leaseDuration: 100 }));
+      await configured;
+
+      expect(timers.pendingCount).toBe(0);
+    });
+
+    describe('with an execution runner installed', () => {
+      const before = globalThis.ignisExecutionRunner;
+
+      afterEach(() => {
+        globalThis.ignisExecutionRunner = before;
+      });
+
+      test('the token timer callback runs in a root frame of its own', async () => {
+        const calls: string[] = [];
+        const runner: IExecutionRunner = {
+          read: () => {
+            return { mode: 'scoped', userId: undefined, values: {} };
+          },
+          capture: () => {
+            return { values: {} };
+          },
+          run: (options) => {
+            calls.push(`run ${options.mode}`);
+
+            return options.task();
+          },
+          runFrame: (options) => {
+            calls.push(`frame ${options.frame.mode}`);
+
+            return options.task();
+          },
+        };
+        globalThis.ignisExecutionRunner = runner;
+
+        const timers = new ManualTimers();
+        const client = fakeClient();
+        const provider = helperOf({ client, timers });
+        await provider.configure();
+
+        await timers.fireAll();
+        await SETTLE();
+
+        expect(calls.length).toBeGreaterThan(0);
+        expect(client.calls.tokenRenewSelf).toBe(1);
+        await provider.shutdown();
+      });
     });
   });
 
