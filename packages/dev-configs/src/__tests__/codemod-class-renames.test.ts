@@ -6,6 +6,7 @@ import ts from 'typescript';
 import { CodemodCommand } from '../cli/codemod';
 import { ClassRenameTable, ClassRename } from '../cli/codemod/class-renames';
 import { CLIOutput } from '../common/cli-output';
+import { GitFixture } from './git-fixture';
 
 const rewrite = (source: string, reverse = false) => {
   return ClassRename.rewrite({
@@ -615,7 +616,7 @@ describe('devz codemod class-renames: the command', () => {
 
   beforeEach(() => {
     directory = mkdtempSync(join(process.env.TMPDIR ?? '.', 'class-renames-'));
-    execFileSync('git', ['init', '-q'], { cwd: directory });
+    GitFixture.init({ root: directory });
     // A commit starts git's maintenance in the background, which can write into .git while the folder is removed.
     execFileSync('git', ['config', 'maintenance.auto', 'false'], { cwd: directory });
     execFileSync('git', ['config', 'gc.auto', '0'], { cwd: directory });

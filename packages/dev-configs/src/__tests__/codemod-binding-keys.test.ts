@@ -6,6 +6,7 @@ import ts from 'typescript';
 import { CodemodCommand } from '../cli/codemod';
 import { BindingKeysCodemod } from '../cli/codemod/binding-keys';
 import { CLIOutput } from '../common/cli-output';
+import { GitFixture } from './git-fixture';
 
 const CONTAINER_METHODS = `
   get<T>(opts: { key: string | { namespace: string; key: string }; isOptional?: boolean }): T;
@@ -817,7 +818,7 @@ describe('devz codemod binding-keys: the command', () => {
     const scratch = join(process.cwd(), 'app_data');
     mkdirSync(scratch, { recursive: true });
     root = mkdtempSync(join(scratch, 'binding-keys-'));
-    execFileSync('git', ['init', '-q'], { cwd: root });
+    GitFixture.init({ root });
     logs = spyOn(CLIOutput, 'log').mockImplementation(() => {});
     warns = spyOn(CLIOutput, 'warn').mockImplementation(() => {});
     errors = spyOn(CLIOutput, 'error').mockImplementation(() => {});

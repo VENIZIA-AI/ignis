@@ -15,6 +15,7 @@ import ts from 'typescript';
 import { CodemodCommand } from '../cli/codemod';
 import { AnyAlias } from '../cli/codemod/any-aliases';
 import { CLIOutput } from '../common/cli-output';
+import { GitFixture } from './git-fixture';
 
 // The tests of this file run a compiler or a linter: over bun's 5 s default in a parallel run on a small CI runner.
 setDefaultTimeout(30_000);
@@ -652,7 +653,7 @@ describe('devz codemod any-aliases: the command', () => {
     const scratch = join(process.cwd(), 'app_data');
     mkdirSync(scratch, { recursive: true });
     root = mkdtempSync(join(scratch, 'any-aliases-'));
-    execFileSync('git', ['init', '-q'], { cwd: root });
+    GitFixture.init({ root });
     mkdirSync(join(root, 'src'), { recursive: true });
     logs = [];
     warnings = [];

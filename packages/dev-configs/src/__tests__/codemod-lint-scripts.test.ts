@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { LintScriptsCommand } from '../cli/codemod/lint-scripts';
 import { CLIOutput } from '../common/cli-output';
+import { GitFixture } from './git-fixture';
 
 const directory = mkdtempSync(join(tmpdir(), 'lint-scripts-'));
 
@@ -57,7 +58,7 @@ const withLintToml = (folder: string) => {
 
 describe('devz codemod lint-scripts', () => {
   beforeAll(() => {
-    execFileSync('git', ['init', '-q'], { cwd: directory });
+    GitFixture.init({ root: directory });
     withLintToml('.');
     put({ file: '.configs/formatters/fmt.toml', text: '[fmt]\n' });
     put({

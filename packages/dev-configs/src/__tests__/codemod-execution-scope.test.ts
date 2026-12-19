@@ -10,6 +10,7 @@ import {
   type TExecutionScopeMap,
 } from '../cli/codemod/execution-scope';
 import { CLIOutput } from '../common/cli-output';
+import { GitFixture } from './git-fixture';
 
 const MAP: TExecutionScopeMap = {
   runElevated: { mode: 'system' },
@@ -335,7 +336,7 @@ describe('devz codemod execution-scope: the command', () => {
     const scratch = join(process.cwd(), 'app_data');
     mkdirSync(scratch, { recursive: true });
     root = mkdtempSync(join(scratch, 'codemod-scope-'));
-    execFileSync('git', ['init', '-q'], { cwd: root });
+    GitFixture.init({ root });
     mkdirSync(join(root, 'src'), { recursive: true });
     writeFileSync(join(root, 'map.json'), JSON.stringify(MAP));
     logs = [];

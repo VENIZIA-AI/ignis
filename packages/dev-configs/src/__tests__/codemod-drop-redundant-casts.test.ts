@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
-import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
@@ -10,6 +9,7 @@ import {
   RedundantCast,
 } from '../cli/codemod/drop-redundant-casts';
 import { CLIOutput } from '../common/cli-output';
+import { GitFixture } from './git-fixture';
 
 const TSCONFIG = JSON.stringify({
   compilerOptions: {
@@ -34,7 +34,7 @@ describe('drop-redundant-casts', () => {
     const scratch = join(process.cwd(), 'app_data');
     mkdirSync(scratch, { recursive: true });
     root = mkdtempSync(join(scratch, 'casts-'));
-    execFileSync('git', ['init', '-q'], { cwd: root });
+    GitFixture.init({ root });
     mkdirSync(join(root, 'src/__tests__'), { recursive: true });
     writeFileSync(join(root, 'tsconfig.json'), TSCONFIG);
     logs = [];

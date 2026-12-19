@@ -6,6 +6,7 @@ import ts from 'typescript';
 import { CodemodCommand } from '../cli/codemod';
 import { EnvGet } from '../cli/codemod/env-get';
 import { CLIOutput } from '../common/cli-output';
+import { GitFixture } from './git-fixture';
 
 const rewriteRaw = (source: string, fileName = 'file.ts', numbers = false) => {
   return EnvGet.rewrite({ typescript: ts, fileName, source, numbers });
@@ -719,7 +720,7 @@ describe('devz codemod env-get: the command', () => {
     const scratch = join(process.cwd(), 'app_data');
     mkdirSync(scratch, { recursive: true });
     root = mkdtempSync(join(scratch, 'env-get-'));
-    execFileSync('git', ['init', '-q'], { cwd: root });
+    GitFixture.init({ root });
     mkdirSync(join(root, 'src'), { recursive: true });
     logs = [];
     warnings = [];

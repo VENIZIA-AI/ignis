@@ -10,6 +10,7 @@ import {
   type TArrowSkipReason,
 } from '../cli/codemod/function-to-arrow';
 import { CLIOutput } from '../common/cli-output';
+import { GitFixture } from './git-fixture';
 
 const rewrite = (source: string, fileName = 'src/a.ts') => {
   return FunctionToArrow.rewrite({ typescript: ts, fileName, source });
@@ -182,7 +183,7 @@ describe('devz codemod function-to-arrow: the command', () => {
 
   beforeEach(() => {
     root = mkdtempSync(join(process.env.TMPDIR ?? '.', 'function-to-arrow-'));
-    execFileSync('git', ['init', '-q'], { cwd: root });
+    GitFixture.init({ root });
     mkdirSync(join(root, 'src'), { recursive: true });
     writeFileSync(join(root, 'src/a.ts'), 'function a() {}\nfunction* b() {}\n');
     execFileSync('git', ['add', '-A'], { cwd: root });

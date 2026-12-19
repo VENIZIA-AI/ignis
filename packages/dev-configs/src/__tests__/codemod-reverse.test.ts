@@ -13,6 +13,7 @@ import {
   NamespaceFunctionsReverse,
 } from '../cli/codemod/namespace-functions';
 import { CLIOutput } from '../common/cli-output';
+import { GitFixture } from './git-fixture';
 
 const FLOAT: INamespaceMapping = {
   modules: ['@venizia/ignis-helpers', '@venizia/ignis'],
@@ -285,7 +286,7 @@ describe('devz codemod --list and --reverse', () => {
     const scratch = join(process.cwd(), 'app_data');
     mkdirSync(scratch, { recursive: true });
     root = mkdtempSync(join(scratch, 'codemod-reverse-'));
-    execFileSync('git', ['init', '-q'], { cwd: root });
+    GitFixture.init({ root });
     mkdirSync(join(root, 'src'), { recursive: true });
     logs = [];
     errors = [];
