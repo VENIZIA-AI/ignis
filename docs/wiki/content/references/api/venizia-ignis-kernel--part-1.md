@@ -263,10 +263,7 @@ Source: `packages/kernel/src/applications/common/constants.ts`
 Route middleware factory: `authenticate({ strategies, mode })` authenticates a request with the named strategies, `mode` defaulting to `any`.
 
 ```ts
-export declare const authenticate: (opts: {
-    strategies: string[];
-    mode?: TAuthMode;
-}) => import("hono").MiddlewareHandler<Env>;
+export declare const authenticate: import("../index.ts").TAuthenticateFn<Env>;
 ```
 
 Source: `packages/kernel/src/auth/authenticate/middlewares/authenticate.middleware.ts`

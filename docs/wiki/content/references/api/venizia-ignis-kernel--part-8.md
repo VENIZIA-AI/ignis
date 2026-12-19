@@ -279,12 +279,12 @@ Source: `packages/kernel/src/auth/authenticate/common/types/strategy.ts`
 REST options of the authenticate component: `controllerOpts` is required when `useAuthController` is `true`.
 
 ```ts
-export type TAuthenticationRESTOptions<SIRQ = TSignInRequest, SURQ = TSignUpRequest, CPRQ = TChangePasswordRequest> = {} & ({
+export type TAuthenticationRESTOptions<SIRQ = TSignInRequest, SURQ = TSignUpRequest, CPRQ = TChangePasswordRequest> = {
     useAuthController?: false | undefined;
 } | {
     useAuthController: true;
     controllerOpts: TDefineAuthControllerOpts<SIRQ, SURQ, CPRQ>;
-});
+};
 ```
 
 Source: `packages/kernel/src/auth/authenticate/common/types/rest.ts`
