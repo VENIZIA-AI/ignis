@@ -9,81 +9,6 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 Part 5 of 9 of [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel).
 
-## `IModelMigrationSettings`
-
-*interface*
-
-Whether tooling that reads the model registry should migrate this model (`@model({ migration })`).
-
-```ts
-export interface IModelMigrationSettings {
-    /**
-     * `false` marks the model as one a migration tool leaves alone. IGNIS generates no migrations itself.
-     *
-     * @default true
-     */
-    use?: boolean;
-}
-```
-
-Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
-
-## `IModelProperties`
-
-*interface*
-
-Property groups of `@model` settings.
-
-```ts
-export interface IModelProperties {
-    /** Properties excluded from all query results at SQL level. */
-    hidden?: string[];
-    /** Computed columns by name. A client reads one by naming it in `fields`; it cannot filter or order by it. */
-    virtual?: Record<string, IVirtualColumn>;
-    /**
-     * Properties the server fills on every write, which a generated create or update body leaves out.
-     *
-     * @default AuditFields.values()
-     */
-    stamped?: ReadonlyArray<string> | ReadonlySet<string>;
-}
-```
-
-Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
-
-## `IModelQuerySettings`
-
-*interface*
-
-What a query runs with when it names nothing (`@model` settings.query).
-
-```ts
-export interface IModelQuerySettings {
-    /** Default filter auto-applied to all repository operations. Bypassable via shouldSkipDefaultFilter. */
-    filter?: TFilter;
-    limit?: {
-        /**
-         * Row limit when a query omits `limit`. Must be a positive integer.
-         *
-         * @default DEFAULT_LIMIT
-         */
-        default?: number;
-        /**
-         * Largest `limit` a CALLER may ask for. Must be a positive integer.
-         *
-         * Policy, not capacity - the engine's own ceiling sits far above it. The number is chosen so
-         * that reaching it means the caller is doing something unusual, and raising it is how a model
-         * says so deliberately.
-         *
-         * @default DEFAULT_MAX_LIMIT
-         */
-        max?: number;
-    };
-}
-```
-
-Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
-
 ## `IModelRegistryEntry`
 
 *interface*
@@ -420,19 +345,6 @@ export interface IRequestedExtra {
 
 Source: `packages/kernel/src/controllers/rest/extras.ts`
 
-## `IRequestIdOptions`
-
-*interface*
-
-Options of the request id middleware. Only the shared options apply.
-
-```ts
-export interface IRequestIdOptions extends IBaseMiddlewareOptions {
-}
-```
-
-Source: `packages/kernel/src/applications/common/types/middlewares.ts`
-
 ## `IResolvedRepositoryMetadata`
 
 *interface*
@@ -462,19 +374,6 @@ export interface IRESTApplication extends IApplication, IComponentMixin, IContro
 ```
 
 Source: `packages/kernel/src/applications/common/types/application.ts`
-
-## `IRESTComponentConfig`
-
-*interface*
-
-Options of the REST component. Currently has no keys.
-
-```ts
-export interface IRESTComponentConfig {
-}
-```
-
-Source: `packages/kernel/src/controllers/rest/component-types.ts`
 
 ## `IRESTControllerMetadata`
 
@@ -572,23 +471,6 @@ export interface ISearchableDataSourceCapabilities extends IDataSourceCapabiliti
 ```
 
 Source: `packages/kernel/src/datasources/common/types.ts`
-
-## `IServerConfigMixin`
-
-*interface*
-
-Mixin contract for the application lifecycle hooks of a server and its reported version.
-
-```ts
-export interface IServerConfigMixin {
-    staticConfigure(): TValueOrPromise<void>;
-    preConfigure(): TValueOrPromise<void>;
-    postConfigure(): TValueOrPromise<void>;
-    getApplicationVersion(): TValueOrPromise<string>;
-}
-```
-
-Source: `packages/kernel/src/mixins/common/types.ts`
 
 ## `IServiceAssertionClaims`
 
@@ -1418,6 +1300,87 @@ POST route decorator. Equivalent to @api but automatically sets method to 'post'
 
 ```ts
 export declare const post: <RESTRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
+    configs: RESTRouteConfigType;
+}) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
+```
+
+Source: `packages/kernel/src/decorators/routes/rest.ts`
+
+## `PostgresErrorCodes`
+
+*const*
+
+PostgreSQL SQLSTATE codes representing a CLIENT error (HTTP 400) - caused by the request/data, not a server fault. @see https://www.postgresql.org/docs/current/errcodes-appendix.html
+
+```ts
+export declare const PostgresErrorCodes: {
+    readonly DATA_EXCEPTION: "22000";
+    readonly STRING_DATA_TOO_LONG: "22001";
+    readonly NUMERIC_VALUE_OUT_OF_RANGE: "22003";
+    readonly NULL_VALUE_NOT_ALLOWED: "22004";
+    readonly INVALID_DATETIME_FORMAT: "22007";
+    readonly DATETIME_FIELD_OVERFLOW: "22008";
+    readonly INVALID_TIME_ZONE_DISPLACEMENT_VALUE: "22009";
+    readonly SUBSTRING_ERROR: "22011";
+    readonly DIVISION_BY_ZERO: "22012";
+    readonly INVALID_PARAMETER_VALUE: "22023";
+    readonly INVALID_ESCAPE_SEQUENCE: "22025";
+    readonly STRING_DATA_LENGTH_MISMATCH: "22026";
+    readonly DUPLICATE_JSON_OBJECT_KEY_VALUE: "22030";
+    readonly INVALID_JSON_TEXT: "22032";
+    readonly FLOATING_POINT_EXCEPTION: "22P01";
+    readonly INVALID_TEXT_REPRESENTATION: "22P02";
+    readonly INVALID_BINARY_REPRESENTATION: "22P03";
+    readonly UNTRANSLATABLE_CHARACTER: "22P05";
+    readonly INTEGRITY_CONSTRAINT_VIOLATION: "23000";
+    readonly RESTRICT_VIOLATION: "23001";
+    readonly NOT_NULL_VIOLATION: "23502";
+    readonly FOREIGN_KEY_VIOLATION: "23503";
+    readonly UNIQUE_VIOLATION: "23505";
+    readonly CHECK_VIOLATION: "23514";
+    readonly EXCLUSION_VIOLATION: "23P01";
+    readonly WITH_CHECK_OPTION_VIOLATION: "44000";
+};
+```
+
+Source: `packages/kernel/src/middlewares/app-error/definition.ts`
+
+## `PostgresErrors`
+
+*class*
+
+Finds the Postgres error in a thrown value, through the `cause` chain an ORM builds around a driver error. The error handler uses it; so can your code.
+
+```ts
+export declare class PostgresErrors {
+    /** How many `cause` hops the walk follows: the thrown error is hop 0, so an error 10 hops down is found and one 11 hops down is not. */
+    static readonly MAX_DEPTH = 10;
+    /** Reads one property and never throws: a getter that throws, or a Proxy trap that does, reads as `undefined`. */
+    private static read;
+    /** The first spelling of a field that holds a string, or `undefined`. */
+    private static readString;
+    /** Normalizes one driver error into the result type, or `undefined` when its `code` is not a SQLSTATE. */
+    private static normalize;
+    /**
+     * Finds the Postgres error in a thrown value, looking through `cause` (an ORM wraps the driver error, sometimes more than once). The outermost error with a SQLSTATE `code` wins.
+     * Never throws: a value that is not an object, a cycle, a getter that throws and a Proxy all end in `undefined`.
+     */
+    static find(opts: {
+        error: unknown;
+    }): IPostgresError | undefined;
+}
+```
+
+Source: `packages/kernel/src/middlewares/app-error/postgres-errors.ts`
+
+## `put`
+
+*const*
+
+PUT route decorator. Equivalent to @api but automatically sets method to 'put'.
+
+```ts
+export declare const put: <RESTRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
     configs: RESTRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```

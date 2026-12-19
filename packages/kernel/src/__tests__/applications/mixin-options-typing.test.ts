@@ -1,7 +1,8 @@
 import { AbstractDataSource } from '#src/datasources/index';
 import { BaseComponent } from '#src/components/index';
 import { BaseConfiguration } from '#src/configurations/index';
-import type { IComponentMixin, IConfigurationMixin, IRepositoryMixin } from '#src/mixins/index';
+import type { IComponentMixin, IRepositoryMixin } from '#src/mixins/index';
+import type { ArtifactApplication } from '#src/applications/index';
 import type { TMixinOpts } from '#src/mixins/common/options';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
@@ -56,7 +57,7 @@ class NarrowDataSource extends AbstractDataSource<{}, Record<string, unknown>, I
 
 declare const components: IComponentMixin;
 
-declare const configurations: IConfigurationMixin;
+declare const configurations: Pick<ArtifactApplication, 'configuration'>;
 
 declare const dataSources: IRepositoryMixin;
 

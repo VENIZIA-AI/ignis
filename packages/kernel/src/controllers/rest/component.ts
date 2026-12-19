@@ -2,15 +2,11 @@ import type { RESTApplication } from '#src/applications/rest';
 import { ControllerTransports } from '#src/controllers/common/constants';
 import type { AbstractRESTController } from '#src/controllers/rest/abstract';
 import { BindingNamespaces } from '#src/common/bindings';
-import { Binding, BindingValueTypes, MetadataRegistry } from '#src/helpers/inversion/index';
+import { BindingValueTypes, MetadataRegistry } from '#src/helpers/inversion/index';
 import { BaseComponent } from '#src/components/base';
 import type { Env, Schema } from 'hono';
 import { getError } from '@venizia/ignis-helpers/core';
 import { HTTP, Value } from '@venizia/ignis-helpers/common';
-import type { IRESTComponentConfig } from './component-types.ts';
-import { RESTBindingKeys } from './component-types.ts';
-
-const DEFAULT_OPTIONS: IRESTComponentConfig = {};
 
 /**
  * Generic over the same Hono env/schema/base-path `RESTApplication` is: a bare `RESTApplication`
@@ -28,11 +24,6 @@ export class RESTComponent<
     super({
       scope: RESTComponent.name,
       initDefault: { enable: true, container: application },
-      bindings: {
-        [RESTBindingKeys.REST_COMPONENT_OPTIONS]: Binding.bind({
-          key: RESTBindingKeys.REST_COMPONENT_OPTIONS,
-        }).toValue(DEFAULT_OPTIONS),
-      },
     });
   }
 

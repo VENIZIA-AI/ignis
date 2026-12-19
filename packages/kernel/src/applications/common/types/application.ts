@@ -25,7 +25,6 @@ export interface IApplicationConfigs extends IArtifactApplicationConfigs {
      */
     isStrict: boolean;
   };
-  requestId?: { isStrict: boolean };
   favicon?: string;
 
   /** `environment` is the host's ambient environment name. Set it where there is none to read - a browser Worker - so the error middleware can tell "no ambient environment" from "misconfigured". Absent on a server, which reads `process.env.NODE_ENV`. */

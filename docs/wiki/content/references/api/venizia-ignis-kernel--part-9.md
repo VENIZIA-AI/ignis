@@ -9,45 +9,6 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 Part 9 of 9 of [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel).
 
-## `TRequestContextResolver`
-
-*type*
-
-Reads the host's ambient request context, synchronously. `undefined` means THERE IS NO REQUEST
-CONTEXT - a distinct state from a context that carries no user, and callers act on the difference.
-
-```ts
-export type TRequestContextResolver = () => Context | undefined;
-```
-
-Source: `packages/kernel/src/request-context/common/types.ts`
-
-## `TResponseExtra`
-
-*type*
-
-A figure a list route offers beside its rows:
-- a function runs when the client names it;
-- `{ isDefault: true, compute }` always runs, unless the client switches it off with `-name`;
-- `{ keys, compute }` is a group - the client names the keys it wants (`facets(status,tag)`), and
-  `compute` receives exactly those, so one aggregate pass serves them all.
-
-```ts
-export type TResponseExtra = (() => TValueOrPromise<unknown>) | {
-    isDefault: boolean;
-    compute: () => TValueOrPromise<unknown>;
-    keys?: never;
-} | {
-    keys: ReadonlyArray<string>;
-    compute: (opts: {
-        keys: Array<string>;
-    }) => TValueOrPromise<unknown>;
-    isDefault?: never;
-};
-```
-
-Source: `packages/kernel/src/controllers/rest/extras.ts`
-
 ## `TResponseFormat`
 
 *type*
@@ -264,18 +225,6 @@ export type TSearchErrorCode = TConstValue<typeof SearchErrorCodes>;
 ```
 
 Source: `packages/kernel/src/common/error-codes.ts`
-
-## `TSecFetchSite`
-
-*type*
-
-One value of the `Sec-Fetch-Site` header, taken from `SecFetchSiteValues`.
-
-```ts
-export type TSecFetchSite = (typeof SecFetchSiteValues)[number];
-```
-
-Source: `packages/kernel/src/applications/common/types/middlewares.ts`
 
 ## `TServiceCallerEntry`
 
