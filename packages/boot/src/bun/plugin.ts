@@ -2,8 +2,9 @@ import type { BunPlugin } from 'bun';
 import { getError } from '@venizia/ignis-helpers';
 import { existsSync, globSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
-import ts from 'typescript';
+import { Visitor, type CallExpression, type ObjectPropertyKind } from 'oxc-parser';
 import { ArtifactIndexEmitter, ArtifactScanner, ArtifactStereotypes } from '../generator/index.ts';
+import { SourceSyntax } from '../generator/syntax.ts';
 import { ArtifactSources } from './sources.ts';
 
 /** Serves `ignis:artifacts` - the application's generated index, rendered in memory from the scanner. At run time it is a virtual module (`build.module`); in `Bun.build` it is resolved and loaded (`onResolve`/`onLoad`), so a binary carries the list and never scans. */
@@ -66,23 +67,14 @@ export class IgnisArtifactsPlugin {
   /** Rewrites every `ArtifactGroup.define({ folder: '<literal>' })` and `ArtifactGroup.application()` in a source file to carry its classes as `content`, imported by absolute path - a binary then holds each group's list and never scans. A group with no decorated class, or a call the plugin cannot read (an aliased `ArtifactGroup`, a folder that is not a string literal), fails the build. */
   static rewriteGroups(opts: { filePath: string; source: string }): string {
     const { filePath, source } = opts;
-    const sourceFile = ts.createSourceFile(filePath, source, ts.ScriptTarget.Latest, true);
+    const { program } = SourceSyntax.parse({ filePath, text: source });
     const aliases = new Set<string>();
 
-    for (const statement of sourceFile.statements) {
-      const bindings = ts.isImportDeclaration(statement)
-        ? statement.importClause?.namedBindings
-        : undefined;
+    const importedNames = SourceSyntax.namedImports({ program });
 
-      const namedElements = bindings && ts.isNamedImports(bindings) ? bindings.elements : [];
-
-      for (const element of namedElements) {
-        if (
-          (element.propertyName ?? element.name).text === 'ArtifactGroup' &&
-          element.name.text !== 'ArtifactGroup'
-        ) {
-          aliases.add(element.name.text);
-        }
+    for (const { imported, local } of importedNames) {
+      if (imported === 'ArtifactGroup' && local !== 'ArtifactGroup') {
+        aliases.add(local);
       }
     }
 
@@ -91,10 +83,10 @@ export class IgnisArtifactsPlugin {
     let counter = 0;
 
     // Annotated: only a declared `never` narrows the code after a call.
-    const refuse: (node: ts.Node, reason: string) => never = (node, reason) => {
-      const { line } = sourceFile.getLineAndCharacterOfPosition(node.getStart());
+    const refuse: (node: CallExpression, reason: string) => never = (node, reason) => {
+      const line = SourceSyntax.lineOf({ text: source, offset: node.start });
       throw getError({
-        message: `[IgnisArtifactsPlugin] An ArtifactGroup call at ${filePath}:${line + 1} cannot be rewritten | ${reason} - write ArtifactGroup.define({ folder: '<name>' }) or ArtifactGroup.application() with the class imported under its own name`,
+        message: `[IgnisArtifactsPlugin] An ArtifactGroup call at ${filePath}:${line} cannot be rewritten | ${reason} - write ArtifactGroup.define({ folder: '<name>' }) or ArtifactGroup.application() with the class imported under its own name`,
       });
     };
 
@@ -159,54 +151,64 @@ export class IgnisArtifactsPlugin {
       return `{ ${fields.join(', ')} }`;
     };
 
-    const visit = (node: ts.Node): void => {
-      if (
-        !ts.isCallExpression(node) ||
-        !ts.isPropertyAccessExpression(node.expression) ||
-        !(
-          ts.isIdentifier(node.expression.expression) ||
-          ts.isPropertyAccessExpression(node.expression.expression)
-        ) ||
-        !(node.expression.name.text === 'define' || node.expression.name.text === 'application')
-      ) {
-        ts.forEachChild(node, visit);
+    // A call that was handled is not read again inside itself.
+    let handledUntil = 0;
 
+    const handle = (call: CallExpression): void => {
+      const access = call.callee;
+
+      if (
+        access.type !== 'MemberExpression' ||
+        access.computed ||
+        access.property.type !== 'Identifier' ||
+        !(access.property.name === 'define' || access.property.name === 'application')
+      ) {
         return;
       }
 
-      const call = node;
-      const access = node.expression;
-      const target = node.expression.expression;
-      const callee = ts.isIdentifier(target) ? target.text : target.name.text;
-      const isApplication = access.name.text === 'application';
+      const target = access.object;
 
-      if (ts.isIdentifier(target) && aliases.has(callee)) {
+      if (target.type !== 'Identifier' && target.type !== 'MemberExpression') {
+        return;
+      }
+
+      if (
+        target.type === 'MemberExpression' &&
+        (target.computed || target.property.type !== 'Identifier')
+      ) {
+        return;
+      }
+
+      const callee = target.type === 'Identifier' ? target.name : target.property.name;
+      const isApplication = access.property.name === 'application';
+
+      if (target.type === 'Identifier' && aliases.has(callee)) {
         refuse(call, `ArtifactGroup is imported as ${callee}`);
       }
 
       if (callee !== 'ArtifactGroup') {
-        ts.forEachChild(node, visit);
-
         return;
       }
 
+      handledUntil = call.end;
       const [argument] = call.arguments;
 
       if (isApplication && !argument) {
-        edits.push({ at: call.arguments.pos, text: `{ content: ${contentLiteral(undefined)} }` });
+        edits.push({
+          at: SourceSyntax.argumentsStart({ text: source, callEnd: call.end }),
+          text: `{ content: ${contentLiteral(undefined)} }`,
+        });
 
         return;
       }
 
-      if (!argument || !ts.isObjectLiteralExpression(argument)) {
+      if (argument?.type !== 'ObjectExpression') {
         refuse(call, 'the argument is not an object literal');
       }
 
-      const named = (name: string): ts.ObjectLiteralElementLike | undefined => {
+      const named = (name: string): ObjectPropertyKind | undefined => {
         return argument.properties.find((entry) => {
-          return (
-            entry.name !== undefined && ts.isIdentifier(entry.name) && entry.name.text === name
-          );
+          return SourceSyntax.keyOf(entry) === name;
         });
       };
 
@@ -220,41 +222,42 @@ export class IgnisArtifactsPlugin {
         refuse(call, 'ArtifactGroup.application() takes no folder');
       }
 
-      const folderLiteral =
-        folderProperty &&
-        ts.isPropertyAssignment(folderProperty) &&
-        ts.isStringLiteral(folderProperty.initializer)
-          ? folderProperty.initializer.text
-          : undefined;
+      const folderLiteral = SourceSyntax.stringOf({
+        node: SourceSyntax.assignmentOf({ object: argument, name: 'folder' }),
+      });
 
       if (!isApplication && folderLiteral === undefined) {
         refuse(call, 'folder is not a string literal');
       }
 
-      const ignoreProperty = named('ignore');
-      const ignored =
-        ignoreProperty &&
-        ts.isPropertyAssignment(ignoreProperty) &&
-        ts.isArrayLiteralExpression(ignoreProperty.initializer)
-          ? ignoreProperty.initializer.elements
-          : undefined;
-      const names = ignored?.flatMap((element) => {
-        return ts.isStringLiteral(element) ? [element.text] : [];
-      });
-      const ignoreList = names?.length === ignored?.length ? names : undefined;
+      const ignored = SourceSyntax.assignmentOf({ object: argument, name: 'ignore' });
+      const elements = ignored?.type === 'ArrayExpression' ? ignored.elements : undefined;
+      const names = elements?.flatMap((element) => {
+        const text = SourceSyntax.stringOf({ node: element });
 
-      if (ignoreProperty && ignoreList === undefined) {
+        return text === undefined ? [] : [text];
+      });
+      const ignoreList = names?.length === elements?.length ? names : undefined;
+
+      if (named('ignore') && ignoreList === undefined) {
         refuse(call, 'ignore is not an array of string literals');
       }
 
       const last = argument.properties[argument.properties.length - 1];
       edits.push({
-        at: last ? last.getEnd() : argument.getStart() + 1,
+        at: last ? last.end : argument.start + 1,
         text: `${last ? ', ' : ''}content: ${contentLiteral(folderLiteral, ignoreList)}`,
       });
     };
 
-    visit(sourceFile);
+    new Visitor({
+      // eslint-disable-next-line @typescript-eslint/naming-convention -- the parser names a visitor key after the node type
+      CallExpression(call) {
+        if (call.start >= handledUntil) {
+          handle(call);
+        }
+      },
+    }).visit(program);
 
     let rewritten = source;
 
@@ -279,33 +282,26 @@ export class IgnisArtifactsPlugin {
       ...Object.keys(ArtifactStereotypes.BY_DECORATOR),
       ArtifactStereotypes.ROOT_DECORATOR,
     ]);
-    const sourceFile = ts.createSourceFile(
-      opts.filePath,
-      opts.source,
-      ts.ScriptTarget.Latest,
-      true,
-    );
+    const { program } = SourceSyntax.parse({ filePath: opts.filePath, text: opts.source });
     const found: string[] = [];
 
-    const visit = (node: ts.Node): void => {
-      if (ts.isClassDeclaration(node) && node.name) {
-        const isDecorated = (ts.getDecorators(node) ?? []).some((decorator) => {
-          const expression = ts.isCallExpression(decorator.expression)
-            ? decorator.expression.expression
-            : decorator.expression;
+    new Visitor({
+      // eslint-disable-next-line @typescript-eslint/naming-convention -- the parser names a visitor key after the node type
+      ClassDeclaration(node) {
+        const isDecorated = node.decorators.some((decorator) => {
+          const expression =
+            decorator.expression.type === 'CallExpression'
+              ? decorator.expression.callee
+              : decorator.expression;
 
-          return ts.isIdentifier(expression) && names.has(expression.text);
+          return expression.type === 'Identifier' && names.has(expression.name);
         });
 
-        if (isDecorated) {
-          found.push(node.name.text);
+        if (node.id && isDecorated) {
+          found.push(node.id.name);
         }
-      }
-
-      ts.forEachChild(node, visit);
-    };
-
-    visit(sourceFile);
+      },
+    }).visit(program);
 
     return found;
   }
@@ -316,23 +312,17 @@ export class IgnisArtifactsPlugin {
     source: string;
     classNames: ReadonlySet<string>;
   }): string {
-    const sourceFile = ts.createSourceFile(
-      opts.filePath,
-      opts.source,
-      ts.ScriptTarget.Latest,
-      true,
-    );
+    const { program } = SourceSyntax.parse({ filePath: opts.filePath, text: opts.source });
     const positions: Array<{ at: number; name: string }> = [];
 
-    const visit = (node: ts.Node): void => {
-      if (ts.isClassDeclaration(node) && node.name && opts.classNames.has(node.name.text)) {
-        positions.push({ at: node.members.pos, name: node.name.text });
-      }
-
-      ts.forEachChild(node, visit);
-    };
-
-    visit(sourceFile);
+    new Visitor({
+      // eslint-disable-next-line @typescript-eslint/naming-convention -- the parser names a visitor key after the node type
+      ClassDeclaration(node) {
+        if (node.id && opts.classNames.has(node.id.name)) {
+          positions.push({ at: node.body.start + 1, name: node.id.name });
+        }
+      },
+    }).visit(program);
 
     let pinned = opts.source;
 

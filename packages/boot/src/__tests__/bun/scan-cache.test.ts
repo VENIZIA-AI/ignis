@@ -71,11 +71,11 @@ describe('ArtifactScanCache', () => {
 });
 
 describe('a source start with a warm cache', () => {
-  test('registers the same classes and never loads TypeScript', () => {
+  test('registers the same classes and never loads the parser', () => {
     const probe = join(app, 'src', 'probe.ts');
     writeFileSync(
       probe,
-      `import auto from ${JSON.stringify(AUTO)};\nconst index = await auto.resolve();\nconst names = Object.values(index).flat().map(target => target.name).sort().join(',');\nconst typescript = Object.keys(require.cache).some(key => /[\\\\/]typescript[\\\\/]lib[\\\\/]/.test(key));\nconsole.log('names=' + names + ' typescript=' + typescript);\n`,
+      `import auto from ${JSON.stringify(AUTO)};\nconst index = await auto.resolve();\nconst names = Object.values(index).flat().map(target => target.name).sort().join(',');\nconst parser = Object.keys(require.cache).some(key => /[\\\\/]oxc-(?:parser|resolver)[\\\\/]/.test(key));\nconsole.log('names=' + names + ' parser=' + parser);\n`,
     );
 
     const run = () => {
@@ -84,8 +84,8 @@ describe('a source start with a warm cache', () => {
       return result.stdout.toString() + result.stderr.toString();
     };
 
-    expect(run()).toContain('names=AlphaService,BetaRepository typescript=true');
-    expect(run()).toContain('names=AlphaService,BetaRepository typescript=false');
+    expect(run()).toContain('names=AlphaService,BetaRepository parser=true');
+    expect(run()).toContain('names=AlphaService,BetaRepository parser=false');
   });
 });
 

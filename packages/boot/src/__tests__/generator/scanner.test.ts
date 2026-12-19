@@ -1,7 +1,9 @@
 import { ArtifactStereotypes } from '#src/generator/common/index';
 import { ArtifactScanner } from '#src/generator/scanner';
-import { describe, expect, spyOn, test } from 'bun:test';
+import { afterAll, describe, expect, spyOn, test } from 'bun:test';
 import { StereotypeReexportResolver } from '#src/generator/reexport';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const ROOT = resolve(process.cwd(), 'src', '__tests__', 'fixtures', 'artifacts');
@@ -210,5 +212,92 @@ describe('ArtifactScanner - kernel sub-paths', () => {
     expect(ArtifactStereotypes.SOURCE_MODULES.test('@venizia/ignis-boot')).toBe(false);
     expect(ArtifactStereotypes.SOURCE_MODULES.test('@venizia/ignis-helpers/common')).toBe(false);
     expect(ArtifactStereotypes.SOURCE_MODULES.test('@venizia/ignis-kernel/metadata')).toBe(true);
+  });
+});
+
+describe('ArtifactScanner - declaration files', () => {
+  test('a chain through ./x/index.ts and ./x.tsx reaches the kernel when only the .d.ts files exist', () => {
+    const { artifacts } = ArtifactScanner.getInstance().scanWithReport({
+      root: REEXPORT_APP,
+      followReexports: true,
+    });
+    const names = artifacts.map((a) => {
+      return a.className;
+    });
+
+    expect(names).toContain('BuiltDeepService');
+    expect(names).toContain('BuiltPanelService');
+  });
+});
+
+describe('ArtifactScanner - a file the parser cannot read', () => {
+  const staged: string[] = [];
+
+  afterAll(() => {
+    for (const directory of staged) {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  const stage = (): string => {
+    const root = mkdtempSync(join(tmpdir(), 'boot-syntax-'));
+    staged.push(root);
+    mkdirSync(join(root, 'services'), { recursive: true });
+    writeFileSync(
+      join(root, 'services', 'good.service.ts'),
+      "import { service } from '@venizia/ignis-kernel';\n\n@service()\nexport class GoodService {}\n",
+    );
+    writeFileSync(
+      join(root, 'services', 'bad.service.ts'),
+      "import { service } from '@venizia/ignis-kernel';\n\n@service()\nexport class BadService { m( {\n}\n",
+    );
+
+    return root;
+  };
+
+  test('a kept file with a fatal syntax error fails the scan, naming the file, the line and the parser message', () => {
+    const root = stage();
+
+    expect(() => {
+      return ArtifactScanner.getInstance().scan({ root });
+    }).toThrow(/bad\.service\.ts:\d+ \| syntax error: /);
+  });
+
+  test('a barrel the parser cannot read is skipped with a warning, and the scan goes on past it', () => {
+    const root = stage();
+    writeFileSync(join(root, 'services', 'broken.ts'), '@@@ export class {{\n');
+    writeFileSync(
+      join(root, 'services', 'barrel.ts'),
+      "export * from './broken';\nexport * from '@venizia/ignis-kernel';\n",
+    );
+    writeFileSync(
+      join(root, 'services', 'via-barrel.service.ts'),
+      "import { service } from './barrel';\n\n@service()\nexport class ViaBarrelService {}\n",
+    );
+    const { artifacts } = ArtifactScanner.getInstance().scanWithReport({
+      root,
+      followReexports: true,
+      ignore: ['services/bad.service.ts', 'services/broken.ts'],
+    });
+
+    expect(
+      artifacts.map((a) => {
+        return a.className;
+      }),
+    ).toContain('ViaBarrelService');
+  });
+
+  test('a hidden file with the same error only warns, and the rest is still scanned', () => {
+    const root = stage();
+    const { artifacts } = ArtifactScanner.getInstance().scanWithReport({
+      root,
+      ignore: ['services/bad.service.ts'],
+    });
+
+    expect(
+      artifacts.map((a) => {
+        return a.className;
+      }),
+    ).toEqual(['GoodService']);
   });
 });

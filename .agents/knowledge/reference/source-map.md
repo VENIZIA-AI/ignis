@@ -10,14 +10,14 @@ generated:
 
 > Generated from source - do not edit; run `make okf-gen`. Layout: [monorepo layout](/overview/monorepo-layout.md).
 
-**1307 source files across 9 packages.**
+**1308 source files across 9 packages.**
 
-## boot  (29 source files)
+## boot  (30 source files)
 
 | Subsystem | Files |
 |---|---|
+| `generator/` | 9 |
 | `bun/` | 8 |
-| `generator/` | 8 |
 | `build-info/` | 6 |
 | `clis/` | 2 |
 | `common/` | 2 |

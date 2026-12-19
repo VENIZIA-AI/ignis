@@ -21,7 +21,7 @@ versions churn on every release and would make the bundle stale for no gain.
 <!-- okf:generated:packages-table start -->
 | Package | npm name | Description |
 |---|---|---|
-| [`boot`](/packages/boot.md) | `@venizia/ignis-boot` | Build-time artifact index generator for IGNIS applications: scans decorated classes with the TypeScript AST and emits one static registration file per package, so bun build --compile sees plain imports. |
+| [`boot`](/packages/boot.md) | `@venizia/ignis-boot` | Build-time artifact index generator for IGNIS applications: scans decorated classes with oxc-parser and emits one static registration file per package, so bun build --compile sees plain imports. |
 | [`connectors`](/packages/connectors.md) | `@venizia/ignis-connectors` | Datasource and repository connectors for the IGNIS framework: the engine-neutral relational and search tiers, plus Postgres, SQLite, PGlite, Typesense and Meilisearch behind sub-paths. |
 | [`core-server`](/packages/core-server.md) | `@venizia/ignis` | TypeScript server framework with decorator-based DI, the repository pattern and a component system, on Hono. |
 | [`core-worker`](/packages/core-worker.md) | `@venizia/ignis-worker` | Browser Web Worker host for the IGNIS framework: the request/response envelope, the transport contract, and WorkerApplication - the layer that listens on `onmessage` instead of a socket, so a RESTApplication can serve its controllers with no server anywhere. |

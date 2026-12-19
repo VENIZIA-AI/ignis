@@ -1,7 +1,7 @@
 {
   "name": "@venizia/ignis-boot",
   "version": "0.5.1-5",
-  "description": "Build-time artifact index generator for IGNIS applications: scans decorated classes with the TypeScript AST and emits one static registration file per package, so bun build --compile sees plain imports.",
+  "description": "Build-time artifact index generator for IGNIS applications: scans decorated classes with oxc-parser and emits one static registration file per package, so bun build --compile sees plain imports.",
   "keywords": [
     "artifact-index",
     "build-time",
@@ -84,7 +84,9 @@
   },
   "dependencies": {
     "@venizia/ignis-helpers": "workspace:*",
-    "@venizia/ignis-inversion": "workspace:*"
+    "@venizia/ignis-inversion": "workspace:*",
+    "oxc-parser": "catalog:",
+    "oxc-resolver": "catalog:"
   },
   "devDependencies": {
     "@types/bun": "catalog:",
@@ -93,9 +95,6 @@
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
     "typescript": "catalog:"
-  },
-  "peerDependencies": {
-    "typescript": "^6.0.0"
   },
   "engines": {
     "bun": ">=1.4"
