@@ -85,10 +85,10 @@
       "min": 3
     },
     {
-      "gate": "trim-tests tools",
-      "file": "packages/dev-configs/src/__tests__/checks/test-trim.test.ts",
+      "gate": "controls registry",
+      "file": "packages/dev-configs/src/__tests__/checks/test-controls.test.ts",
       "titlePattern": "^positive control",
-      "min": 4
+      "min": 2
     },
     {
       "gate": "artifact scanner (negative fixture)",

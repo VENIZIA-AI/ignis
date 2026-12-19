@@ -8,7 +8,7 @@ const buildUsage = (): string => {
   return `Usage: devz <command> [options]
 
 Commands:
-  check <name> [options]                        a repository check: purity, module-cycles, split-report, catalog, test-weight, test-dead-code, test-mutate, test-controls; devz check --help explains each
+  check <name> [options]                        a repository check: ${CheckCommand.NAMES.join(', ')}; devz check --help explains each
   clean                                         remove dist, node_modules/.cache and *.tsbuildinfo
   codemod <name> [paths...]                     rewrite code for a rule or a release (dry run unless --write); the names are listed below
 

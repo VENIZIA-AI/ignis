@@ -57,23 +57,6 @@ Guards dependency ranges against the root `workspaces.catalog`:
 - `--pinned` names a manifest outside the workspace, whose ranges must equal the catalog's.
 - A file under `--preset-prefix` may use `catalog:` in its peers.
 
-**`devz check test-weight [--top <n>] <junit.xml>...`**
-
-- Reads the JUnit report of `bun test --reporter=junit`: totals, time per package, the heaviest files, how many files hold 80% of the time, the same suite and case name in more than one file, files with zero assertions, and skips.
-- A `--parallel` run times each file under contention; re-time a suspect file alone.
-
-**`devz check test-dead-code`**
-
-- Lists the support files under `__tests__` (fixtures, helpers) that no other file refers to by name or path.
-- It reads the tracked files with `git grep`, so it needs a git repository. A file only its folder path refers to is listed as `folder-referenced`, since a scan of that folder may load it; the rest are `unreferenced`. An argument exits 2.
-- They are candidates: delete one and run the suite before trusting it.
-
-**`devz check test-mutate <ledger.json>`**
-
-- Replays a mutation ledger: for each line it applies the break to a file, runs the survivor and the candidate test, and restores the file.
-- The survivor must go red, or the line fails and exits 1.
-- A `vacuous` line works the other way: the candidate must stay green under the mutant and under a `secondMutant`, or it proves something.
-
 **`devz check test-controls <registry.json>`**
 
 - Fails when a registered positive-control (a test, or a negative fixture file, that proves a gate can fail) has been deleted or renamed. An entry is of type `test` or `file`.
