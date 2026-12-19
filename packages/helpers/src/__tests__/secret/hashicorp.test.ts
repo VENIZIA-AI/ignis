@@ -74,6 +74,11 @@ class ManualTimers implements ITimerAdapter {
     return this.handlers.size;
   }
 
+  /** The armed handlers, kept armed: a test fires one after the helper cleared it, as a timer already due would. */
+  takeHandlers() {
+    return [...this.handlers.values()];
+  }
+
   async fireAll() {
     const pending = [...this.handlers.values()];
     this.handlers.clear();
@@ -489,7 +494,31 @@ describe('HashiCorpVaultHelper', () => {
       expect(timers.pendingCount).toBe(0);
     });
 
-    test('shutdown while the fallback login is pending arms no timer and the login is not repeated', async () => {
+    test('shutdown while the fallback login is pending arms no timer and makes no second login', async () => {
+      const timers = new ManualTimers();
+      const client = fakeClient({ tokenRenewSelfBehavior: 'fail' });
+      const pending = deferred<ReturnType<typeof loginAnswer>>();
+      const provider = helperOf({ client, timers });
+      await provider.configure();
+
+      let logins = 0;
+
+      client.approleLogin = () => {
+        logins += 1;
+
+        return pending.promise;
+      };
+
+      await timers.fireAll();
+      await provider.shutdown();
+      pending.resolve(loginAnswer({ leaseDuration: 100 }));
+      await SETTLE();
+
+      expect(logins).toBe(1);
+      expect(timers.pendingCount).toBe(0);
+    });
+
+    test('shutdown while the fallback login is pending: when it rejects, no retry is armed', async () => {
       const timers = new ManualTimers();
       const client = fakeClient({ tokenRenewSelfBehavior: 'fail' });
       const pending = deferred<ReturnType<typeof loginAnswer>>();
@@ -502,10 +531,50 @@ describe('HashiCorpVaultHelper', () => {
 
       await timers.fireAll();
       await provider.shutdown();
-      pending.resolve(loginAnswer({ leaseDuration: 100 }));
+      pending.reject(new Error('vault unreachable'));
       await SETTLE();
 
       expect(timers.pendingCount).toBe(0);
+    });
+
+    test('shutdown while tokenRenewSelf is pending: when it fails, nothing is logged about re-authenticating', async () => {
+      const timers = new ManualTimers();
+      const client = fakeClient();
+      const pending = deferred<{ auth: Record<string, unknown> }>();
+      const provider = helperOf({ client, timers });
+      await provider.configure();
+
+      client.tokenRenewSelf = () => {
+        return pending.promise;
+      };
+
+      const { messages, sink } = makeCapturingLogger();
+      Reflect.set(provider, 'logger', sink);
+
+      await timers.fireAll();
+      await provider.shutdown();
+      messages.length = 0;
+      pending.reject(new Error('renew rejected'));
+      await SETTLE();
+
+      expect(messages).toEqual([]);
+    });
+
+    test('a timer that fires after shutdown does nothing', async () => {
+      const timers = new ManualTimers();
+      const client = fakeClient();
+      const provider = helperOf({ client, timers });
+      await provider.configure();
+      const handlers = timers.takeHandlers();
+      await provider.shutdown();
+
+      for (const handler of handlers) {
+        handler();
+      }
+
+      await SETTLE();
+
+      expect(client.calls.tokenRenewSelf).toBe(0);
     });
 
     test('shutdown while tokenRenewSelf is pending: when it fails, no login is made and no retry is armed', async () => {
@@ -579,15 +648,26 @@ describe('HashiCorpVaultHelper', () => {
         globalThis.ignisExecutionRunner = runner;
 
         const timers = new ManualTimers();
-        const client = fakeClient();
+        const client = fakeClient({ tokenRenewSelfBehavior: 'fail' });
         const provider = helperOf({ client, timers });
         await provider.configure();
+        expect(calls).toEqual([]);
+
+        // The renewal timer: a frame of its own.
+        client.approleLogin = async () => {
+          throw new Error('vault unreachable');
+        };
 
         await timers.fireAll();
         await SETTLE();
 
-        expect(calls.length).toBeGreaterThan(0);
-        expect(client.calls.tokenRenewSelf).toBe(1);
+        expect(calls).toEqual(['frame scoped']);
+
+        // The retry timer the failed login armed: another.
+        await timers.fireAll();
+        await SETTLE();
+
+        expect(calls).toEqual(['frame scoped', 'frame scoped']);
         await provider.shutdown();
       });
     });

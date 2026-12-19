@@ -102,6 +102,11 @@ export class HashiCorpVaultHelper extends AbstractSecretHelper {
       this.client = result.default({ endpoint: this.endpoint, apiVersion: 'v1' });
     }
 
+    // Shut down while the module loaded: no login, which is a write to Vault.
+    if (this.isClosed) {
+      return;
+    }
+
     const { ttlSeconds, renewable } = await this.login();
 
     if (renewable && ttlSeconds > 0) {
@@ -264,6 +269,10 @@ export class HashiCorpVaultHelper extends AbstractSecretHelper {
   }
 
   private async handleTokenRenewal(): Promise<void> {
+    if (this.isClosed) {
+      return;
+    }
+
     const logger = this.logger.for(this.handleTokenRenewal.name);
 
     try {
@@ -279,8 +288,16 @@ export class HashiCorpVaultHelper extends AbstractSecretHelper {
         return;
       }
 
+      if (this.isClosed) {
+        return;
+      }
+
       logger.warn('Token renewal returned a non-renewable/expired token; re-authenticating');
     } catch (error) {
+      if (this.isClosed) {
+        return;
+      }
+
       logger.warn('Token renewal failed; re-authenticating | error: %s', error);
     }
 
@@ -297,6 +314,10 @@ export class HashiCorpVaultHelper extends AbstractSecretHelper {
         this.scheduleTokenRenewal({ ttlSeconds });
       }
     } catch (error) {
+      if (this.isClosed) {
+        return;
+      }
+
       logger.error('Token re-authentication failed; scheduling bounded retry | error: %s', error);
       this.scheduleTokenRenewalRetry();
     }
