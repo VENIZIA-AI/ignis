@@ -11,7 +11,7 @@ A Bun-native WebSocket server with post-connection authentication, rooms, heartb
 This helper is the raw class: construct it and wire it into your own server yourself. Need it inside an IGNIS app instead? [`WebSocketComponent`](/extensions/components/websocket/) does that wiring for you. It creates and binds the helper through DI once your app's Bun server is listening.
 
 > [!IMPORTANT]
-> IGNIS runs on Bun >= 1.4 only. `WebSocketServerHelper` uses Bun's native WebSocket API.
+> IGNIS runs on Bun >= 1.5 only. `WebSocketServerHelper` uses Bun's native WebSocket API.
 
 ## In one example
 

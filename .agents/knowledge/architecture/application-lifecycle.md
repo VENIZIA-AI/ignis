@@ -163,8 +163,8 @@ silently do not exist. An `ipc` controller or transport is ignored: ARDOR's `IPC
 
 ## Starting and stopping
 
-`start()`, `stop()` and `startBunModule()` all live on `ServerApplication`. IGNIS runs on Bun >= 1.4
-only: `start()` calls `BunRuntimeGuard.assert()` first and throws `IGNIS requires Bun >= 1.4 (running on
+`start()`, `stop()` and `startBunModule()` all live on `ServerApplication`. IGNIS runs on Bun >= 1.5
+only: `start()` calls `BunRuntimeGuard.assert()` first and throws `IGNIS requires Bun >= 1.5 (running on
 <runtime>)` on any other runtime, before any hook, datasource or socket is touched. `stop()` runs the
 server's `beginClosing()` (no new request), the post-stop hooks, then `stopServer()`, then `closeDataSources()` in a `finally`: datasources close even
 when the server fails to, and that error still rejects `stop()`. `stopServer()` waits for the requests in flight only

@@ -9,7 +9,7 @@
 [![Docs](https://img.shields.io/badge/Docs-ignis.venizia.ai-2563EB.svg?style=flat-square)](https://ignis.venizia.ai)
 [![npm](https://img.shields.io/npm/v/@venizia/ignis.svg?style=flat-square&color=cb3837&label=@venizia/ignis)](https://www.npmjs.com/package/@venizia/ignis)
 [![License: MIT](https://img.shields.io/badge/License-MIT-3DA639.svg?style=flat-square)](LICENSE.md)
-[![Bun](https://img.shields.io/badge/Bun-%E2%89%A51.4-f472b6.svg?style=flat-square&logo=bun&logoColor=white)](https://bun.sh)
+[![Bun](https://img.shields.io/badge/Bun-%E2%89%A51.5-f472b6.svg?style=flat-square&logo=bun&logoColor=white)](https://bun.sh)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5%20%7C%206-3178C6.svg?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 
 [Documentation](https://ignis.venizia.ai) &#8226;
@@ -84,7 +84,7 @@ Next: the [5-minute quickstart](https://ignis.venizia.ai/guides/get-started/5-mi
 - **Data access** - PostgreSQL, SQLite, Typesense, Meilisearch and an HTTP connector behind one repository contract and one filter language: [persistence](https://ignis.venizia.ai/guides/core-concepts/persistent/).
 - **Row-level access** - a scope with a write guard on each model, so a caller stays inside its own rows: [model settings](https://ignis.venizia.ai/guides/core-concepts/persistent/model-settings).
 - **Components and helpers** - authentication, Casbin authorization, health check, mail, Socket.IO, WebSocket, Redis, queues, storage: [extensions](https://ignis.venizia.ai/extensions/).
-- **Bun and the browser** - `Bun.serve` (Bun >= 1.4) on the server, and a browser Worker: [browser and Web Worker](https://ignis.venizia.ai/guides/core-concepts/browser-and-web-worker).
+- **Bun and the browser** - `Bun.serve` (Bun >= 1.5) on the server, and a browser Worker: [browser and Web Worker](https://ignis.venizia.ai/guides/core-concepts/browser-and-web-worker).
 
 ## Packages
 
@@ -105,7 +105,7 @@ projects are in [`examples/`](examples/).
 
 ## Contributing
 
-Bun 1.4 or later; pull requests target `develop`. See [CONTRIBUTING.md](CONTRIBUTING.md). MIT
+Bun 1.5 or later; pull requests target `develop`. See [CONTRIBUTING.md](CONTRIBUTING.md). MIT
 licensed - see [LICENSE.md](LICENSE.md). Questions: [GitHub Issues](https://github.com/VENIZIA-AI/ignis/issues).
 
 ---

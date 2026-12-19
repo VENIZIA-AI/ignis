@@ -22,7 +22,11 @@ afterAll(() => {
 /** The host's own compile target, so the test never downloads a foreign Bun runtime. */
 const hostTarget = `bun-${process.platform}-${process.arch === 'arm64' ? 'arm64' : 'x64'}`;
 
-const compileAndRun = async (opts: { source: string; define?: Record<string, string> }) => {
+const compileAndRun = async (opts: {
+  source: string;
+  define?: Record<string, string>;
+  runEnv?: Record<string, string>;
+}) => {
   const root = mkdtempSync(join(tmpdir(), 'ignis-compile-define-'));
   tmpDirs.push(root);
 
@@ -32,9 +36,34 @@ const compileAndRun = async (opts: { source: string; define?: Record<string, str
 
   await BunCompiler.compile({ entrypoint, outfile, target: hostTarget, define: opts.define });
 
-  const result = await Bun.$`${outfile}`.quiet().nothrow();
+  const result = await Bun.$`${outfile}`
+    .env({ ...process.env, ...opts.runEnv })
+    .quiet()
+    .nothrow();
   return result.stdout.toString().trim();
 };
+
+describe('BunCompiler.compile NODE_ENV', () => {
+  const SOURCE = 'console.log(process.env.NODE_ENV);';
+
+  test('a binary reads the NODE_ENV it is started with, not the one it was built with', async () => {
+    const staging = await compileAndRun({ source: SOURCE, runEnv: { NODE_ENV: 'staging' } });
+    const qa = await compileAndRun({ source: SOURCE, runEnv: { NODE_ENV: 'qa' } });
+
+    expect(staging).toBe('staging');
+    expect(qa).toBe('qa');
+  });
+
+  test('a define of the caller wins over it', async () => {
+    const printed = await compileAndRun({
+      source: SOURCE,
+      define: { 'process.env.NODE_ENV': '"production"' },
+      runEnv: { NODE_ENV: 'staging' },
+    });
+
+    expect(printed).toBe('production');
+  });
+});
 
 describe('BunCompiler.compile define', () => {
   test('a defined constant is baked into the binary', async () => {

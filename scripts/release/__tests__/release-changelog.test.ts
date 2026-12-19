@@ -374,7 +374,7 @@ describe('release-run.ts plan, as the plan job runs it', () => {
     });
 
     return {
-      status: child.exitCode,
+      status: child.exitCode ?? 1,
       stderr: child.stderr.toString(),
       outputs: readFileSync(output, 'utf8'),
     };

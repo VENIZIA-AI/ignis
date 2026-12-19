@@ -118,15 +118,10 @@ describe('NODE_ENV stays a runtime read', () => {
       env: { NODE_ENV: 'staging' },
     });
 
-    // The literal never is the value the process was started with. Bun 1.4 writes the BUILD
-    // machine's NODE_ENV (bun test sets `test`; a CI box usually has none, giving `development`);
-    // Bun 1.5 builds for production whatever NODE_ENV is.
+    // The literal never is the value the process was started with: bun build writes "production"
+    // whatever NODE_ENV the build ran with.
     const { bare } = JSON.parse(result) as { bare: string | null };
     expect(bare).not.toBe('staging');
-    expect(bare).toBe(
-      Bun.semver.satisfies(Bun.version, '>=1.5.0')
-        ? 'production'
-        : (process.env.NODE_ENV ?? 'development'),
-    );
+    expect(bare).toBe('production');
   });
 });

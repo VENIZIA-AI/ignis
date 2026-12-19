@@ -240,7 +240,7 @@ this.controller(UserController, {
 
 ## Runtime Support
 
-IGNIS runs on Bun >= 1.4 only. `start()` checks the runtime first and throws `IGNIS requires Bun >= 1.4 (running on <runtime>)` on any other one, before it touches a hook, a datasource or a socket. The server is `Bun.serve`:
+IGNIS runs on Bun >= 1.5 only. `start()` checks the runtime first and throws `IGNIS requires Bun >= 1.5 (running on <runtime>)` on any other one, before it touches a hook, a datasource or a socket. The server is `Bun.serve`:
 
 ```typescript
 Bun.serve({ port, hostname, fetch: server.fetch })

@@ -220,7 +220,7 @@ const findUnresolvedExternalSpecifiers = (opts: {
 
   for (const input of metafileInputsValues) {
     for (const dependency of input.imports) {
-      // Bun 1.4 left a browser-field remap to `false` external; Bun 1.5 resolves it to an empty `(disabled):<name>` input.
+      // A browser-field remap to `false` resolves to an empty `(disabled):<name>` input, not an external one.
       if (!dependency.external && !dependency.path.startsWith(DISABLED_INPUT_PREFIX)) {
         continue;
       }

@@ -454,3 +454,25 @@ duration-options:
     steps:
       - "Pin the packages to 0.5.0 and give each option its old name and a number by hand: there is no codemod for it. Do not run class-renames --reverse for this item."
   data: Nothing stored changes.
+
+bun-1-5-required:
+  symbols: [BunRuntimeGuard, BunCompiler]
+  upgrade:
+    before: |-
+      "engines": { "bun": ">=1.4" }
+    after: |-
+      "engines": { "bun": ">=1.5" }
+    steps:
+      - "Install Bun 1.5.0 or newer (bun upgrade, or the oven/bun:1.5.0-alpine image) before you install this release. ServerApplication.start() refuses an older Bun with: IGNIS requires Bun >= 1.5."
+      - "In CI, set the setup-bun version to 1.5.0 and, in a Dockerfile, the base image to oven/bun:1.5.0-alpine. A binary stage that copies libstdc++ into a final alpine image takes alpine:3.24, the Alpine of that Bun image."
+      - "Bun.serve now runs in production mode unless you start with --hot or --watch: no error page, no hot reload. Add --hot to your dev script. Several processes on one port need reusePort: true in the runtime options, or the second fails with EADDRINUSE."
+      - "bun build writes the production build whatever NODE_ENV is, so a bare process.env.NODE_ENV in a compiled binary was a build-time literal and is now always \"production\". BunCompiler (the preset's compile script) now keeps it a runtime read: a binary started with NODE_ENV=staging reads staging. A build of your own through Bun.build needs define: { 'process.env.NODE_ENV': 'process.env.NODE_ENV' }."
+      - "Executables from bun build --compile are bigger; pass --trim to make them smaller. child_process.fork('./worker.js') in a binary now runs that file; to start the program again use fork(process.argv[1])."
+      - "ca: [] now trusts no certificate (leave the option out for the default roots), and mutual TLS needs requestCert: true next to ca."
+      - "If your tsconfig sets incremental or composite, bun check writes tsconfig.bun-check.tsbuildinfo next to it: add *.tsbuildinfo to .gitignore."
+      - "In your own tests, await .resolves, .rejects and toThrow() on an async function: they no longer block until the promise settles, so the code after an unawaited one runs first. A lint rule that rejects await on them: return the promise from the test."
+      - "Compressed output has other bytes (gzip, deflate, Brotli, zstd) though it decompresses to the same data: a hash of it, such as the shasum of a tarball from bun pm pack, changes."
+  downgrade:
+    steps:
+      - "Pin the packages to 0.5.0 and use Bun 1.4 or newer."
+  data: Nothing stored changes.

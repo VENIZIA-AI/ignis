@@ -31,10 +31,8 @@ export const PURITY_CLAIMS: IPurityClaim[] = [
     // process, so they reach for sockets, TLS or child processes and can never run in a browser
     // tab. They stay published because a Node consumer needs them.
     //
-    // `./postgres/supabase` is measured, and needs Bun >= 1.4.1: under 1.4.0 the
-    // `--target=browser` bundle listed the `drizzle-orm/supabase` re-exports (`anonRole`, ...) in
-    // its export block without binding them, and this row fails with `drizzle-orm/supabase` as an
-    // unresolved external import.
+    // `./postgres/supabase` is measured: on Bun 1.4.0 the `--target=browser` bundle listed the
+    // `drizzle-orm/supabase` re-exports (`anonRole`, ...) in its export block without binding them.
     impure: {
       './postgres/node-postgres': ['default'],
       './postgres/postgres-js': ['default'],
