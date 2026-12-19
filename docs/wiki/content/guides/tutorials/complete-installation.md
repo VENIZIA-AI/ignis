@@ -126,7 +126,7 @@ arrowParens = "always"
 flavor = "oxfmt"
 ```
 
-To change a format option, change its key in `[fmt]`. To change a lint rule, see [Lint and format](/best-practices/code-style-standards/tooling). `bun lint` and `bun fmt` skip `dist` and `node_modules` through your `.gitignore`.
+To change a format option, change its key in `[fmt]`. To change a lint rule, see [Lint and format](/best-practices/code-style-standards/tooling/lint). `bun lint` and `bun fmt` skip `dist` and `node_modules` through your `.gitignore`.
 
 ## 4. Build your first application
 

@@ -439,7 +439,7 @@ The task's own error reaches the caller, and no frame is left once it returns.
 
 The reason can be a string, a template without expressions, a `const` of the file, or a `static readonly` field of a class of the file. A constant imported from another file is reported.
 
-Turn the call-site rule on with your own lists. This is a rule with list options, so it goes in your own `.configs/linters/oxlint.config.ts` (see [Add to a list](/best-practices/code-style-standards/tooling#add-to-a-list-create)), and `config` in `lint.toml` points at that file. Globs are relative to the working directory:
+Turn the call-site rule on with your own lists. This is a rule with list options, so it goes in your own `.configs/linters/oxlint.config.ts` (see [Add to a list](/best-practices/code-style-standards/tooling/lint#add-to-a-list-create)), and `config` in `lint.toml` points at that file. Globs are relative to the working directory:
 
 ```typescript
 // .configs/linters/oxlint.config.ts
