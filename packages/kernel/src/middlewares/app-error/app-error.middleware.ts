@@ -76,7 +76,7 @@ const renderValue = (opts: { value: unknown }): string => {
   const { value } = opts;
 
   if (typeof value === 'string') {
-    return value;
+    return Redact.scrubText({ value });
   }
 
   const safe = Redact.toJSONSafe({ value });

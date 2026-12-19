@@ -51,12 +51,28 @@ describe('an Error logged with %s is masked', () => {
 
   test('the diagnostics a driver adds', () => {
     const error = Object.assign(new Error('failed'), {
-      detail: `Key token=${TOKEN} already exists`,
+      detail: `retry later, token=${TOKEN}`,
       hint: `retry with Bearer ${TOKEN}`,
     });
 
     expect(ErrorPrettier.format({ error, format: 'text' })).not.toContain(TOKEN);
     expect(ErrorPrettier.format({ error, format: 'json' })).not.toContain(TOKEN);
+  });
+
+  test('a message, a cause and a detail that START with the pair', () => {
+    const error = Object.assign(
+      new Error(`token=${TOKEN}`, { cause: new Error(`password=${PASSWORD}`) }),
+      {
+        detail: `secret=${TOKEN}`,
+      },
+    );
+
+    for (const format of ['text', 'json'] as const) {
+      const rendered = ErrorPrettier.format({ error, format });
+
+      expect(rendered).not.toContain(TOKEN);
+      expect(rendered).not.toContain(PASSWORD);
+    }
   });
 
   test('a stack frame', () => {
@@ -115,6 +131,18 @@ describe('Redact.urlCredentials', () => {
     const masked = Redact.urlCredentials({ url: 'postgres://ada:hunter2@db/a%20b?x=1' });
 
     expect(masked).toBe(`postgres://ada:${REDACTED}@db/a%20b?x=1`);
+  });
+
+  test('a username that holds the encoded marker is left alone, the password is masked', () => {
+    const masked = Redact.urlCredentials({ url: 'postgres://%5BREDACTED%5D:hunter2@db/app' });
+
+    expect(masked).toBe(`postgres://%5BREDACTED%5D:${REDACTED}@db/app`);
+  });
+
+  test('an empty username keeps its form', () => {
+    expect(Redact.urlCredentials({ url: 'redis://:hunter2@db:6379' })).toBe(
+      `redis://:${REDACTED}@db:6379`,
+    );
   });
 
   test('a url with no password, and a string that is no url, come back unchanged', () => {

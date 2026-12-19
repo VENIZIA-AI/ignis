@@ -769,7 +769,7 @@ describe('the log fragment the pure formatter builds', () => {
     format(opts: {
       error: unknown;
       messageCode?: string;
-      extra?: Record<string, unknown>;
+      extra?: unknown;
       includeStack?: boolean;
       maxStackFrames?: number;
     }): string {
@@ -817,6 +817,41 @@ describe('the log fragment the pure formatter builds', () => {
 
     expect(rendered).not.toContain('hunter2');
     expect(rendered).toContain('postgres://ada:[REDACTED]@db:5432/app');
+  });
+
+  test('a thrown string and a string extra carry no credential', () => {
+    const thrown = new ExposedMiddleware().format({
+      error: 'connect failed postgres://ada:hunter2@db/app',
+    });
+    const extra = new ExposedMiddleware().format({
+      error: new TypeError('boom'),
+      extra: 'dsn postgres://ada:hunter2@db/app',
+      includeStack: false,
+    });
+
+    expect(thrown).not.toContain('hunter2');
+    expect(extra).not.toContain('hunter2');
+    expect(extra).toContain('[REDACTED]');
+  });
+
+  test('with the logger switch off the message prints as written', () => {
+    const previous = process.env.APP_ENV_LOGGER_DO_REDACT;
+    process.env.APP_ENV_LOGGER_DO_REDACT = 'false';
+
+    try {
+      const rendered = new ExposedMiddleware().format({
+        error: new TypeError('connect failed postgres://ada:hunter2@db/app'),
+        includeStack: false,
+      });
+
+      expect(rendered).toContain('hunter2');
+    } finally {
+      if (previous === undefined) {
+        delete process.env.APP_ENV_LOGGER_DO_REDACT;
+      } else {
+        process.env.APP_ENV_LOGGER_DO_REDACT = previous;
+      }
+    }
   });
 });
 

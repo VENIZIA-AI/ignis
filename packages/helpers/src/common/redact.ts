@@ -62,9 +62,9 @@ const URL_USER_ONLY_PATTERN = /:\/\/[^\s/:@]{1,256}@/g;
 /** `Bearer abc...` and `Basic abc...` credentials, as an `Authorization` header or a message quotes them. */
 const AUTH_SCHEME_PATTERN = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/gi;
 
-/** A credential-like `name=value` after a query, fragment, list or space: `?access_token=...`, `#id_token=...`, `, password=...`. */
+/** A credential-like `name=value` at the start of a string or after a query, fragment, list or space: `?access_token=...`, `#id_token=...`, `, password=...`. */
 const QUERY_CREDENTIAL_PATTERN =
-  /([?&;,#\s])(access_token|refresh_token|id_token|token|api_key|apikey|x-api-key|key|auth|password|passwd|pwd|secret|client_secret|signature|sig|x-amz-signature|x-amz-security-token|jwt|session_id|sessionid|code)=([^&\s#,)]*)/gi;
+  /(^|[?&;,#\s])(access_token|refresh_token|id_token|token|api_key|apikey|x-api-key|key|auth|password|passwd|pwd|secret|client_secret|signature|sig|x-amz-signature|x-amz-security-token|jwt|session_id|sessionid|code)=([^&\s#,)]*)/gi;
 
 /** A string with the credentials it carries masked: a connection url's password, a bearer token, a credential query parameter. */
 const scrubString = (value: string): string => {
@@ -291,6 +291,6 @@ export class Redact {
     parsed.password = REDACTED;
 
     // The URL class writes the marker's brackets as escapes; only those are undone, so the rest of the URL is never decoded (a stray `%` would throw).
-    return parsed.toString().replace('%5BREDACTED%5D', REDACTED);
+    return parsed.toString().replace(`:${encodeURIComponent(REDACTED)}@`, `:${REDACTED}@`);
   }
 }
