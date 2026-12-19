@@ -47,10 +47,9 @@ export type TAuthenticationRESTOptions<
   SIRQ = TSignInRequest,
   SURQ = TSignUpRequest,
   CPRQ = TChangePasswordRequest,
-> = {} & (
+> =
   | { useAuthController?: false | undefined }
   | {
       useAuthController: true;
       controllerOpts: TDefineAuthControllerOpts<SIRQ, SURQ, CPRQ>;
-    }
-);
+    };

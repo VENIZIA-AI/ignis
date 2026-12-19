@@ -55,20 +55,18 @@ export class AuthenticationProvider<RouteEnv extends Env = Env>
             context: TypedContext.as({ context }),
             strategies,
             registry,
-            next,
           });
 
-          return;
+          return next();
         }
         case AuthenticationModes.ALL: {
           await this.executeAllMode({
             context: TypedContext.as({ context }),
             strategies,
             registry,
-            next,
           });
 
-          return;
+          return next();
         }
         default: {
           throw getError({
@@ -84,9 +82,8 @@ export class AuthenticationProvider<RouteEnv extends Env = Env>
     context: TContext;
     strategies: string[];
     registry: AuthenticationStrategyRegistry;
-    next: () => Promise<void>;
   }) {
-    const { context, strategies, registry, next } = opts;
+    const { context, strategies, registry } = opts;
 
     // The first strategy's failure is the primary one - kept so the 401 carries WHY, instead of only which strategies were tried.
     let primaryFailure: unknown;
@@ -122,17 +119,14 @@ export class AuthenticationProvider<RouteEnv extends Env = Env>
         cause: primaryFailure,
       });
     }
-
-    await next();
   }
 
   private async executeAllMode(opts: {
     context: TContext;
     strategies: string[];
     registry: AuthenticationStrategyRegistry;
-    next: () => Promise<void>;
   }) {
-    const { context, strategies, registry, next } = opts;
+    const { context, strategies, registry } = opts;
 
     // Use the first strategy's user as the identity source - all must succeed but first wins for identity
     let authUser: IAuthUser | null = null;
@@ -156,8 +150,6 @@ export class AuthenticationProvider<RouteEnv extends Env = Env>
         );
       throw getError({ error: AuthenticationErrors.USER_UNRESOLVED });
     }
-
-    return next();
   }
 
   /** A strategy `all` mode requires. One that does not resolve is the server's fault: the log names it, the client does not. */
@@ -191,9 +183,6 @@ export class AuthenticationProvider<RouteEnv extends Env = Env>
   private setCurrentUser(opts: { context: TContext; user: IAuthUser }) {
     const { context, user } = opts;
     context.set(Authentication.CURRENT_USER, user);
-
-    if (user?.userId) {
-      context.set(Authentication.AUDIT_USER_ID, user.userId);
-    }
+    context.set(Authentication.AUDIT_USER_ID, user.userId);
   }
 }
