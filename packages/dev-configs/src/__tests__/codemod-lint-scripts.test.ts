@@ -49,6 +49,9 @@ const BUN = 'bun --config=.configs/linters/lint.toml lint --no-script';
 /** `devz lint` denied warnings, so the `lint` script keeps doing it; `lint:fix` does not. */
 const BUN_LINT = `${BUN} --max-warnings=0`;
 
+/** The fix run leaves `arrow-body-style` out: Bun's fixer for it drops `as X` and `satisfies X`. */
+const BUN_FIX = `${BUN} --fix --rule=arrow-body-style:off`;
+
 const CUSTOM =
   'its old .configs/lints files hold more than the plain preset: move those rules to lint.toml, or to create() in oxlint.config.ts when they are a list or a plugin with options';
 
@@ -154,17 +157,17 @@ describe('devz codemod lint-scripts', () => {
 
     expect(scriptsOf('package.json')).toEqual({
       lint: BUN_LINT,
-      'lint:fix': `${BUN} --fix`,
+      'lint:fix': BUN_FIX,
       fmt: 'bun --config=.configs/formatters/fmt.toml fmt --no-script',
       test: 'bun test',
     });
     expect(scriptsOf('packages/a/package.json')).toEqual({
       lint: `bun run check:artifacts && ${BUN_LINT}`,
-      'lint:fix': `${BUN} --fix`,
+      'lint:fix': BUN_FIX,
       fmt: 'bun --config=../../.configs/formatters/fmt.toml fmt --no-script',
     });
     expect(scriptsOf('apps/web/ui/package.json')).toEqual({
-      'lint:fix': `${BUN} --fix`,
+      'lint:fix': BUN_FIX,
       fmt: 'bun --config=.configs/formatters/fmt.toml fmt --no-script',
       lint: BUN_LINT,
     });

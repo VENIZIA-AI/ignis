@@ -342,13 +342,19 @@ export class PreferHTTPMethodRule {
 
       return {
         [AstNodeTypes.PROPERTY]: (node: Rule.Node) => {
+          const key = HTTPMethodSites.field(node, 'key');
+          const held = HTTPMethodSites.nameOf(key);
+
+          // The object checks read every key of the object: only a property that holds a method pays for them.
+          if (held === undefined || !HTTPMethodSites.NAMES.has(held)) {
+            return;
+          }
+
           const object = HTTPMethodSites.field(node, 'parent');
           const isFrameworkRead = HTTPMethodSites.isFrameworkRead({ object, context });
 
           if (isFrameworkRead || HTTPMethodSites.isRequest(object)) {
-            checkNamed(HTTPMethodSites.field(node, 'key'), HTTPMethodSites.field(node, 'value'), {
-              isFrameworkRead,
-            });
+            checkNamed(key, HTTPMethodSites.field(node, 'value'), { isFrameworkRead });
           }
         },
         [AstNodeTypes.VARIABLE_DECLARATOR]: (node: Rule.Node) => {

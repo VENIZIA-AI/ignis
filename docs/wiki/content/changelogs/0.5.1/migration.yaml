@@ -837,3 +837,107 @@ execution-with-timeout-key:
     steps:
       - "Pin @venizia/ignis-helpers and @venizia/ignis to 0.5.0 and use timeoutMs."
   data: Nothing stored changes.
+retry-timeout-marker:
+  symbols: [Retry.run, Retry.isTimeout, Execution.withTimeout]
+  upgrade:
+    before: |-
+      try {
+        await RetryUtility.runWithTimeout({ operation: 'load', timeoutMs: 5000, execution });
+      } catch (error) {
+        if (RetryUtility.isRetryTimeoutError(error)) {
+          // handle the timeout
+        }
+      }
+    after: |-
+      import { Retry } from '@venizia/ignis-helpers';
+      import { DurationUnits } from '@venizia/ignis-helpers/common';
+
+      try {
+        await Retry.run({
+          operation: 'load',
+          maxAttempts: 1,
+          perAttemptTimeout: { value: 5, unit: DurationUnits.SECOND },
+          execution,
+        });
+      } catch (error) {
+        if (Retry.isTimeout(error)) {
+          // handle the timeout
+        }
+      }
+    steps:
+      - "This corrects the RetryUtility.runWithTimeout step of retry-class-renamed. Execution.withTimeout throws status 504 with no timeout marker, so Retry.isTimeout returns false on its error. It also throws for a zero or negative timeout, where runWithTimeout ran the call with no limit."
+      - "Search the project for each place that checks Retry.isTimeout (or isRetryTimeoutError before the rename): rg -n 'isTimeout|isRetryTimeoutError' src. If the error it checks came from runWithTimeout, call Retry.run({ operation, maxAttempts: 1, perAttemptTimeout: { value, unit }, execution }) there instead of Execution.withTimeout. It sets the marker, so Retry.isTimeout is true on the timeout error. The execution callback receives { attempt, signal }."
+      - "Keep Execution.withTimeout where nothing checks Retry.isTimeout: it needs only the timeout key of execution-with-timeout-key."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-helpers and @venizia/ignis to 0.5.0 and call RetryUtility.runWithTimeout again."
+  data: Nothing stored changes.
+bun-lint-codemod-notes:
+  symbols: [BaseLintConfig]
+  upgrade:
+    before: |-
+      // package.json, with no .configs/linters/lint.toml in the package
+      "lint": "devz lint"
+    after: |-
+      // package.json: the codemod writes the script, and creates the two files below when they are missing
+      "lint": "bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0"
+
+      # .configs/linters/lint.toml
+      # .configs/linters/oxlint.config.ts
+    steps:
+      - "This corrects the lint-scripts step of bun-lint. Before: a package with no lint.toml was listed by name and its script was left alone. Now devz codemod lint-scripts creates .configs/linters/lint.toml (and .configs/linters/oxlint.config.ts when it is also missing) when lint.toml is missing (if lint.toml exists without oxlint.config.ts, nothing is created), and writes --max-warnings=0 on the lint script by itself, so a warning fails bun lint. You no longer add that flag by hand for the lint script."
+      - "It rewrites a script that ends in devz lint or devz lint --fix (anything before stays, a runner such as bunx is dropped; devz lint --staged and other forms are listed, not rewritten). It now writes --fix --rule=arrow-body-style:off on lint:fix (see lint-fix-arrow-body-style)."
+      - "The codemod never touches a config file that exists. Write your custom lint.toml and oxlint.config.ts (the steps of bun-lint) before you run it, so it keeps them."
+      - "Run it from the repository root: bun node_modules/.bin/devz codemod lint-scripts (a dry run), then the same with --write --all. Check the new files before you commit them."
+  downgrade:
+    steps:
+      - "Follow the downgrade steps of bun-lint (on 0.5.0, devz lint is used)."
+  data: Nothing stored changes.
+bun-test-parallel-memory:
+  symbols: [BunRuntimeGuard]
+  upgrade:
+    before: |-
+      bun test --isolate=modules --parallel
+    after: |-
+      bun test --isolate=modules --parallel=4
+    steps:
+      - "This adds a memory note to the mock.module step of bun-1-5-required. On a large package each worker of bun test --isolate=modules --parallel uses 1.3 to 3 GB of memory, so several workers, or several suites at once, can exhaust a shared host."
+      - "Pass an explicit worker count, for example --parallel=4, and run one suite at a time on a shared host. Budget workers x 3 GB of memory: 4 workers need up to 12 GB."
+  downgrade:
+    steps:
+      - "Remove the worker count (bun test --isolate=modules --parallel). Nothing else changes."
+  data: Nothing stored changes.
+lint-fix-arrow-body-style:
+  symbols: [BaseLintConfig]
+  upgrade:
+    before: |-
+      "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix"
+    after: |-
+      "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix --rule=arrow-body-style:off"
+    steps:
+      - "The lint:fix script written by devz codemod lint-scripts, the app, lib and shared presets, the examples and the make targets now passes --fix --rule=arrow-body-style:off. The lint script still reports arrow-body-style."
+      - "Why: with an oxlint.config.ts (or oxlint in package.json), Bun 1.5.0 fixes arrow-body-style with a fixer that drops as X and satisfies X after an object in parentheses, which changes the types."
+      - "A project that already ran devz codemod lint-scripts adds --rule=arrow-body-style:off to lint:fix by hand. A second run only rewrites devz lint --fix, not an existing bun ... lint script."
+      - "A bare bun lint --fix run by hand still drops casts. Always use bun run lint:fix."
+      - "For a first bulk pass of arrow-body-style, write a one-rule ESLint-format config, for example export default [{ files: ['**/*.ts', '**/*.tsx', '**/*.mts'], rules: { 'arrow-body-style': ['error', 'always'] } }]; and reference it from a temporary arrow.toml: a [lint] table with config = the absolute path of that file, and the ignorePatterns of the package."
+      - "Run bun --config=<path>/arrow.toml lint --no-script --fix . then bun run lint:fix, then bun check. This pass mis-writes ({ id } as T).id, which fails typecheck: fix those by hand. Delete arrow.toml when you are done."
+  downgrade:
+    steps:
+      - "Remove --rule=arrow-body-style:off from lint:fix. Nothing else changes."
+  data: Nothing stored changes.
+class-renames-linters-subpath:
+  symbols: [BaseLintConfig, BrowserLintConfig, ReactLintConfig]
+  upgrade:
+    before: |-
+      // .configs/lints/oxlint.config.ts, after devz codemod class-renames --write --all
+      import { BaseLintConfig } from '@venizia/dev-configs/linters/oxlint';
+    after: |-
+      // .configs/lints/oxlint.config.ts: change the module specifier by hand
+      import { BaseLintConfig } from '@venizia/dev-configs/linters';
+    steps:
+      - "devz codemod class-renames renames OxlintConfigs to BaseLintConfig, BrowserOxlintConfigs to BrowserLintConfig and ReactOxlintConfigs to ReactLintConfig in .configs/lints/oxlint.config.*, but does not rewrite the module specifier @venizia/dev-configs/linters/oxlint, which linters-oxlint-subpath-removed removed."
+      - "Find it: rg -n 'dev-configs/linters/oxlint' .configs. Change each to @venizia/dev-configs/linters by hand, or delete the old .configs/lints/ file when you move to .configs/linters/oxlint.config.ts."
+  downgrade:
+    steps:
+      - "Change @venizia/dev-configs/linters back to @venizia/dev-configs/linters/oxlint and pin @venizia/dev-configs to 0.5.0."
+  data: Nothing stored changes.

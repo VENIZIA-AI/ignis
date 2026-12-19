@@ -53,7 +53,7 @@ lint-wiki:
 
 # The wiki's fixer: the same tools as lint-wiki, with --fix and write mode.
 fmt-wiki:
-	@cd docs/wiki && $(BUN_LINT) --fix scripts && $(BUN_FMT) $(WIKI_FMT_GLOB)
+	@cd docs/wiki && $(BUN_LINT) --fix --rule=arrow-body-style:off scripts && $(BUN_FMT) $(WIKI_FMT_GLOB)
 
 # Files no project target reaches: the root package.json, the workflows, .agents, .configs, the preset
 # templates and the examples
