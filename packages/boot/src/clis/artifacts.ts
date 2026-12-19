@@ -9,17 +9,29 @@ import { writeLine } from './write-line.ts';
 const USAGE =
   'ignis-artifacts <generate|check> [--root src] [--out src/generated/artifacts.ts] [--ignore a,b] [--export GeneratedArtifacts] [--source-module <specifier>]...';
 
-const { positionals, values } = parseArgs({
-  args: process.argv.slice(2),
-  allowPositionals: true,
-  options: {
-    root: { type: 'string', default: 'src' },
-    out: { type: 'string', default: 'src/generated/artifacts.ts' },
-    ignore: { type: 'string' },
-    export: { type: 'string', default: 'GeneratedArtifacts' },
-    'source-module': { type: 'string', multiple: true },
-  },
-});
+/** The arguments, or the usage with the reason on stderr and exit code 2: an unknown option never ends in a stack trace. */
+const readArguments = () => {
+  try {
+    return parseArgs({
+      args: process.argv.slice(2),
+      allowPositionals: true,
+      options: {
+        help: { type: 'boolean', short: 'h' },
+        root: { type: 'string', default: 'src' },
+        out: { type: 'string', default: 'src/generated/artifacts.ts' },
+        ignore: { type: 'string' },
+        export: { type: 'string', default: 'GeneratedArtifacts' },
+        'source-module': { type: 'string', multiple: true },
+      },
+    });
+  } catch (error) {
+    writeLine({ fd: 2, line: `error: ${error instanceof Error ? error.message : String(error)}` });
+    writeLine({ fd: 2, line: USAGE });
+    process.exit(2);
+  }
+};
+
+const { positionals, values } = readArguments();
 
 const options = {
   root: values.root,
@@ -46,6 +58,12 @@ const warnIgnored = (opts: { ignored: IScannedArtifact[]; root: string }): void 
 
 /** Exit code of the command, so the process exits in exactly one place. */
 const run = (): number => {
+  if (values.help) {
+    writeLine({ fd: 1, line: USAGE });
+
+    return 0;
+  }
+
   switch (positionals[0]) {
     case 'generate': {
       const result = ArtifactIndexGenerator.generate(options);

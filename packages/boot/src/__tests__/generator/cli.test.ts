@@ -267,3 +267,44 @@ describe('generate / check with --source-module', () => {
     rmSync(directory, { recursive: true, force: true });
   });
 });
+
+describe('the ignis-artifacts command line', () => {
+  const cli = resolve(process.cwd(), 'src', 'clis', 'artifacts.ts');
+
+  const run = (args: string[]) => {
+    const result = Bun.spawnSync(['bun', cli, ...args]);
+
+    return {
+      exitCode: result.exitCode,
+      stdout: result.stdout.toString(),
+      stderr: result.stderr.toString(),
+    };
+  };
+
+  test('--help prints the usage on stdout and exits 0', () => {
+    for (const flag of ['--help', '-h']) {
+      const result = run([flag]);
+
+      expect(result.exitCode).toBe(0);
+      expect(result.stdout).toContain('ignis-artifacts <generate|check>');
+      expect(result.stderr).toBe('');
+    }
+  });
+
+  test('an unknown option prints one error line and the usage, with no stack, and exits 2', () => {
+    const result = run(['generate', '--bogus']);
+
+    expect(result.exitCode).toBe(2);
+    expect(result.stderr).toContain('--bogus');
+    expect(result.stderr).toContain('ignis-artifacts <generate|check>');
+    expect(result.stderr).not.toContain('ERR_PARSE_ARGS');
+    expect(result.stderr).not.toContain('    at ');
+  });
+
+  test('no command prints the usage and exits 2', () => {
+    const result = run([]);
+
+    expect(result.exitCode).toBe(2);
+    expect(result.stderr).toContain('ignis-artifacts <generate|check>');
+  });
+});
