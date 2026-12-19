@@ -246,8 +246,8 @@ Sixteen steps. Each one logs `Boot step n/16 <name>`.
 export const beConfigs: IApplicationConfigs = {
   path: { base: '/api', isStrict: true },
   artifacts: [
-    // Every decorated class under src/, regenerated with `bun run generate:artifacts`.
-    GeneratedArtifacts,
+    // Every decorated class under src/.
+    AutoArtifacts,
     // Then the framework components this application turns on.
     { components: [AuthenticateComponent, APIReferenceComponent] },
   ],

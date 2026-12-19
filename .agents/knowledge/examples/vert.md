@@ -33,10 +33,8 @@ hidden columns, a default filter and per-route authentication all show up togeth
   `src/services/tests/row-locking/` are repository correctness suites, run only on request: set
   `APP_ENV_RUN_REPOSITORY_TESTS=true` and start the server (refused outright in production), and
   `postConfigure()` resolves `RepositoryTestService` and calls `runAllTests()`.
-- **Registration is a generated static index, not `discoverArtifacts`** - `src/generated/artifacts.ts`
-  (from `bun run generate:artifacts`, the `ignis-artifacts` CLI) is passed as `artifacts` in
-  `beConfigs`. `bun run lint` runs `check:artifacts` first and fails while the file is stale relative
-  to the decorated classes on disk.
+- **Registration is `AutoArtifacts`, not `discoverArtifacts`** - `artifacts: AutoArtifacts` in
+  `application.ts`; the compile script adds `IgnisArtifactsPlugin` so the binary carries the list.
 - **File uploads** - `/assets` (writes a MetaLink row per upload) and `/resources`, both on disk
   under `app_data/`.
 

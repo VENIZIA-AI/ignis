@@ -23,9 +23,9 @@ tags: [architecture, artifacts, registration, decorators, boot]
 <!-- okf:generated:contents end -->
 
 Four hops. `@service()` (or any stereotype) records `IArtifactMetadata` on the class through
-`MetadataRegistry.getInstance().artifacts.register`. `ignis-artifacts generate` lists the class in
-`src/generated/artifacts.ts` ([boot package](/packages/boot.md)). The application passes that
-object as `configs.artifacts`. The `registerArtifacts` boot step - between `staticConfigure` and
+`MetadataRegistry.getInstance().artifacts.register`. `AutoArtifacts` (`@venizia/ignis-boot/auto`) lists
+the class: a Bun plugin scans `src` at start, and a compiled binary has the list inlined
+([boot package](/packages/boot.md)). The application passes it as `configs.artifacts`. The `registerArtifacts` boot step - between `staticConfigure` and
 `preConfigure` - calls `registerArtifacts(index)`, which calls the same `configuration()`,
 `dataSource()`, `component()`, `repository()`, `service()`, `controller()` a hand-written
 `preConfigure()` would. Nothing downstream can tell which path registered a class.
@@ -135,14 +135,12 @@ is also one of those 3. Every site fails to compile until it is deleted.
 
 ## The common failures
 
-- **In the index, not bound:** `when` returned `false` (look for the debug skip line) or the index
-  is stale (`check:artifacts`).
+- **In the index, not bound:** `when` returned `false` (look for the debug skip line).
 - **Decorated, not in the index:** not a named export, `abstract`, the decorator imported from a
-  wrapper module that was not passed as `--source-module`, or the file under an ignored glob.
-- **`@configuration` never registers:** the index predates the generator learning the stereotype.
-  It emits a `configurations` field now, first, so regenerate after a boot upgrade - an older index
-  has no such field and `check:artifacts` calls it stale. Hand-listing still works for a class the
-  scan cannot see: `artifacts: [GeneratedArtifacts, { configurations: [DatabaseConfiguration] }]`.
+  wrapper module the scan cannot follow, or the file under an ignored glob. The scan warns about a
+  skipped class on every start.
+- **`@configuration` never registers:** hand-listing works for a class the scan cannot see:
+  `artifacts: [AutoArtifacts, { configurations: [DatabaseConfiguration] }]`.
 - **Provided key resolves to nothing:** the component was registered with `this.component(...)`
   instead of through the index.
 - **`@provide` records nothing under bun:** the application's `tsconfig.json` inherits

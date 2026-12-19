@@ -1,12 +1,12 @@
 ---
 title: Artifact Registration Reference
-description: The stereotype decorators, @provide, IArtifactIndex, registerArtifacts, the registerArtifacts boot step, the ignis-artifacts generator and the build stamp
+description: The stereotype decorators, @provide, IArtifactIndex, registerArtifacts, the registerArtifacts boot step, the scanner and the build stamp
 difficulty: advanced
 ---
 
 # Artifact Registration Reference
 
-Decorators mark a class as an artifact and carry its registration defaults. A generated index lists the classes. `registerArtifacts` binds them in dependency order during the `registerArtifacts` boot step. The how-to is [Registering artifacts](/guides/core-concepts/application/bootstrapping).
+Decorators mark a class as an artifact and carry its registration defaults. `AutoArtifacts` (or an index you write by hand) lists the classes. `registerArtifacts` binds them in dependency order during the `registerArtifacts` boot step. The how-to is [Registering artifacts](/guides/core-concepts/application/bootstrapping).
 
 **Files:**
 - [packages/kernel/src/decorators/injectable.ts](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/decorators/injectable.ts)
@@ -14,7 +14,6 @@ Decorators mark a class as an artifact and carry its registration defaults. A ge
 - [packages/kernel/src/applications/rest.ts](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/applications/rest.ts)
 - [packages/kernel/src/applications/common/types/](https://github.com/VENIZIA-AI/ignis/tree/main/packages/kernel/src/applications/common/types)
 - [packages/kernel/src/applications/boot-sequence.ts](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/applications/boot-sequence.ts)
-- [packages/boot/src/clis/artifacts.ts](https://github.com/VENIZIA-AI/ignis/blob/main/packages/boot/src/clis/artifacts.ts)
 - [packages/boot/src/generator/index.ts](https://github.com/VENIZIA-AI/ignis/blob/main/packages/boot/src/generator/index.ts)
 - [packages/boot/src/build-info/stamp.ts](https://github.com/VENIZIA-AI/ignis/blob/main/packages/boot/src/build-info/stamp.ts)
 - [packages/boot/src/build-info/resolver.ts](https://github.com/VENIZIA-AI/ignis/blob/main/packages/boot/src/build-info/resolver.ts)
@@ -27,7 +26,7 @@ Decorators mark a class as an artifact and carry its registration defaults. A ge
 | `IArtifactRegistrationOptions`, `IArtifactMetadata`, `IProvideMetadata`, `ArtifactTypes` | `@venizia/ignis-kernel` | Metadata shapes and the artifact type vocabulary |
 | `IArtifactIndex`, `TArtifactIndexInput`, `IApplicationConfigs.artifacts` | `@venizia/ignis-kernel` | The index shape and where the application receives it |
 | `registerArtifacts()`, `registerConfiguredArtifacts()` | `RESTApplication` | Registration from an index; the boot step |
-| `ignis-artifacts`, `ArtifactIndexGenerator.generate()`, `ArtifactIndexGenerator.check()` | `@venizia/ignis-boot` | The generator, as a binary and as static methods |
+| `ArtifactScanner`, `ArtifactIndexEmitter` | `@venizia/ignis-boot/generator` | The scanner that finds the decorated classes and the renderer the build plugins use |
 | `BuildInfoStamp`, `BuildInfoResolver` | `@venizia/ignis-boot/build-info` | The build stamp: baked at compile, resolved from git at start |
 | `BuildInfoRegistry`, `IBuildInfo`, `TBuildInfoRecord` | `@venizia/ignis-helpers/core` | Where a host registers its stamp at the entrypoint |
 
@@ -295,7 +294,7 @@ type TArtifactIndexInput =
 `IApplicationConfigs.artifacts?: TArtifactIndexInput` - one index, a conditional entry, a group, or arrays of them nested to any depth. A group (`ArtifactGroup`, `@venizia/ignis-boot/auto`) carries its classes only once artifacts are registered: its category fields are typed `never`, and reading one throws, so a function that walks the input must pass an entry with `isArtifactGroup: true` through untouched. A conditional entry registers its `index` only when `when` answers true; a false answer drops the whole subtree. Use it for the run-mode gate: `{ when: () => runMode === 'server', index: { controllers: GeneratedArtifacts.controllers } }` keeps a worker's routes out of the container. The field names are the const class `ArtifactIndexFields` (`CONFIGURATIONS`, `DATA_SOURCES`, `COMPONENTS`, `REPOSITORIES`, `SERVICES`, `CONTROLLERS`, with `SCHEME_SET` and `isValid`); `registerArtifacts` reads the index through it, never through a string literal. Field order is registration order; `custom` comes after `services`, before `controllers`. `ArtifactGroup.pick({ group, categories })` takes `custom` as one category: a slice keeps every custom type or none.
 
 ```typescript
-artifacts: [InventoryArtifacts, GeneratedArtifacts, { components: [HealthCheckComponent] }],
+artifacts: [InventoryArtifacts, AutoArtifacts, { components: [HealthCheckComponent] }],
 ```
 
 ## `ArtifactGroup`
@@ -428,7 +427,7 @@ Set `discoverArtifacts: true` and every decorated class registers itself:
 
 ```ts
 // index.ts - side effects only; importing the file is what makes the classes exist
-import './generated/artifacts';
+import './application';
 
 export const beConfigs: IApplicationConfigs = {
   path: { base: '/', isStrict: true },
@@ -450,8 +449,8 @@ on purpose would swallow the whole import graph.
 Discovery happens at **import** time, not at boot. `injectable` - the function every stereotype calls
 - records the class as it decorates it. A boot-time filesystem scan cannot work: a compiled
 single-file binary has no source tree, and a class exists at run time only because something imported
-it. The generated index already imports every decorated class, so importing it for its side effects
-is the whole wiring.
+it. Importing the modules that hold your classes (the application module, or whatever imports them) for
+their side effects is the whole wiring.
 
 A `@model` is recorded and then skipped: it has a binding namespace but no index field, because its
 repository registers it.
@@ -505,41 +504,19 @@ A count of zero is evidence, not a verdict. An unread binding may be an allow-li
 technical floor that only one deployment exercises, and the framework cannot tell those from dead
 code - read the list, do not automate a deletion from it.
 
-## `ignis-artifacts` (CLI)
+## What the scan registers
 
-Shipped by `@venizia/ignis-boot` as a binary. Needs no `typescript` (it reads the source with `oxc-parser`) and runs under bun.
+`@venizia/ignis-boot` reads the source with `oxc-parser`, needs no `typescript`, and runs under Bun. `AutoArtifacts` and the build plugins run the scan; there is no command to run.
 
-```
-ignis-artifacts <generate|check> [--root src] [--out src/generated/artifacts.ts] [--ignore a,b] [--export GeneratedArtifacts] [--source-module <specifier>]...
-```
-
-| Flag | Default | Meaning |
-|---|---|---|
-| `--root` | `src` | Directory to scan, recursively |
-| `--out` | `src/generated/artifacts.ts` | Path of the generated file; import paths are relative to it |
-| `--ignore` | the default ignore list (below) | Comma-separated globs, merged with the defaults |
-| `--export` | `GeneratedArtifacts` | Name of the exported constant |
-| `--source-module` | none | A module that re-exports the stereotype decorators; repeatable |
-
-| Command | Effect | Exit code |
-|---|---|---|
-| `generate` | Writes `--out` when its content changed; prints `wrote <out> \| N artifact(s)` or `up to date <out>` | `0` |
-| `check` | Renders in memory and compares with the file | `0` fresh, `1` stale |
-| anything else | Prints usage | `2` |
-
-`check` prints `fresh <out>`, or `stale <out> - run: <the full generate command>` with every flag that was passed.
-
-Default ignore list: `**/__tests__/**`, `**/*.test.ts`, `**/*.spec.ts`, `**/generated/**`. `--ignore` merges with it and never replaces it. A decorated class hidden by one of YOUR globs is named in a `warning:` line on stderr; the defaults stay silent.
-
-`--source-module` takes a module that re-exports the stereotype decorators, matched exactly - for example a frontend framework built on the kernel. Repeat the flag for each module. It adds to `@venizia/ignis` and `@venizia/ignis-kernel`, never replaces them. The header records every one, so `check` must be given the same set.
+The scan skips `**/__tests__/**`, `**/*.test.ts`, `**/*.spec.ts` and `**/generated/**`. A decorated class that is skipped (abstract, not a named export, or a decorator the scan cannot read) is named in a warning on every start. `ArtifactGroup.application({ ignore })` leaves classes out by glob, relative to the package `src`.
 
 ### Detection rules
 
 A class is emitted when all of the following hold:
 
-- It is a **named export** of a `.ts` file under `--root` (not `export default`, not module-private).
+- It is a **named export** of a `.ts` file under the scanned `src` (not `export default`, not module-private).
 - It is **not `abstract`**.
-- It carries a stereotype decorator - `configuration`, `component`, `controller`, `service`, `repository`, `datasource` - **imported from `@venizia/ignis`, `@venizia/ignis-kernel` (or one of their sub-paths), or a `--source-module`**. The programmatic `followReexports: true` (what auto artifacts use) also accepts any module whose exports lead there through `export *` and renaming re-exports; only identifiers a class wears as a decorator are followed. Import aliases (`import { service as svc }`) are resolved. A same-named decorator from any other module is ignored.
+- It carries a stereotype decorator - `configuration`, `component`, `controller`, `service`, `repository`, `datasource` - **imported from `@venizia/ignis`, `@venizia/ignis-kernel` (or one of their sub-paths), or a module listed in the scanner's `sourceModules` option**. `followReexports: true` (what auto artifacts use) also accepts any module whose exports lead there through `export *` and renaming re-exports; only identifiers a class wears as a decorator are followed. Import aliases (`import { service as svc }`) are resolved. A same-named decorator from any other module is ignored.
 - Or it carries `@injectable({ type })` where `type` is a string literal or `ArtifactTypes.<NAME>`.
 - Or it carries a decorator that `ArtifactTypes.define({ type: '<string literal>', ... })` returned, declared in the same file or reached through imports and re-exports of your source (not a built package). The class lands under `custom` in the index. A define the scanner cannot read skips the class with the reason `unreadable-type`.
 
@@ -547,37 +524,26 @@ A class is emitted when all of the following hold:
 
 ### Output
 
-Deterministic: imports sorted by path, class names sorted within each field, one field per kind in the order `configurations`, `dataSources`, `components`, `repositories`, `services`, `controllers`, empty arrays kept, then a `custom` field with one list per defined type (written only when a class of one exists). The order mirrors `registerArtifacts`; the kernel re-sorts configurations among themselves by their `after` declarations at boot, so their order inside the field does not matter. A field wider than 100 columns wraps one name per line, so the file passes `bun fmt --check` unchanged. The header names the regenerate command.
+Deterministic: imports sorted by path, class names sorted within each field, one field per kind in the order `configurations`, `dataSources`, `components`, `repositories`, `services`, `controllers`, empty arrays kept, then a `custom` field with one list per defined type (written only when a class of one exists). The order mirrors `registerArtifacts`; the kernel re-sorts configurations among themselves by their `after` declarations at boot, so their order inside the field does not matter. A field wider than 100 columns wraps one name per line, so the file passes `bun fmt --check` unchanged. The first line is `// AUTO-GENERATED by @venizia/ignis-boot - do not edit.`
 
 ## Programmatic API
 
-`@venizia/ignis-boot/generator` exports the same machinery as static methods of `ArtifactIndexGenerator`. The old functions `generateArtifactIndex` and `checkArtifactIndex` are gone; `bun run devz codemod namespace-functions` moves their callers.
+`@venizia/ignis-boot/generator` exports the scanner and the renderer. A test or a tool that needs the list of classes uses them directly:
 
 ```typescript
-interface IGenerateOptions {
-  root: string;
-  out: string;
-  ignore?: string[];
-  exportName?: string; // default 'GeneratedArtifacts'
-  sourceModules?: string[]; // the --source-module flags
-}
+import { ArtifactIndexEmitter, ArtifactScanner } from '@venizia/ignis-boot/generator';
 
+const { artifacts } = ArtifactScanner.getInstance().scanWithReport({ root: 'src' });
+const source = ArtifactIndexEmitter.render({
+  artifacts,
+  outFile: 'src/artifacts.ts',
+  exportName: 'GeneratedArtifacts',
+});
+```
+
+```typescript
 // scanWithReport({ root, ignore?, sourceModules?, followReexports? }) also returns
-// skipped: Array<{ className; filePath; reason: 'abstract' | 'not-exported' | 'ignored' }> (ScanSkipReasons)
-
-class ArtifactIndexGenerator {
-  static generate(opts: IGenerateOptions): {
-    content: string;
-    artifacts: IScannedArtifact[];
-    written: boolean;
-  };
-
-  static check(opts: IGenerateOptions): {
-    isFresh: boolean;
-    expected: string;
-    actual: string | undefined;
-  };
-}
+// skipped: Array<{ className; filePath; reason: 'abstract' | 'not-exported' | 'ignored' | 'unreadable-type' }> (ScanSkipReasons)
 
 interface IScannedArtifact {
   type: TArtifactType;
@@ -592,15 +558,7 @@ class ArtifactScanner {
 
 class ArtifactIndexEmitter {
   static render(opts: { artifacts: IScannedArtifact[]; outFile: string; exportName: string }): string;
-  /** The `ignis-artifacts generate ...` command for these options - the header and the stale hint print it. */
-  static renderCommand(opts: IGenerateOptions): string;
 }
-```
-
-```typescript
-import { ArtifactIndexGenerator } from '@venizia/ignis-boot/generator';
-
-const { isFresh } = ArtifactIndexGenerator.check({ root: 'src', out: 'src/generated/artifacts.ts' });
 ```
 
 ## Build stamp

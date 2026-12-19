@@ -95,11 +95,10 @@ path, because the column was never fetched.
 ## Convention over configuration
 
 This repo puts controllers under `controllers/`, services under `services/`, and so on - a
-human-readable convention, not a rule the tool checks. `ignis-artifacts generate` finds an artifact
-by its stereotype decorator, walking every `.ts` file under `--root`, so a class registers no
-matter which directory or file name holds it. `configs.artifacts`, the generated index, is what an
-engineer or agent reads to see what is actually registered; `--root`, `--out` and `--ignore` are
-the override knobs.
+human-readable convention, not a rule the tool checks. The artifact scanner finds an artifact
+by its stereotype decorator, walking every `.ts` file under `src`, so a class registers no
+matter which directory or file name holds it. `configs.artifacts` is what an engineer or agent
+reads to see what is registered; `ArtifactGroup.application({ ignore })` is the override knob.
 
 ## A browser-pure kernel, proven by a gate
 

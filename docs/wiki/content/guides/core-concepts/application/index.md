@@ -246,7 +246,7 @@ IGNIS runs on Bun >= 1.5 only. `start()` checks the runtime first and throws `IG
 Bun.serve({ port, hostname, fetch: server.fetch })
 ```
 
-To commit the artifact index instead of using the Bun plugin of `AutoArtifacts` (`@venizia/ignis-boot/auto`), run `ignis-artifacts generate` and pass the result as `configs.artifacts`. See [Registering artifacts](./bootstrapping).
+`AutoArtifacts` (`@venizia/ignis-boot/auto`) needs Bun. To start without it, list the classes by hand in `configs.artifacts`. See [Registering artifacts](./bootstrapping).
 
 ## Post-Start Hooks
 

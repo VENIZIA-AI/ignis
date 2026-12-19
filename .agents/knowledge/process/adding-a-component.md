@@ -47,8 +47,8 @@ tags: [process, component, core]
    export in `packages/core-server/package.json` `exports` (see how `./mail`, `./socket-io`,
    `./static-asset` are wired) plus a matching `peerDependenciesMeta` optional entry.
 9. Wire it into an application. A framework component is listed once in the application's config:
-   `artifacts: [GeneratedArtifacts, { components: [YourComponent] }]`. An application-owned component
-   is decorated with `@component()` and picked up by `bun run generate:artifacts`. Either way the
+   `artifacts: [AutoArtifacts, { components: [YourComponent] }]`. An application-owned component
+   is decorated with `@component()` and picked up by `AutoArtifacts`. Either way the
    class binds under `components.<ClassName>` as a SINGLETON at the `registerArtifacts` step, and the
    `registerComponents()` step finds every binding tagged `components` and calls `.configure()` on
    each, which is what invokes your `binding()`. `this.component(YourComponent)` in `preConfigure()`
