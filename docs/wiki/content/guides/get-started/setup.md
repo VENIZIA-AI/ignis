@@ -86,7 +86,7 @@ Create `.vscode/settings.json` in your project:
 }
 ```
 
-The extension reads an oxlint config file, not `.configs/linters/lint.toml`, so the setting points at the preset file; it does not show the rules your `lint.toml` adds. The path resolves against the folder VS Code opened: open the project folder itself.
+The extension reads `.configs/linters/oxlint.config.ts`, not `.configs/linters/lint.toml`, so it does not show the rules, plugins and overrides you add in `lint.toml`. The path resolves against the folder VS Code opened: open the project folder itself.
 
 ## Verify Your Setup
 

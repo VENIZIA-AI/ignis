@@ -138,7 +138,7 @@ Every IGNIS package and example does.
 
 ### The presets
 
-`BaseLintConfig`, `BrowserLintConfig` and `ReactLintConfig` (from `@venizia/dev-configs/linters`) each have one static method, `create({ jsPlugins?, rules?, overrides? })`, which returns the config the preset file under `linters/<name>/oxlint.config.ts` exports. A project needs `create` only for a rule that adds to a list (see below); otherwise it is the three-line `oxlint.config.ts` of the project.
+`BaseLintConfig`, `BrowserLintConfig` and `ReactLintConfig` (from `@venizia/dev-configs/linters`) each have one static method, `create({ jsPlugins?, rules?, overrides? })`, which returns the config the preset file under `linters/<name>/oxlint.config.ts` exports. Pass options to `create` only for rules, plugins or overrides `lint.toml` cannot express (see below); otherwise call `create()` with no arguments in the project's `.configs/linters/oxlint.config.ts`.
 
 The base preset is the ported ESLint and typescript-eslint rules (the `typescript` and `unicorn` plugins), type-aware linting (`no-floating-promises`, `await-thenable`, `return-await`, `prefer-nullish-coalescing`; they run with nothing extra installed and no flag), the naming convention and the house rules below. It enforces `typescript/consistent-type-imports` (`prefer: type-imports`, `fixStyle: inline-type-imports`; `import('pkg').T` annotations stay allowed): a value import of a type becomes a runtime import when Bun runs a decorated class's source, and loading fails with `Export named 'X' not found`. `bun lint --fix` rewrites them.
 
@@ -182,7 +182,7 @@ files = ["src/services/tests/**/*.ts"]          # the rules of one folder
 
 ### Adding to a list: `create()`
 
-A rule whose option is a list (restricted imports, restricted globals), or a list built in code, does not fit a toml line. Give `create()` the list in your `.configs/linters/oxlint.config.ts`:
+A rule whose option is a list (restricted imports, restricted globals), or a list built in code, does not fit on a TOML line. Give `create()` the list in your `.configs/linters/oxlint.config.ts`:
 
 ```typescript
 // .configs/linters/oxlint.config.ts

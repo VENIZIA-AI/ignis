@@ -173,6 +173,14 @@ import { BaseLintConfig } from '@venizia/dev-configs/linters';
 export default BaseLintConfig.create();
 ```
 
+`lint.toml` points `config` at it:
+
+```toml
+# .configs/linters/lint.toml
+[lint]
+config = ".configs/linters/oxlint.config.ts"
+```
+
 A React project exports `ReactLintConfig.create()` instead: it carries the six async rules and the two hook rules (`@venizia/no-async-hook-callback`, `@venizia/effect-cleanup-consistency`).
 
 To fix an existing codebase, run the codemod. It applies the safe fixes of `no-inline-await`, `no-return-await`, `no-await-new-chain` and `no-await-promise-chain`, and lists the rest with file, line and rule, including every silent catch, which it never fixes:
