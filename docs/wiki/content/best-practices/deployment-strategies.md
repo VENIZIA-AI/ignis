@@ -14,6 +14,77 @@ bun run compile
 
 **Output:** `dist/bin`, a standalone binary for `bun-linux-x64`. Set `BUN_TARGET` to build for another target, such as `bun-linux-x64-musl` for Alpine. `bun run clean` (`devz clean`) removes `dist/`.
 
+### Build options and AOT
+
+The default build is the one above. `BunCompiler.compile` also takes two scoped options that carry any other Bun setting with Bun's own types: `build` (a `Bun.build` setting) and `compile` (a `compile` setting). A value you pass replaces our default of the same name; the keys `BunCompiler` owns (`entrypoints`, `target`, `compile`, `plugins`, `define`, `check`, `throw`, `outdir`, and `target` and `outfile` inside `compile`) are top-level options and are refused in `build` and `compile` by the types.
+
+```typescript
+const output = await BunCompiler.compile({
+  entrypoint: './src/index.ts',
+  outfile: './dist/bin',
+  plugins: [IgnisArtifactsPlugin.create()],
+  define: await BuildInfoStamp.define(),
+  check: true,
+  build: { minify: false, external: ['sharp'] },
+  compile: { aot: true, assets: ['./src/resources'] },
+});
+```
+
+It returns Bun's `BuildOutput`, so you can read `logs` and `metafile`. A build with warnings prints those of your own code in full and one line with the count of the ones from `node_modules`.
+
+| I want to | Write this |
+|---|---|
+| Keep the code readable in the binary | `build: { minify: false }` |
+| Leave a package out of the bundle | `build: { external: ['sharp'] }` |
+| Build for the machine I am on, with AOT | `compile: { aot: true }` with no `target` and no `BUN_TARGET` |
+| Read `.env` when the binary starts | `compile: { autoloadDotenv: true }` (AOT turns it off) |
+| Put a folder in the binary | `compile: { assets: ['./src/resources'] }` (with AOT) |
+| Let the binary load code from `node_modules` on disk | `compile: { aot: true, aotAllowCodeFromDisk: true }` |
+
+**AOT is opt-in.** `compile: { aot: true }` makes Bun compile ahead of time and remove the parts of the runtime your program does not use. It is experimental in Bun 1.5.
+
+**Read this before you switch it on: optional peers.** IGNIS loads an optional peer (`ioredis` for Redis, `@platformatic/kafka`, `@connectrpc/connect` for gRPC) by name when it starts. A default binary and an AOT binary have no `node_modules`, so the load fails with a message that names both ways out:
+
+```text
+[Modular.load] ioredis is not in this compiled binary, which has no node_modules to load it from | ... | Import 'ioredis' statically in the entrypoint and hand it over with Modular.register({ modules: { 'ioredis': <the import> } }), or, in an AOT build, set compile: { aot: true, aotAllowCodeFromDisk: true } and keep node_modules next to the binary
+```
+
+The first way, which is the one to use, is to import the package yourself, so it is in the binary, and give it to `Modular` before the component starts (the entrypoint, ahead of `application.start()`). This Redis example was built with `aot: true` and run:
+
+```typescript
+import { Modular } from '@venizia/ignis-helpers';
+import * as ioredis from 'ioredis';
+
+Modular.register({ modules: { ioredis } });
+
+const { default: Redis } = await Modular.load<typeof ioredis>({ module: 'ioredis' });
+const client = new Redis({ lazyConnect: true });
+```
+
+An app that uses no optional peer needs none of this, and a build never fails for a missing peer: the loader's import path is not a constant, so AOT only warns.
+
+Measured on BANA services (Bun 1.5.0, Alpine images, time to the first configuration error, not a full start):
+
+| Service | Default build | With AOT |
+|---|---|---|
+| commerce | 283 MB, 620 ms | 230 MB, 150 ms |
+| licensing | 274 MB, 520 ms | 207 MB, 130 ms |
+| identity | 278 MB | 218 MB |
+| payment | 275 MB | 208 MB |
+
+A small example app: 161 MB default, 72 MB with AOT.
+
+What differs with AOT, each checked on Bun 1.5.0:
+
+- It builds only for the machine it runs on: a foreign `target` stops with Bun's error "compile.aot can't cross-compile". The default build keeps `bun-linux-x64` on every host.
+- It type-checks the code even with `check: false`, and a type error stops the build. An `import()` of a package that is not installed is a type error too, even inside `try/catch`.
+- `NODE_ENV`, `define` values, embedded assets, a worker from `workers` and the stack trace (file and line) work as in the default build. `.env` is read only with `autoloadDotenv: true`.
+- A file the program reads from disk is not in the binary: list it in `compile.assets`.
+- - A package that IGNIS loads as an optional peer is not in the binary: see the Redis example above.
+- A worker thread a library starts from its own file (the `pino` transport worker) is not in the binary either: pass that file to the build as another entry point, or use `aotAllowCodeFromDisk: true`. `pino` without a transport works.
+
+Not run for this page: Kafka, a Casbin text model, gRPC with `@connectrpc/connect`, and `pino` with the text format. Do not assume they work with AOT; try your build before you ship it.
+
 ## 2. Environment Configuration
 
 Use environment variables for all configuration - never hard-code.
