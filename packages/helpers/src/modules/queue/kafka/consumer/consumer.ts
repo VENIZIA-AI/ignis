@@ -228,6 +228,13 @@ export class KafkaConsumerHelper<
       mode: opts.mode ?? KafkaDefaults.CONSUME_MODE,
       fallbackMode: opts.fallbackMode ?? KafkaDefaults.CONSUME_FALLBACK_MODE,
     });
+    // Closed while the first consume() was in flight: no loop starts on a closed consumer.
+    if (!this.consumeStartOptions) {
+      await this.discardLateStream({ stream: result });
+
+      return;
+    }
+
     this.stream = result;
 
     // Successful consume() means we're freshly joined to the group; clear any stale-session flag set during initial broker negotiation (e.g. a transient BROKER_DISCONNECT during bootstrap).
@@ -436,7 +443,7 @@ export class KafkaConsumerHelper<
 
   /** Silent only while the consume loop is alive AND the erroring stream is the one it drains - the iterator then reports the same error once. A dead or replaced stream, or pull mode, reports here. */
   protected reportStreamError(opts: { error: Error; scope: string; stream: unknown }): void {
-    if (this.consumeLoop && this.stream === opts.stream) {
+    if (!this.consumeStartOptions || (this.consumeLoop && this.stream === opts.stream)) {
       return;
     }
 
@@ -473,19 +480,22 @@ export class KafkaConsumerHelper<
         normalizedError.message,
         this.consumeStartOptions?.topics,
       );
-      QueueHook.invoke({
-        logger: this.logger,
-        scope: 'drainStream',
-        execution: () => {
-          return ExecutionFrames.root({
-            task: () => {
-              return this.onStreamError
-                ? this.onStreamError({ error: normalizedError })
-                : opts.errorHandler?.({ error: normalizedError });
-            },
-          });
-        },
-      });
+      // After close() the error is only logged: nobody is left to hear the hook.
+      if (this.consumeStartOptions) {
+        QueueHook.invoke({
+          logger: this.logger,
+          scope: 'drainStream',
+          execution: () => {
+            return ExecutionFrames.root({
+              task: () => {
+                return this.onStreamError
+                  ? this.onStreamError({ error: normalizedError })
+                  : opts.errorHandler?.({ error: normalizedError });
+              },
+            });
+          },
+        });
+      }
     }
 
     this.destroyDeadStream();
@@ -557,9 +567,8 @@ export class KafkaConsumerHelper<
         fallbackMode: this.consumeStartOptions.fallbackMode ?? KafkaDefaults.CONSUME_FALLBACK_MODE,
       });
 
-      // Shut down while the call was in flight: nobody owns this stream, so it is closed here.
       if (!this.consumeStartOptions) {
-        await result.close();
+        await this.discardLateStream({ stream: result });
 
         return;
       }
@@ -596,6 +605,25 @@ export class KafkaConsumerHelper<
         this.getConnectedBrokerCount(),
       );
       this.reportReconnectError({ error: normalizedError, attempt, maxAttempts, errorHandler });
+    }
+  }
+
+  /** A stream `consume()` handed over after `close()`: nobody owns it, so it is closed here. The error listener goes on first, because the driver's `close()` of an already ended stream attaches none and a late failure would take the process down. */
+  private async discardLateStream(opts: {
+    stream: MessagesStream<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
+  }): Promise<void> {
+    const { stream } = opts;
+    stream.on(KafkaClientEvents.STREAM_ERROR, (error: Error) => {
+      this.logger.warn('[discardLateStream] Late stream error: %s', error.message);
+    });
+
+    try {
+      await stream.close();
+    } catch (error) {
+      this.logger.warn(
+        '[discardLateStream] Error closing late stream: %s',
+        Parser.toError({ error }).message,
+      );
     }
   }
 

@@ -479,6 +479,8 @@ export declare class KafkaConsumerHelper<KeyType = string, ValueType = string, H
         delay: IDuration;
         errorHandler?: TKafkaMessageErrorCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
     }): Promise<void>;
+    /** A stream `consume()` handed over after `close()`: nobody owns it, so it is closed here. The error listener goes on first, because the driver's `close()` of an already ended stream attaches none and a late failure would take the process down. */
+    private discardLateStream;
     /** Tells the user's hook that a reconnect failed. After `close()` nobody is left to tell: the log line is the report. */
     private reportReconnectError;
     protected rebuildClient(): Promise<void>;

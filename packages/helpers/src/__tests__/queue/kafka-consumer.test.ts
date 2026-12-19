@@ -15,14 +15,15 @@ class FakeMessagesStream extends EventEmitter {
   destroyCount = 0;
   destroyedWith: Error | undefined;
 
-  constructor() {
-    super();
-    // A real Readable's async iterator rejects on 'error' whether or not destroy() was called.
-    this.on('error', (error: Error) => {
-      this.destroyedWith = error;
+  /** A real Readable's async iterator rejects on 'error' whether or not destroy() was called; with no listener the emit throws, as it does there. */
+  override emit(event: string | symbol, ...args: unknown[]): boolean {
+    if (event === 'error' && args[0] instanceof Error) {
+      this.destroyedWith = args[0];
       this.isClosed = true;
       this.release();
-    });
+    }
+
+    return super.emit(event, ...args);
   }
 
   /** Like a real Readable: `destroy(error)` rejects the pending iteration, so loop-mode tests exercise `drainStream`'s catch. */
@@ -636,6 +637,48 @@ describe('KafkaConsumerHelper - close() with a consume call in flight', () => {
     expect(unhandledRejections).toEqual([]);
   });
 
+  test('a stream error after close() reaches no hook', async () => {
+    const reported: Error[] = [];
+    const client = new FakeConsumerClient();
+    const helper = buildHelper({
+      client,
+      hooks: {
+        onMessage: () => {},
+        onStreamError: ({ error }) => {
+          reported.push(error);
+        },
+      },
+    });
+
+    await helper.start({ topics: ['orders'] });
+    await helper.close({ isForce: true });
+    client.streams[0].emit('error', new Error('after close'));
+    await flush();
+
+    expect(reported).toEqual([]);
+    expect(unhandledRejections).toEqual([]);
+  });
+
+  test('a close() during the first start() leaves no stream and no loop, and closes the late stream', async () => {
+    const client = new FakeConsumerClient();
+    client.holdsConsume = true;
+    const helper = buildHelper({ client, hooks: { onMessage: () => {} } });
+
+    const starting = helper.start({ topics: ['orders'] });
+    await client.firstConsume;
+    await helper.close({ isForce: true });
+
+    const late = new FakeMessagesStream();
+    client.pendingConsume?.resolve(late);
+    await starting;
+    await flush();
+
+    expect(late.isClosed).toBe(true);
+    expect(helper.getStream()).toBeNull();
+    expect(() => late.emit('error', new Error('late'))).not.toThrow();
+    expect(unhandledRejections).toEqual([]);
+  });
+
   test('a forced close does not wait for it, and closes the stream it hands over late', async () => {
     const { helper, replacement } = await startWithConsumeInFlight({});
 
@@ -650,6 +693,8 @@ describe('KafkaConsumerHelper - close() with a consume call in flight', () => {
     expect(late.isClosed).toBe(true);
     expect(helper.getStream()).toBeNull();
     expect(unhandledRejections).toEqual([]);
+    // The driver's close() of an ended stream attaches no listener, so a late failure would throw here.
+    expect(() => late.emit('error', new Error('late'))).not.toThrow();
   });
 
   test('a forced close catches the late failure of that call', async () => {
