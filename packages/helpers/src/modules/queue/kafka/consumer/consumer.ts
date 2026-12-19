@@ -228,6 +228,7 @@ export class KafkaConsumerHelper<
       mode: opts.mode ?? KafkaDefaults.CONSUME_MODE,
       fallbackMode: opts.fallbackMode ?? KafkaDefaults.CONSUME_FALLBACK_MODE,
     });
+
     // Closed while the first consume() was in flight: no loop starts on a closed consumer.
     if (!this.consumeStartOptions) {
       await this.discardLateStream({ stream: result });

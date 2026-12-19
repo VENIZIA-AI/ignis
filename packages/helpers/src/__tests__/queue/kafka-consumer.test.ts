@@ -675,7 +675,9 @@ describe('KafkaConsumerHelper - close() with a consume call in flight', () => {
 
     expect(late.isClosed).toBe(true);
     expect(helper.getStream()).toBeNull();
-    expect(() => late.emit('error', new Error('late'))).not.toThrow();
+    expect(() => {
+      return late.emit('error', new Error('late'));
+    }).not.toThrow();
     expect(unhandledRejections).toEqual([]);
   });
 
@@ -694,7 +696,9 @@ describe('KafkaConsumerHelper - close() with a consume call in flight', () => {
     expect(helper.getStream()).toBeNull();
     expect(unhandledRejections).toEqual([]);
     // The driver's close() of an ended stream attaches no listener, so a late failure would throw here.
-    expect(() => late.emit('error', new Error('late'))).not.toThrow();
+    expect(() => {
+      return late.emit('error', new Error('late'));
+    }).not.toThrow();
   });
 
   test('a forced close catches the late failure of that call', async () => {
