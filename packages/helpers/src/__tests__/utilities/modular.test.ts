@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
 import { ApplicationError } from '#src/modules/error/index';
 import type { ILogger } from '#src/modules/logger/index';
 import { LoggerFactory } from '#src/modules/logger/index';
@@ -198,5 +198,25 @@ describe('Modular.register', () => {
     expect(Modular.loadSync<number>({ module: '@registered/first' })).toBe(1);
     expect(Modular.loadSync<number>({ module: '@registered/second' })).toBe(2);
     expect(Modular.loadSync<number>({ module: '@registered/third' })).toBe(3);
+  });
+});
+
+describe('Modular in a compiled binary', () => {
+  test('a peer that cannot load names the two ways out, not an install', async () => {
+    const compiled = spyOn(Modular, 'isCompiled').mockReturnValue(true);
+
+    try {
+      await Modular.load({ module: '@definitely/not-installed' });
+      expect.unreachable();
+    } catch (error) {
+      const message = (error as Error).message;
+
+      expect(message).toContain('@definitely/not-installed is not in this compiled binary');
+      expect(message).toContain("Modular.register({ modules: { '@definitely/not-installed':");
+      expect(message).toContain('aotAllowCodeFromDisk: true');
+      expect(message).not.toContain('Please install');
+    } finally {
+      compiled.mockRestore();
+    }
   });
 });
