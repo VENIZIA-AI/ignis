@@ -18,7 +18,7 @@ Exhaustive reference for every utility type, resolver function, and constant cla
 - [`packages/helpers/src/common/constants/grpc.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/grpc.ts) - `GRPC`
 - [`packages/helpers/src/common/constants/mime.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/mime.ts) - `MIMETypes`, `FileExtensions`, `ContentTypes`, `ContentTypeTable`
 - [`packages/helpers/src/common/constants/duration.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/duration.ts) - `DurationUnits`, `DurationAliases`, `DurationMultipliers`, `IDuration`
-- [`packages/helpers/src/common/redact.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/redact.ts) - `Redact` (`secrets`, `toJSONSafe`, `urlCredentials`), `REDACTED`
+- [`packages/helpers/src/common/redact.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/redact.ts) - `Redact` (`secrets`, `scrubText`, `toJSONSafe`, `urlCredentials`), `REDACTED`
 - [`packages/helpers/src/common/constants/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/index.ts) - constants barrel
 
 ## Find what you need
@@ -906,38 +906,7 @@ DurationMultipliers.toMilliseconds(null); // null
 
 ## Redaction
 
-`Source ->` [`common/redact.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/redact.ts)
-
-Keeps secrets out of log lines. Key names are matched case-insensitively, at any depth.
-
-| Export | Signature | Does |
-|---|---|---|
-| `Redact.secrets` | `(opts: { value: unknown; seen?: WeakSet<object>; depth?: number }): unknown` | Replaces the value of any secret-looking key with `REDACTED`. `depth` defaults to `Infinity` |
-| `Redact.toJSONSafe` | `(opts: { value: unknown; depth?: number }): unknown` | Projects a value into something `JSON.stringify` can render, breaking cycles per branch |
-| `Redact.urlCredentials` | `(opts: { url: string }): string` | Strips the password out of a connection URL's authority section |
-| `REDACTED` | `'[REDACTED]'` | The replacement string |
-
-The key pattern covers the options spellings (`password`, `secret`, `apiKey`, `privateKey`, `connectionString`), the snake_case wire spellings (`client_token`, `secret_id`, `role_id`), any `*_token`/`*Token` and `*_secret`/`*Secret` key, and the HTTP header spellings (`x-api-key`, `authorization`, `cookie`, `set-cookie`).
-
-`Redact.urlCredentials` exists because `Redact.secrets` matches on key names and cannot see a password sitting inside a URL string. A value that does not parse as a URL comes back unchanged.
-
-```typescript
-import { Redact } from '@venizia/ignis-helpers';
-
-Redact.secrets({ value: { user: 'ada', password: 'hunter2' } });
-// => { user: 'ada', password: '[REDACTED]' }
-
-Redact.urlCredentials({ url: 'postgres://ada:hunter2@db:5432/app' });
-// => 'postgres://ada:[REDACTED]@db:5432/app'
-
-const node: Record<string, unknown> = { name: 'a' };
-node.self = node;
-Redact.toJSONSafe({ value: node });
-// => { name: 'a', self: '[Circular]' } - one branch, not the whole payload
-```
-
-> [!WARNING]
-> `APP_ENV_LOGGER_DO_REDACT=false` turns key masking off, for local debugging only. It is fail-closed: only the literal string `false` disables it, and it is read per call. The structural pass in `Redact.toJSONSafe` always runs regardless.
+`Redact` and `REDACTED` keep secrets out of log lines. They have their own page: [Redaction](/extensions/helpers/redaction/).
 
 ## See also
 

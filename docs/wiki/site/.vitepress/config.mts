@@ -265,7 +265,15 @@ const extensionsSidebar: DefaultTheme.SidebarItem[] = [
         ],
       },
       { text: 'Environment', link: '/extensions/helpers/env/' },
-      { text: 'Error', link: '/extensions/helpers/error/' },
+      {
+        text: 'Error',
+        collapsed: true,
+        items: [
+          { text: 'Overview', link: '/extensions/helpers/error/' },
+          { text: 'Shapes & Middleware', link: '/extensions/helpers/error/shapes' },
+          { text: 'Common Tasks', link: '/extensions/helpers/error/tasks' },
+        ],
+      },
       {
         text: 'Inversion (DI)',
         collapsed: true,
@@ -274,12 +282,37 @@ const extensionsSidebar: DefaultTheme.SidebarItem[] = [
           { text: 'Full Reference', link: '/extensions/helpers/inversion/reference' },
         ],
       },
+      { text: 'Redaction', link: '/extensions/helpers/redaction/' },
       {
         text: 'Logger',
         collapsed: true,
         items: [
           { text: 'Overview', link: '/extensions/helpers/logger/' },
-          { text: 'Full Reference', link: '/extensions/helpers/logger/reference' },
+          {
+            text: 'Reference',
+            collapsed: true,
+            items: [
+              { text: 'Overview', link: '/extensions/helpers/logger/reference' },
+              {
+                text: 'Levels & Scopes',
+                link: '/extensions/helpers/logger/reference/levels-and-scopes',
+              },
+              { text: 'Formatting', link: '/extensions/helpers/logger/reference/formatting' },
+              { text: 'Transports', link: '/extensions/helpers/logger/reference/transports' },
+              {
+                text: 'High-Frequency',
+                link: '/extensions/helpers/logger/reference/high-frequency',
+              },
+              {
+                text: 'Debug & Env',
+                link: '/extensions/helpers/logger/reference/debug-and-env',
+              },
+              {
+                text: 'Troubleshooting',
+                link: '/extensions/helpers/logger/reference/troubleshooting',
+              },
+            ],
+          },
           { text: 'HfLogger Guide', link: '/extensions/helpers/logger/hf-logger' },
           { text: 'Pino Provider', link: '/extensions/helpers/logger/pino' },
         ],
