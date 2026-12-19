@@ -452,7 +452,7 @@ A route handler of `defineRoute` or `bindRoute` needs no annotation; a decorated
 - **References:**
   - [BaseRESTController API](/references/base/controllers) - Complete REST controller API reference
   - [Middlewares](/references/base/middlewares) - Request interceptors
-  - [Swagger Component](/extensions/components/api-reference) - Auto-generate API docs
+  - [API Reference Component](/extensions/components/api-reference) - Auto-generate API docs
   - [Schema Utilities](/references/utilities/schema) - Request/response helpers
 
 - **Tutorials:**

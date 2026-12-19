@@ -62,7 +62,7 @@ override async postConfigure(): Promise<void> {
 |---------|-------|----------|
 | `401 Unauthorized` on protected route | Missing Authorization header | Add `Authorization: Bearer <token>` header |
 | Token expired | JWT past expiration | Request new token from login endpoint |
-| Invalid signature | Wrong `JWT_SECRET` | Ensure `APP_ENV_JWT_SECRET` matches across services |
+| Invalid signature | Wrong `APP_ENV_JWT_SECRET` | Ensure `APP_ENV_JWT_SECRET` matches across services |
 | Malformed header | Missing "Bearer " prefix | Format: `Bearer eyJhbGc...` |
 
 **Test with curl:**

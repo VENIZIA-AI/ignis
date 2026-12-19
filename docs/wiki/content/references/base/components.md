@@ -886,7 +886,7 @@ export * from './controller';
 - **Built-in Components:**
   - [Authentication Component](/extensions/components/authentication/) - JWT authentication
   - [Health Check Component](/extensions/components/health-check) - Health endpoints
-  - [Swagger Component](/extensions/components/api-reference) - API documentation
+  - [API Reference Component](/extensions/components/api-reference) - API documentation
   - [Socket.IO Component](/extensions/components/socket-io/) - WebSocket support
 
 - **Best Practices:**
