@@ -470,6 +470,8 @@ bun-1-5-required:
       - "Executables from bun build --compile are bigger; pass --trim to make them smaller. child_process.fork('./worker.js') in a binary now runs that file; to start the program again use fork(process.argv[1])."
       - "ca: [] now trusts no certificate (leave the option out for the default roots), and mutual TLS needs requestCert: true next to ca."
       - "If your tsconfig sets incremental or composite, bun check writes tsconfig.bun-check.tsbuildinfo next to it: add *.tsbuildinfo to .gitignore."
+      - "A suite that calls mock.module: run it with bun test --isolate=modules --parallel (plain --isolate works too, but is much slower on a big suite). Bun 1.5 undoes the mock after each test file and evaluates again every module that had imported it, so a @model class is registered twice and the registry refuses it with 'The name X is held by X'; other module state splits the same way. With the flag, a test that relied on an environment variable or a time zone that another file had set fails: set it in that file or in a preload."
+      - "Bun 1.5 carries ICU 79.1 (1.4.5: 78.3), so Intl output can change: vi-VN with CHF and narrowSymbol prints Fr. where it printed CHF. Check snapshots and receipts that print a currency."
       - "In your own tests, await .resolves, .rejects and toThrow() on an async function: they no longer block until the promise settles, so the code after an unawaited one runs first. A lint rule that rejects await on them: return the promise from the test."
       - "Compressed output has other bytes (gzip, deflate, Brotli, zstd) though it decompresses to the same data: a hash of it, such as the shasum of a tarball from bun pm pack, changes."
   downgrade:
