@@ -16,6 +16,9 @@ const REQUIRED = [
   'src',
   'tsconfig.json',
 ];
+/** The one package whose root holds a folder besides `src`: the lint presets Bun reads by file. */
+const EXTRA_ROOT: Record<string, string[]> = { 'dev-configs': ['linters'] };
+
 const FILES = [
   'README.md',
   'LICENSE.md',
@@ -43,7 +46,7 @@ const trackedRootOf = (opts: { name: string }): string[] => {
 
 describe('package layout', () => {
   test.each(PACKAGES)('%s tracks exactly the shared root entries', (name) => {
-    expect(trackedRootOf({ name })).toEqual(REQUIRED);
+    expect(trackedRootOf({ name })).toEqual([...REQUIRED, ...(EXTRA_ROOT[name] ?? [])].sort());
   });
 
   test.each(PACKAGES)('%s publishes the shared files list', async (name) => {
