@@ -234,6 +234,8 @@ The headers of a native gRPC call: from the node request to Hono, and from Hono 
 
 ```ts
 export declare class GRPCHeader {
+    /** The headers that belong to one HTTP/1.1 connection: HTTP/2 refuses them, and a proxy must not pass them on. */
+    private static readonly CONNECTION_HEADERS;
     /** The headers of a node request, without the `:` pseudo headers of HTTP/2. */
     static fromNode(opts: {
         headers: IncomingHttpHeaders;
@@ -245,7 +247,7 @@ export declare class GRPCHeader {
     static toRefusal(opts: {
         headers: Headers;
     }): Record<string, string | string[]>;
-    /** Adds to an answer the headers it does not set itself. The content type is the protocol's own. */
+    /** Adds to an answer the headers it does not set itself. The content type is the protocol's own; a connection header is not carried over. */
     static merge(opts: {
         from: Headers;
         into: Headers;

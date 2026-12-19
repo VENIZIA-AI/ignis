@@ -70,7 +70,8 @@ describe('ArtifactIndexHelper.flatten - groups', () => {
 
   test('a group without content and without a resolver names the fix', async () => {
     const group = ArtifactGroup.define({ folder: 'inventory' });
-    expect(helper.flatten({ input: group, application })).rejects.toThrow(
+
+    return expect(helper.flatten({ input: group, application })).rejects.toThrow(
       /@venizia\/ignis-boot\/auto/,
     );
   });
@@ -82,7 +83,8 @@ describe('ArtifactIndexHelper.flatten - groups', () => {
       },
     });
     const group = ArtifactGroup.define({ folder: 'inventory' });
-    expect(helper.flatten({ input: group, application })).rejects.toThrow(
+
+    return expect(helper.flatten({ input: group, application })).rejects.toThrow(
       /'inventory' resolved to no class/,
     );
   });
@@ -250,11 +252,13 @@ describe('an index entry that is not a class', () => {
 
   test('in a plain index is a clear error, not a crash on .name', async () => {
     const input: TArtifactIndexInput = { services: [StockService, unloaded] };
-    expect(helper.resolve({ input, application })).rejects.toThrow(cycle);
+
+    return expect(helper.resolve({ input, application })).rejects.toThrow(cycle);
   });
 
   test('in a group\x27s content is the same clear error', async () => {
     const group = ArtifactGroup.application({ content: { controllers: [unloaded] } });
-    expect(helper.resolve({ input: group, application })).rejects.toThrow(cycle);
+
+    return expect(helper.resolve({ input: group, application })).rejects.toThrow(cycle);
   });
 });

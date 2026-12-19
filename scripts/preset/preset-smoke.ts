@@ -208,7 +208,11 @@ const findLeftoverTokens = (opts: { folder: string }): string[] => {
   const found: string[] = [];
 
   for (const entry of readdirSync(opts.folder, { withFileTypes: true })) {
-    if (entry.name === 'node_modules' || entry.name === 'dist') {
+    if (
+      entry.name === 'node_modules' ||
+      entry.name === 'dist' ||
+      entry.name.endsWith('.tsbuildinfo')
+    ) {
       continue;
     }
 
@@ -225,7 +229,10 @@ const findLeftoverTokens = (opts: { folder: string }): string[] => {
 };
 
 const assertScaffold = (opts: { appDir: string }): void => {
-  const extra = readdirSync(opts.appDir).filter((entry) => !APP_ROOT_ENTRIES.has(entry));
+  // `incremental` is on in the base tsconfig: `tsc` and, from Bun 1.5, `bun check` leave a `*.tsbuildinfo` next to the tsconfig.
+  const extra = readdirSync(opts.appDir).filter((entry) => {
+    return !APP_ROOT_ENTRIES.has(entry) && !entry.endsWith('.tsbuildinfo');
+  });
   if (extra.length > 0) {
     throw new Error(`[preset-smoke] the app root holds more than it may: ${extra.join(', ')}`);
   }

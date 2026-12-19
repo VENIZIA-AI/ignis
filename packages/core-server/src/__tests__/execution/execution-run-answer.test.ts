@@ -50,7 +50,8 @@ describe('Execution.run answers what its task answers', () => {
     const answer = await pending;
 
     expect(answer).toBe(7);
-    expect(
+
+    return expect(
       scoped({
         task: async () => {
           throw new Error('late refusal');
@@ -220,11 +221,19 @@ describe('Execution.run answers what its task answers', () => {
     await within(() => {
       return thrown.next();
     });
-    expect(
-      within(() => {
+    // Awaited here, not returned: the assertions below must run after the rejection has settled.
+    let refusal: unknown = null;
+
+    try {
+      await within(() => {
         return thrown.throw(new Error('stop'));
-      }),
-    ).rejects.toThrow('stop');
+      });
+    } catch (error) {
+      refusal = error;
+    }
+
+    expect(refusal).toBeInstanceOf(Error);
+    expect(String(refusal)).toContain('stop');
 
     expect(seen).toEqual(['call-3', 'call-3', 'call-3']);
     expect(cleaned).toEqual(['call-3', 'call-3']);

@@ -124,7 +124,7 @@ describe('groupDefinitionFiles - workspace layouts', () => {
 
 describe('GroupArtifactsResolver - a compiled tree with no compiled classes', () => {
   test('a group defined in a dist copy never falls back to the src classes', async () => {
-    expect(
+    return expect(
       GroupArtifactsResolver.resolve({
         group: { folder: 'inventory', site: resolve(CORE, 'dist', 'esm', 'groups.js') },
       }),

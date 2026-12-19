@@ -32,7 +32,7 @@ describe('GroupArtifactsResolver (source runs)', () => {
   });
 
   test('a group with no site is an error naming the folder', async () => {
-    expect(
+    return expect(
       GroupArtifactsResolver.resolve({ group: { folder: 'inventory', site: undefined } }),
     ).rejects.toThrow(/'inventory'/);
   });

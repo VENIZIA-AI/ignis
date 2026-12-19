@@ -82,7 +82,7 @@ declare const application: BaseApplication;
  * Never called. `tsc` checks the body during the build, which is where these assertions run - the
  * repositories above are `declare`d, so evaluating this at module load would find nothing.
  */
-export const metaLinkTypeAssertions = () => {
+export const metaLinkTypeAssertions = (): Record<string, unknown> => {
   /** The framework's own table keeps working with no type argument at all. */
   const defaultTable: TMetaLinkConfig = {
     repository: defaultRepository,
