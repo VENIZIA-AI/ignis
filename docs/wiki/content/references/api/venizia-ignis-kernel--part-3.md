@@ -244,7 +244,6 @@ export declare class CRUDControllerFactory extends BaseHelper {
     };
     /** A restore route needs a repository that has the restore methods; the types already refuse one, this is the backstop for an untyped caller. */
     private static assertRestoreRoutesSupported;
-    private static describeSpec;
     /**
      * Refuses a CRUD controller that lists a write verb which would inherit a controller-level `authorize`
      * that is only a `read` permission: the verb would then answer to anyone who may read.

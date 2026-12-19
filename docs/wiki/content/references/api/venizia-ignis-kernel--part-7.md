@@ -13,9 +13,7 @@ Part 7 of 9 of [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel).
 
 *class*
 
-Every method here is an unbound static, called from the exported aliases below without a
-receiver - a method must call another via `RouteConfigResolver.other(...)`, never
-`this.other(...)`, or `this` is `undefined` at the call site.
+Builds the route configs of a CRUD controller. Every method is an unbound static, so one calls another as `RouteConfigResolver.other(...)`, never `this.other(...)`.
 
 ```ts
 export declare class RouteConfigResolver {
@@ -698,6 +696,7 @@ export declare class RouteConfigResolver {
                                 }, z.core.$strip>>;
                                 extra: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
                                 requestId: z.ZodOptional<z.ZodString>;
+                                details: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
 // ... cut
 ```
 

@@ -221,11 +221,6 @@ Hono `onError`: ZodError -> 422, DB client error -> 400, retryable conflict -> 4
 its own status, else 500. Browser-pure: the two reads that need a host - the ambient environment
 name and the error formatter - are constructor OPTIONS, not methods to subclass.
 
-They were hooks once, and three subclasses existed to answer them and nothing else. A class seam
-is also unreachable from application code, so the browser example had to fake the environment with
-a Hono middleware assigning `context.env`. `@venizia/ignis`'s `AppErrorMiddleware` now just
-supplies `process.env.NODE_ENV` and `ErrorPrettier` as options.
-
 ```ts
 export declare class BaseAppErrorMiddleware extends BaseHelper implements IProvider<ErrorHandler> {
     private rootKey;
