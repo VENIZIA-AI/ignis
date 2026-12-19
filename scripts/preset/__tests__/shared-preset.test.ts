@@ -577,13 +577,15 @@ describe('shared preset - the lint configs (P12, P13)', () => {
     ).toEqual([]);
   });
 
-  test('lint.toml points at the base preset of dev-configs and sets no rule', () => {
+  test('lint.toml points at an oxlint.config.ts that imports the base preset, and sets no rule', () => {
     const toml = readBuilt({ variant: 'shared', path: `${lintFolder}/lint.toml` });
+    const config = readBuilt({ variant: 'shared', path: `${lintFolder}/oxlint.config.ts` });
 
-    expect(toml).toMatch(
-      /^config = "node_modules\/@venizia\/dev-configs\/linters\/base\/oxlint\.config\.ts"$/m,
-    );
+    expect(toml).toMatch(/^config = "\.configs\/linters\/oxlint\.config\.ts"$/m);
     expect(toml).not.toMatch(/^\[lint\./m);
+    expect(config).toBe(
+      "import { BaseLintConfig } from '@venizia/dev-configs/linters';\n\nexport default BaseLintConfig.create();\n",
+    );
   });
 
   // A rule name of the React, DOM, Hono, Drizzle or decorator families, found in a quoted string.

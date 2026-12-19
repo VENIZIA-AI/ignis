@@ -57,7 +57,11 @@ const LIB_SCRIPTS = ['clean', 'fmt', 'lint', 'lint:fix', 'test', 'typecheck'];
 /** Exported while the app compiles; the stamp keeps 12 characters of a commit, so this is exactly 12. */
 const STAMP_COMMIT = 'c0ffee5e7123';
 /** The lint and format files every app and lib ships. */
-const LINT_FILES = ['.configs/linters/lint.toml', '.configs/formatters/fmt.toml'];
+const LINT_FILES = [
+  '.configs/linters/lint.toml',
+  '.configs/linters/oxlint.config.ts',
+  '.configs/formatters/fmt.toml',
+];
 const BINARY = 'dist/bin';
 
 let stepNumber = 0;
