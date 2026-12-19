@@ -808,6 +808,16 @@ describe('the log fragment the pure formatter builds', () => {
 
     expect(rendered).toBe('- message: {"code":42}');
   });
+
+  test('the message and the stack frames carry no credential', () => {
+    const error = new TypeError('connect failed postgres://ada:hunter2@db:5432/app');
+    error.stack = ['TypeError: x', '    at connect (postgres://ada:hunter2@db/app:1:1)'].join('\n');
+
+    const rendered = new ExposedMiddleware().format({ error });
+
+    expect(rendered).not.toContain('hunter2');
+    expect(rendered).toContain('postgres://ada:[REDACTED]@db:5432/app');
+  });
 });
 
 const ITEM_LOCKED_CODE = 'server.inventory.item.locked';

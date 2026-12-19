@@ -290,6 +290,7 @@ export class Redact {
 
     parsed.password = REDACTED;
 
-    return decodeURIComponent(parsed.toString());
+    // The URL class writes the marker's brackets as escapes; only those are undone, so the rest of the URL is never decoded (a stray `%` would throw).
+    return parsed.toString().replace('%5BREDACTED%5D', REDACTED);
   }
 }
