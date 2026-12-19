@@ -44,24 +44,11 @@ export class Modular {
     return createRequire(path.join(this.root(), 'node_modules'));
   }
 
-  /** True in a `bun build --compile` binary, where every module path starts with Bun's `/$bunfs/` and there is no `node_modules`. */
-  static isCompiled(): boolean {
-    return import.meta.url.includes('/$bunfs/');
-  }
-
   private static fail(opts: { method: string; module: string; error: unknown; scope?: string }) {
     const { method, module, error, scope } = opts;
     const reason = error instanceof Error ? error.message : String(error);
 
     logger.for(method).error("Failed to load '%s' | Error: %s", module, reason);
-
-    if (this.isCompiled()) {
-      return getError({
-        message: `[Modular.${method}] ${module} is not in this compiled binary${
-          scope ? ` (needed by ${scope})` : ''
-        }, which has no node_modules to load it from | Error: ${reason} | Import '${module}' statically in the entrypoint and hand it over with Modular.register({ modules: { '${module}': <the import> } }), or, in an AOT build, set compile: { aot: true, aotAllowCodeFromDisk: true } and keep node_modules next to the binary`,
-      });
-    }
 
     return getError({
       message: `[Modular.${method}] ${module} is required, resolved from ${this.root()}${
