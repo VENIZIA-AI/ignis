@@ -429,7 +429,6 @@ A component may register more components while it is configured, at any nesting 
 ```typescript
 interface IApplicationConfigs {
   path: { base: string; isStrict: boolean }; // Base path; isStrict: trailing-slash strictness (default true)
-  requestId?: { isStrict: boolean };      // Typed, but nothing in the framework reads it
   favicon?: string;                       // Favicon emoji (default: '🔥')
   error?: { rootKey?: string; environment?: string }; // Error envelope root key, ambient environment name
   middlewares?: IMiddlewareConfigs;       // cors and bodyLimit are installed by the framework, read BEFORE staticConfigure(): pass them here; see Middlewares Reference
@@ -555,29 +554,17 @@ Standard namespaces for organizing DI bindings:
 | `IServiceMixin` | `service()` | Service registration |
 | `IStaticServeMixin` | `static()` | Static file serving |
 
-The same file declares three more mixin interfaces that `IRESTApplication` does not extend:
-
-| Interface | Methods | Note |
-| :--- | :--- | :--- |
-| `IConfigurationMixin` | `configuration()`, `registerConfigurations()` | `RESTApplication` implements both, but `IRESTApplication` does not extend this interface |
-| `IArtifactRegistrationMixin` | `registerArtifacts()` | Implemented by `RESTApplication` |
-| `IServerConfigMixin` | `staticConfigure()`, `preConfigure()`, `postConfigure()`, `getApplicationVersion()` | `BaseApplication` inherits the first three from `AbstractApplication` |
-
 ## Middleware Configuration Types
 
 Pass `middlewares` under `configs` to the constructor and the framework installs `cors` first and `bodyLimit` right after the
 request id, ahead of every other middleware - see [CORS](/references/base/middlewares#cors-configs-middlewares-cors) and [Body limit](/references/base/middlewares#body-limit-configs-middlewares-bodylimit).
-Every other key below is a type only; read it from `this.configs.middlewares` inside your own
-`setupMiddlewares()`.
+Any other key is not read by the framework: install Hono's own middleware (`csrf`, `compress`, `ipRestriction`)
+in your own `setupMiddlewares()`; the request id is already installed by the framework - see [Middlewares](/references/base/middlewares).
 
 ```typescript
 interface IMiddlewareConfigs {
-  requestId?: IRequestIdOptions;
-  compress?: ICompressOptions;
   cors?: ICORSOptions;
-  csrf?: ICSRFOptions;
   bodyLimit?: IBodyLimitOptions;
-  ipRestriction?: IBaseMiddlewareOptions & IIPRestrictionRules;
   [extra: string | symbol]: unknown;
 }
 

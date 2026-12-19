@@ -717,21 +717,6 @@ export declare const commonResponseHeaders: TResponseHeaders;
 
 Source: `packages/kernel/src/controllers/common/constants.ts`
 
-## `CompressEncodings`
-
-*class*
-
-The `encoding` of `ICompressOptions`.
-
-```ts
-export declare class CompressEncodings extends ConstClass {
-    static readonly GZIP = "gzip";
-    static readonly DEFLATE = "deflate";
-}
-```
-
-Source: `packages/kernel/src/applications/common/constants.ts`
-
 ## `Container`
 
 *class*

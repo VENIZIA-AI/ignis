@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-365 exports, 365 with TSDoc. 105 more are re-exported from other entries (listed at the end).
+351 exports, 351 with TSDoc. 105 more are re-exported from other entries (listed at the end).
 
 The declarations are on 9 pages; each export below links to its own.
 
@@ -207,10 +207,6 @@ The declarations are on 9 pages; each export below links to its own.
 
 *const* - [Declaration](/references/api/venizia-ignis-kernel--part-2#commonresponseheaders)
 
-## `CompressEncodings`
-
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-2#compressencodings)
-
 ## `Container`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-2#container)
@@ -331,10 +327,6 @@ The declarations are on 9 pages; each export below links to its own.
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-3#iapplicationinfo)
 
-## `IArtifactRegistrationMixin`
-
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-3#iartifactregistrationmixin)
-
 ## `IArtifactTypeDefinition`
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-3#iartifacttypedefinition)
@@ -357,11 +349,11 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `IAuthorizationRequest`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#iauthorizationrequest)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-3#iauthorizationrequest)
 
 ## `IAuthorizationRole`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#iauthorizationrole)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-3#iauthorizationrole)
 
 ## `IAuthorizationSpec`
 
@@ -423,10 +415,6 @@ The declarations are on 9 pages; each export below links to its own.
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#icomponentmixin)
 
-## `ICompressOptions`
-
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#icompressoptions)
-
 ## `IConditionalArtifactIndex`
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#iconditionalartifactindex)
@@ -434,10 +422,6 @@ The declarations are on 9 pages; each export below links to its own.
 ## `IConfiguration`
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#iconfiguration)
-
-## `IConfigurationMixin`
-
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#iconfigurationmixin)
 
 ## `IController`
 
@@ -458,10 +442,6 @@ The declarations are on 9 pages; each export below links to its own.
 ## `ICRUDControllerOptions`
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#icrudcontrolleroptions)
-
-## `ICSRFOptions`
-
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#icsrfoptions)
 
 ## `ICustomizableRoutes`
 
@@ -585,15 +565,15 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `IModelMigrationSettings`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#imodelmigrationsettings)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#imodelmigrationsettings)
 
 ## `IModelProperties`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#imodelproperties)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#imodelproperties)
 
 ## `IModelQuerySettings`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#imodelquerysettings)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#imodelquerysettings)
 
 ## `IModelRegistryEntry`
 
@@ -663,10 +643,6 @@ The declarations are on 9 pages; each export below links to its own.
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#irequestedextra)
 
-## `IRequestIdOptions`
-
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#irequestidoptions)
-
 ## `IResolvedRepositoryMetadata`
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#iresolvedrepositorymetadata)
@@ -674,10 +650,6 @@ The declarations are on 9 pages; each export below links to its own.
 ## `IRESTApplication`
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#irestapplication)
-
-## `IRESTComponentConfig`
-
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#irestcomponentconfig)
 
 ## `IRESTControllerMetadata`
 
@@ -694,10 +666,6 @@ The declarations are on 9 pages; each export below links to its own.
 ## `ISearchableDataSourceCapabilities`
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#isearchabledatasourcecapabilities)
-
-## `IServerConfigMixin`
-
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#iserverconfigmixin)
 
 ## `IServiceAssertionClaims`
 
@@ -821,15 +789,15 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `PostgresErrorCodes`
 
-*const* - [Declaration](/references/api/venizia-ignis-kernel--part-6#postgreserrorcodes)
+*const* - [Declaration](/references/api/venizia-ignis-kernel--part-5#postgreserrorcodes)
 
 ## `PostgresErrors`
 
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#postgreserrors)
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#postgreserrors)
 
 ## `put`
 
-*const* - [Declaration](/references/api/venizia-ignis-kernel--part-6#put)
+*const* - [Declaration](/references/api/venizia-ignis-kernel--part-5#put)
 
 ## `ReadableCRUDController`
 
@@ -887,10 +855,6 @@ The declarations are on 9 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#restapplication)
 
-## `RESTBindingKeys`
-
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#restbindingkeys)
-
 ## `RESTComponent`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#restcomponent)
@@ -934,10 +898,6 @@ The declarations are on 9 pages; each export below links to its own.
 ## `ScopeWriteGuards`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-8#scopewriteguards)
-
-## `SecFetchSiteValues`
-
-*const* - [Declaration](/references/api/venizia-ignis-kernel--part-8#secfetchsitevalues)
 
 ## `serverStream`
 
@@ -1075,10 +1035,6 @@ The declarations are on 9 pages; each export below links to its own.
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tchangepasswordrequest)
 
-## `TCompressEncoding`
-
-*type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tcompressencoding)
-
 ## `TContext`
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tcontext)
@@ -1211,14 +1167,6 @@ The declarations are on 9 pages; each export below links to its own.
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tinjectoptions)
 
-## `TIsAllowedOriginHandler`
-
-*type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tisallowedoriginhandler)
-
-## `TIsAllowedSecFetchSiteHandler`
-
-*type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tisallowedsecfetchsitehandler)
-
 ## `TJOSEStandard`
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tjosestandard)
@@ -1349,11 +1297,11 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `TRequestContextResolver`
 
-*type* - [Declaration](/references/api/venizia-ignis-kernel--part-9#trequestcontextresolver)
+*type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#trequestcontextresolver)
 
 ## `TResponseExtra`
 
-*type* - [Declaration](/references/api/venizia-ignis-kernel--part-9#tresponseextra)
+*type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tresponseextra)
 
 ## `TResponseFormat`
 
@@ -1410,10 +1358,6 @@ The declarations are on 9 pages; each export below links to its own.
 ## `TSearchErrorCode`
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-9#tsearcherrorcode)
-
-## `TSecFetchSite`
-
-*type* - [Declaration](/references/api/venizia-ignis-kernel--part-9#tsecfetchsite)
 
 ## `TServiceCallerEntry`
 

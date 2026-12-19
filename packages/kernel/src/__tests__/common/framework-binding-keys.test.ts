@@ -13,7 +13,6 @@ import {
   JWKSModes,
 } from '#src/auth/authenticate/common/constants/index';
 import { AuthorizeBindingKeys } from '#src/auth/authorize/common/constants/binding-keys';
-import { RESTBindingKeys } from '#src/controllers/rest/component-types';
 import { Container } from '#src/helpers/inversion/index';
 import type {
   IJWKSIssuerOptions,
@@ -33,7 +32,6 @@ describe('the kernel binding keys keep their strings', () => {
     [AuthorizeBindingKeys.OPTIONS, '@app/authorize/options'],
     [AuthorizeBindingKeys.ALWAYS_ALLOW_ROLES, '@app/authorize/always-allow-roles'],
     [AuthorizeBindingKeys.enforcerOptions('casbin'), '@app/authorize/enforcers/casbin/options'],
-    [RESTBindingKeys.REST_COMPONENT_OPTIONS, '@app/rest/options'],
   ])('%s', (key, expected) => {
     expect(String(key)).toBe(expected);
   });

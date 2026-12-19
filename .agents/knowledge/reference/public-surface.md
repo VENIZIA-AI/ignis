@@ -1381,7 +1381,7 @@ generated:
 
 ## kernel
 
-### `@venizia/ignis-kernel` (471)
+### `@venizia/ignis-kernel` (457)
 
 - `AbstractApplication` class
 - `AbstractAuthRegistry` class
@@ -1451,7 +1451,6 @@ generated:
 - `commonResponseHeaders` const
 - `CommonStatuses` class
 - `component` const
-- `CompressEncodings` class
 - `configuration` const
 - `Container` class
 - `controller` const
@@ -1499,7 +1498,6 @@ generated:
 - `IArtifactGroup` interface
 - `IArtifactIndex` interface
 - `IArtifactMetadata` interface
-- `IArtifactRegistrationMixin` interface
 - `IArtifactRegistrationOptions` interface
 - `IArtifactTypeDefinition` interface
 - `IAuthenticateOptions` interface
@@ -1525,10 +1523,8 @@ generated:
 - `ICasbinEnforcerOptions` interface
 - `ICasbinRules` interface
 - `IComponentMixin` interface
-- `ICompressOptions` interface
 - `IConditionalArtifactIndex` interface
 - `IConfiguration` interface
-- `IConfigurationMixin` interface
 - `IController` interface
 - `IControllerMixin` interface
 - `IControllerOptions` interface
@@ -1536,7 +1532,6 @@ generated:
 - `ICreatableRepository` interface
 - `ICRUDControllerOptions` interface
 - `ICRUDRepository` interface
-- `ICSRFOptions` interface
 - `ICustomizableRoutes` interface
 - `IDataSource` interface
 - `IDataSourceCapabilities` interface
@@ -1599,15 +1594,12 @@ generated:
 - `IRequestedExtra` interface
 - `IRequestFilterJudge` interface
 - `IRequestFilterShape` interface
-- `IRequestIdOptions` interface
 - `IResolvedRepositoryMetadata` interface
 - `IRESTApplication` interface
-- `IRESTComponentConfig` interface
 - `IRESTControllerMetadata` interface
 - `IRestorableRepository` interface
 - `IRPCMetadata` interface
 - `ISearchableDataSourceCapabilities` interface
-- `IServerConfigMixin` interface
 - `IService` interface
 - `IServiceAssertionClaims` interface
 - `IServiceAuthOptions` interface
@@ -1668,7 +1660,6 @@ generated:
 - `ResponseExtra` class
 - `ResponseFormats` class
 - `RESTApplication` class
-- `RESTBindingKeys` class
 - `RESTComponent` class
 - `RESTControllerRegistry` class
 - `RESTPaths` class
@@ -1683,7 +1674,6 @@ generated:
 - `ScopeThrough` class
 - `ScopeWriteGuards` class
 - `SearchErrorCodes` class
-- `SecFetchSiteValues` const
 - `serverStream` const
 - `service` const
 - `ServiceAssertion` class
@@ -1727,7 +1717,6 @@ generated:
 - `TCasbinEnforcerModelDriver` type
 - `TCasbinRuleVariant` type
 - `TChangePasswordRequest` type
-- `TCompressEncoding` type
 - `TContext` type
 - `TContextOf` type
 - `TControllerMetadata` type
@@ -1771,8 +1760,6 @@ generated:
 - `TInjectMap` type
 - `TInjectOptions` type
 - `TInjectTarget` type
-- `TIsAllowedOriginHandler` type
-- `TIsAllowedSecFetchSiteHandler` type
 - `TIsoTimestamp` type
 - `TJOSEStandard` type
 - `TJSONColumnKey` type
@@ -1833,7 +1820,6 @@ generated:
 - `TScopeOperationGroup` type
 - `TScopeWriteGuard` type
 - `TSearchErrorCode` type
-- `TSecFetchSite` type
 - `TSelectedRow` type
 - `TServiceCallerEntry` type
 - `TSignInRequest` type
@@ -2687,7 +2673,7 @@ generated:
 
 ## core-server
 
-### `@venizia/ignis` (1170)
+### `@venizia/ignis` (1156)
 
 - `AbstractApplication` class
 - `AbstractAuthRegistry` class
@@ -2821,7 +2807,6 @@ generated:
 - `commonResponseHeaders` const
 - `CommonStatuses` class
 - `component` const
-- `CompressEncodings` class
 - `configuration` const
 - `ConsoleLogger` class
 - `ConstClass` class
@@ -2958,7 +2943,6 @@ generated:
 - `IArtifactGroup` interface
 - `IArtifactIndex` interface
 - `IArtifactMetadata` interface
-- `IArtifactRegistrationMixin` interface
 - `IArtifactRegistrationOptions` interface
 - `IArtifactTypeDefinition` interface
 - `IAuthenticateOptions` interface
@@ -2996,11 +2980,9 @@ generated:
 - `IClaimsConfigSource` interface
 - `IClock` interface
 - `IComponentMixin` interface
-- `ICompressOptions` interface
 - `IConditionalArtifactIndex` interface
 - `IConfigurable` interface
 - `IConfiguration` interface
-- `IConfigurationMixin` interface
 - `IConnectAdapterResult` interface
 - `IConnectNodeModule` interface
 - `IConnectRPCModule` interface
@@ -3013,7 +2995,6 @@ generated:
 - `ICRUDControllerOptions` interface
 - `ICRUDRepository` interface
 - `ICryptoAlgorithm` interface
-- `ICSRFOptions` interface
 - `ICustomizableRoutes` interface
 - `IDatabaseExtraOptions` interface
 - `IDatabaseTransaction` interface
@@ -3184,12 +3165,10 @@ generated:
 - `IRequestedRemark` interface
 - `IRequestFilterJudge` interface
 - `IRequestFilterShape` interface
-- `IRequestIdOptions` interface
 - `IRequestOptions` interface
 - `IResolvedClaimsConfig` interface
 - `IResolvedRepositoryMetadata` interface
 - `IRESTApplication` interface
-- `IRESTComponentConfig` interface
 - `IRESTControllerMetadata` interface
 - `IRestorableRepository` interface
 - `IRetryBackoffOptions` interface
@@ -3209,7 +3188,6 @@ generated:
 - `ISecretRotationEvent` interface
 - `IServerApplication` interface
 - `IServerApplicationConfigs` interface
-- `IServerConfigMixin` interface
 - `IServerInfoOptions` interface
 - `IServerRuntimeConfigs` interface
 - `IServerTime` interface
@@ -3411,7 +3389,6 @@ generated:
 - `ResponseExtra` class
 - `ResponseFormats` class
 - `RESTApplication` class
-- `RESTBindingKeys` class
 - `RESTComponent` class
 - `RESTControllerRegistry` class
 - `RESTPaths` class
@@ -3439,7 +3416,6 @@ generated:
 - `ScopeThrough` class
 - `ScopeWriteGuards` class
 - `SearchErrorCodes` class
-- `SecFetchSiteValues` const
 - `SecretHelperFactory` class
 - `SecretProviders` class
 - `SequentialQueueHelper` class
@@ -3531,7 +3507,6 @@ generated:
 - `TClass` type
 - `TColumnDefinition` type
 - `TColumnDefinitions` type
-- `TCompressEncoding` type
 - `TConstValue` type
 - `TContentDispositionType` type
 - `TContentType` type
@@ -3635,8 +3610,6 @@ generated:
 - `TInjectMap` type
 - `TInjectOptions` type
 - `TInjectTarget` type
-- `TIsAllowedOriginHandler` type
-- `TIsAllowedSecFetchSiteHandler` type
 - `TIsolationLevel` type
 - `TIsoTimestamp` type
 - `TJOSEStandard` type
@@ -3755,7 +3728,6 @@ generated:
 - `TScopeOperationGroup` type
 - `TScopeWriteGuard` type
 - `TSearchErrorCode` type
-- `TSecFetchSite` type
 - `TSecretProvider` type
 - `TSecretRegistration` type
 - `TSecretRotationHandler` type

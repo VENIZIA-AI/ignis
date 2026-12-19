@@ -9,40 +9,6 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 Part 4 of 9 of [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel).
 
-## `IAuthorizationRequest`
-
-*interface*
-
-What an enforcer evaluates: an action on a resource, with optional attribute conditions and domain.
-
-```ts
-export interface IAuthorizationRequest<TAction = string, TResource = string> {
-    action: TAction;
-    resource: TResource;
-    conditions?: TAuthorizationConditions;
-    /** Resolved domain scope for this request as a casbin domain string `"<DomainType>_<id>"` (e.g. `"Merchant_7"`), or the `"SYSTEM_WIDE"` sentinel to enforce across all domains. */
-    domain?: string;
-}
-```
-
-Source: `packages/kernel/src/auth/authorize/common/types/request.ts`
-
-## `IAuthorizationRole`
-
-*interface*
-
-A role with a numeric `priority` (higher outranks lower) and a string `identifier`.
-
-```ts
-export interface IAuthorizationRole {
-    readonly name: string;
-    readonly priority: number;
-    readonly identifier: string;
-}
-```
-
-Source: `packages/kernel/src/auth/authorize/common/types/request.ts`
-
 ## `IAuthorizationSpec`
 
 *interface*
@@ -354,21 +320,6 @@ export interface IComponentMixin {
 
 Source: `packages/kernel/src/mixins/common/types.ts`
 
-## `ICompressOptions`
-
-*interface*
-
-Options of the compress middleware. Typed only: the framework does not install it.
-
-```ts
-export interface ICompressOptions extends IBaseMiddlewareOptions {
-    encoding: TCompressEncoding;
-    threshold?: number;
-}
-```
-
-Source: `packages/kernel/src/applications/common/types/middlewares.ts`
-
 ## `IConditionalArtifactIndex`
 
 *interface*
@@ -396,21 +347,6 @@ export interface IConfiguration {
 ```
 
 Source: `packages/kernel/src/configurations/common/types.ts`
-
-## `IConfigurationMixin`
-
-*interface*
-
-Mixin contract for registering configuration classes on the application.
-
-```ts
-export interface IConfigurationMixin {
-    configuration<Base extends BaseConfiguration<Options>, Options extends object = {}>(target: TClass<Base>, opts?: TMixinOpts<Options>): Binding<Base>;
-    registerConfigurations(): TValueOrPromise<void>;
-}
-```
-
-Source: `packages/kernel/src/mixins/common/types.ts`
 
 ## `IController`
 
@@ -519,21 +455,6 @@ export interface ICRUDControllerOptions<Repository extends TCRUDRepositoryClass 
 ```
 
 Source: `packages/kernel/src/controllers/common/types/controller.ts`
-
-## `ICSRFOptions`
-
-*interface*
-
-Options of the CSRF middleware. Typed only: the framework does not install it.
-
-```ts
-export interface ICSRFOptions extends IBaseMiddlewareOptions {
-    origin?: string | string[] | TIsAllowedOriginHandler;
-    secFetchSite?: TSecFetchSite | TSecFetchSite[] | TIsAllowedSecFetchSiteHandler;
-}
-```
-
-Source: `packages/kernel/src/applications/common/types/middlewares.ts`
 
 ## `ICustomizableRoutes`
 
@@ -1106,21 +1027,14 @@ Source: `packages/kernel/src/auth/authenticate/common/types/jwt.ts`
 
 *interface*
 
-The `configs.middlewares` shape: which framework middleware to switch off or configure. Extra keys are allowed.
+The `configs.middlewares` shape: the framework middleware you configure. Extra keys are allowed.
 
 ```ts
 export interface IMiddlewareConfigs {
-    requestId?: IRequestIdOptions;
-    /** Typed only: the framework installs no compress middleware. Wire it in `setupMiddlewares()`. */
-    compress?: ICompressOptions;
     /** Installed first, before the request id and the body limit, so early framework responses carry its headers. */
     cors?: ICORSOptions;
-    /** Typed only: the framework installs no csrf middleware. Wire it in `setupMiddlewares()`. */
-    csrf?: ICSRFOptions;
     /** Installed right after the request id, ahead of every other middleware, so none of them reads a body over it. */
     bodyLimit?: IBodyLimitOptions;
-    /** Typed only: the framework installs no ip restriction. Wire it in `setupMiddlewares()`. */
-    ipRestriction?: IBaseMiddlewareOptions & IIPRestrictionRules;
     [extra: string | symbol]: unknown;
 }
 ```
@@ -1327,6 +1241,81 @@ export interface IModelMetadata extends IArtifactRegistrationOptions {
     /** Migration marker for consumer tooling that reads the public registry. */
     migration?: IModelMigrationSettings;
     settings?: IModelSettings;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
+
+## `IModelMigrationSettings`
+
+*interface*
+
+Whether tooling that reads the model registry should migrate this model (`@model({ migration })`).
+
+```ts
+export interface IModelMigrationSettings {
+    /**
+     * `false` marks the model as one a migration tool leaves alone. IGNIS generates no migrations itself.
+     *
+     * @default true
+     */
+    use?: boolean;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
+
+## `IModelProperties`
+
+*interface*
+
+Property groups of `@model` settings.
+
+```ts
+export interface IModelProperties {
+    /** Properties excluded from all query results at SQL level. */
+    hidden?: string[];
+    /** Computed columns by name. A client reads one by naming it in `fields`; it cannot filter or order by it. */
+    virtual?: Record<string, IVirtualColumn>;
+    /**
+     * Properties the server fills on every write, which a generated create or update body leaves out.
+     *
+     * @default AuditFields.values()
+     */
+    stamped?: ReadonlyArray<string> | ReadonlySet<string>;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
+
+## `IModelQuerySettings`
+
+*interface*
+
+What a query runs with when it names nothing (`@model` settings.query).
+
+```ts
+export interface IModelQuerySettings {
+    /** Default filter auto-applied to all repository operations. Bypassable via shouldSkipDefaultFilter. */
+    filter?: TFilter;
+    limit?: {
+        /**
+         * Row limit when a query omits `limit`. Must be a positive integer.
+         *
+         * @default DEFAULT_LIMIT
+         */
+        default?: number;
+        /**
+         * Largest `limit` a CALLER may ask for. Must be a positive integer.
+         *
+         * Policy, not capacity - the engine's own ceiling sits far above it. The number is chosen so
+         * that reaching it means the caller is doing something unusual, and raising it is how a model
+         * says so deliberately.
+         *
+         * @default DEFAULT_MAX_LIMIT
+         */
+        max?: number;
+    };
 }
 ```
 
