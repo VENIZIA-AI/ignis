@@ -164,9 +164,7 @@ export class EventBus<TPayloadMap extends object> extends BaseHelper {
         }
 
         return {
-          invokeHandler: ({ event }) => {
-            return fn({ event });
-          },
+          invokeHandler: fn,
           description: `function:${fn.name || 'anonymous'}`,
         };
       }
