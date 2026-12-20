@@ -177,79 +177,79 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `ICasbinPolicySource`
 
-*interface* - [Declaration](/references/api/venizia-ignis--part-2#icasbinpolicysource)
+*interface* - [Declaration](/references/api/venizia-ignis--part-3#icasbinpolicysource)
 
 ## `IClaimsConfigSource`
 
-*interface* - [Declaration](/references/api/venizia-ignis--part-2#iclaimsconfigsource)
+*interface* - [Declaration](/references/api/venizia-ignis--part-3#iclaimsconfigsource)
 
 ## `IConnectAdapterResult`
 
-*interface* - [Declaration](/references/api/venizia-ignis--part-2#iconnectadapterresult)
+*interface* - [Declaration](/references/api/venizia-ignis--part-3#iconnectadapterresult)
 
 ## `IConnectNodeModule`
 
-*interface* - [Declaration](/references/api/venizia-ignis--part-2#iconnectnodemodule)
+*interface* - [Declaration](/references/api/venizia-ignis--part-3#iconnectnodemodule)
 
 ## `IGetProviderParams`
 
-*interface* - [Declaration](/references/api/venizia-ignis--part-2#igetproviderparams)
+*interface* - [Declaration](/references/api/venizia-ignis--part-3#igetproviderparams)
 
 ## `IGRPCBindRouteOptions`
 
-*interface* - [Declaration](/references/api/venizia-ignis--part-2#igrpcbindrouteoptions)
+*interface* - [Declaration](/references/api/venizia-ignis--part-3#igrpcbindrouteoptions)
 
 ## `IGRPCController`
 
-*interface* - [Declaration](/references/api/venizia-ignis--part-2#igrpccontroller)
+*interface* - [Declaration](/references/api/venizia-ignis--part-3#igrpccontroller)
 
 ## `IGRPCControllerOptions`
 
-*interface* - [Declaration](/references/api/venizia-ignis--part-2#igrpccontrolleroptions)
+*interface* - [Declaration](/references/api/venizia-ignis--part-3#igrpccontrolleroptions)
 
 ## `IGRPCDefineRouteOptions`
 
-*interface* - [Declaration](/references/api/venizia-ignis--part-2#igrpcdefinerouteoptions)
+*interface* - [Declaration](/references/api/venizia-ignis--part-3#igrpcdefinerouteoptions)
 
 ## `IGRPCListenerOptions`
 
-*interface* - [Declaration](/references/api/venizia-ignis--part-2#igrpclisteneroptions)
+*interface* - [Declaration](/references/api/venizia-ignis--part-3#igrpclisteneroptions)
 
 ## `IGRPCNativeAdapterOptions`
 
-*interface* - [Declaration](/references/api/venizia-ignis--part-2#igrpcnativeadapteroptions)
+*interface* - [Declaration](/references/api/venizia-ignis--part-3#igrpcnativeadapteroptions)
 
 ## `IGRPCNativeAnswer`
 
-*interface* - [Declaration](/references/api/venizia-ignis--part-2#igrpcnativeanswer)
+*interface* - [Declaration](/references/api/venizia-ignis--part-3#igrpcnativeanswer)
 
 ## `IGRPCNativeCall`
 
-*interface* - [Declaration](/references/api/venizia-ignis--part-2#igrpcnativecall)
+*interface* - [Declaration](/references/api/venizia-ignis--part-3#igrpcnativecall)
 
 ## `IHealthCheckOptions`
 
-*interface* - [Declaration](/references/api/venizia-ignis--part-2#ihealthcheckoptions)
+*interface* - [Declaration](/references/api/venizia-ignis--part-3#ihealthcheckoptions)
 
 ## `IResolvedClaimsConfig`
 
-*interface* - [Declaration](/references/api/venizia-ignis--part-2#iresolvedclaimsconfig)
+*interface* - [Declaration](/references/api/venizia-ignis--part-3#iresolvedclaimsconfig)
 
 ## `IRPCRegistration`
 
-*interface* - [Declaration](/references/api/venizia-ignis--part-2#irpcregistration)
+*interface* - [Declaration](/references/api/venizia-ignis--part-3#irpcregistration)
 
 ## `IRuntimeSnapshot`
 
-*interface* - [Declaration](/references/api/venizia-ignis--part-2#iruntimesnapshot)
+*interface* - [Declaration](/references/api/venizia-ignis--part-3#iruntimesnapshot)
 
 ## `IScopedCasbinEntities`
 
-*interface* - [Declaration](/references/api/venizia-ignis--part-2#iscopedcasbinentities)
+*interface* - [Declaration](/references/api/venizia-ignis--part-3#iscopedcasbinentities)
 
 ## `IScopedCasbinTable`
 
-*interface* - [Declaration](/references/api/venizia-ignis--part-2#iscopedcasbintable)
+*interface* - [Declaration](/references/api/venizia-ignis--part-3#iscopedcasbintable)
 
 ## `IServerApplication`
 
@@ -357,43 +357,43 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `ServerApplication`
 
-*class* - [Declaration](/references/api/venizia-ignis--part-3#serverapplication)
+*class* - [Declaration](/references/api/venizia-ignis--part-4#serverapplication)
 
 ## `ServerBootSteps`
 
-*class* - [Declaration](/references/api/venizia-ignis--part-3#serverbootsteps)
+*class* - [Declaration](/references/api/venizia-ignis--part-4#serverbootsteps)
 
 ## `ServerInfoBindingKeys`
 
-*class* - [Declaration](/references/api/venizia-ignis--part-3#serverinfobindingkeys)
+*class* - [Declaration](/references/api/venizia-ignis--part-4#serverinfobindingkeys)
 
 ## `ServerInfoCacheControls`
 
-*class* - [Declaration](/references/api/venizia-ignis--part-3#serverinfocachecontrols)
+*class* - [Declaration](/references/api/venizia-ignis--part-4#serverinfocachecontrols)
 
 ## `ServerInfoComponent`
 
-*class* - [Declaration](/references/api/venizia-ignis--part-3#serverinfocomponent)
+*class* - [Declaration](/references/api/venizia-ignis--part-4#serverinfocomponent)
 
 ## `ServerInfoController`
 
-*class* - [Declaration](/references/api/venizia-ignis--part-3#serverinfocontroller)
+*class* - [Declaration](/references/api/venizia-ignis--part-4#serverinfocontroller)
 
 ## `ServerInfoReporter`
 
-*class* - [Declaration](/references/api/venizia-ignis--part-3#serverinforeporter)
+*class* - [Declaration](/references/api/venizia-ignis--part-4#serverinforeporter)
 
 ## `ServerInfoRESTPaths`
 
-*class* - [Declaration](/references/api/venizia-ignis--part-3#serverinforestpaths)
+*class* - [Declaration](/references/api/venizia-ignis--part-4#serverinforestpaths)
 
 ## `ServerLoggerStartup`
 
-*class* - [Declaration](/references/api/venizia-ignis--part-3#serverloggerstartup)
+*class* - [Declaration](/references/api/venizia-ignis--part-4#serverloggerstartup)
 
 ## `ServiceAssertionSignerService`
 
-*class* - [Declaration](/references/api/venizia-ignis--part-3#serviceassertionsignerservice)
+*class* - [Declaration](/references/api/venizia-ignis--part-4#serviceassertionsignerservice)
 
 ## `ServiceAssertionVerifierService`
 
