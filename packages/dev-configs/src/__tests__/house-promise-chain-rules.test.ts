@@ -696,6 +696,49 @@ describe('@venizia/prefer-promise-all', () => {
     ).toEqual([0, 0, 0, 1]);
   });
 
+  test('leaves two calls alone that hand one transaction over in any shape', () => {
+    const pair = (first: string, second: string) => {
+      return `async function f(tx, transaction, isLocked, lock, allocation, order, data) { const a = await ${first}; const b = await ${second}; return [a, b]; }`;
+    };
+
+    expect(
+      counts([
+        pair('make({ id: 1 }, transaction)', 'make({ id: 2 }, transaction)'),
+        pair(
+          'repo.find({ options: isLocked ? { transaction, lock } : { transaction } })',
+          'repo.find({ options: { transaction } })',
+        ),
+        pair(
+          '(allocation ? this.start({ order, allocation, transaction }) : [])',
+          '(data.auto ? this.create({ id: order.id, transaction }) : undefined)',
+        ),
+        pair('repo.find({ ...{ transaction } })', 'repo.find({ ...tx })'),
+        pair('repo.find({ ...tx })', 'repo.find({ where: x, ...{ transaction } })'),
+        pair('repo.find({ options: { ...tx } })', 'repo.find({ options: { transaction } })'),
+        pair('tx.select(x)', 'repo.find({ options: { tx } })'),
+        pair('repo.find({ transaction: this.tx })', 'repo.find({ transaction: opts.transaction })'),
+      ]),
+    ).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+  });
+
+  test('still reports two calls that do not both go through a transaction', () => {
+    const pair = (first: string, second: string) => {
+      return `async function f(tx, options, order) { const a = await ${first}; const b = await ${second}; return [a, b]; }`;
+    };
+
+    expect(
+      counts([
+        pair('repo.find({ id: 1 })', 'other.find({ id: 2 })'),
+        pair('repo.find({ options: { tx } })', 'other.find({ id: 2 })'),
+        pair('repo.find({ id: 1 })', 'make({ id: 2 }, tx)'),
+        pair('repo.find({ options })', 'other.find({ options })'),
+        pair('this.transactionService.find()', 'this.transactionService.count()'),
+        pair('repo.find({ id: order.transactionId })', 'other.find({ id: order.transactionId })'),
+        pair('repo.find({ run: () => tx.run() })', 'other.find({ run: () => tx.run() })'),
+      ]),
+    ).toEqual([1, 1, 1, 1, 1, 1, 1]);
+  });
+
   test('has no fixer: the order of two calls with effects is not ours to change', () => {
     const code = 'async function f() { const a = await g(); const b = await h(); return [a, b]; }';
     const [result] = alone({ codes: [code], name: NAME, fix: true });

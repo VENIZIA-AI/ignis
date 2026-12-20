@@ -4,15 +4,17 @@ import type { ILintRule, TLintSeverity } from '../lint-types';
 import { AwaitSupport } from './await-support';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 
-/** Names that stand for one transaction or connection, where two calls must not overlap. */
+/** Names that stand for one transaction or connection, where two calls must not overlap. The whole name, so `transactionId` is not one. */
 const SHARED_RECEIVER = /^(tx|trx|transaction|conn|connection)$/i;
 
 /**
  * `@venizia/prefer-promise-all`. Two awaited declarations in a row where the second does not use what the first
  * declares start together: `const [a, b] = await Promise.all([f(), g()])`. It reports and never fixes: it cannot see
  * whether the second call depends on an effect of the first, only on its result. A `using` declaration is skipped
- * (the order of acquire and dispose matters), and so are two calls on one transaction or connection (an identifier
- * such as `tx`, `trx`, `transaction`, `conn` or `connection`, also as `this.tx`): they run one after the other.
+ * (the order of acquire and dispose matters), and so are two calls that both hand over or go through one transaction or
+ * connection (a name such as `tx`, `trx`, `transaction`, `conn` or `connection`: a receiver, an option, a spread, a
+ * positional argument, a branch of a conditional): they run one after the other. Cost: two calls that both take a business
+ * object named `transaction` are not suggested either.
  */
 export class PreferPromiseAllRule {
   static readonly NAME = `${HOUSE_PLUGIN_NAMESPACE}/prefer-promise-all`;
@@ -46,7 +48,7 @@ export class PreferPromiseAllRule {
             PreferPromiseAllRule.isAwaitedDeclaration({ node: second }) &&
             AwaitSupport.isNode(first) &&
             AwaitSupport.isNode(second) &&
-            !PreferPromiseAllRule.isShared({ first, second }) &&
+            !PreferPromiseAllRule.isShared({ sourceCode, first, second }) &&
             !PreferPromiseAllRule.isUsedIn({ sourceCode, declaration: first, statement: second })
           ) {
             context.report({ node: second, messageId: 'together' });
@@ -59,92 +61,61 @@ export class PreferPromiseAllRule {
   });
 
   /**
-   * What the awaited call chain of a declaration goes through: the name it starts on (`tx` in
-   * `tx.insert(u).values(x)`, `trx` in `this.trx.run(x)`, the member read off `this`) and whether any call of the
-   * chain is handed a `transaction` property in an options object.
+   * Whether the awaited expression of a declaration hands over or goes through a name of `SHARED_RECEIVER`: `tx` in
+   * `tx.insert(u)`, `{ transaction }`, `...tx`, `this.tx`, a positional argument, or either branch of a conditional. One walk
+   * over the expression; a nested function is not entered, because it may run later or never.
    */
-  private static chainOf(opts: { declaration: Rule.Node }): {
-    root?: string;
-    isTransactional: boolean;
-  } {
-    const declarators = AstNode.readField({ node: opts.declaration, key: 'declarations' });
-    const awaited = AstNode.readField({
-      node: Array.isArray(declarators) ? declarators[0] : undefined,
-      key: 'init',
-    });
-    let current: unknown = AstNode.readField({ node: awaited, key: 'argument' });
-    let holder: unknown;
-    let root: unknown;
-    let isTransactional = false;
+  private static touchesShared(opts: {
+    sourceCode: Rule.RuleContext['sourceCode'];
+    node: unknown;
+  }): boolean {
+    const { sourceCode, node } = opts;
+    const type = AstNode.getType({ node });
 
-    while (current && root === undefined) {
-      const type = AstNode.getType({ node: current });
-
-      if (type === AstNodeTypes.CALL_EXPRESSION) {
-        isTransactional =
-          isTransactional ||
-          PreferPromiseAllRule.hasTransactionProperty({
-            nodes: AstNode.readField({ node: current, key: 'arguments' }),
-          });
-      }
-
-      holder =
-        type === AstNodeTypes.MEMBER_EXPRESSION
-          ? AstNode.readField({ node: current, key: 'property' })
-          : holder;
-      root =
-        type === AstNodeTypes.IDENTIFIER
-          ? AstNode.readField({ node: current, key: 'name' })
-          : undefined;
-      root =
-        type === AstNodeTypes.THIS_EXPRESSION
-          ? AstNode.readField({ node: holder, key: 'name' })
-          : root;
-      current = AstNode.readField({
-        node: current,
-        key: type === AstNodeTypes.MEMBER_EXPRESSION ? 'object' : 'callee',
-      });
+    if (type === undefined || PreferPromiseAllRule.FUNCTIONS.has(type)) {
+      return false;
     }
 
-    return { root: typeof root === 'string' ? root : undefined, isTransactional };
-  }
+    if (type === AstNodeTypes.IDENTIFIER) {
+      const name = AstNode.readField({ node, key: 'name' });
 
-  /** Whether an object literal among `nodes` has a `transaction` (or `tx`, `trx`) key, also in a nested object. */
-  private static hasTransactionProperty(opts: { nodes: unknown }): boolean {
-    const nodes = Array.isArray(opts.nodes) ? opts.nodes : [];
+      return typeof name === 'string' && SHARED_RECEIVER.test(name);
+    }
 
-    return nodes.some((node: unknown) => {
-      const properties = AstNode.readField({ node, key: 'properties' });
+    return (sourceCode.visitorKeys[type] ?? []).some((key) => {
+      const child = AstNode.readField({ node, key });
 
-      return (
-        AstNode.getType({ node }) === AstNodeTypes.OBJECT_EXPRESSION &&
-        Array.isArray(properties) &&
-        properties.some((property: unknown) => {
-          const key = AstNode.readField({
-            node: AstNode.readField({ node: property, key: 'key' }),
-            key: 'name',
-          });
-
-          return (
-            (typeof key === 'string' && SHARED_RECEIVER.test(key)) ||
-            PreferPromiseAllRule.hasTransactionProperty({
-              nodes: [AstNode.readField({ node: property, key: 'value' })],
-            })
-          );
-        })
-      );
+      return (Array.isArray(child) ? child : [child]).some((entry: unknown) => {
+        return PreferPromiseAllRule.touchesShared({ sourceCode, node: entry });
+      });
     });
   }
 
-  /** Two declarations whose calls go through the same transaction or connection, or both hand one in. */
-  private static isShared(opts: { first: Rule.Node; second: Rule.Node }): boolean {
-    const first = PreferPromiseAllRule.chainOf({ declaration: opts.first });
-    const second = PreferPromiseAllRule.chainOf({ declaration: opts.second });
+  private static readonly FUNCTIONS = new Set<string>([
+    AstNodeTypes.FUNCTION_DECLARATION,
+    AstNodeTypes.FUNCTION_EXPRESSION,
+    AstNodeTypes.ARROW_FUNCTION_EXPRESSION,
+  ]);
 
-    return (
-      (first.isTransactional && second.isTransactional) ||
-      (first.root !== undefined && first.root === second.root && SHARED_RECEIVER.test(first.root))
-    );
+  /** Two declarations whose awaited expressions both hand over or go through one transaction or connection. */
+  private static isShared(opts: {
+    sourceCode: Rule.RuleContext['sourceCode'];
+    first: Rule.Node;
+    second: Rule.Node;
+  }): boolean {
+    const { sourceCode, first, second } = opts;
+
+    return [first, second].every((declaration) => {
+      const declarators = AstNode.readField({ node: declaration, key: 'declarations' });
+
+      return PreferPromiseAllRule.touchesShared({
+        sourceCode,
+        node: AstNode.readField({
+          node: Array.isArray(declarators) ? declarators[0] : undefined,
+          key: 'init',
+        }),
+      });
+    });
   }
 
   /** `const x = await ...` with one declarator, not a `using` one. */
