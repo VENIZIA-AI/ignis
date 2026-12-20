@@ -13,6 +13,9 @@ import { FrameworkExports } from './framework-exports';
 /** The objects a global event listener is added to. */
 const GLOBAL_TARGETS: ReadonlyArray<string> = ['window', 'document', 'self', 'globalThis'];
 
+/** The rows whose selector matches a call by name: only the global of that name is reported, not a local binding. */
+const GLOBAL_ONLY_ROWS: ReadonlySet<string> = new Set(['raw-fetch', 'abort-signal-any']);
+
 /** The names that stand for the global object. */
 const GLOBAL_OBJECTS: ReadonlyArray<string> = ['window', 'globalThis', 'self'];
 
@@ -275,7 +278,7 @@ export class PreferFrameworkAPIRule {
     const { context, rows } = opts;
     const listeners: Array<[string, (node: Rule.Node) => void]> = [];
 
-    for (const { match, message } of rows) {
+    for (const { id, match, message } of rows) {
       const report = (node: Rule.Node) => {
         context.report({ node, message });
       };
@@ -332,7 +335,20 @@ export class PreferFrameworkAPIRule {
         }
 
         case 'selector': {
-          listeners.push([match.selector, report]);
+          listeners.push([
+            match.selector,
+            (node) => {
+              // `fetch` and `AbortSignal` are the globals: a binding of the file's own with the name is not.
+              const callee = AstNode.readField({ node, key: 'callee' });
+              const path = GLOBAL_ONLY_ROWS.has(id)
+                ? PreferFrameworkAPIRule.pathOf({ node: callee })
+                : undefined;
+
+              if (path === undefined || PreferFrameworkAPIRule.isGlobal({ context, node, path })) {
+                report(node);
+              }
+            },
+          ]);
           break;
         }
 
