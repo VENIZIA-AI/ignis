@@ -63,6 +63,11 @@ const CASES: Array<[string, string, string]> = [
     'export const a = () => { return f(/* why */ 1); };',
   ],
   [
+    'a line comment after the opening parenthesis, copied with the value on the next line',
+    'export const a = () => ( // note\n  1\n);',
+    'export const a = () => { return ( // note\n  1\n); };',
+  ],
+  [
     'a block comment between => and the body, which goes before return',
     'export const a = () => /* why */ 1;',
     'export const a = () => { /* why */ return 1; };',
