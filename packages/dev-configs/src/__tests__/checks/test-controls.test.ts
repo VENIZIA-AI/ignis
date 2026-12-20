@@ -43,8 +43,8 @@ describe('test-controls', () => {
     test('unrelated', () => {});
   `;
 
-  test('lists the titles of test, it, describe, test.each and the skip forms', async () => {
-    const result = await TestControlsCheck.listTitles({ source: SOURCE });
+  test('lists the titles of test, it, describe, test.each and the skip forms', () => {
+    const result = TestControlsCheck.listTitles({ source: SOURCE });
     expect(result).toEqual([
       'gate X',
       'positive control: a bad entry is refused',
@@ -54,10 +54,10 @@ describe('test-controls', () => {
     ]);
   });
 
-  test('every registered control found: OK', async () => {
+  test('every registered control found: OK', () => {
     const root = makeFolder({ 'x.test.ts': SOURCE });
 
-    const report = await TestControlsCheck.run({
+    const report = TestControlsCheck.run({
       root,
       controls: [
         { gate: 'x', file: 'x.test.ts', titlePattern: '^positive control', min: 2 },
@@ -68,10 +68,10 @@ describe('test-controls', () => {
     expect(report).toEqual({ checked: 2, problems: [] });
   });
 
-  test('positive control: a pattern that no longer matches, a count that fell and a missing file are problems', async () => {
+  test('positive control: a pattern that no longer matches, a count that fell and a missing file are problems', () => {
     const root = makeFolder({ 'x.test.ts': SOURCE });
 
-    const report = await TestControlsCheck.run({
+    const report = TestControlsCheck.run({
       root,
       controls: [
         { gate: 'renamed', file: 'x.test.ts', titlePattern: 'negative control' },
@@ -89,15 +89,15 @@ describe('test-controls', () => {
     expect(report.problems[2].message).toContain('does not exist');
   });
 
-  test('positive control: a negative fixture entry passes while the file exists and fails when it is gone', async () => {
+  test('positive control: a negative fixture entry passes while the file exists and fails when it is gone', () => {
     const root = makeFolder({ 'fixtures/plain.service.ts': 'export class PlainService {}\n' });
     const entries = [{ gate: 'scanner', file: 'fixtures/plain.service.ts', type: 'file' as const }];
 
-    const result = await TestControlsCheck.run({ root, controls: entries });
+    const result = TestControlsCheck.run({ root, controls: entries });
     expect(result).toEqual({ checked: 1, problems: [] });
 
     rmSync(join(root, 'fixtures/plain.service.ts'));
-    const report = await TestControlsCheck.run({ root, controls: entries });
+    const report = TestControlsCheck.run({ root, controls: entries });
 
     expect(report.problems).toHaveLength(1);
     expect(report.problems[0].message).toContain(
@@ -129,13 +129,13 @@ describe('test-controls', () => {
 });
 
 describe('unknown values in the JSON input', () => {
-  test('test-controls reports an unknown type with the entry it came from', async () => {
+  test('test-controls reports an unknown type with the entry it came from', () => {
     const root = makeFolder({ 'x.test.ts': "test('unrelated', () => {});" });
     const controls: IControlEntry[] = JSON.parse(
       '[{ "gate": "typo", "file": "x.test.ts", "type": "fil" }]',
     );
 
-    const report = await TestControlsCheck.run({ root, controls });
+    const report = TestControlsCheck.run({ root, controls });
 
     expect(report.problems).toHaveLength(1);
     expect(report.problems[0].entry.gate).toBe('typo');
