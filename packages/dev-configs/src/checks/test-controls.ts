@@ -66,7 +66,11 @@ export class TestControlsCheck {
    * A `test.each` title is returned as written (`%s` and all): the registry patterns are regular
    * expressions, so the expansion does not matter. A file that does not parse gives no titles.
    */
-  static listTitles(opts: { source: string; fileName?: string }): string[] {
+  static listTitles(opts: { source: string; fileName?: string }): Promise<string[]> {
+    return Promise.resolve(TestControlsCheck.readTitles(opts));
+  }
+
+  private static readTitles(opts: { source: string; fileName?: string }): string[] {
     const { program } = parseSync(opts.fileName ?? 'file.test.ts', opts.source);
     const titles: string[] = [];
 
@@ -166,7 +170,11 @@ export class TestControlsCheck {
   }
 
   /** Checks every entry of the registry against the test files it names. */
-  static run(opts: { root: string; controls: IControlEntry[] }): IControlsReport {
+  static run(opts: { root: string; controls: IControlEntry[] }): Promise<IControlsReport> {
+    return Promise.resolve(TestControlsCheck.check(opts));
+  }
+
+  private static check(opts: { root: string; controls: IControlEntry[] }): IControlsReport {
     const problems: IControlProblem[] = [];
 
     for (const entry of opts.controls) {
@@ -193,7 +201,7 @@ export class TestControlsCheck {
         continue;
       }
 
-      const titles = TestControlsCheck.listTitles({
+      const titles = TestControlsCheck.readTitles({
         source: readFileSync(path, 'utf8'),
         fileName: entry.file,
       });

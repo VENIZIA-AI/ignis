@@ -162,7 +162,7 @@ export class CheckCommand {
       return USAGE_ERROR_CODE;
     }
 
-    const report = TestControlsCheck.run({ root: opts.root, controls: registry.controls });
+    const report = await TestControlsCheck.run({ root: opts.root, controls: registry.controls });
 
     if (report.problems.length === 0) {
       CLIOutput.log(`test-controls: OK - ${report.checked} registered controls found`);
