@@ -52,7 +52,7 @@ bun add -d @venizia/dev-configs@next typescript
 | `@venizia/dev-configs` | The lint presets, the house rules, the compiler helper and the tsconfig presets |
 | `typescript` | Type checking (`bun check`) and a library's `tsc` build |
 
-`eslint` and `typescript-eslint` are optional: only the `devz codemod` commands that run a lint fixer (`async-style`, `zod-schema-names`) need them, and they print the `bun add -d` line when one is missing.
+`eslint` is an optional peer; `typescript` and `typescript-eslint` are no longer peers of `@venizia/dev-configs`.
 
 ## The `.configs/` layout
 
@@ -87,7 +87,7 @@ my-app/
 |---|---|
 | [Lint and format](./tooling/lint) | `bun lint`, the presets, the house rules and their options, customising, `bun fmt`, the editor, troubleshooting |
 | [The `devz` command](./tooling/devz) | `devz clean`, the `devz check` commands, browser purity, running the tools with `bun run` |
-| [The `devz codemod` commands](./tooling/codemods) | Every codemod, what it needs and what to know before you run it |
+| [The `devz codemod` commands](./tooling/codemods) | The 0.5.1 codemods (removed in 0.5.2; run them on 0.5.1 before upgrading) |
 | [A browser or React frontend](./tooling/frontend) | The browser and React lint tiers |
 | [TypeScript configuration](./tooling/typescript) | The tsconfig presets and the Bun `extends` trap |
 
@@ -105,7 +105,7 @@ See [Add to a list: `create()`](./tooling/lint#add-to-a-list-create).
 
 ### The `devz codemod` commands
 
-See [The `devz codemod` commands](./tooling/codemods).
+These commands ship in `@venizia/dev-configs` 0.5.1 only (0.5.2 has none). See [The `devz codemod` commands](./tooling/codemods).
 
 ### Checking browser purity
 

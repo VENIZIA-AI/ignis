@@ -570,6 +570,8 @@ With no list, every restricted call is reported.
 
 ## Codemods
 
+These commands ship in `@venizia/dev-configs` 0.5.1 only (0.5.2 has no codemods); run them on 0.5.1 before upgrading to 0.5.2.
+
 ```bash
 # both are dry runs until you add --write
 devz codemod execution-class src

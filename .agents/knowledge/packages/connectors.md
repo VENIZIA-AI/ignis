@@ -223,7 +223,7 @@ neutral search symbols through `/search` there.
 `packages/core-server/src/connectors/` holds one alias barrel, the root of `@venizia/ignis`. The per-sub-path
 barrels (`@venizia/ignis/postgres`, `/sqlite`, `/search`, `/typesense`, ...) are removed: an app imports a
 sub-path from `@venizia/ignis-connectors/<sub-path>` and lists `@venizia/ignis-connectors` as a direct
-dependency. `devz codemod connector-imports` rewrites the specifiers.
+dependency.
 
 The root alias is the one that is not mechanical. `packages/core-server/src/connectors/index.ts` re-exports
 `@venizia/ignis-connectors/postgres`, not the connectors root:

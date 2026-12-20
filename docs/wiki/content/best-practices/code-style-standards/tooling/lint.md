@@ -32,7 +32,7 @@ The import resolves like any other package import, so a hoisted monorepo (one `n
 
 ## The rules of the base preset
 
-The base preset is the ported ESLint and typescript-eslint rules; the type-aware rules (`no-floating-promises`, `await-thenable`, `return-await`, `prefer-nullish-coalescing`, which allows `||` on a string), which run with nothing extra installed and no flag; and these, all errors: `curly: all`, `unicorn/switch-case-braces`, `func-style` (expressions, so a function that needs overloads is a static method of a class), `no-console`, `default-case`, `max-depth` 3, `arrow-body-style` always, `typescript/consistent-type-imports` (a type is imported with `import type`, which Bun needs when it runs a decorated class) and the naming convention. `typescript/no-explicit-any` is off.
+The base preset is the ported ESLint and typescript-eslint rules; the type-aware rules (`no-floating-promises`, `await-thenable`, `return-await`, `prefer-nullish-coalescing`, which allows `||` on a string), which run with nothing extra installed and no flag; and these, all errors: `curly: all`, `unicorn/switch-case-braces`, `func-style` (expressions, so a function that needs overloads is a static method of a class), `no-console`, `default-case`, `max-depth` 3, `@venizia/arrow-body-style`, `typescript/consistent-type-imports` (a type is imported with `import type`, which Bun needs when it runs a decorated class) and the naming convention. `typescript/no-explicit-any` is off.
 
 | Rule | What it reports | Fix | Off in tests |
 |---|---|---|---|
@@ -62,7 +62,7 @@ The base preset is the ported ESLint and typescript-eslint rules; the type-aware
 | `@venizia/zod-schema-convention` | A zod schema or inferred type named against the convention, `.strict()` instead of `z.strictObject`, `.passthrough()` | partly | |
 | `typescript/consistent-type-assertions` | An `as X` cast (`as const` and `satisfies` pass) | | yes |
 
-The rules above are `error`; three warn (see [Warnings fail the `lint` script](#warnings-fail-the-lint-script)). Two more exist and are off until you turn them on: `@venizia/restrict-execution-call-sites` and `@venizia/no-parent-import` (an import that climbs out of its folder is written `#src/...`; the fix needs a `package.json` that maps `#src/*`).
+The rules above are `error`; two warn (see [Warnings fail the `lint` script](#warnings-fail-the-lint-script)). Two more exist and are off until you turn them on: `@venizia/restrict-execution-call-sites` and `@venizia/no-parent-import` (an import that climbs out of its folder is written `#src/...`; the fix needs a `package.json` that maps `#src/*`).
 
 The naming convention (`typescript/naming-convention`) asks that a type alias starts with `T` or ends with `Type` and an interface starts with `I`. `ValueOptional`, `ValueOptionalExcept`, `PGliteCRUDRepository` and the interfaces `declare module` adds to (`ContextRenderer`, `ContextVariableMap`, `ImportMeta`, `ImportMetaEnv`, `Matchers`, `ProcessEnv`, `Register`, `Window`) keep their names.
 
@@ -113,14 +113,14 @@ Test files (`**/__tests__/**`, `**/*.test.{ts,tsx,mts,cts}`, `**/*.spec.{ts,tsx,
 
 ### Warnings fail the `lint` script
 
-Three rules warn in every preset: `no-useless-escape`, `@venizia/const-class-values` and `typescript/consistent-type-assertions` (an explicit `as` cast). The `lint` script passes `--max-warnings=0`, so a warning fails it; `lint:fix` does not.
+Two rules warn in every preset: `no-useless-escape` and `@venizia/const-class-values`. `typescript/consistent-type-assertions` (an explicit `as` cast) is an `error`. The `lint` script passes `--max-warnings=0`, so warnings fail it too; `lint:fix` does not.
 
 A level you set in `[lint.rules]` replaces the preset's whole entry, so repeat the options, and add a test override when tests stay exempt:
 
 ```toml
 # .configs/linters/lint.toml
 [lint.rules]
-"typescript/consistent-type-assertions" = ["error", { assertionStyle = "never" }]
+"typescript/consistent-type-assertions" = ["warn", { assertionStyle = "never" }]
 
 [[lint.overrides]]
 files = ["**/__tests__/**", "**/*.test.{ts,tsx,mts,cts}", "**/*.spec.{ts,tsx,mts,cts}"]

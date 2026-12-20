@@ -80,7 +80,7 @@ export default defineConfig({
 Run `vite build`. Point `lib.entry` at `src/main.ts` for the main-thread entry. Neither entry produces a `node:` import.
 
 > [!NOTE] Install `BFFFetchBridge` before the application boots
-> `BFFFetchBridge.install({ transport, basePath })` answers the page's global `fetch` for requests under its `basePath` and returns the uninstall function. A request sent before it is installed leaves the page and 404s against whatever serves it. The old function `installBFFFetch` is gone; `bun run devz codemod namespace-functions` moves its callers.
+> `BFFFetchBridge.install({ transport, basePath })` answers the page's global `fetch` for requests under its `basePath` and returns the uninstall function. A request sent before it is installed leaves the page and 404s against whatever serves it. The old function `installBFFFetch` is gone.
 
 ## Configuration
 

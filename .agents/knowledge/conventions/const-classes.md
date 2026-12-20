@@ -37,7 +37,7 @@ z.enum(ArtifactTypes.values());        // a non-empty tuple of the literal union
 - `isValid(value: unknown)` is `typeof value === 'string'` plus a membership check, as a type guard.
 - A class stays hand-written (own `SCHEME_SET`, own `isValid`) when it is not a plain list of strings: other string
   statics that are not values (`SOURCE_GLOB`), derived or grouped sets (`RELATIONAL_SCHEME_SET`), number values,
-  object values, or a set built from other data. `devz codemod const-classes` converts the plain ones.
+  object values, or a set built from other data.
 - `@venizia/ignis-dev-configs` does not depend on helpers, so its own const classes stay hand-written.
 
 ## Why

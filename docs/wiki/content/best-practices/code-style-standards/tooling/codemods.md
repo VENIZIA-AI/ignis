@@ -1,5 +1,7 @@
 # The `devz codemod` commands
 
+These commands are in `@venizia/dev-configs` 0.5.1 only; 0.5.2 has no codemods, so run them on 0.5.1 before upgrading to 0.5.2.
+
 A codemod rewrites your code for a rule or a release. Run it as `bun run devz codemod <name>` (see [Run the tools with `bun run`](./devz#run-the-tools-with-bun-run)); `bun run devz codemod --list` prints every name, one per line.
 
 ```bash

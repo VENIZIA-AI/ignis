@@ -6,7 +6,7 @@
 |---|---|
 | `devz clean` | Removes `dist`, `node_modules/.cache` and the `*.tsbuildinfo` files in the project root |
 | `devz check <name>` | Runs one of the checks listed under [The `devz check` commands](#the-devz-check-commands) |
-| `devz codemod <name>` | Runs one of the codemods listed under [The `devz codemod` commands](./codemods) |
+| `devz codemod <name>` | Removed in 0.5.2 (exits 1); run on `@venizia/dev-configs` 0.5.1 before upgrading ([The `devz codemod` commands](./codemods)) |
 
 `devz clean` takes no argument: `--help` prints the usage, and any other argument exits 2 and deletes nothing.
 
