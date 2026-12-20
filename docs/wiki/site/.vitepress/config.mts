@@ -77,7 +77,10 @@ const coreApiSidebar: DefaultTheme.SidebarItem[] = [
         text: 'Controllers',
         collapsed: true,
         items: [
-          { text: 'REST', link: '/references/base/controllers' },
+          { text: 'REST Overview', link: '/references/base/controllers' },
+          { text: 'Route Definitions & Responses', link: '/references/base/controllers/route-definitions' },
+          { text: 'CRUD Controller Factory', link: '/references/base/controllers/crud-controller-factory' },
+          { text: 'Controller Types', link: '/references/base/controllers/key-types' },
           { text: 'gRPC', link: '/references/base/grpc-controllers' },
         ],
       },

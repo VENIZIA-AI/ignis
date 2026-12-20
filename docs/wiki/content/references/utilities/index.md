@@ -1,81 +1,86 @@
+---
+title: Utilities
+description: Overview of static utility classes in @venizia/ignis and @venizia/ignis-helpers
+difficulty: beginner
+---
+
 # Utilities
 
-Static-method classes providing common, reusable logic for the IGNIS framework. All utilities are stateless and easy to use, and every method takes one options object.
-
-The helpers utilities used to be bare functions (`int`, `sleep`, `executePromiseWithLimit`, ...). Those names are removed; `bun run devz codemod namespace-functions` moves your calls to the class form.
+Static-method classes that provide reusable logic for IGNIS applications. Utilities are stateless, and methods take a single options object unless noted otherwise (for example, type guards take the value directly).
 
 ## Quick Reference
 
-| Utility | Package | Purpose | Key Functions |
-|---------|---------|---------|---------------|
-| **Duration** | `ignis-helpers` | Duration units and conversion | `DurationUnits`, `DurationMultipliers.toMilliseconds()`, `.parseToMilliseconds()` |
-| **Echo** | `ignis-helpers` | A caller's value made safe for a log line | `Echo.safe()`, `.text()` |
-| **JSX** | `ignis` | HTML/JSX responses | `OpenAPIResponse.htmlContent()`, `OpenAPIResponse.html()` |
-| **Modular** | `ignis-helpers` | Optional peer loading | `Modular.load()`, `.loadSync()` |
-| **Parser** | `ignis-helpers` | Reading and rewriting untyped values | `Parser.toInteger()`, `.toFloat()`, `.toBoolean()`, `.toCamelCase()` |
-| **Timing** | `ignis-helpers` | Execution timing | `Timing.measure()`, `.seconds()` |
-| **Promise** | `ignis-helpers` | Promise helpers | `Execution.withLimit()`, `.withTimeout()`, `Execution.isPromiseLike()`, `Parser.toError()` |
-| **Request** | `ignis-helpers` | HTTP utilities | `Multipart.read()`, `.sanitizeFilename()`, `.contentDisposition()` |
-| **Retry** | `ignis-helpers` | Backoff-driven retries | `Retry` |
-| **Schema** | `ignis` | Zod schema helpers | `OpenAPIResponse.jsonContent()`, `.jsonResponse()`; `OpenAPISchema.requiredString()`, `.idParams()` |
-| **Statuses** | `ignis` | Status code constants | `Statuses`, `CommonStatuses`, `UserStatuses`, `RoleStatuses` |
-| **Timing** | `ignis-helpers` | Pause and measure | `Execution.sleep()`, `.withTimeout()`, `Timing.seconds()` |
+| Utility | Package | Purpose | Key Members |
+| --- | --- | --- | --- |
+| **Duration** | `@venizia/ignis-helpers` | Duration units and conversion | `DurationUnits`, `DurationMultipliers.toMilliseconds()`, `.requireMilliseconds()`, `.requireSeconds()` |
+| **Echo** | `@venizia/ignis-helpers` | Escaping untrusted values for logs and errors | `Echo.safe()`, `Echo.text()` |
+| **Execution** | `@venizia/ignis-helpers` | Frames, sleep, timeouts, concurrency, fire-and-forget | `Execution.run()`, `.current()`, `.sleep()`, `.withTimeout()`, `.withLimit()`, `.fireAndForget()`, `.isPromiseLike()` |
+| **JSX** | `@venizia/ignis` | HTML/JSX OpenAPI responses and types | `OpenAPIResponse.htmlContent()`, `OpenAPIResponse.html()`, `Child`, `FC`, `PropsWithChildren` |
+| **Modular** | `@venizia/ignis-helpers` | Optional peer loading | `Modular.load()`, `.loadSync()`, `.assertInstalled()`, `.register()`, `.setRoot()`, `.root()` |
+| **Parser** | `@venizia/ignis-helpers` | Reading, guarding, and rewriting untyped values | `Parser.toNumber()`, `.toInteger()`, `.toFloat()`, `.toBoolean()`, `.toCamelCase()`, `.toError()`, `.read()` |
+| **Request** | `@venizia/ignis-helpers` | Multipart form uploads and download headers | `Multipart.read()`, `.sanitizeFilename()`, `.contentDisposition()`, `RequestReader.readForm()` |
+| **Retry** | `@venizia/ignis-helpers` | Backoff-driven retries | `Retry.run()`, `.until()`, `.isTimeout()`, `.delayOf()` |
+| **Schema** | `@venizia/ignis` | Zod and OpenAPI schema builders | `OpenAPIResponse.json()`, `.jsonContent()`, `.errors()`, `OpenAPISchema.requiredString()`, `.idParams()`, `EntityId.from()` |
+| **Statuses** | `@venizia/ignis` | Lifecycle status code constants | `Statuses`, `CommonStatuses`, `MigrationStatuses`, `UserStatuses`, `RoleStatuses`, `UserTypes` |
+| **Timing** | `@venizia/ignis-helpers` | Monotonic clock and task duration logging | `Timing.seconds()`, `Timing.measure()` |
+| **Toggle** | `@venizia/ignis-helpers` | Validating `{ use: boolean }` option switches | `Toggle.isUsed()`, `Toggle.pick()` |
 
-Calendar dates - parsing, formatting, adding a month in a time zone - live in [`TemporalHelper`](/extensions/helpers/temporal/).
+Calendar dates (parsing, formatting, adding a month in a time zone) live in [`TemporalHelper`](/extensions/helpers/temporal/). Byte size conversion (`SizeUnits`, `SizeMultipliers`) lives in `@venizia/ignis-helpers/common`.
 
 ## What's in This Section
 
 ### Data Processing
 
-- [**Parser**](./parse.md) - Safe number and boolean reads, type guards, thrown values, and key case conversion
-- [**Schema**](./schema.md) - Helpers for creating Zod schemas for OpenAPI request/response validation
-- [**Statuses**](./statuses.md) - Standardized status code constants for entity lifecycle management
+- [**Parser**](./parse.md) - Safe number and boolean reads, type guards, thrown values, key case conversion, `Echo`, and `Toggle`.
+- [**Schema**](./schema.md) - Zod and OpenAPI builders for JSON responses, path params, string constraints, and branded entity IDs.
+- [**Statuses**](./statuses.md) - Standardized lifecycle status constants and domain subsets.
 
 ### Time & Performance
 
-- [**Timing**](#timing) - `Execution.sleep()` to pause, `Timing.seconds()` to read a high-resolution clock
-- [**Duration**](./duration.md) - A unit vocabulary, written-duration parsing, and conversion between units and milliseconds
-- [**Measure**](./performance.md) - `Timing.measure()` logs how long a task takes
+- [**Timing**](#timing) - `Execution.sleep()` to pause and `Timing.seconds()` to read a monotonic clock.
+- [**Duration**](./duration.md) - A unit vocabulary (`IDuration`) and conversion to milliseconds or seconds.
+- [**Measure**](./performance.md) - `Timing.measure()` logs how long a task takes.
 
 ### Async & HTTP
 
-- [**JSX**](./jsx.md) - HTML and JSX response utilities for server-side rendering and OpenAPI documentation
-- [**Promise**](./promise.md) - Helper functions for working with Promises including concurrency limiting and value transformation
-- [**Request**](./request.md) - HTTP request utilities for parsing multipart form data and creating secure Content-Disposition headers
-- [**Retry**](./retry.md) - Backoff-driven retry helpers on `Retry` - error-triggered (`Retry.run`) and predicate-driven (`Retry.until`)
+- [**JSX**](./jsx.md) - HTML and JSX response utilities for server-side rendering and OpenAPI documentation.
+- [**Execution**](./promise.md) - Frames, sleeping, timeouts, bounded concurrency, fire-and-forget, and `Cancellation.any()`.
+- [**Request**](./request.md) - Multipart form parsing, `RequestReader.readForm()`, and safe `Content-Disposition` headers.
+- [**Retry**](./retry.md) - Backoff-driven retries: error-triggered (`Retry.run`) and predicate-driven (`Retry.until`).
 
 ### Runtime
 
-- [**Modular**](./module.md) - Loading an optional peer dependency with a clear install error
+- [**Modular**](./module.md) - Loading optional peer dependencies safely, including compiled binaries and dual-build peers.
 
 ## Usage Pattern
 
-Utilities are imported from `@venizia/ignis` (schema, JSX, and status helpers) or `@venizia/ignis-helpers` (runtime utilities):
+Import schema, JSX, and status utilities from `@venizia/ignis` (or `@venizia/ignis-kernel`), and runtime utilities from `@venizia/ignis-helpers` (or `@venizia/ignis-helpers/core` for browser-pure utilities):
 
 ```typescript
-import { OpenAPIResponse, OpenAPISchema, Statuses } from '@venizia/ignis';
-import { Execution, Parser, Timing } from '@venizia/ignis-helpers';
+import { z } from '@hono/zod-openapi';
+import { OpenAPIResponse, Statuses } from '@venizia/ignis';
+import { DurationUnits, Execution, Parser } from '@venizia/ignis-helpers';
 
-// Timing
+// Pause execution
 await Execution.sleep({ duration: { value: 1000, unit: DurationUnits.MILLISECOND } });
 
-// Parse
+// Parse untyped values
 const myInt = Parser.toInteger({ input: '1000' }); // 1000
 const myFloat = Parser.toFloat({ input: '1234.567', digits: 2 }); // 1234.57
 const myBool = Parser.toBoolean({ input: 'true' }); // true
 
-// Schema (for OpenAPI JSON routes)
+// OpenAPI JSON response
 const responseSchema = OpenAPIResponse.json({
   description: 'User data',
   schema: z.object({ id: z.string(), name: z.string() }),
 });
 
-// JSX (for HTML routes)
+// OpenAPI HTML response
 const htmlResponseSchema = OpenAPIResponse.html({
   description: 'Dashboard page',
 });
 
-// Statuses
+// Lifecycle statuses
 const order = { status: Statuses.COMPLETED };
 if (Statuses.isCompleted(order.status)) {
   console.log('Order is complete');
@@ -84,24 +89,23 @@ if (Statuses.isCompleted(order.status)) {
 
 ## Timing
 
-Two small methods with no page of their own. Both ship from the root of `@venizia/ignis-helpers`. The old `sleep(ms)` and `hrTime()` functions are removed.
+Two small methods exported from `@venizia/ignis-helpers` (and `@venizia/ignis-helpers/core` for `Timing.seconds()` and `Execution.sleep()`):
 
-| Method | Signature | What it does |
-|---|---|---|
-| `Execution.sleep` | `sleep({ duration: IDuration }): Promise<void>` | Resolves after `duration`, through `setTimeout` |
-| `Timing.seconds` | `seconds(): number` | Seconds from `performance.now()`, to nine decimals - for measuring, not for dates. Starts at zero in each worker thread |
+| Method | Signature | Default | Behavior |
+| --- | --- | --- | --- |
+| `Execution.sleep` | `sleep(opts: { duration: IDuration }): Promise<void>` | required | Resolves after `duration` through `setTimeout`. Throws on invalid, negative, or unsafe durations. |
+| `Timing.seconds` | `seconds(): number` | none | Seconds from `performance.now()` rounded to nine decimals. For measuring only, not dates. Starts at zero in each worker thread. |
 
 ```typescript
-import { Execution, Timing } from '@venizia/ignis-helpers';
+import { DurationUnits, Execution, Timing } from '@venizia/ignis-helpers';
 
 const startedAt = Timing.seconds();
 await Execution.sleep({ duration: { value: 250, unit: DurationUnits.MILLISECOND } });
 const elapsedSeconds = Timing.seconds() - startedAt; // about 0.25
 ```
 
-**Files:**
+## See Also
 
-- [`packages/helpers/src/modules/execution/execution.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/execution/execution.ts) - `Execution.sleep`
-- [`packages/helpers/src/modules/timing/timing.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/timing/timing.ts) - `Timing.seconds`
-
-> **Related:** [Helpers Reference](/extensions/helpers/) | [Core Concepts Guide](../../guides/core-concepts/application/)
+- [Helpers Reference](/extensions/helpers/) - Infrastructure helpers (Logger, Redis, Queue, Storage, Cron, Crypto).
+- [Execution Frames Guide](/guides/core-concepts/execution) - Request, job, and system frames.
+- [Core Concepts](/guides/core-concepts/application/) - Application architecture and lifecycle.
