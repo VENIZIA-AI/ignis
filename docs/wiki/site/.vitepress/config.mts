@@ -79,7 +79,27 @@ const coreApiSidebar: DefaultTheme.SidebarItem[] = [
         collapsed: true,
         items: [
           { text: 'Overview', link: '/references/base/models' },
-          { text: 'Full Reference', link: '/references/base/models-reference' },
+          {
+            text: 'Models Reference',
+            collapsed: true,
+            items: [
+              { text: 'Overview', link: '/references/base/models-reference' },
+              {
+                text: 'Decorators & Entities',
+                link: '/references/base/models-reference/decorators-and-entities',
+              },
+              { text: 'Model Factory', link: '/references/base/models-reference/model-factory' },
+              {
+                text: 'Hidden Properties',
+                link: '/references/base/models-reference/hidden-properties',
+              },
+              { text: 'Enrichers', link: '/references/base/models-reference/enrichers' },
+              {
+                text: 'Types & Utilities',
+                link: '/references/base/models-reference/types-and-utilities',
+              },
+            ],
+          },
         ],
       },
       { text: 'Providers', link: '/references/base/providers' },

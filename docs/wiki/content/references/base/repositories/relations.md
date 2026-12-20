@@ -121,7 +121,7 @@ Includes need SQLite 3.38.0 or newer (built-in JSON functions). A server without
 
 ## Declaring relations on a model
 
-A model built with `ModelFactory.defineEntity` declares its relations keyed by name, each pointing at a **table** (see [Definition patterns](/references/base/models-reference#definition-patterns)):
+A model built with `ModelFactory.defineEntity` declares its relations keyed by name, each pointing at a **table** (see [Definition patterns](/references/base/models-reference/model-factory#definition-patterns)):
 
 ```typescript
 // src/models/user.model.ts
@@ -154,9 +154,9 @@ export class Post extends ModelFactory.defineEntity({
 }) {}
 ```
 
-- **`one(userTable)` needs no `fields`.** `postTable` has exactly one foreign key to `userTable`, so the columns are read off it. The full rules, including two keys to one table, are in [How `one` finds its columns](/references/base/models-reference#how-one-finds-its-columns).
+- **`one(userTable)` needs no `fields`.** `postTable` has exactly one foreign key to `userTable`, so the columns are read off it. The full rules, including two keys to one table, are in [How `one` finds its columns](/references/base/models-reference/model-factory#how-one-finds-its-columns).
 - **A `many` pairs with the `one` its `relationName` names.** A `one` relation's key is also its drizzle `relationName`, so `posts` pairs with `author`.
-- **An inverse `one` pairs with the `one` back.** `profile: one(profileTable)` on User, where the key is on `profileTable`, needs Profile to declare `user: one(userTable)`. See [Pairing the inverse side](/references/base/models-reference#pairing-the-inverse-side).
+- **An inverse `one` pairs with the `one` back.** `profile: one(profileTable)` on User, where the key is on `profileTable`, needs Profile to declare `user: one(userTable)`. See [Pairing the inverse side](/references/base/models-reference/model-factory#pairing-the-inverse-side).
 - **Every relation is paired once, when the datasource builds its schema.** A relation that cannot pair fails there, naming the entity and the relation, not on the first query that includes it.
 - **The thunk runs on first use, once.** That is what lets the two models live in two files without importing each other.
 
@@ -172,13 +172,15 @@ import type { TRelationConfig } from '@venizia/ignis-connectors/postgres';
 import { pgTable, text } from 'drizzle-orm/pg-core';
 import { Post } from './post.model';
 
+export const userTable = pgTable('User', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  email: text('email').notNull(),
+});
+
 @model()
-export class User extends BaseEntity<typeof User.schema> {
-  static override schema = pgTable('User', {
-    id: text('id').primaryKey(),
-    name: text('name').notNull(),
-    email: text('email').notNull(),
-  });
+export class User extends BaseEntity<typeof userTable> {
+  static override schema = userTable;
 
   static override relations = (): TRelationConfig[] => [
     {
@@ -222,7 +224,7 @@ A model can declare both `ONE` and `MANY` relations in the same resolver:
 
 ```typescript
 @model()
-export class Post extends BaseEntity<typeof Post.schema> {
+export class Post extends BaseEntity<typeof postTable> {
   static override schema = postTable;
 
   static override relations = (): TRelationConfig[] => [
@@ -451,7 +453,7 @@ const post = await postRepository.findOne({
 // post.author will NOT include password; excluded at SQL level
 ```
 
-See [Hidden Properties](/references/base/models-reference#hidden-properties) for the top-level equivalent.
+See [Hidden Properties](/references/base/models-reference/hidden-properties) for the top-level equivalent.
 
 ## Errors
 
