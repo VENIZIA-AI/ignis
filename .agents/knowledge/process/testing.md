@@ -40,10 +40,10 @@ tags: [process, test, bun]
    still on you, because a red pull request check costs a round trip.
 7. A test never writes outside the repository. The root `Makefile` exports `TMPDIR` as the gitignored
    `.agents/local/tmp`, so `os.tmpdir()` and `mkdtemp` land there under every `make` target; remove
-   what the test makes in `afterEach`/`afterAll`. Never write a literal `/tmp/...` path. A bare
-   `bun test` outside `make` is covered too: a `[test] preload` in the root and every package
-   `bunfig.toml` loads `scripts/test-setup/tmpdir.ts`, which sets `TMPDIR` (and `NODE_COMPILE_CACHE`,
-   which Node would otherwise write to the system temp; `make` exports it as `.agents/local/cache/node-compile`).
+   what the test makes in `afterEach`/`afterAll`. Never write a literal `/tmp/...` path. `make`
+   also exports `NODE_COMPILE_CACHE` as `.agents/local/cache/node-compile` (Node would otherwise write it to the
+   system temp). No `bunfig.toml` is tracked: in a package, `bun run test <file>` carries
+   `--preload @venizia/dev-configs/testing/tmpdir-preload`; a bare `bun test <file>` writes to the caller's `TMPDIR`.
    `make tmp-leak-check` runs
    `test-all` and `test-scripts` between a snapshot and a verify (`scripts/checks/tmp-leak/`) and fails
    when the run added anything to the system temp or left anything in `.agents/local/tmp`; only names

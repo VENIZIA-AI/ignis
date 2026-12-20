@@ -49,7 +49,9 @@ describe('package layout', () => {
   });
 
   test('no bunfig.toml is tracked', () => {
-    const listed = Bun.spawnSync(['git', 'ls-files', '*bunfig.toml'], { cwd: ROOT }).stdout.toString();
+    const listed = Bun.spawnSync(['git', 'ls-files', '*bunfig.toml'], {
+      cwd: ROOT,
+    }).stdout.toString();
 
     expect(listed.trim()).toBe('');
   });
