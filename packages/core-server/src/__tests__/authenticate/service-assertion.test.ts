@@ -1,4 +1,9 @@
+import { ServiceAssertionSignerService } from '#src/components/auth/authenticate/services/service/signer.service';
+import { ServiceAssertionVerifierService } from '#src/components/auth/authenticate/services/service/verifier.service';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { DurationUnits } from '@venizia/ignis-helpers/common';
+import { ServiceAssertion } from '@venizia/ignis-kernel';
+import type { IServiceAuthOptions } from '@venizia/ignis-kernel';
 import {
   afterAll,
   afterEach,
@@ -10,11 +15,6 @@ import {
   test,
 } from 'bun:test';
 import { exportPKCS8, exportSPKI, generateKeyPair, SignJWT } from 'jose';
-import { ServiceAssertion } from '@venizia/ignis-kernel';
-import type { IServiceAuthOptions } from '@venizia/ignis-kernel';
-import { ServiceAssertionSignerService } from '#src/components/auth/authenticate/services/service/signer.service';
-import { ServiceAssertionVerifierService } from '#src/components/auth/authenticate/services/service/verifier.service';
-import { Rejection } from '@venizia/dev-configs/testing';
 
 /**
  * Real Ed25519 keys, a real JWK set served over HTTP, and verification through

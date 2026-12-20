@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { ReleaseModes, ReleaseOrder, type TReleaseMode } from '../release-constants';
-import { ReleaseTracks, ReleaseTargets } from '../release-track';
+import { ReleaseTargets, ReleaseTracks } from '../release-track';
 
 /** `main` right after a Sync: three packages are prereleases, the rest are stable. */
 const mainVersions = (overrides: Record<string, string> = {}): Map<string, string> =>

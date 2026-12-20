@@ -1,7 +1,7 @@
 /** buildSignedRequest - canonical query string extension (Task 1) */
 
-import { afterEach, describe, expect, setSystemTime, test } from 'bun:test';
 import { S3Signature } from '#src/modules/storage/bun-s3/s3-signature';
+import { afterEach, describe, expect, setSystemTime, test } from 'bun:test';
 
 const baseRequest = {
   method: 'GET' as const,

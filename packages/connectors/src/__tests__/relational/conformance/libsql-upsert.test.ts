@@ -1,4 +1,8 @@
-import type { TScopeResolution } from './scope-resolution.ts';
+import { type TTableSchemaWithId, UniqueKey } from '#src/relational/core/models/index';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
+import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/index';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
@@ -6,17 +10,13 @@ import {
   datasource,
   model,
   ScopeWriteGuards,
-  type TScopeOperation,
   type TAnyDataSourceSchema,
+  type TScopeOperation,
 } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
-import { UniqueKey, type TTableSchemaWithId } from '#src/relational/core/models/index';
-import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
-import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
-import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
-import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/index';
+import type { TScopeResolution } from './scope-resolution.ts';
 import type { TSameShape } from './table-shape.ts';
 import {
   defineUpsertCases,

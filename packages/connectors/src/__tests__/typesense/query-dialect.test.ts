@@ -1,8 +1,8 @@
-import { describe, expect, test } from 'bun:test';
 import { SearchFilterOutcomes, SearchModes } from '#src/search/core/repositories/common/index';
 import type { ITypesenseSearchQuery } from '#src/search/typesense/repositories/common/index';
 import { TypesenseQueryDialect } from '#src/search/typesense/repositories/dialect/query-dialect';
 import { DurationUnits } from '@venizia/ignis-helpers/common';
+import { describe, expect, test } from 'bun:test';
 
 describe('TypesenseQueryDialect.toWhere - translation table (spec 7.2)', () => {
   const dialect = new TypesenseQueryDialect();

@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { FilterSchema, QuerySchemaFactory, WhereSchema } from '#src/schemas/index';
+import { describe, expect, test } from 'bun:test';
 
 /** A `where` nested `depth` levels deep: depth 1 is a flat condition. */
 const nested = (depth: number, key: 'and' | 'or' = 'and'): Record<string, unknown> => {

@@ -1,14 +1,3 @@
-import type { PGlite } from '@electric-sql/pglite';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
-import {
-  datasource,
-  model,
-  ScopeThrough,
-  type TScopeOperation,
-  type TAnyDataSourceSchema,
-} from '@venizia/ignis-kernel';
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
-import { pgTable, serial, text } from 'drizzle-orm/pg-core';
 import { RelationsFactory } from '#src/relational/core/models/relation-factory';
 import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
 import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
@@ -18,8 +7,19 @@ import {
   one,
   RelationDeclaration,
 } from '#src/relational/postgres/models/index';
-import { PGliteDefaultRepository } from './pglite-repositories.ts';
+import type { PGlite } from '@electric-sql/pglite';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import {
+  datasource,
+  model,
+  ScopeThrough,
+  type TAnyDataSourceSchema,
+  type TScopeOperation,
+} from '@venizia/ignis-kernel';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import { pgTable, serial, text } from 'drizzle-orm/pg-core';
 import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
+import { PGliteDefaultRepository } from './pglite-repositories.ts';
 
 /**
  * A child that points at a parent column which is NOT unique (`code` repeats across merchants): the write check

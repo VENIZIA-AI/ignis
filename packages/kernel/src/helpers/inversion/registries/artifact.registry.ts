@@ -1,8 +1,8 @@
 import 'reflect-metadata';
 
 import { ArtifactNamespaces } from '#src/common/bindings';
-import { MetadataKeys } from '../common/keys.ts';
 import { ArtifactTypes } from '../common/constants.ts';
+import { MetadataKeys } from '../common/keys.ts';
 import type { IArtifactMetadata, IProvideMetadata } from '../common/types/index.ts';
 
 /**

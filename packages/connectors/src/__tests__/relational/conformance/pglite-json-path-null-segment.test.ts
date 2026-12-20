@@ -1,10 +1,10 @@
-import type { TWhere } from '@venizia/ignis-kernel';
 import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
 import type { PGlite } from '@electric-sql/pglite';
+import type { TWhere } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
-import { drizzle } from 'drizzle-orm/pglite';
 import { jsonb, pgTable, serial } from 'drizzle-orm/pg-core';
+import { drizzle } from 'drizzle-orm/pglite';
 import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /**

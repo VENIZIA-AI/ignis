@@ -1,7 +1,7 @@
+import { afterAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { afterAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { GitFixture } from './git-fixture';
 
 /**

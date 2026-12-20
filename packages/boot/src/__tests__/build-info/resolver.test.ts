@@ -1,8 +1,8 @@
 import { BuildInfoEnvironmentKeys, BuildInfoResolver } from '#src/build-info/index';
+import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 
 /** Every key the resolver reads, so a key added later is cleaned up here without a second list. */
 const ENV_KEYS = [

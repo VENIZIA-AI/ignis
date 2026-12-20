@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { Glob } from 'bun';
+import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { ClassRenameTable } from '../cli/codemod/class-renames';
 

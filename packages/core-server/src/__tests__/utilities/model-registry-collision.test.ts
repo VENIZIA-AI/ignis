@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, test } from 'bun:test';
 import { AbstractEntity, type IDataSource, MetadataRegistry } from '@venizia/ignis-kernel';
+import { beforeEach, describe, expect, test } from 'bun:test';
 
 /** Only its class is registered (never built), so it carries just enough to satisfy `IDataSource`. */
 class CollisionTestDataSource implements IDataSource {

@@ -1,7 +1,7 @@
+import { PostgresFilterBuilder } from '#src/relational/postgres/query/filter';
+import type { TWhere } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 import { jsonb, PgDialect, pgTable, serial } from 'drizzle-orm/pg-core';
-import type { TWhere } from '@venizia/ignis-kernel';
-import { PostgresFilterBuilder } from '#src/relational/postgres/query/filter';
 
 /**
  * A JSON `#>>` extraction is TEXT: numeric comparison needs a numeric cast or Postgres raises

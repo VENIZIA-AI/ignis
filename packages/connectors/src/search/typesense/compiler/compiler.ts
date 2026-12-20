@@ -1,7 +1,3 @@
-import { getError } from '@venizia/ignis-helpers/core';
-// Type-only import - keeps the compiled runtime free of a hard `typesense` dependency.
-import type { CollectionCreateSchema } from 'typesense/lib/Typesense/Collections';
-
 import type {
   ISearchCollectionDefinition,
   ISearchEmbedConfig,
@@ -9,6 +5,9 @@ import type {
   TSearchFieldType,
 } from '#src/search/core/models/index';
 import { SearchFieldTypes, VectorDistances } from '#src/search/core/models/index';
+import { getError } from '@venizia/ignis-helpers/core';
+// Type-only import - keeps the compiled runtime free of a hard `typesense` dependency.
+import type { CollectionCreateSchema } from 'typesense/lib/Typesense/Collections';
 
 /** Wire-shaped Typesense field entry, derived from the SDK's own schema type. */
 type TTypesenseField = CollectionCreateSchema['fields'][number];

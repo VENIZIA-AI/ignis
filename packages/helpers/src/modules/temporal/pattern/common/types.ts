@@ -1,6 +1,6 @@
-import type { PatternTokens, TPatternToken, TWriteOnlyToken } from './constants.ts';
 import type { ITemporalLocaleNames, IZonedTemporalParts } from '../../common/types.ts';
 import type { TemporalLocale } from '../../locale/index.ts';
+import type { PatternTokens, TPatternToken, TWriteOnlyToken } from './constants.ts';
 
 export type TPatternSegment = { token: TPatternToken } | { literal: string };
 

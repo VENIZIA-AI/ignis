@@ -1,8 +1,5 @@
 import 'reflect-metadata';
 import { BaseApplication } from '#src/applications/index';
-import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
-import { ControllerTransports } from '@venizia/ignis-kernel';
-import { APIReferenceComponent } from '#src/components/api-reference/index';
 import {
   APIReferenceBindingKeys,
   DocumentUITypes,
@@ -10,10 +7,13 @@ import {
   type IUIConfig,
   type IUIProvider,
 } from '#src/components/api-reference/common/index';
+import { APIReferenceComponent } from '#src/components/api-reference/index';
 import { UIProviderFactory } from '#src/components/api-reference/ui/index';
-import type { Context } from 'hono';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
+import { ControllerTransports } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
+import type { Context } from 'hono';
 import { readJSON, wrongShape } from '../../helpers/json-shape.ts';
 
 const buildConfigs = (opts?: { port?: number }): IApplicationConfigs => {

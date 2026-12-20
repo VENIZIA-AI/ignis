@@ -1,8 +1,8 @@
 import { AuditUserResolver } from '#src/relational/core/models/enrichers/index';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { SQLiteIntegerBuilderInitial } from 'drizzle-orm/sqlite-core';
-import type { TSQLiteTextColumn } from '../columns.ts';
 import { integer, text } from 'drizzle-orm/sqlite-core';
+import type { TSQLiteTextColumn } from '../columns.ts';
 import type {
   TColumnDefinitions,
   TUserAuditColumnOpts,

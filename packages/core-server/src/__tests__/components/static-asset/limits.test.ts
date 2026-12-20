@@ -1,8 +1,8 @@
-import { describe, expect, test } from 'bun:test';
 import { StaticAssetLimit } from '#src/components/static-asset/common/limits';
 import type { TStaticAssetLimitContext } from '#src/components/static-asset/common/types';
 import { type ISize, SizeUnits } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
+import { describe, expect, test } from 'bun:test';
 
 /** A stand-in for the request: the limits only read it as a key and hand it to the resolver. */
 const requestOf = (plan: string): TStaticAssetLimitContext => {

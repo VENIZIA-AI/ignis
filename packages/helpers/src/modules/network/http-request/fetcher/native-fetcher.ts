@@ -3,10 +3,9 @@ import { getError } from '#src/modules/error/index';
 import type { IURLSafetyPolicy } from '#src/modules/network/url/safety/common/types';
 import {
   type IQueryStringOptions,
-  QueryStringSeparators,
   QueryString,
+  QueryStringSeparators,
 } from '../../url/query-string.ts';
-
 import { BaseNetworkRequest } from '../base-network-request.ts';
 import {
   AbstractNetworkFetchableHelper,
@@ -16,8 +15,8 @@ import {
   type TFetcherLogger,
 } from './base-fetcher.ts';
 import { BodyLimit } from './common/body-limit.ts';
-import { HTTPResponseReader } from './common/response-reader.ts';
 import type { IFetchGuard } from './common/guard.ts';
+import { HTTPResponseReader } from './common/response-reader.ts';
 import type { IFetcherDefaults, IFetcherHooks } from './common/types.ts';
 import { HTTPBody, HTTPHeader } from './common/utilities.ts';
 

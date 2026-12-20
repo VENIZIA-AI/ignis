@@ -1,8 +1,6 @@
+import { BindingNamespaces } from '#src/common/bindings';
 import { AbstractDataSource } from '#src/datasources/index';
 import { repository } from '#src/decorators/index';
-import { AbstractEntity } from '#src/models/index';
-import { RepositoryTypes } from '#src/repositories/index';
-import { BindingNamespaces } from '#src/common/bindings';
 import {
   ArtifactTypes,
   BindingKey,
@@ -10,6 +8,8 @@ import {
   MetadataKeys,
   MetadataRegistry,
 } from '#src/helpers/inversion/index';
+import { AbstractEntity } from '#src/models/index';
+import { RepositoryTypes } from '#src/repositories/index';
 import type { IInjectMetadata } from '@venizia/ignis-inversion';
 import { describe, expect, test } from 'bun:test';
 

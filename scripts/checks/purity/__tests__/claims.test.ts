@@ -1,7 +1,7 @@
+import { PurityManifest } from '@venizia/dev-configs/checks';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { PurityManifest } from '@venizia/dev-configs/checks';
 import { PURITY_MANIFEST } from '../manifest';
 
 const REPOSITORY_ROOT = join(__dirname, '../../../..');

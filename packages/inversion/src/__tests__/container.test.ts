@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 
+import { BindingKey } from '#src/modules/binding/common/constants';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { Binding } from '../modules/binding/binding.ts';
 import { BindingScopes, BindingValueTypes } from '../modules/binding/common/constants.ts';
@@ -7,7 +8,6 @@ import type { IProvider } from '../modules/binding/common/types.ts';
 import type { IContainer } from '../modules/container/common/types.ts';
 import { Container } from '../modules/container/container.ts';
 import { inject } from '../modules/metadata/injectors.ts';
-import { BindingKey } from '#src/modules/binding/common/constants';
 
 class Greeter {
   greet(): string {

@@ -1,15 +1,15 @@
-import { describe, test, expect, beforeEach, afterEach, mock } from 'bun:test';
+import { SocketIOBindingKeys } from '#src/components/socket-io/common/keys';
+import type { IOptions } from '@venizia/ignis-helpers/socket-io';
+import {
+  SocketIOClientHelper,
+  SocketIOClientStates,
+  SocketIOConstants,
+} from '@venizia/ignis-helpers/socket-io';
+import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import type { Server as HTTPServer } from 'node:http';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { Server as IOServer } from 'socket.io';
-import type { IOptions } from '@venizia/ignis-helpers/socket-io';
-import {
-  SocketIOClientHelper,
-  SocketIOConstants,
-  SocketIOClientStates,
-} from '@venizia/ignis-helpers/socket-io';
-import { SocketIOBindingKeys } from '#src/components/socket-io/common/keys';
 
 const wait = (ms: number) => {
   return new Promise((resolve) => {

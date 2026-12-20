@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'bun:test';
 import { ApplicationEnvironment } from '#src/modules/env/index';
 import { Parser } from '#src/modules/parser/index';
+import { describe, expect, test } from 'bun:test';
 
 const makeEnvironment = (values: Record<string, string>) => {
   return new ApplicationEnvironment({ prefix: 'APP_ENV', envs: values });

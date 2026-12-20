@@ -1,7 +1,7 @@
 import type { Rule } from 'eslint';
-import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { LintRule } from '../lint-rule';
 import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
+import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 
 /** Utility types whose type argument is a set of keys, not an enumerable value: `Pick<T, 'a' | 'b'>`. */
 const KEY_SET_TYPES = new Set(['Pick', 'Omit', 'Extract', 'Exclude', 'Record']);

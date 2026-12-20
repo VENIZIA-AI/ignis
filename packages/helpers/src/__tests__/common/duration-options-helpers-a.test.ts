@@ -1,21 +1,25 @@
-import { describe, expect, spyOn, test } from 'bun:test';
-import { Rejection } from '@venizia/dev-configs/testing';
 import { DurationMultipliers, DurationUnits } from '#src/common/constants/duration';
-import { URLSafetyDefaults } from '#src/modules/network/url/safety/common/constants';
-import { RedisDefaults } from '#src/modules/redis/common/constants';
-import { RetryBackoffStrategies, RetryDefaults, RetryJitterModes } from '#src/modules/retry/index';
-import { Retry } from '#src/modules/retry/index';
 import { Execution } from '#src/modules/execution/index';
-import { BasePoolHelper, type IPoolOptions } from '#src/modules/pool/index';
-import { NetworkTCPServer } from '#src/modules/network/index';
-import { RedisConnection } from '#src/modules/redis/index';
-import { NativeFetcher } from '#src/modules/network/http-request/fetcher/native-fetcher';
-import type {
-  IHTTPRetryOptions,
-  IFetcherDefaults,
-} from '#src/modules/network/http-request/fetcher/common/types';
 import type { IRequestOptions } from '#src/modules/network/http-request/fetcher/base-fetcher';
+import type {
+  IFetcherDefaults,
+  IHTTPRetryOptions,
+} from '#src/modules/network/http-request/fetcher/common/types';
+import { NativeFetcher } from '#src/modules/network/http-request/fetcher/native-fetcher';
+import { NetworkTCPServer } from '#src/modules/network/index';
+import { URLSafetyDefaults } from '#src/modules/network/url/safety/common/constants';
+import { BasePoolHelper, type IPoolOptions } from '#src/modules/pool/index';
+import { RedisDefaults } from '#src/modules/redis/common/constants';
+import { RedisConnection } from '#src/modules/redis/index';
 import type { IRetryBackoffOptions } from '#src/modules/retry/common/types';
+import {
+  Retry,
+  RetryBackoffStrategies,
+  RetryDefaults,
+  RetryJitterModes,
+} from '#src/modules/retry/index';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { describe, expect, spyOn, test } from 'bun:test';
 
 const toMs = (opts: Parameters<typeof DurationMultipliers.toMilliseconds>[0]) => {
   return DurationMultipliers.toMilliseconds(opts);

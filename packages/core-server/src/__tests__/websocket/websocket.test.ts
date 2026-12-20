@@ -1,5 +1,5 @@
-import { describe, test, expect } from 'bun:test';
 import { WebSocketBindingKeys } from '#src/components/websocket/common/keys';
+import { describe, expect, test } from 'bun:test';
 
 describe('WebSocketBindingKeys', () => {
   test('should have correct binding key for WEBSOCKET_INSTANCE', () => {

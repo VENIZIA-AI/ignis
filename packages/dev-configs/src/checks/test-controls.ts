@@ -1,7 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type ts from 'typescript';
-
 import type { TConstValue } from '../linters/rules/common';
 
 /** What a registry entry's `file` is: a test file, or a negative fixture a test needs absent from the result. */

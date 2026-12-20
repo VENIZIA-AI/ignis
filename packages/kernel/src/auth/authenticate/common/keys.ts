@@ -4,15 +4,15 @@ import type {
   TSignInRequest,
   TSignUpRequest,
 } from '../../models/requests/index.ts';
+import type { TBasicTokenServiceOptions } from './types/basic.ts';
 import type {
   IJWKSIssuerOptions,
   IJWKSVerifierOptions,
   IJWSTokenServiceOptions,
   TJWTTokenServiceOptions,
 } from './types/jwt.ts';
-import type { IServiceAuthOptions } from './types/service.ts';
-import type { TBasicTokenServiceOptions } from './types/basic.ts';
 import type { TAuthenticationRESTOptions } from './types/rest.ts';
+import type { IServiceAuthOptions } from './types/service.ts';
 
 /**
  * Container binding keys under which the authenticate component stores each strategy's options and the service-certs

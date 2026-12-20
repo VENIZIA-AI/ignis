@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { MailMessage } from '#src/components/mail/message/message';
+import { describe, expect, test } from 'bun:test';
 
 describe('MailMessage', () => {
   test('splitAddresses splits at top-level commas and keeps a quoted display name whole', () => {

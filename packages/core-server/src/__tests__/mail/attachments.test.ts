@@ -1,3 +1,20 @@
+import {
+  type IAmazonSESSendEmailInput,
+  type IMailMessage,
+  type IMailTransport,
+  MailKeys,
+  type TMailOptions,
+} from '#src/components/mail/common/index';
+import { MailComponent } from '#src/components/mail/component/index';
+import {
+  AmazonSESTransportHelper,
+  MailgunTransportHelper,
+  NodemailerTransportHelper,
+} from '#src/components/mail/helpers/transporters/index';
+import { MailService } from '#src/components/mail/services/index';
+import { Spawn } from '@venizia/dev-configs/testing';
+import { type ISize, SizeUnits } from '@venizia/ignis-helpers/common';
+import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import {
   createReadStream,
@@ -11,24 +28,7 @@ import { open } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
-import {
-  MailKeys,
-  type IAmazonSESSendEmailInput,
-  type IMailMessage,
-  type IMailTransport,
-  type TMailOptions,
-} from '#src/components/mail/common/index';
-import { MailComponent } from '#src/components/mail/component/index';
-import {
-  AmazonSESTransportHelper,
-  MailgunTransportHelper,
-  NodemailerTransportHelper,
-} from '#src/components/mail/helpers/transporters/index';
-import { MailService } from '#src/components/mail/services/index';
-import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { SizeUnits, type ISize } from '@venizia/ignis-helpers/common';
 import { FakeMailTransport, MailTestApplication, wrongShape } from './fakes.ts';
-import { Spawn } from '@venizia/dev-configs/testing';
 
 const PATH_REFUSED = 'core.mail.attachment_path_refused';
 

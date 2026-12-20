@@ -1,8 +1,8 @@
-import { HTTPReadShapes, type THTTPReadShape } from './constants.ts';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError, HTTPHeader, NativeFetcher } from '@venizia/ignis-helpers/core';
 import type { THTTPHeaders } from '@venizia/ignis-helpers/core';
 import { HTTPExtraRequest } from '@venizia/ignis-kernel/repository';
+import { HTTPReadShapes, type THTTPReadShape } from './constants.ts';
 import type { TExtraRequest, THTTPBody } from './types.ts';
 
 /**

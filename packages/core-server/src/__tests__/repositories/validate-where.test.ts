@@ -1,10 +1,10 @@
-import { describe, test, expect } from 'bun:test';
 import {
   BasePostgresEntity,
   PersistableRepository,
   PostgresQueryDialect,
   PostgresQueryExecutor,
 } from '@venizia/ignis-connectors/postgres';
+import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 
 /** The query dialect lives on the datasource, so a repository needs one to translate a where. */

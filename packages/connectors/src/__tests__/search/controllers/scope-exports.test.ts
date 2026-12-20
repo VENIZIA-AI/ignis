@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import type { TSearchScopeResolver } from '#src/search/core/controllers/index';
+import { describe, expect, test } from 'bun:test';
 
 /**
  * `SearchControllerFactory.build` returns a class whose type mentions `TSearchScopeResolver`. A consumer

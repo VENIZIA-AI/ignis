@@ -1,7 +1,3 @@
-import { describe, test, expect } from 'bun:test';
-import { pgTable, serial, varchar, boolean } from 'drizzle-orm/pg-core';
-import { getError } from '@venizia/ignis-helpers/core';
-
 import { model, repository } from '#src/metadata/index';
 import {
   BasePostgresDataSource,
@@ -13,16 +9,18 @@ import {
 import {
   BaseSearchDataSource,
   BaseSearchEntity,
-  SearchCollectionFactory,
   field,
   type ISearchCollectionDefinition,
   type ISearchConnector,
   type ISearchDataSourceOptions,
   type ISearchQueryDialect,
+  SearchCollectionFactory,
 } from '@venizia/ignis-connectors/search';
-import { type ICRUDRepository } from '@venizia/ignis-kernel';
 import { TypesenseQueryDialect } from '@venizia/ignis-connectors/typesense';
-import { MetadataRegistry } from '@venizia/ignis-kernel';
+import { getError } from '@venizia/ignis-helpers/core';
+import { type ICRUDRepository, MetadataRegistry } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
+import { boolean, pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 
 /** `entity.name` and the model-registry key both read `@model({ name })`, else the class name, so keying off either finds the settings registered for the model. */
 

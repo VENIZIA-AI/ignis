@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, test, spyOn } from 'bun:test';
-import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 import { PostgresFilterBuilder } from '#src/relational/postgres/query/filter';
 import { MetadataRegistry } from '@venizia/ignis-kernel';
+import { afterEach, describe, expect, spyOn, test } from 'bun:test';
+import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 
 const parentTable = pgTable('memo_parent', {
   id: serial('id').primaryKey(),

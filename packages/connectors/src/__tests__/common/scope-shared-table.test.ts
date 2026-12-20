@@ -1,9 +1,9 @@
-import { AbstractEntity, MetadataRegistry, model } from '@venizia/ignis-kernel';
-import { afterEach, describe, expect, test, beforeEach, afterAll } from 'bun:test';
-import { pgTable, serial, text } from 'drizzle-orm/pg-core';
 import { ScopeFilter } from '#src/common/index';
 import { BaseRelationalEntity } from '#src/relational/core/models/index';
 import { ScopeThroughLink } from '#src/relational/core/scope/through';
+import { AbstractEntity, MetadataRegistry, model } from '@venizia/ignis-kernel';
+import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { pgTable, serial, text } from 'drizzle-orm/pg-core';
 import { useExecutionRunner } from '../testing/execution-runner.ts';
 
 /**

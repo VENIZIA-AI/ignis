@@ -1,4 +1,3 @@
-import { BindingKey } from '@venizia/ignis-inversion';
 import type { IRedisHelper } from '@venizia/ignis-helpers';
 import type {
   SocketIOServerHelper,
@@ -6,6 +5,7 @@ import type {
   TSocketIOClientConnectedFn,
   TSocketIOValidateRoomFn,
 } from '@venizia/ignis-helpers/socket-io';
+import { BindingKey } from '@venizia/ignis-inversion';
 import type { IServerOptions } from './types.ts';
 
 /** Container keys of the Socket.IO component: the server instance, its options, the Redis connection and the handlers an application binds. */

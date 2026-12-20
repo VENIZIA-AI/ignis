@@ -1,6 +1,6 @@
-import { RedisClusterHelper, type IRedisClusterHelperOptions } from '../cluster/index.ts';
-import { RedisSentinelHelper, type IRedisSentinelHelperOptions } from '../sentinel/index.ts';
-import { RedisSingleHelper, type IRedisSingleHelperOptions } from '../single/index.ts';
+import { type IRedisClusterHelperOptions, RedisClusterHelper } from '../cluster/index.ts';
+import { type IRedisSentinelHelperOptions, RedisSentinelHelper } from '../sentinel/index.ts';
+import { type IRedisSingleHelperOptions, RedisSingleHelper } from '../single/index.ts';
 
 /** Creates the Redis helper of one topology: `single`, `cluster` or `sentinel`. Each returns its concrete helper type. */
 export class RedisHelperFactory {

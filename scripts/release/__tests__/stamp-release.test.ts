@@ -2,8 +2,8 @@ import { afterAll, describe, expect, spyOn, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { ReleaseStamp } from '../stamp-release';
 import { ReleaseStampText } from '../merge-back';
+import { ReleaseStamp } from '../stamp-release';
 
 const roots: string[] = [];
 

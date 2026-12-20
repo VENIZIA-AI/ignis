@@ -1,13 +1,13 @@
-import type { TQueryOperatorHandlers } from '@venizia/ignis-kernel';
-import { Sorts } from '@venizia/ignis-kernel';
 import type { TTableColumns } from '#src/relational/core/models/common/index';
 import { FilterBuilder } from '#src/relational/core/query/filter';
-import type { TConstValue } from '@venizia/ignis-helpers/common';
-import type { SQL } from 'drizzle-orm';
 import type { IOrderRecord } from '#src/relational/core/query/order-records';
+import type { TConstValue } from '@venizia/ignis-helpers/common';
+import type { TQueryOperatorHandlers } from '@venizia/ignis-kernel';
+import { Sorts } from '@venizia/ignis-kernel';
+import type { SQL } from 'drizzle-orm';
 import { sql, StringChunk } from 'drizzle-orm';
-import { PostgresQueryOperators } from './operators.ts';
 import { PostgresJSONPath } from './json-path.ts';
+import { PostgresQueryOperators } from './operators.ts';
 
 const SORT_KEYWORDS: Record<TConstValue<typeof Sorts>, string> = {
   [Sorts.ASC]: 'ASC',

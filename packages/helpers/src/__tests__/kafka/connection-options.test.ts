@@ -1,8 +1,8 @@
 import { DurationUnits, type IDuration } from '#src/common/constants/duration';
-import { SASLMechanisms } from '@platformatic/kafka';
-import { describe, expect, test } from 'bun:test';
 import { BaseKafkaHelper } from '#src/modules/queue/kafka/base';
 import { KafkaDefaults } from '#src/modules/queue/kafka/common/constants';
+import { SASLMechanisms } from '@platformatic/kafka';
+import { describe, expect, test } from 'bun:test';
 
 describe('BaseKafkaHelper.buildConnectionOptions', () => {
   const required = { clientId: 'orders', bootstrapBrokers: ['127.0.0.1:9092'] };

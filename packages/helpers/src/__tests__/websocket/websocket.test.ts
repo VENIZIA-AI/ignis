@@ -1,27 +1,26 @@
 import { DurationUnits, type IDuration } from '#src/common/constants/duration';
 /** WebSocket Helpers Test Suite */
-
-import { describe, test, expect, beforeEach, afterEach, mock } from 'bun:test';
-import { EventEmitter } from 'node:events';
 import { SizeMultipliers, SizeUnits } from '#src/common/constants/size';
-import {
-  WebSocketEvents,
-  WebSocketChannels,
-  WebSocketDefaults,
-  WebSocketMessageTypes,
-  WebSocketClientStates,
-  WebSocketServerHelper,
-  WebSocketEmitter,
-} from '#src/modules/socket/websocket/index';
-import type {
-  TWebSocketServerOptions,
-  IRedisSocketMessage,
-} from '#src/modules/socket/websocket/index';
 import {
   AbstractRedisHelper,
   type IRedisHelper,
   type TRedisClient,
 } from '#src/modules/redis/index';
+import {
+  WebSocketChannels,
+  WebSocketClientStates,
+  WebSocketDefaults,
+  WebSocketEmitter,
+  WebSocketEvents,
+  WebSocketMessageTypes,
+  WebSocketServerHelper,
+} from '#src/modules/socket/websocket/index';
+import type {
+  IRedisSocketMessage,
+  TWebSocketServerOptions,
+} from '#src/modules/socket/websocket/index';
+import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
+import { EventEmitter } from 'node:events';
 
 const wait = (ms: number) => {
   return new Promise((resolve) => {

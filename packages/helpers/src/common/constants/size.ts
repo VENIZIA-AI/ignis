@@ -1,6 +1,6 @@
-import { type IUnit, type TConstValue } from '../types/index.ts';
 import { ConstClass } from '#src/common/const-class';
 import { getError } from '@venizia/ignis-inversion';
+import { type IUnit, type TConstValue } from '../types/index.ts';
 
 /** The size units a size can be expressed in, smallest first. A kilobyte is 1024 bytes. */
 export class SizeUnits extends ConstClass {

@@ -6,8 +6,9 @@
  * The changelog entries are not in a menu: `content/changelogs/index.md` mounts the index component,
  * which lists every dated entry from the files themselves, so an entry cannot be missed.
  */
-import { writeSync } from 'node:fs';
+
 import { Glob } from 'bun';
+import { writeSync } from 'node:fs';
 
 const WIKI = new URL('..', import.meta.url).pathname;
 

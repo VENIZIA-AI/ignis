@@ -1,14 +1,14 @@
-import { DrizzleResult } from './drizzle-result.ts';
 import { BaseHelper } from '@venizia/ignis-helpers/core';
 import { type FilteredAdapter, type Model } from 'casbin';
 import type { SQL } from 'drizzle-orm';
 import { CasbinModule } from '../enforcers/casbin-module.ts';
-import { PolicyConnectorResolver } from './connector.ts';
 import type {
   ICasbinPolicyFilter,
   ICasbinPolicySource,
   TCasbinPolicyConnector,
 } from './common/index.ts';
+import { PolicyConnectorResolver } from './connector.ts';
+import { DrizzleResult } from './drizzle-result.ts';
 
 /** Read-only base for casbin FilteredAdapters backed by a datasource - owns connector plumbing and no-op write methods; subclasses implement {@link loadFilteredPolicy} per principal. */
 export abstract class BaseFilteredAdapter<TFilter = ICasbinPolicyFilter>

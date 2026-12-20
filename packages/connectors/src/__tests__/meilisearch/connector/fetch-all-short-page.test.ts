@@ -1,7 +1,7 @@
 import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 import { FakeMeilisearchClient } from './fake-client.ts';
-import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 describe('MeilisearchConnector - reading every matching document', () => {
   test('a page shorter than asked for skips no document', async () => {

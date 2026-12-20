@@ -1,9 +1,8 @@
-import { SearchErrorCodes } from '@venizia/ignis-kernel/repository';
 import { SearchErrors } from '#src/search/core/common/index';
-import type { ILogger } from '@venizia/ignis-helpers/core';
-import type { ApplicationError } from '@venizia/ignis-helpers/core';
-import { getError, Parser } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
+import type { ApplicationError, ILogger } from '@venizia/ignis-helpers/core';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
+import { SearchErrorCodes } from '@venizia/ignis-kernel/repository';
 
 /** Engine-agnostic error plumbing shared by every search connector; backend-specific classification (what counts as 404/409) lives in each backend's own internal helper. */
 export class SearchConnectorInternal {

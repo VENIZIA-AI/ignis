@@ -8,8 +8,8 @@
 -->
 <script setup lang="ts">
 import { ref } from 'vue';
-import HomeWindow from './HomeWindow.vue';
 import type { THomeContent } from './home-types';
+import HomeWindow from './HomeWindow.vue';
 import InstallBox from './InstallBox.vue';
 import TerminalView from './TerminalView.vue';
 import { useDust } from './useDust';

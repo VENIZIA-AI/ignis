@@ -1,5 +1,5 @@
-import { CommonStatuses } from './common.ts';
 import { ConstClass } from '@venizia/ignis-helpers/common';
+import { CommonStatuses } from './common.ts';
 
 /** User statuses. */
 export class UserStatuses extends CommonStatuses {}

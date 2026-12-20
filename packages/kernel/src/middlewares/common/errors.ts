@@ -1,6 +1,6 @@
+import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TErrorDefinition, TRegisterErrors } from '@venizia/ignis-helpers/core';
 import { ErrorScopes, RequestBodyErrors } from '@venizia/ignis-helpers/core';
-import { HTTP } from '@venizia/ignis-helpers/common';
 
 /** Codes a client branches on for a request refused before any repository ran - by the middleware layer, or by a handler reading the validated body. */
 export const RequestErrors = {

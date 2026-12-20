@@ -1,7 +1,7 @@
 import { BaseApplication } from '#src/applications/base';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { SecretProviders, type TSecretRegistration } from '@venizia/ignis-helpers';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { Rejection } from '@venizia/dev-configs/testing';
 
 class FailingSecretsApp extends BaseApplication {
   override getProjectRoot() {

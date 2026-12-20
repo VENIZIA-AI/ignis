@@ -1,9 +1,9 @@
 import { SqlitePrincipalEnricher } from '#src/relational/sqlite/models/index';
 import { Database } from 'bun:sqlite';
 import { describe, expect, test } from 'bun:test';
+import { drizzle } from 'drizzle-orm/bun-sqlite';
 import { getTableConfig, sqliteTable } from 'drizzle-orm/sqlite-core';
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
-import { drizzle } from 'drizzle-orm/bun-sqlite';
 
 type TEquals<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;

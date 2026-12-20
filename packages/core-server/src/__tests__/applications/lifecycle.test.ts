@@ -2,11 +2,10 @@ import 'reflect-metadata';
 
 import { BaseApplication, ServerBootSteps } from '#src/applications/index';
 import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/index';
-import { BindingNamespaces } from '@venizia/ignis-kernel';
 import { RequestTrackerComponent } from '#src/components/index';
-import { BindingKey, BindingScopes } from '@venizia/ignis-kernel';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
+import { BindingKey, BindingNamespaces, BindingScopes } from '@venizia/ignis-kernel';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
 /** Records the invocation order of the seven traced lifecycle steps so their relative order is asserted as a whole rather than step by step. Does not cover the full 14-step `getBootSequence()` contract - see `BaseApplication - getBootSequence()` below for that. */

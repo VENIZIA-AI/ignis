@@ -1,6 +1,6 @@
+import { JWKSIssuerTokenService } from '#src/components/auth/authenticate/services/bearer/jwks/issuer.service';
 import { describe, expect, test } from 'bun:test';
 import { exportJWK, generateKeyPair, importJWK, type JWK } from 'jose';
-import { JWKSIssuerTokenService } from '#src/components/auth/authenticate/services/bearer/jwks/issuer.service';
 
 /**
  * `/certs` is served without authentication, so anything that reaches its document is public by

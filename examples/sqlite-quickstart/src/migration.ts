@@ -1,5 +1,5 @@
-import { defineConfig } from 'drizzle-kit';
 import { AppEnvs, Parser } from '@venizia/ignis-helpers';
+import { defineConfig } from 'drizzle-kit';
 
 /**
  * drizzle-kit reads the model files directly: no compiled re-export step is needed, unlike an

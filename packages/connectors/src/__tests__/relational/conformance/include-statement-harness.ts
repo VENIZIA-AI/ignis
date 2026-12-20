@@ -1,8 +1,8 @@
+import { IncludeStatement } from '#src/relational/core/query/include-statement';
 import { expect, spyOn } from 'bun:test';
 import * as drizzle from 'drizzle-orm';
 import * as pgCore from 'drizzle-orm/pg-core';
 import * as sqliteCore from 'drizzle-orm/sqlite-core';
-import { IncludeStatement } from '#src/relational/core/query/include-statement';
 import { captureRejection } from '../../meilisearch/connector/test-helpers.ts';
 
 /** The database a run of the include statement cases brings: the repository tests and any other server use the same cases. */

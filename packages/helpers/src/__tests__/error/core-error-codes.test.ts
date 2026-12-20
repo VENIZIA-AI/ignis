@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import * as inversion from '@venizia/ignis-inversion';
+import { describe, expect, test } from 'bun:test';
 import * as core from '../../core.ts';
 
 describe('the error names the helpers re-export', () => {

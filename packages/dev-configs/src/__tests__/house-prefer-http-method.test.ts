@@ -1,8 +1,8 @@
+import { afterAll, describe, expect, test } from 'bun:test';
+import { Linter } from 'eslint';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, test } from 'bun:test';
-import { Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
 import { houseEslintPlugin, PreferHTTPMethodRule } from '../linters/house';
 import { houseConfigs, reactHouseConfigs } from './support/flat-configs';

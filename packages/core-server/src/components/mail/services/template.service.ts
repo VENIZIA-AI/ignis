@@ -1,3 +1,4 @@
+import { getError } from '@venizia/ignis-helpers/core';
 import { BaseService } from '@venizia/ignis-kernel';
 import type {
   IMailTemplateEngine,
@@ -7,7 +8,6 @@ import type {
 } from '../common/index.ts';
 import { MailErrors } from '../common/index.ts';
 import { MailTemplateRenderer } from '../template/renderer.ts';
-import { getError } from '@venizia/ignis-helpers/core';
 
 /** In-memory template store and renderer. Templates registered here are lost on restart. */
 export class TemplateEngineService extends BaseService implements IMailTemplateEngine {

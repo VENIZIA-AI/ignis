@@ -1,6 +1,5 @@
-import { describe, test, expect } from 'bun:test';
-
 import { JSONPath } from '@venizia/ignis-connectors/relational';
+import { describe, expect, test } from 'bun:test';
 
 interface ITestCase {
   input: string;

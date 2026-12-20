@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { describe, expect, test } from 'bun:test';
+import { BaseGRPCController } from '#src/controllers/grpc/base';
 import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
 import { GRPC, HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
@@ -14,9 +14,9 @@ import type {
   IAuthenticationStrategy,
   IAuthorizeOptions,
   IRPCMetadata,
+  TContext,
 } from '@venizia/ignis-kernel';
-import type { TContext } from '@venizia/ignis-kernel';
-import { BaseGRPCController } from '#src/controllers/grpc/base';
+import { describe, expect, test } from 'bun:test';
 import { createFreshRegistry, TestAuthorizationEnforcer } from '../authorize/helpers.ts';
 
 /** `greeter.v1.GreeterService` with one unary method, `SayHello`: the descriptor `protoc-gen-es` writes. */

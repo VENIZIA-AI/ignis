@@ -1,12 +1,12 @@
-import type { TBindingKey } from '#src/helpers/inversion/index';
-import type { IAuthService } from './strategy.ts';
 import type { TAnyObjectSchema } from '#src/controllers/common/schema-builders';
+import type { TBindingKey } from '#src/helpers/inversion/index';
 import type { z } from '@hono/zod-openapi';
 import type {
   TChangePasswordRequest,
   TSignInRequest,
   TSignUpRequest,
 } from '../../../models/requests/index.ts';
+import type { IAuthService } from './strategy.ts';
 
 /**
  * Options for defining the auth controller. `serviceKey` is the container key of the `IAuthService` it calls; each `payload` entry overrides the request or response schema of one route.

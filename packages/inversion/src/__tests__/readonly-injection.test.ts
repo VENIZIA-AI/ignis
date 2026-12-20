@@ -1,7 +1,7 @@
-import { describe, expect, test } from 'bun:test';
+import { BindingKey } from '#src/modules/binding/common/constants';
 import { Container } from '#src/modules/container/index';
 import { inject } from '#src/modules/metadata/index';
-import { BindingKey } from '#src/modules/binding/common/constants';
+import { describe, expect, test } from 'bun:test';
 
 class Dep {}
 

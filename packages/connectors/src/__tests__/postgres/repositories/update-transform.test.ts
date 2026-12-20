@@ -1,12 +1,12 @@
-import { describe, expect, test } from 'bun:test';
-import { SQL } from 'drizzle-orm';
 import { DuckTyping } from '#src/common/internal/index';
 import type { TRelationalConnector } from '#src/relational/postgres/drivers/index';
-import { jsonb, pgTable, PgDialect, serial, varchar } from 'drizzle-orm/pg-core';
 import { BasePostgresEntity } from '#src/relational/postgres/models/index';
-import { PersistableRepository } from '#src/relational/postgres/repositories/index';
 import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
 import { UpdateBuilder } from '#src/relational/postgres/query/update';
+import { PersistableRepository } from '#src/relational/postgres/repositories/index';
+import { describe, expect, test } from 'bun:test';
+import { SQL } from 'drizzle-orm';
+import { jsonb, PgDialect, pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 import { buildFakeConnector } from './fake-connector.ts';
 import { StubDataSource } from './stub-data-source.ts';
 

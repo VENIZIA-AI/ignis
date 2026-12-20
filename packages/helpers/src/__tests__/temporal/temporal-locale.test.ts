@@ -1,4 +1,3 @@
-import { describe, expect, test } from 'bun:test';
 import {
   IntlTemporalAdapter,
   NativeTemporalAdapter,
@@ -6,6 +5,7 @@ import {
   TemporalUnits,
 } from '#src/modules/temporal/index';
 import type { TTemporalUnit } from '#src/modules/temporal/index';
+import { describe, expect, test } from 'bun:test';
 
 const SAIGON = 'Asia/Ho_Chi_Minh';
 

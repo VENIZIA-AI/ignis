@@ -1,5 +1,5 @@
-import { SourceSyntax } from '#src/generator/syntax';
 import { IgnisArtifactsPlugin } from '#src/bun/plugin';
+import { SourceSyntax } from '#src/generator/syntax';
 import { describe, expect, test } from 'bun:test';
 
 const BOM = String.fromCodePoint(0xfeff);

@@ -1,12 +1,12 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { sql } from 'drizzle-orm';
-import { drizzle } from 'drizzle-orm/pglite';
-import { PgDialect, pgSchema, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
-import { sqliteTable, SQLiteSyncDialect, text as sqliteText } from 'drizzle-orm/sqlite-core';
 import {
   RecursiveTreeDirections,
   RecursiveTreeSQL,
 } from '#src/relational/core/query/recursive-tree';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { sql } from 'drizzle-orm';
+import { PgDialect, pgSchema, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import { drizzle } from 'drizzle-orm/pglite';
+import { SQLiteSyncDialect, sqliteTable, text as sqliteText } from 'drizzle-orm/sqlite-core';
 import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 const commerce = pgSchema('commerce');

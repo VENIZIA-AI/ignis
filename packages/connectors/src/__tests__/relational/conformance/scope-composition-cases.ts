@@ -1,6 +1,6 @@
 import { ScopeFilters } from '@venizia/ignis-kernel';
-import { describe, expect, test } from 'bun:test';
 import type { ITransaction, TWhere } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 import { relatedRowsOf } from './related-rows.ts';
 import type { TRepositoryPort } from './repository-port.ts';
 import type { TScopeResolution } from './scope-resolution.ts';

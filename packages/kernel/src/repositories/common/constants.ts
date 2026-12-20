@@ -1,6 +1,6 @@
 import type { TConstValue } from '@venizia/ignis-helpers/common';
-import { MessageCode } from '@venizia/ignis-helpers/core';
 import { ConstClass } from '@venizia/ignis-helpers/common';
+import { MessageCode } from '@venizia/ignis-helpers/core';
 
 /** Default pagination limit for repository queries. */
 export const DEFAULT_LIMIT = 10;

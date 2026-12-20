@@ -1,18 +1,18 @@
-import { readFile } from 'node:fs/promises';
 import { DurationMultipliers, DurationUnits, type IDuration } from '#src/common/constants/duration';
 import { getError } from '#src/modules/error/index';
 import { ExecutionFrames } from '#src/modules/execution/index';
+import { Modular } from '#src/modules/modular/index';
 import { RetryJitterModes } from '#src/modules/retry/common/constants';
 import { Retry } from '#src/modules/retry/retry';
-import { Modular } from '#src/modules/modular/index';
+import { readFile } from 'node:fs/promises';
 import { AbstractSecretHelper } from '../abstract.helper.ts';
 import {
-  VaultAuthMethods,
   type IClock,
   type ITimerAdapter,
   type TTimerHandle,
+  VaultAuthMethods,
 } from '../common/index.ts';
-import { VaultAuthSchema, type TVaultAuth } from './auth.ts';
+import { type TVaultAuth, VaultAuthSchema } from './auth.ts';
 
 // node-vault's wire contract uses snake_case (role_id, secret_id, client_token, lease_duration, ...); built/read via bracket-notation on a record here so the snake_case stays confined to this boundary instead of leaking into our camelCase-only typing convention.
 /** What Vault answers is the body node-vault passes on: nothing is assumed of it, each key is read and narrowed where it is used. */

@@ -1,5 +1,5 @@
-import { BootSteps } from '@venizia/ignis-kernel';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
+import { BootSteps } from '@venizia/ignis-kernel';
 
 /** The kernel's step names plus the ones only a server runs - the full vocabulary `BaseApplication.getBootSequence()` publishes for `BootSequence.insertAfter`. */
 export class ServerBootSteps extends BootSteps {

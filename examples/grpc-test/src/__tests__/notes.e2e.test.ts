@@ -1,16 +1,6 @@
 // End to end: boots the real application (in-memory PGlite, a free port for each server) and calls it
 // with real clients over Connect, gRPC-Web and native gRPC.
-import { GRPCBindingKeys } from '@venizia/ignis/grpc';
-import { AppEnvs, Execution, getError, HTTP, DurationUnits } from '@venizia/ignis-helpers';
-import { BindingKey, BindingNamespaces } from '@venizia/ignis';
-import AutoArtifacts from '@venizia/ignis-boot/auto';
-import { Code, ConnectError, createClient, type Transport } from '@connectrpc/connect';
-import {
-  createConnectTransport,
-  createGrpcTransport,
-  createGrpcWebTransport,
-} from '@connectrpc/connect-node';
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+
 import { Application } from '#src/application';
 import { ApplicationConfig } from '#src/common/application-configs';
 import { EnvKeys } from '#src/common/env-keys';
@@ -20,6 +10,17 @@ import { BearerToken } from '@clients/bearer-token';
 import { NotesGRPCJsClient } from '@clients/grpc-js.client';
 import { NotesTour } from '@clients/tour';
 import { NotesWebClient } from '@clients/web/notes-web.client';
+import { Code, ConnectError, createClient, type Transport } from '@connectrpc/connect';
+import {
+  createConnectTransport,
+  createGrpcTransport,
+  createGrpcWebTransport,
+} from '@connectrpc/connect-node';
+import { BindingKey, BindingNamespaces } from '@venizia/ignis';
+import AutoArtifacts from '@venizia/ignis-boot/auto';
+import { AppEnvs, DurationUnits, Execution, getError, HTTP } from '@venizia/ignis-helpers';
+import { GRPCBindingKeys } from '@venizia/ignis/grpc';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
 const HOST = '127.0.0.1';
 

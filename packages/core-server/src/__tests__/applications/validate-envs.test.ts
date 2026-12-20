@@ -2,9 +2,9 @@ import 'reflect-metadata';
 
 import { BaseApplication } from '#src/applications/index';
 import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/index';
-import { ControllerTransports } from '@venizia/ignis-kernel';
 import { AppEnvs } from '@venizia/ignis-helpers';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { ControllerTransports } from '@venizia/ignis-kernel';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
 const TEST_CONFIGS: IApplicationConfigs = {

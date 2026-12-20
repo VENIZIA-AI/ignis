@@ -1,7 +1,7 @@
 import { model } from '#src/decorators/index';
-import { AbstractEntity, ModelTypes } from '#src/models/index';
 import { MetadataRegistry } from '#src/helpers/inversion/index';
 import type { IModelMetadata } from '#src/helpers/inversion/index';
+import { AbstractEntity, ModelTypes } from '#src/models/index';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 const registry = MetadataRegistry.getInstance();

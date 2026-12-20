@@ -3,23 +3,23 @@
  * ceiling, the default cap of a guarded call, a hook that fails, replay of a JSON body and the axios size error.
  */
 
-import { SizeUnits } from '#src/common/constants/size';
-import { RetryDefaults } from '#src/modules/retry/common/constants';
-import type { IRetryBackoffOptions } from '#src/modules/retry/common/types';
 import { DurationMultipliers, DurationUnits } from '#src/common/constants/duration';
-import { afterAll, describe, expect, test } from 'bun:test';
-import { Rejection } from '@venizia/dev-configs/testing';
-import { z } from 'zod';
+import { HTTP } from '#src/common/constants/http';
+import { SizeUnits } from '#src/common/constants/size';
 import {
   AxiosFetcher,
   AxiosNetworkRequest,
 } from '#src/modules/network/http-request/fetcher/axios-fetcher';
-import { NativeFetcher } from '#src/modules/network/http-request/fetcher/native-fetcher';
-import { HTTPRetry } from '#src/modules/network/http-request/fetcher/common/utilities';
 import type { IFetchGuard } from '#src/modules/network/http-request/fetcher/common/guard';
+import { HTTPRetry } from '#src/modules/network/http-request/fetcher/common/utilities';
+import { NativeFetcher } from '#src/modules/network/http-request/fetcher/native-fetcher';
 import { URLFetchError } from '#src/modules/network/url/safety/common/errors';
-import { HTTP } from '#src/common/constants/http';
 import { URLPolicy } from '#src/modules/network/url/safety/policy';
+import { RetryDefaults } from '#src/modules/retry/common/constants';
+import type { IRetryBackoffOptions } from '#src/modules/retry/common/types';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { afterAll, describe, expect, test } from 'bun:test';
+import { z } from 'zod';
 
 const FAST: IRetryBackoffOptions = {
   initialDelay: { value: 1, unit: DurationUnits.MILLISECOND },

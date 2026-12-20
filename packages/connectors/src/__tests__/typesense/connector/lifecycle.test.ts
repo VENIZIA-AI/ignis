@@ -1,6 +1,6 @@
-import { describe, test, expect } from 'bun:test';
-import type { Client } from 'typesense';
 import { TypesenseConnector } from '#src/search/typesense/connector/index';
+import { describe, expect, test } from 'bun:test';
+import type { Client } from 'typesense';
 import { createFakeClient, makeHelper } from './fake-client.ts';
 
 describe('TypesenseConnector lifecycle', () => {

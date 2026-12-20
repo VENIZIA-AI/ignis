@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { DurationMultipliers, DurationUnits, type IDuration } from '#src/common/constants/duration';
+import { describe, expect, test } from 'bun:test';
 
 describe('DurationUnits - the unit vocabulary', () => {
   test('every declared unit is in SCHEME_SET, so isValid cannot drift from the constants', () => {

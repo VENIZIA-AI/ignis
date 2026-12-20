@@ -1,8 +1,8 @@
-import { Rejection } from '@venizia/dev-configs/testing';
 import type { IHTTPRequestContext } from '#src/http/common/types';
+import { HTTPDataSource } from '#src/http/datasource';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { HTTPHeader } from '@venizia/ignis-helpers/core';
 import type { THTTPHeaders } from '@venizia/ignis-helpers/core';
-import { HTTPDataSource } from '#src/http/datasource';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 const originalFetch = globalThis.fetch;

@@ -1,10 +1,10 @@
 import 'reflect-metadata';
-import { describe, expect, test } from 'bun:test';
-import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
-import { HTTP, SizeUnits } from '@venizia/ignis-helpers/common';
 import { WorkerApplication } from '#src/applications/worker';
-import { BFFEnvelope } from '#src/envelope/encode';
 import type { IBFFResponseEnvelope } from '#src/envelope/common/index';
+import { BFFEnvelope } from '#src/envelope/encode';
+import { HTTP, SizeUnits } from '@venizia/ignis-helpers/common';
+import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 
 /** The real boot sequence, not an overridden `initialize()`: the check lives in its steps. */
 class BodyLimitWorkerApplication extends WorkerApplication {

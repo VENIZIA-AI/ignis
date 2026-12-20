@@ -1,23 +1,21 @@
 import { type BaseApplication } from '#src/applications/index';
-import { BaseComponent } from '@venizia/ignis-kernel';
 import { inject } from '#src/metadata/index';
-import { CoreBindings } from '@venizia/ignis-kernel';
-import { Binding } from '@venizia/ignis-kernel';
-import { getError } from '@venizia/ignis-helpers/core';
-import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   AbstractRedisHelper,
+  type IWebSocketData,
   type TWebSocketAuthOptions,
   type TWebSocketValidateRoomFn,
   WebSocketDefaults,
-  type IWebSocketData,
   WebSocketServerHelper,
 } from '@venizia/ignis-helpers';
+import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
+import { BaseComponent, Binding, CoreBindings } from '@venizia/ignis-kernel';
 import {
-  WebSocketBindingKeys,
   DEFAULT_SERVER_OPTIONS,
   type IResolvedBindings,
   type IServerOptions,
+  WebSocketBindingKeys,
 } from './common/index.ts';
 import { WebSocketBunHandler } from './handlers/index.ts';
 

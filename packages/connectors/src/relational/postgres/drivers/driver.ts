@@ -1,5 +1,5 @@
-import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import type { IRelationalConnection, IRelationalDriver } from '#src/relational/core/drivers/index';
+import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 
 export type { IStatementResult } from '#src/relational/core/drivers/index';

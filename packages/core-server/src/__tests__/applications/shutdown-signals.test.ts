@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 
 import { BaseApplication } from '#src/applications/index';
-import { type TValueOrPromise, DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
+import { DurationUnits, type IDuration, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
 import { afterEach, describe, expect, test } from 'bun:test';
 

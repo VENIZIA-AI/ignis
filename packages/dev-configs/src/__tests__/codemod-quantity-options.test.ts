@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import ts from 'typescript';
 import { CodemodCommand } from '../cli/codemod';
-import { QuantityOptionTable, QuantityOptionsCodemod } from '../cli/codemod/quantity-options';
+import { QuantityOptionsCodemod, QuantityOptionTable } from '../cli/codemod/quantity-options';
 
 /** A stand-in for the IGNIS option types: its declarations live under node_modules/@venizia, where the codemod looks. */
 const HELPERS_STUB = `

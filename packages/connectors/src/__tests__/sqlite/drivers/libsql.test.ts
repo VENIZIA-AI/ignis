@@ -1,10 +1,10 @@
 import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { sql } from 'drizzle-orm';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { DurationMultipliers, DurationUnits } from '@venizia/ignis-helpers/common';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { sql } from 'drizzle-orm';
 
 const sleep = (ms: number) => {
   return new Promise<void>((resolve) => {

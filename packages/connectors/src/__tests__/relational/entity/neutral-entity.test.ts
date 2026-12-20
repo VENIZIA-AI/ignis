@@ -1,7 +1,7 @@
-import { describe, expect, test } from 'bun:test';
-import { sqliteTable, integer, text } from 'drizzle-orm/sqlite-core';
 import { BaseRelationalEntity } from '#src/relational/core/models/index';
 import { SchemaTypes } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
+import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 const notesTable = sqliteTable('notes', {
   id: integer('id').primaryKey(),

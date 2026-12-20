@@ -1,12 +1,12 @@
-import { describe, test, expect } from 'bun:test';
 import {
+  AuthorizationEnforcerRegistry,
   AuthorizationEnforcerTypes,
   AuthorizeBindingKeys,
   BindingKey,
+  Container,
 } from '@venizia/ignis-kernel';
-import { AuthorizationEnforcerRegistry } from '@venizia/ignis-kernel';
 import type { IAuthorizeOptions } from '@venizia/ignis-kernel';
-import { Container } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 import { createFreshRegistry, TestAuthorizationEnforcer } from './helpers.ts';
 
 describe('AuthorizationEnforcerRegistry', () => {

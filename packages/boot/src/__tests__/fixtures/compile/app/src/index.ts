@@ -1,5 +1,5 @@
-import AutoArtifacts from '@venizia/ignis-boot/auto';
 import { InventoryArtifacts } from '@fixture/core';
+import AutoArtifacts from '@venizia/ignis-boot/auto';
 
 const names = (
   index: Record<string, ReadonlyArray<{ name: string }> | undefined> | undefined,

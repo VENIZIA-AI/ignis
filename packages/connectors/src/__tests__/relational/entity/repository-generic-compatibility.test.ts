@@ -1,12 +1,12 @@
-import { describe, expect, test } from 'bun:test';
-import { getTableName } from 'drizzle-orm';
-import { pgTable, serial, timestamp, varchar } from 'drizzle-orm/pg-core';
 import {
   DefaultCRUDRepository,
   PersistableRepository,
   ReadableRepository,
   SoftDeletableRepository,
 } from '#src/relational/postgres/index';
+import { describe, expect, test } from 'bun:test';
+import { getTableName } from 'drizzle-orm';
+import { pgTable, serial, timestamp, varchar } from 'drizzle-orm/pg-core';
 
 const usersTable = pgTable('users', {
   id: serial('id').primaryKey(),

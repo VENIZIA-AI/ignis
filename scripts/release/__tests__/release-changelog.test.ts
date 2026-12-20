@@ -2,9 +2,9 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { MergeBackConstants, ReleaseMergeBack } from '../merge-back';
 import { ReleaseChangelog } from '../release-changelog';
 import { ReleaseTargets } from '../release-track';
-import { MergeBackConstants, ReleaseMergeBack } from '../merge-back';
 
 const roots: string[] = [];
 

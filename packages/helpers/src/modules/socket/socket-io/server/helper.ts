@@ -1,27 +1,27 @@
-import { Value } from '@venizia/ignis-inversion';
 import { DurationMultipliers, DurationUnits, type IDuration } from '#src/common/constants/duration';
-import { HTTP } from '#src/common/index';
 import { RuntimeModules, type TRuntimeModule } from '#src/common/constants/index';
+import { HTTP } from '#src/common/index';
 import { type TValueOrPromise } from '#src/common/types/index';
 import { BaseHelper } from '#src/modules/base';
 import { getError } from '#src/modules/error/index';
-import { RedisConnection, type TRedisClient } from '#src/modules/redis/index';
 import { Execution, ExecutionFrames } from '#src/modules/execution/index';
+import { RedisConnection, type TRedisClient } from '#src/modules/redis/index';
 import { createAdapter } from '@socket.io/redis-adapter';
 import { Emitter } from '@socket.io/redis-emitter';
-import { Server as IOServer, type Socket as IOSocket, type ServerOptions } from 'socket.io';
+import { Value } from '@venizia/ignis-inversion';
+import { Server as IOServer, type ServerOptions, type Socket as IOSocket } from 'socket.io';
+import { SocketRoomPayload } from '../../room-payload.ts';
 import {
   type IHandshake,
   type ISocketIOClient,
   SocketIOClientStates,
   SocketIOConstants,
   type TSocketIOAuthenticateFn,
-  type TSocketIOClientConnectedFn,
   type TSocketIOBunEngine,
+  type TSocketIOClientConnectedFn,
   type TSocketIOServerOptions,
   type TSocketIOValidateRoomFn,
 } from '../common/index.ts';
-import { SocketRoomPayload } from '../../room-payload.ts';
 
 const CLIENT_AUTHENTICATE_TIMEOUT: IDuration = { value: 10, unit: DurationUnits.SECOND };
 

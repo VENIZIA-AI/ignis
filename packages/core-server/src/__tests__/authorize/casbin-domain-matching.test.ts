@@ -1,11 +1,11 @@
-import { describe, test, expect } from 'bun:test';
-import type { TContext } from '@venizia/ignis-kernel';
 import {
   CasbinAuthorizationEnforcer,
   CasbinDomainMatchingFunctions,
   CasbinEnforcerModelDrivers,
   type ICasbinEnforcerOptions,
 } from '#src/components/auth/authorize/index';
+import type { TContext } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 import type { FilteredAdapter, Model } from 'casbin';
 
 // Canonical "RBAC with domains" model: domain scoping lives on the 3-arg `g` membership, role permissions are domain-agnostic (`p.dom = "*"` via keyMatch), and `g` domains match via the registered domain matching function.

@@ -6,10 +6,10 @@ import { JWSTokenService } from '#src/components/auth/authenticate/services/bear
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   AuthenticateBindingKeys,
-  JOSEStandards,
   type IApplicationConfigs,
   type IApplicationInfo,
   type IJWSTokenServiceOptions,
+  JOSEStandards,
   type TJWTTokenServiceOptions,
 } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';

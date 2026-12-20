@@ -1,8 +1,8 @@
 import {
   createServer,
+  type Server as SocketServer,
   type ServerOpts,
   type Socket as SocketClient,
-  type Server as SocketServer,
 } from 'node:net';
 import { BaseNetworkTCPServer, type ITCPSocketServerOptions } from './base-tcp-server.ts';
 

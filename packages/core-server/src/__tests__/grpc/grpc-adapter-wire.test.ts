@@ -1,16 +1,16 @@
 import 'reflect-metadata';
-import { afterAll, describe, expect, test } from 'bun:test';
-import * as connect from '@connectrpc/connect';
-import * as protocol from '@connectrpc/connect/protocol';
-import type { HandlerContext } from '@connectrpc/connect';
+import { GRPCRequestAdapter } from '#src/controllers/grpc/adapter';
+import { BaseGRPCController } from '#src/controllers/grpc/base';
 import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
-import { GRPC, HTTP, DurationUnits } from '@venizia/ignis-helpers/common';
+import * as connect from '@connectrpc/connect';
+import type { HandlerContext } from '@connectrpc/connect';
+import * as protocol from '@connectrpc/connect/protocol';
+import { DurationUnits, GRPC, HTTP } from '@venizia/ignis-helpers/common';
 import { Execution } from '@venizia/ignis-helpers/core';
+import { afterAll, describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { requestId } from 'hono/request-id';
-import { BaseGRPCController } from '#src/controllers/grpc/base';
-import { GRPCRequestAdapter } from '#src/controllers/grpc/adapter';
 
 /** `greeter.v1.GreeterService` with one unary method, `SayHello`: the descriptor `protoc-gen-es` writes. */
 const GreeterService = serviceDesc(

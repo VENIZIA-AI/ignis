@@ -1,5 +1,5 @@
 import type { ILintConfig } from './lint-types';
-import { LintPreset, type ILintPresetOptions } from './preset';
+import { type ILintPresetOptions, LintPreset } from './preset';
 import {
   EqeqeqRule,
   NoRestrictedImportsRule,

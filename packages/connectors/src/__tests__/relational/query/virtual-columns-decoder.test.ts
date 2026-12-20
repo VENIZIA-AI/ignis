@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { VirtualColumns } from '#src/relational/core/query/virtual-columns';
+import { describe, expect, test } from 'bun:test';
 
 type TType = 'text' | 'integer' | 'real' | 'boolean' | 'json';
 

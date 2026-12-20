@@ -1,8 +1,8 @@
 import type { Rule } from 'eslint';
-import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
-import { HookSupport } from './hook-support';
 import { LintRule } from '../lint-rule';
 import type { ILintRule, TLintSeverity } from '../lint-types';
+import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
+import { HookSupport } from './hook-support';
 
 /** What the rule knows about the function whose code path is open; one per function, so a nested function is its own. */
 interface IFunctionFrame {

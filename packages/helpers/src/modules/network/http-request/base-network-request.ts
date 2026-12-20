@@ -1,7 +1,7 @@
 import { HTTP } from '#src/common/constants/http';
-import { Value } from '@venizia/ignis-inversion';
 import { BaseHelper } from '#src/modules/base';
 import { getError } from '#src/modules/error/index';
+import { Value } from '@venizia/ignis-inversion';
 import { URLBuilder } from '../url/url-builder.ts';
 import { type TFetcherVariant } from './common/index.ts';
 import { type IFetchable, type IRequestOptions } from './fetcher/base-fetcher.ts';

@@ -1,6 +1,6 @@
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { CLIOutput } from '../common/cli-output';
 import { BunCompiler } from '../compilers/bun';
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 
 const fakeOutput = (logs: unknown[] = []) => {
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- a stand-in for Bun.build's result: only success, outputs and logs are read

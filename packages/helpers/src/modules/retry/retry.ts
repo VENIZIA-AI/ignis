@@ -1,8 +1,8 @@
+import { DurationMultipliers, DurationUnits, type IDuration } from '#src/common/constants/duration';
 import type { TValueOrPromise } from '#src/common/index';
 import { getError } from '#src/modules/error/index';
-import type { ILogger } from '#src/modules/logger/index';
 import { Execution } from '#src/modules/execution/index';
-import { DurationMultipliers, DurationUnits, type IDuration } from '#src/common/constants/duration';
+import type { ILogger } from '#src/modules/logger/index';
 import {
   RetryBackoffStrategies,
   RetryDefaults,

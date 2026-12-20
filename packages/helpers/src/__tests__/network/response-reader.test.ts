@@ -1,8 +1,5 @@
-import { SizeUnits } from '#src/common/constants/size';
-import { describe, expect, test } from 'bun:test';
-import { Rejection } from '@venizia/dev-configs/testing';
-import { z } from 'zod';
 import { HTTP } from '#src/common/constants/http';
+import { SizeUnits } from '#src/common/constants/size';
 import { getError } from '#src/modules/error/index';
 import { BodyLimit } from '#src/modules/network/http-request/fetcher/common/body-limit';
 import { FetchSchemaError } from '#src/modules/network/http-request/fetcher/common/errors';
@@ -11,6 +8,9 @@ import { HTTPHeader } from '#src/modules/network/http-request/fetcher/common/uti
 import { NativeFetcher } from '#src/modules/network/http-request/fetcher/native-fetcher';
 import { URLSafetyErrors, URLSafetyRefusal } from '#src/modules/network/url/safety/common/errors';
 import { URLPolicy } from '#src/modules/network/url/safety/policy';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { describe, expect, test } from 'bun:test';
+import { z } from 'zod';
 
 describe('HTTPResponseReader.readText', () => {
   test('a 204, an empty body and no body are the empty string, capped or not', async () => {

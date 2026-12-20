@@ -1,8 +1,8 @@
 import {
   createServer,
   type Server,
-  type TLSSocket as SocketClient,
   type TlsOptions,
+  type TLSSocket as SocketClient,
 } from 'node:tls';
 import { BaseNetworkTCPServer, type ITCPSocketServerOptions } from './base-tcp-server.ts';
 

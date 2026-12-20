@@ -1,4 +1,3 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import {
   AbstractLogger,
   ConsoleLogger,
@@ -10,6 +9,7 @@ import {
   type TLogLevel,
 } from '#src/modules/logger/index';
 import { WinstonLogger } from '#src/modules/logger/winston/index';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
 /** Minimal recording provider, shaped for assertions. */
 class RecordingProviderLogger extends AbstractLogger {

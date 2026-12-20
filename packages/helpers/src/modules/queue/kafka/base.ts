@@ -1,6 +1,6 @@
 import { DurationMultipliers, type IDuration } from '#src/common/constants/duration';
-import { getError } from '#src/modules/error/index';
 import { BaseHelper } from '#src/modules/base';
+import { getError } from '#src/modules/error/index';
 import { Execution } from '#src/modules/execution/index';
 import type { Base, BaseOptions, ConnectionPoolEventPayload } from '@platformatic/kafka';
 import { QueueHook } from '../common/index.ts';

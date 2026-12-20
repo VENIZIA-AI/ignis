@@ -1,4 +1,3 @@
-import type { IExtraOptions } from '@venizia/ignis-kernel';
 import type { IRelationalDataSource } from '#src/relational/core/datasources/common/index';
 import type { TDeletedAtColumn } from '#src/relational/core/repositories/soft-deletable';
 import { SoftDeletableRelationalRepository } from '#src/relational/core/repositories/soft-deletable';
@@ -9,6 +8,7 @@ import type {
   TTableSchemaWithId,
 } from '#src/relational/sqlite/models/index';
 import type { ISqliteExtraOptions } from '#src/relational/sqlite/repositories/common/index';
+import type { IExtraOptions } from '@venizia/ignis-kernel';
 
 /**
  * The `deletedAt` column bound is engine-neutral; re-exported so the sqlite path keeps resolving.

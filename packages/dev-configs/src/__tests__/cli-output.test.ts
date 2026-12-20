@@ -1,5 +1,5 @@
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { join } from 'node:path';
-import { describe, expect, test, setDefaultTimeout } from 'bun:test';
 
 // Each test starts a real process, which can take more than the 5 s default on a loaded machine.
 setDefaultTimeout(30_000);

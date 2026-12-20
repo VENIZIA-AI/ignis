@@ -1,6 +1,6 @@
+import { application } from '#src/application';
 import { BuildInfoStamp } from '@venizia/ignis-boot/build-info';
 import { LoggerFactory } from '@venizia/ignis-helpers';
-import { application } from '#src/application';
 
 const main = async () => {
   await BuildInfoStamp.register();

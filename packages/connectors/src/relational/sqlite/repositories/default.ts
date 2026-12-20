@@ -1,4 +1,3 @@
-import type { IExtraOptions } from '@venizia/ignis-kernel';
 import type { IRelationalDataSource } from '#src/relational/core/datasources/common/index';
 import type {
   TTableInsert,
@@ -8,6 +7,7 @@ import type {
 import { DefaultRelationalRepository } from '#src/relational/core/repositories/default';
 import type { ISqliteDataSource } from '#src/relational/sqlite/datasources/common/index';
 import type { ISqliteExtraOptions } from '#src/relational/sqlite/repositories/common/index';
+import type { IExtraOptions } from '@venizia/ignis-kernel';
 
 /**
  * SQLite binding of `DefaultRelationalRepository` - the

@@ -1,8 +1,11 @@
-import { describe, expect, test } from 'bun:test';
-import { TypedContext } from '@venizia/ignis-kernel';
 import { CasbinAuthorizationEnforcer } from '#src/components/auth/authorize/enforcers/casbin.enforcer';
 import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '#src/components/auth/authorize/enforcers/models/rbac-domain.model';
-import { AuthorizationDomainScopes, CasbinEnforcerModelDrivers } from '@venizia/ignis-kernel';
+import {
+  AuthorizationDomainScopes,
+  CasbinEnforcerModelDrivers,
+  TypedContext,
+} from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 import type { FilteredAdapter, Model } from 'casbin';
 
 // Adapter that loads a fixed set of scoped lines for any filter - same shape as scoped-enforce-e2e.test.ts.

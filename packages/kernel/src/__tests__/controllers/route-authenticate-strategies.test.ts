@@ -1,11 +1,11 @@
 import 'reflect-metadata';
-import { AuthenticationStrategyRegistry } from '#src/auth/authenticate/strategies/strategy-registry';
 import type { IAuthenticationStrategy } from '#src/auth/authenticate/common/types/index';
+import { AuthenticationStrategyRegistry } from '#src/auth/authenticate/strategies/strategy-registry';
 import type { IAuthRouteConfig } from '#src/controllers/common/types/index';
 import { RouteConfigResolver } from '#src/controllers/factory/definition';
 import { BaseRESTController } from '#src/controllers/rest/base';
-import { BaseAppErrorMiddleware } from '#src/middlewares/index';
 import { Container } from '#src/helpers/inversion/container';
+import { BaseAppErrorMiddleware } from '#src/middlewares/index';
 import { OpenAPIHono, z } from '@hono/zod-openapi';
 import { describe, expect, spyOn, test } from 'bun:test';
 

@@ -1,25 +1,25 @@
+import { BaseSearchEntity } from '#src/search/core/models/index';
+import type { ISearchFieldDefinition } from '#src/search/core/models/index';
+import type { TClass } from '@venizia/ignis-helpers/common';
+import type { TToggle } from '@venizia/ignis-helpers/core';
+import { getError, Toggle } from '@venizia/ignis-helpers/core';
+import { Resolver } from '@venizia/ignis-inversion';
 import type {
   AbstractEntity,
   IAuthorizationSpec,
-  TAuthMode,
   TAnyObjectSchema,
+  TAuthMode,
   TAuthStrategy,
+  TInjectMap,
+  TRouteAuthenticateConfig,
 } from '@venizia/ignis-kernel';
-import type { TInjectMap, TRouteAuthenticateConfig } from '@venizia/ignis-kernel';
-import type { TToggle } from '@venizia/ignis-helpers/core';
-import type { Env } from 'hono';
 import { MetadataRegistry } from '@venizia/ignis-kernel/metadata';
-import type { TClass } from '@venizia/ignis-helpers/common';
-import { getError, Toggle } from '@venizia/ignis-helpers/core';
-import { Resolver } from '@venizia/ignis-inversion';
-import { BaseSearchEntity } from '#src/search/core/models/index';
-import type { ISearchFieldDefinition } from '#src/search/core/models/index';
+import type { Env } from 'hono';
 import { SearchEngineParams } from './engine-params.ts';
+import type { ISearchRouteOptions } from './factory.ts';
 import { SearchModeAllowlist } from './modes.ts';
 import type { TSearchFriendlyMode } from './modes.ts';
 import { SearchRawAccess } from './raw-access.ts';
-import { SearchToggle } from './toggles.ts';
-import type { ISearchRouteOptions } from './factory.ts';
 import { SearchResponse } from './response.ts';
 import type { ISearchLooseResponse } from './response.ts';
 import { SearchConfig } from './settings.ts';
@@ -30,6 +30,7 @@ import type {
   TSearchLooseNormalize,
   TSearchLooseSource,
 } from './settings.ts';
+import { SearchToggle } from './toggles.ts';
 
 /** The options of `SearchControllerFactory.build`, with the types that depend on the model and the engine left open: what `resolve` reads and checks at runtime. */
 export interface ISearchOptionsInput {

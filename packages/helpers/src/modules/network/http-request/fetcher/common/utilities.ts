@@ -1,9 +1,9 @@
 import { DurationUnits, type IDuration } from '#src/common/constants/duration';
 import { HTTP } from '#src/common/constants/http';
+import type { TNullable } from '#src/common/types/index';
 import { URLFetchError, URLSafetyRefusal } from '#src/modules/network/url/safety/common/errors';
 import { FetchSchemaError } from './errors.ts';
 import type { THTTPHeaders } from './types.ts';
-import type { TNullable } from '#src/common/types/index';
 
 /** Tests a body against runtime classes by name. */
 export class HTTPBody {

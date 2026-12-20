@@ -1,8 +1,8 @@
+import type { Linter } from 'eslint';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import type { Linter } from 'eslint';
-import { CodemodFile } from './files';
 import { CLIOutput } from '../../common/cli-output';
+import { CodemodFile } from './files';
 
 const USAGE = `Usage: devz codemod async-style [paths...] [--write | --check]
 

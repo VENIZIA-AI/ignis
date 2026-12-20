@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { StorageResult } from '#src/modules/storage/common/storage-result';
+import { describe, expect, test } from 'bun:test';
 
 describe('StorageResult error predicates', () => {
   test('isNotFoundError reads the status, the code or the name', () => {

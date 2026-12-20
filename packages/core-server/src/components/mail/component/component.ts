@@ -1,12 +1,12 @@
 import { type BaseApplication } from '#src/applications/index';
-import { BaseComponent } from '@venizia/ignis-kernel';
-import { inject } from '#src/metadata/index';
 import { CoreBindings } from '#src/common/index';
-import { getError } from '@venizia/ignis-helpers/core';
+import { inject } from '#src/metadata/index';
 import { HTTP, SizeMultipliers, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
+import { BaseComponent } from '@venizia/ignis-kernel';
 import { statSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
-import type { TMailQueueExecutorConfig, TMailOptions } from '../common/index.ts';
+import type { TMailOptions, TMailQueueExecutorConfig } from '../common/index.ts';
 import { MailErrors, MailKeys, MailQueueExecutorTypes } from '../common/index.ts';
 import type { TGetMailQueueExecutorFn, TGetMailTransportFn } from '../providers/index.ts';
 import { MailQueueExecutorProvider, MailTransportProvider } from '../providers/index.ts';

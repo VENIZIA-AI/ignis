@@ -1,10 +1,10 @@
-import { afterEach, describe, expect, test } from 'bun:test';
-import { MetadataRegistry, model } from '@venizia/ignis-kernel';
-import { integer, pgSchema, pgTable } from 'drizzle-orm/pg-core';
-import { integer as lite, sqliteTable } from 'drizzle-orm/sqlite-core';
 import { ModelFactory } from '#src/relational/core/models/factory';
 import { BasePostgresEntity } from '#src/relational/postgres/models/index';
 import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
+import { MetadataRegistry, model } from '@venizia/ignis-kernel';
+import { afterEach, describe, expect, test } from 'bun:test';
+import { integer, pgSchema, pgTable } from 'drizzle-orm/pg-core';
+import { integer as lite, sqliteTable } from 'drizzle-orm/sqlite-core';
 
 const registry = MetadataRegistry.getInstance();
 

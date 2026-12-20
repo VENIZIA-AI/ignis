@@ -1,9 +1,16 @@
 /** The shared `fields` cases on libsql. */
-import { createClient, type Client } from '@libsql/client';
+
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
+import {
+  DefaultSqliteRepository,
+  SoftDeletableSqliteRepository,
+} from '#src/relational/sqlite/repositories/index';
+import { type Client, createClient } from '@libsql/client';
 import { datasource, model, RelationTypes, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, spyOn } from 'bun:test';
-import { defineFieldsReadCases } from './fields-read-cases.ts';
-import { RelationsFactory } from '#src/relational/core/models/relation-factory';
 import { eq } from 'drizzle-orm';
 import {
   blob,
@@ -14,13 +21,7 @@ import {
   sqliteTable,
   text,
 } from 'drizzle-orm/sqlite-core';
-import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
-import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
-import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
-import {
-  DefaultSqliteRepository,
-  SoftDeletableSqliteRepository,
-} from '#src/relational/sqlite/repositories/index';
+import { defineFieldsReadCases } from './fields-read-cases.ts';
 
 const tagged = customType<{ data: { tag: string }; driverData: string }>({
   dataType: () => {

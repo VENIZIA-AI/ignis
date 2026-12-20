@@ -1,5 +1,5 @@
-import type { Sql } from 'postgres';
 import { DuckTyping } from '#src/common/internal/index';
+import type { Sql } from 'postgres';
 
 export interface IReleaseCall {
   destroyed: boolean;

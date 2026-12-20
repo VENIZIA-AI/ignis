@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { DatabaseErrorHandler } from '#src/middlewares/app-error/database.handler';
+import { describe, expect, test } from 'bun:test';
 
 /** An ORM-style wrapper chain: `levels` plain errors around the driver error. */
 const wrapped = (opts: { driver: Record<string, unknown>; levels: number }) => {

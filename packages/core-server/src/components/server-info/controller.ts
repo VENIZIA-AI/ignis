@@ -1,7 +1,7 @@
 import { BaseRESTController } from '#src/controllers/index';
-import { OpenAPIResponse } from '@venizia/ignis-kernel';
 import { z } from '@hono/zod-openapi';
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { OpenAPIResponse } from '@venizia/ignis-kernel';
 import { ServerInfoCacheControls, ServerInfoRESTPaths } from './common/index.ts';
 import { ServerInfoReporter } from './reporter.ts';
 

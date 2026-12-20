@@ -5,8 +5,8 @@ import { join } from 'node:path';
 import ts from 'typescript';
 import { CodemodCommand } from '../cli/codemod';
 import {
-  ExecutionScopeRewrite,
   ExecutionScopeCommand,
+  ExecutionScopeRewrite,
   type TExecutionScopeMap,
 } from '../cli/codemod/execution-scope';
 import { CLIOutput } from '../common/cli-output';

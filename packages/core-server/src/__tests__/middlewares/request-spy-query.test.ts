@@ -1,8 +1,8 @@
-import { describe, expect, test } from 'bun:test';
-import { Hono } from 'hono';
+import { RequestSpyMiddleware } from '#src/middlewares/request-spy/request-spy.middleware';
 import { Redact } from '@venizia/ignis-helpers/common';
 import type { ILogger } from '@venizia/ignis-helpers/core';
-import { RequestSpyMiddleware } from '#src/middlewares/request-spy/request-spy.middleware';
+import { describe, expect, test } from 'bun:test';
+import { Hono } from 'hono';
 
 /** The query string is logged on every request in every environment: credential-looking parameters must not reach the line. */
 const logRequest = async (url: string): Promise<string> => {

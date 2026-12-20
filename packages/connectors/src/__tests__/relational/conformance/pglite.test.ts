@@ -1,16 +1,16 @@
 import type { IDatabaseTransaction } from '#src/relational/postgres/datasources/common/index';
-import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
 import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '#src/relational/postgres/models/index';
-import { PGliteDefaultRepository } from './pglite-repositories.ts';
 import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll } from 'bun:test';
 import { integer, jsonb, pgTable, serial, text } from 'drizzle-orm/pg-core';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
+import { PGliteDefaultRepository } from './pglite-repositories.ts';
 import type { IConformanceHarness } from './repository-conformance.ts';
 import { runRepositoryConformance } from './repository-conformance.ts';
-import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /**
  * The model registry is a process-wide singleton keyed by table name, so a name shared with the

@@ -1,8 +1,8 @@
-import { type TValueOrPromise } from '#src/common/index';
 import { DurationMultipliers, type IDuration } from '#src/common/constants/duration';
+import { type TValueOrPromise } from '#src/common/index';
 import { getError } from '#src/modules/error/index';
-import type { ILogger } from '#src/modules/logger/index';
 import { LoggerFactory } from '#src/modules/logger/factory/index';
+import type { ILogger } from '#src/modules/logger/index';
 import { Parser } from '#src/modules/parser/index';
 import type { IExecutionFrame, IExecutionRunner, TExecutionRunOptions } from './common/types.ts';
 

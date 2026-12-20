@@ -1,14 +1,14 @@
-import type { PGlite } from '@electric-sql/pglite';
-import { describe, expect, test } from 'bun:test';
-import { pgTable, text } from 'drizzle-orm/pg-core';
-import type { Pool } from 'pg';
-import type { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
-import { PostgresIdEnricher } from '#src/relational/postgres/models/index';
 import type { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PostgresIdEnricher } from '#src/relational/postgres/models/index';
 import {
   DefaultCRUDRepository,
   PGliteCRUDRepository,
 } from '#src/relational/postgres/repositories/index';
+import type { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import type { PGlite } from '@electric-sql/pglite';
+import { describe, expect, test } from 'bun:test';
+import { pgTable, text } from 'drizzle-orm/pg-core';
+import type { Pool } from 'pg';
 
 /**
  * `tsc --noEmit` (`make typecheck`) is the real gate for this file: `bun test` strips types. The short form

@@ -1,6 +1,6 @@
+import { Spawn } from '@venizia/dev-configs/testing';
 import { describe, expect, test } from 'bun:test';
 import { PACKAGE_ROOT } from '../package/package-root.ts';
-import { Spawn } from '@venizia/dev-configs/testing';
 
 /** `pino` is an optional peer behind the `/pino` sub-path - nothing reachable from the root or logger barrel may value-import it; a barrel re-export would still compile here but break consumers without pino installed. */
 const loadsPino = async (specifier: string): Promise<boolean> => {

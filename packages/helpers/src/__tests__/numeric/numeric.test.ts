@@ -1,6 +1,6 @@
-import { Numeric, NumericRounding } from '#src/modules/numeric/index';
-import { NumericMath } from '#src/modules/numeric/common/math';
 import { ApplicationError } from '#src/modules/error/index';
+import { NumericMath } from '#src/modules/numeric/common/math';
+import { Numeric, NumericRounding } from '#src/modules/numeric/index';
 import { describe, expect, test } from 'bun:test';
 
 const Money = Numeric.define({ digit: 4, rounding: NumericRounding.HALF_AWAY_FROM_ZERO });

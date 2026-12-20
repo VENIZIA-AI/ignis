@@ -1,23 +1,24 @@
 // Import order guard: see route-registration.test.ts.
 import '#src/applications/index';
 
-import { describe, expect, test } from 'bun:test';
-import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
-
 import type { TRouteContext } from '#src/controllers/index';
 import { BaseRESTController } from '#src/controllers/index';
-import { RouteConfigResolver } from '@venizia/ignis-kernel';
-import type { IAuthRouteConfig, TCRUDRoutes } from '@venizia/ignis-kernel';
 import { model } from '#src/metadata/index';
-import { OpenAPIResponse } from '@venizia/ignis-kernel';
-import { SchemaTypes } from '@venizia/ignis-kernel';
-import { AuthenticateStrategy, AuthenticationModes } from '@venizia/ignis-kernel';
-import { AuthorizationActions } from '@venizia/ignis-kernel';
-import { BasePostgresEntity } from '@venizia/ignis-connectors/postgres';
-import type { TAnyObjectSchema } from '@venizia/ignis-kernel';
 import { z } from '@hono/zod-openapi';
+import { BasePostgresEntity } from '@venizia/ignis-connectors/postgres';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { HTTP } from '@venizia/ignis-helpers/common';
+import {
+  AuthenticateStrategy,
+  AuthenticationModes,
+  AuthorizationActions,
+  OpenAPIResponse,
+  RouteConfigResolver,
+  SchemaTypes,
+} from '@venizia/ignis-kernel';
+import type { IAuthRouteConfig, TAnyObjectSchema, TCRUDRoutes } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
+import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 
 const okResponse = OpenAPIResponse.json({
   schema: z.object({ hit: z.string() }),

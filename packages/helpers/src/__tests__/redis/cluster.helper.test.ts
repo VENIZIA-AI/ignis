@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from 'bun:test';
 import { RedisClusterHelper } from '#src/modules/redis/index';
+import { afterEach, describe, expect, it } from 'bun:test';
 
 describe('RedisClusterHelper', () => {
   let helper: RedisClusterHelper | undefined;

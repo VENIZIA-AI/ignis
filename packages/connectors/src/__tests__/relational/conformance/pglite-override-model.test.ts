@@ -1,12 +1,3 @@
-import type { PGlite } from '@electric-sql/pglite';
-import {
-  datasource,
-  MetadataRegistry,
-  model,
-  type TAnyDataSourceSchema,
-} from '@venizia/ignis-kernel';
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { integer, pgTable, text } from 'drizzle-orm/pg-core';
 import { RelationsFactory } from '#src/relational/core/models/relation-factory';
 import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
 import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
@@ -16,8 +7,17 @@ import {
   one,
   RelationDeclaration,
 } from '#src/relational/postgres/models/index';
-import { PGliteDefaultRepository } from './pglite-repositories.ts';
+import type { PGlite } from '@electric-sql/pglite';
+import {
+  datasource,
+  MetadataRegistry,
+  model,
+  type TAnyDataSourceSchema,
+} from '@venizia/ignis-kernel';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { integer, pgTable, text } from 'drizzle-orm/pg-core';
 import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
+import { PGliteDefaultRepository } from './pglite-repositories.ts';
 
 /** A class that takes a model's name over (the override pattern) is the one model: its settings hold for the parent's repository and for every include into the table. */
 const ownerTable = pgTable('override_owner', {

@@ -4,8 +4,9 @@
  *
  * The version folders as build-time data: `import { data } from './changelog-versions.data'`.
  */
-import { createVersionsLoader } from './changelog-loader';
+
 import type { TVersionEntry } from './changelog-entries';
+import { createVersionsLoader } from './changelog-loader';
 
 declare const data: TVersionEntry[];
 

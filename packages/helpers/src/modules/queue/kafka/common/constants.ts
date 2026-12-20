@@ -1,6 +1,6 @@
 import { ConstClass } from '#src/common/const-class';
 import { DurationUnits, type IDuration } from '#src/common/constants/duration';
-import { SizeUnits, type ISize } from '#src/common/constants/size';
+import { type ISize, SizeUnits } from '#src/common/constants/size';
 import type { TConstValue } from '#src/common/index';
 
 /** Consumer group protocol: `classic` or `consumer`. */

@@ -1,7 +1,7 @@
-import { describe, expect, test } from 'bun:test';
-import { SecretHelperFactory } from '#src/modules/secret/factory/index';
 import { SecretProviders } from '#src/modules/secret/common/index';
+import { SecretHelperFactory } from '#src/modules/secret/factory/index';
 import { SystemEnvHelper } from '#src/modules/secret/system-env/index';
+import { describe, expect, test } from 'bun:test';
 
 describe('SecretHelperFactory.create', () => {
   test('builds SystemEnvHelper for system-envs', async () => {

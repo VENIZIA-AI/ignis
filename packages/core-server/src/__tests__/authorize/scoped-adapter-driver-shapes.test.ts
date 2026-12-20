@@ -1,10 +1,10 @@
-import { describe, expect, test } from 'bun:test';
-import { type SQL } from 'drizzle-orm';
-import { ScopedCasbinAdapter } from '#src/components/auth/authorize/adapters/scoped-casbin/index';
 import type {
   ICasbinPolicySource,
   IScopedCasbinEntities,
 } from '#src/components/auth/authorize/adapters/common/index';
+import { ScopedCasbinAdapter } from '#src/components/auth/authorize/adapters/scoped-casbin/index';
+import { describe, expect, test } from 'bun:test';
+import { type SQL } from 'drizzle-orm';
 
 const entities = (): IScopedCasbinEntities => {
   return {

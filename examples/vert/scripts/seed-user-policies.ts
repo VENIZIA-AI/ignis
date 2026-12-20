@@ -7,9 +7,6 @@
  */
 import 'dotenv-flow/config';
 
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-import { Pool } from 'pg';
 import type { IdType } from '@venizia/ignis';
 import {
   AuthorizationActions,
@@ -18,6 +15,9 @@ import {
 } from '@venizia/ignis';
 import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 import { UUIDV7Generator } from '@venizia/ignis-helpers/uuid';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { Pool } from 'pg';
 
 const pool = new Pool({
   host: Parser.blankToUndefined({ input: AppEnvs.get('APP_ENV_POSTGRES_HOST') }) ?? '0.0.0.0',

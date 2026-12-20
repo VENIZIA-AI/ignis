@@ -1,6 +1,6 @@
-import { describe, expect, spyOn, test } from 'bun:test';
 import { MailTemplateFormats } from '#src/components/mail/common/index';
 import { TemplateEngineService } from '#src/components/mail/services/index';
+import { describe, expect, spyOn, test } from 'bun:test';
 
 const engine = new TemplateEngineService();
 

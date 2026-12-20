@@ -1,9 +1,9 @@
+import type { ContextValues } from '@connectrpc/connect';
 import type {
   UniversalHandler,
   UniversalServerRequest,
   UniversalServerResponse,
 } from '@connectrpc/connect/protocol';
-import type { ContextValues } from '@connectrpc/connect';
 import type { IDuration } from '@venizia/ignis-helpers/common';
 import type { TToggle } from '@venizia/ignis-helpers/core';
 import type { Http2ServerRequest, Http2ServerResponse } from 'node:http2';

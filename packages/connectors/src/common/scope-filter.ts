@@ -1,10 +1,10 @@
+import { ScopeThroughLink } from '#src/relational/core/scope/through';
+import { BaseSearchEntity } from '#src/search/core/models/index';
 import { Resolver } from '@venizia/ignis-helpers/common';
 import { ExecutionFrames, getError } from '@venizia/ignis-helpers/core';
 import type { ILogger } from '@venizia/ignis-helpers/core';
 import { MetadataRegistry, ScopeWriteGuards } from '@venizia/ignis-kernel';
 import type { IModelRegistryEntry } from '@venizia/ignis-kernel';
-import { ScopeThroughLink } from '#src/relational/core/scope/through';
-import { BaseSearchEntity } from '#src/search/core/models/index';
 import { getTableColumns, getTableName, is, Table } from 'drizzle-orm';
 
 /** Boot-time checks for models that declare `settings.access` (scope filtering). */

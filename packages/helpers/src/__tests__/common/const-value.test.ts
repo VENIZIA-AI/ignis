@@ -1,7 +1,7 @@
 /** The const-value aliases are enforced by tsc, not by the runner: this file compiles only while the literal unions stay literal. */
 
-import { describe, expect, test } from 'bun:test';
 import type { TConstValue, TNumberConstValue, TStringConstValue } from '#src/common/types/index';
+import { describe, expect, test } from 'bun:test';
 
 class Periods {
   static readonly HALF_DAY = '12h';

@@ -3,9 +3,9 @@ import { RESTApplication } from '#src/applications/rest';
 import { BaseComponent } from '#src/components/index';
 import { BaseConfiguration } from '#src/configurations/index';
 import { configuration, provide, service } from '#src/decorators/index';
+import { BindingKey } from '#src/helpers/inversion/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
-import { BindingKey } from '#src/helpers/inversion/index';
 import { ArtifactIsolation } from '../support/artifact-isolation.ts';
 
 class TestApplication extends RESTApplication {

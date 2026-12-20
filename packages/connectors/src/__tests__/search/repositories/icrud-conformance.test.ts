@@ -1,6 +1,6 @@
-import { describe, test, expect } from 'bun:test';
-import type { ICRUDRepository } from '@venizia/ignis-kernel';
 import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
+import type { ICRUDRepository } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 import { FakeSearchDataSource, ProductDocument } from './fake-search-connector.ts';
 
 /** `DefaultSearchRepository` must satisfy the neutral `ICRUDRepository` contract - a verb-parity break with the base `AbstractRepository` fails to compile, not at runtime. */

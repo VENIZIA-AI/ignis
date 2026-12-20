@@ -2,11 +2,11 @@ import type { TSqliteConnector } from '#src/relational/sqlite/drivers/index';
 import { SqliteQueryExecutor } from '#src/relational/sqlite/query/executor';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { asc, eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/libsql';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import { Rejection } from '@venizia/dev-configs/testing';
 
 const users = sqliteTable('users', {
   id: integer('id').primaryKey({ autoIncrement: true }),

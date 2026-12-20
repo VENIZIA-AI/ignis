@@ -1,5 +1,5 @@
-import { relative } from 'node:path';
 import type { Linter as ESLinter } from 'eslint';
+import { relative } from 'node:path';
 import type TypeScript from 'typescript';
 import { houseEslintPlugin, ZodSchemaConventionRule } from '../../../linters/house';
 import { ZodNameSyntax } from './syntax';

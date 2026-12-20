@@ -1,5 +1,5 @@
 import { getError } from '@venizia/ignis-helpers/core';
-import { MailErrors, type IMailMessage } from '../common/index.ts';
+import { type IMailMessage, MailErrors } from '../common/index.ts';
 
 /** Printable ASCII without the colon: what RFC 5322 allows in a header field name. */
 const HEADER_NAME_PATTERN = /^[\x21-\x39\x3b-\x7e]+$/;

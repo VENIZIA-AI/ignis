@@ -1,6 +1,3 @@
-import type { IExtraOptions } from '@venizia/ignis-kernel';
-import type { IPostgresDataSource } from '#src/relational/postgres/datasources/index';
-import type { IDatabaseExtraOptions } from '#src/relational/postgres/repositories/common/index';
 import type { IRelationalDataSource } from '#src/relational/core/datasources/common/index';
 import type {
   TTableInsert,
@@ -8,6 +5,9 @@ import type {
   TTableSchemaWithId,
 } from '#src/relational/core/models/index';
 import { PersistableRelationalRepository } from '#src/relational/core/repositories/persistable';
+import type { IPostgresDataSource } from '#src/relational/postgres/datasources/index';
+import type { IDatabaseExtraOptions } from '#src/relational/postgres/repositories/common/index';
+import type { IExtraOptions } from '@venizia/ignis-kernel';
 
 /** Postgres binding of `PersistableRelationalRepository` - full CRUD on top of the readable surface. */
 export class PersistableRepository<

@@ -1,7 +1,7 @@
 import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { runConnectorConformance } from '../../search/conformance/connector-conformance.ts';
 import { FakeMeilisearchClient } from './fake-client.ts';
-import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 runConnectorConformance({
   engine: 'meilisearch',

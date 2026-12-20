@@ -1,8 +1,8 @@
 import { afterAll, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CheckCommand } from '../../cli/check';
 import { CatalogCheck } from '../../checks/catalog';
+import { CheckCommand } from '../../cli/check';
 
 const SCRATCH = join(__dirname, '../../../../../.agents/local/tmp');
 

@@ -1,7 +1,7 @@
 import { RequestContextRegistry } from '#src/request-context/index';
 import { ExecutionModes, type IExecutionFrame } from '@venizia/ignis-helpers/core';
-import type { Context } from 'hono';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import type { Context } from 'hono';
 
 /** Stands in for a Hono context - `resolve()` hands back whatever the resolver returned, untouched, so only identity matters here. */
 const buildContext = (opts: { marker: string }): Context => {

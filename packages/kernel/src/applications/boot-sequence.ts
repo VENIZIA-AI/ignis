@@ -1,6 +1,6 @@
 import type { TConstValue, TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { getError } from '@venizia/ignis-helpers/core';
 import { ConstClass } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
 
 /** The step names the kernel defines - the vocabulary a subclass targets with `BootSequence.insertAfter`. A server application adds its own on top (`ServerBootSteps` in `@venizia/ignis`). */
 export class BootSteps extends ConstClass {

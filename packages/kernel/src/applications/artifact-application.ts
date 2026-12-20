@@ -12,8 +12,6 @@ import { MetadataRegistry } from '#src/helpers/inversion/registry';
 import type { TMixinOpts, TOptionsOf } from '#src/mixins/common/options';
 import type { IBaseRepository } from '#src/repositories/common/types/base-repository';
 import type { IService } from '#src/services/common/types';
-import type { Binding, TBindingKey, TBindingScope } from '@venizia/ignis-inversion';
-import { BindingScopes } from '@venizia/ignis-inversion';
 import type {
   IConfigurable,
   IDuration,
@@ -21,7 +19,9 @@ import type {
   TValueOrPromise,
 } from '@venizia/ignis-helpers/common';
 import { DurationMultipliers, DurationUnits } from '@venizia/ignis-helpers/common';
-import { Execution, Timing, getError } from '@venizia/ignis-helpers/core';
+import { Execution, getError, Timing } from '@venizia/ignis-helpers/core';
+import type { Binding, TBindingKey, TBindingScope } from '@venizia/ignis-inversion';
+import { BindingScopes } from '@venizia/ignis-inversion';
 import { ArtifactIndexHelper } from './artifact-index.ts';
 import type { TArtifactIndexInput } from './common/types/artifacts.ts';
 

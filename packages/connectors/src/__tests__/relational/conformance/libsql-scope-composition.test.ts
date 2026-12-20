@@ -1,18 +1,16 @@
-import type { TScopeResolution } from './scope-resolution.ts';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { many, ModelFactory, one, RelationDeclaration } from '#src/relational/sqlite/models/index';
+import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/index';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { datasource, model, ScopeThrough, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll } from 'bun:test';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import { RelationsFactory } from '#src/relational/core/models/relation-factory';
-import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
-import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
-import { many, ModelFactory, one, RelationDeclaration } from '#src/relational/sqlite/models/index';
-import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/index';
 import {
   defineScopeCompositionCases,
-  ROWS,
   type IItemInsert,
   type IItemRecord,
   type INoteInsert,
@@ -21,7 +19,9 @@ import {
   type IProductRecord,
   type IVariantInsert,
   type IVariantRecord,
+  ROWS,
 } from './scope-composition-cases.ts';
+import type { TScopeResolution } from './scope-resolution.ts';
 import type { TSameShape } from './table-shape.ts';
 
 /** The access scope is ANDed with the caller's where on libsql; the cases are shared with libsql. */

@@ -1,8 +1,8 @@
-import { SequentialQueueHelper } from '#src/modules/queue/index';
+import { DurationUnits, type IDuration } from '#src/common/constants/duration';
 import { Execution } from '#src/modules/execution/index';
+import { SequentialQueueHelper } from '#src/modules/queue/index';
 import { describe, expect, test } from 'bun:test';
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { DurationUnits, type IDuration } from '#src/common/constants/duration';
 
 const millis = (value: number): IDuration => {
   return { value, unit: DurationUnits.MILLISECOND };

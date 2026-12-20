@@ -1,6 +1,6 @@
 import { SqliteIdEnricher } from '#src/relational/sqlite/models/index';
-import { SqliteFilterBuilder } from '#src/relational/sqlite/query/filter';
 import { SqliteQueryDialect } from '#src/relational/sqlite/query/dialect';
+import { SqliteFilterBuilder } from '#src/relational/sqlite/query/filter';
 import type { TWhere } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 import type { SQL } from 'drizzle-orm';

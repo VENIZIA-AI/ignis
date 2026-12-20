@@ -1,7 +1,7 @@
-import type { IBaseRepository } from './base-repository.ts';
 import type { AbstractEntity, IdType } from '#src/models/index';
 import type { TByIdFilter, TFields, TFilter, TRow, TWhere } from '@venizia/ignis-filter';
 import type { TNullable } from '@venizia/ignis-helpers/common';
+import type { IBaseRepository } from './base-repository.ts';
 import type { IExtraOptions, TFindOneOptions, TFindOptions, TFindRangeOptions } from './options.ts';
 import type { TCount, TDataWithRange } from './results.ts';
 

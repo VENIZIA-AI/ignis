@@ -1,8 +1,8 @@
-import { describe, expect, test } from 'bun:test';
-import { HTTP } from '@venizia/ignis-helpers/common';
-import { decodeJwt } from 'jose';
 import type { IJWSTokenServiceOptions, IJWTTokenPayload } from '#src/components/auth/index';
 import { JWSTokenService } from '#src/components/auth/index';
+import { HTTP } from '@venizia/ignis-helpers/common';
+import { describe, expect, test } from 'bun:test';
+import { decodeJwt } from 'jose';
 
 const JWT_SECRET = 'jwt-secret-that-is-long-enough-for-hs256';
 

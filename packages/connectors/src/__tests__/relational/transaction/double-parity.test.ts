@@ -4,7 +4,7 @@ import {
   TransactionDouble,
 } from '#src/testing/index';
 import type { ITransactionParityProbe } from './parity-suite.ts';
-import { TransactionEndStatements, runTransactionParity } from './parity-suite.ts';
+import { runTransactionParity, TransactionEndStatements } from './parity-suite.ts';
 
 /**
  * The double runs the same parity table as the real handle on PGlite and libsql

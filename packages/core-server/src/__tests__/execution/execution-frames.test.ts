@@ -1,8 +1,8 @@
 import { ExecutionRunner } from '#src/execution/index';
 import { Execution, ExecutionModes } from '#src/helpers/index';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { ExecutionFrames } from '@venizia/ignis-helpers/core';
 import { describe, expect, test } from 'bun:test';
-import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 ExecutionRunner.install();
 

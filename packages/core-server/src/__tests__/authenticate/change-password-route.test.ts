@@ -1,10 +1,9 @@
 import 'reflect-metadata';
 
 import { BaseApplication } from '#src/applications/index';
-import { AppErrorMiddleware } from '#src/middlewares/index';
 import { AuthControllerFactory } from '#src/components/auth/authenticate/controllers/index';
+import { AppErrorMiddleware } from '#src/middlewares/index';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
-import type { Env } from 'hono';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   AuthenticationStrategyRegistry,
@@ -14,9 +13,9 @@ import {
   ControllerTransports,
   type IApplicationConfigs,
   type IApplicationInfo,
+  type IAuthenticationStrategy,
   type IAuthService,
   type IAuthUser,
-  type IAuthenticationStrategy,
   SignInRequestSchema,
   type TChangePasswordRequest,
   type TContext,
@@ -24,6 +23,7 @@ import {
   type TSignInRequest,
 } from '@venizia/ignis-kernel';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import type { Env } from 'hono';
 
 const CONFIGS: IApplicationConfigs = {
   host: '127.0.0.1',

@@ -1,7 +1,7 @@
-import { describe, expect, test } from 'bun:test';
 import { DurationUnits } from '#src/common/constants/duration';
+import { Retry, RetryBackoffStrategies, RetryJitterModes } from '#src/modules/retry/index';
 import { Rejection } from '@venizia/dev-configs/testing';
-import { RetryBackoffStrategies, Retry, RetryJitterModes } from '#src/modules/retry/index';
+import { describe, expect, test } from 'bun:test';
 
 const FIXED = {
   strategy: RetryBackoffStrategies.FIXED,

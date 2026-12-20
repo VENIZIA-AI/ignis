@@ -1,28 +1,28 @@
 import {
   GetNoteRequestSchema,
+  type GetNoteResponse,
   GetNoteResponseSchema,
   ImportNotesRequestSchema,
+  type ImportNotesResponse,
   ImportNotesResponseSchema,
   NotesService,
   SignInRequestSchema,
+  type SignInResponse,
   SignInResponseSchema,
   SyncNotesRequestSchema,
+  type SyncNotesResponse,
   SyncNotesResponseSchema,
   WatchNotesRequestSchema,
-  WatchNotesResponseSchema,
-  type GetNoteResponse,
-  type ImportNotesResponse,
-  type SignInResponse,
-  type SyncNotesResponse,
   type WatchNotesResponse,
+  WatchNotesResponseSchema,
 } from '#src/generated/notes/v1/notes_pb';
 import {
   create,
-  fromBinary,
-  toBinary,
   type DescMessage,
+  fromBinary,
   type MessageInitShape,
   type MessageShape,
+  toBinary,
 } from '@bufbuild/protobuf';
 import * as grpc from '@grpc/grpc-js';
 import { getError } from '@venizia/ignis-helpers';

@@ -1,9 +1,9 @@
-import { builtinModules } from 'node:module';
 import {
   BaseLintConfig,
   type ILintOverride,
   NoRestrictedImportsRule,
 } from '@venizia/dev-configs/linters';
+import { builtinModules } from 'node:module';
 
 /**
  * `tsconfig.app.json` leaves `node` out of `types`, and that is NOT a browser-purity guarantee -

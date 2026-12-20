@@ -1,7 +1,7 @@
 import { HTTP } from '#src/common/constants/index';
 import type { TErrorDefinition, TRegisterErrors } from '@venizia/ignis-inversion';
-import type { z } from 'zod';
 import { ApplicationError, ErrorScopes } from '@venizia/ignis-inversion';
+import type { z } from 'zod';
 
 /** Errors a fetcher raises that are not a refusal of the url guard. */
 const FetchErrors = {

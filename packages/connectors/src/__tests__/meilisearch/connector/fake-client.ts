@@ -1,7 +1,7 @@
-import { getError } from '@venizia/ignis-helpers/core';
-import { HTTP } from '@venizia/ignis-helpers/common';
-import { MeilisearchApiError } from 'meilisearch';
 import type { IMeilisearchClientLike } from '#src/search/meilisearch/connector/index';
+import { HTTP } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
+import { MeilisearchApiError } from 'meilisearch';
 
 interface IFakeTask {
   taskUid: number;

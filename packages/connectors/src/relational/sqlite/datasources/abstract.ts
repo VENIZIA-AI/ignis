@@ -1,12 +1,12 @@
-import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { BaseRelationalDataSource } from '#src/relational/core/datasources/index';
 import type {
   IRelationalQueryDialect,
   IRelationalQueryExecutor,
 } from '#src/relational/core/query/common/index';
 import type { TSqliteConnector } from '#src/relational/sqlite/drivers/index';
-import { SqliteQueryExecutor } from '#src/relational/sqlite/query/executor';
 import { SqliteQueryDialect } from '#src/relational/sqlite/query/dialect';
+import { SqliteQueryExecutor } from '#src/relational/sqlite/query/executor';
+import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 
 /**
  * SQLite branch root: supplies the SQLite dialect and executor on

@@ -1,13 +1,13 @@
-import { beforeEach, describe, expect, test } from 'bun:test';
-import { ReadableSearchRepository } from '#src/search/typesense/repositories/index';
 import type { ISearchFacetCount } from '#src/search/core/index';
+import { ReadableSearchRepository } from '#src/search/typesense/repositories/index';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
+import { beforeEach, describe, expect, test } from 'bun:test';
 import {
   FakeSearchDataSource,
   ProductDocument,
   ProductDocumentNoDefaultFilter,
   ProductDocumentWithDefaultQueryBy,
 } from './fake-search-connector.ts';
-import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 const wireOf = (dataSource: FakeSearchDataSource): Record<string, unknown> => {
   const [call] = dataSource.fakeConnector.searchCalls;

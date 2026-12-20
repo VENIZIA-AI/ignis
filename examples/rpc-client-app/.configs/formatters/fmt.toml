@@ -6,3 +6,22 @@ singleQuote = true
 arrowParens = "always"
 flavor = "oxfmt"
 ignorePatterns = ["src/api/schema.d.ts"]
+
+[fmt.sortImports]
+newlinesBetween = false
+groups = [
+  [
+    "subpath",
+    "internal",
+  ],
+  [
+    "builtin",
+    "external",
+  ],
+  [
+    "parent",
+    "sibling",
+    "index",
+  ],
+  "unknown",
+]

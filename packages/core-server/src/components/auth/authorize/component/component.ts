@@ -1,16 +1,16 @@
 import type { BaseApplication } from '#src/applications/base';
-import { BaseComponent } from '@venizia/ignis-kernel';
-import { inject } from '@venizia/ignis-kernel';
-import { CoreBindings } from '@venizia/ignis-kernel';
-import { getError, Toggle } from '@venizia/ignis-helpers/core';
 import { type TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { AuthorizeReadChecker } from '../read-permission/index.ts';
+import { getError, Toggle } from '@venizia/ignis-helpers/core';
 import {
   AuthorizationEnforcerRegistry,
   AuthorizeBindingKeys,
+  BaseComponent,
+  CoreBindings,
   type IAuthorizeOptions,
+  inject,
   ReadPermissionRegistry,
 } from '@venizia/ignis-kernel';
+import { AuthorizeReadChecker } from '../read-permission/index.ts';
 
 /** Registers authorization from the options bound under `AuthorizeBindingKeys.OPTIONS`, and the include read check unless `includeCheck` is `{ use: false }`. Throws at binding time when no options are bound. */
 export class AuthorizeComponent extends BaseComponent {

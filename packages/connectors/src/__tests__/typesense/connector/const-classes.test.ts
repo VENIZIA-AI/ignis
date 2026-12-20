@@ -1,5 +1,5 @@
-import { describe, test, expect } from 'bun:test';
-import { TypesenseImportActions, TypesenseDirtyValues } from '#src/search/typesense/index';
+import { TypesenseDirtyValues, TypesenseImportActions } from '#src/search/typesense/index';
+import { describe, expect, test } from 'bun:test';
 
 describe('TypesenseImportActions', () => {
   test('exposes the four actions', () => {

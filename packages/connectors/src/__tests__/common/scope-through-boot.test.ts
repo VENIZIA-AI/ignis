@@ -1,15 +1,15 @@
+import { ScopeFilter } from '#src/common/index';
+import type { TRelationConfig, TTableSchemaWithId } from '#src/relational/core/models/common/index';
 import {
   AbstractEntity,
   MetadataRegistry,
   RelationTypes,
   ScopeThrough,
 } from '@venizia/ignis-kernel';
-import { afterEach, describe, expect, test, beforeEach, afterAll } from 'bun:test';
+import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { getTableName } from 'drizzle-orm';
 import { index, integer, pgTable, serial, text } from 'drizzle-orm/pg-core';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
-import { ScopeFilter } from '#src/common/index';
-import type { TTableSchemaWithId, TRelationConfig } from '#src/relational/core/models/common/index';
 import { RecordingLogger } from '../relational/transaction/recording-logger.ts';
 import { useExecutionRunner } from '../testing/execution-runner.ts';
 

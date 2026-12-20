@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import type { TConstValue } from '#src/common/types';
+import { describe, expect, test } from 'bun:test';
 
 class Scopes {
   static readonly SINGLETON = 'singleton';

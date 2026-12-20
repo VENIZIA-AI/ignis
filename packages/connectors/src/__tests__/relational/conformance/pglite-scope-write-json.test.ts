@@ -1,20 +1,20 @@
-import type { TScopeResolution } from './scope-resolution.ts';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { ModelFactory } from '#src/relational/postgres/models/index';
 import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll } from 'bun:test';
 import { jsonb, pgTable, serial, text } from 'drizzle-orm/pg-core';
-import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
-import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
-import { ModelFactory } from '#src/relational/postgres/models/index';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 import { PGliteDefaultRepository } from './pglite-repositories.ts';
+import type { TScopeResolution } from './scope-resolution.ts';
 import {
   defineScopeWriteJSONCases,
   type IJSONRow,
   type IJSONScopeContext,
   type TJSONScopeMode,
 } from './scope-write-json-cases.ts';
-import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /** The write side of an access scope on a JSON member, on PGlite; the cases are shared with libsql. */
 const TABLE_NAME = 'json_scope_items';

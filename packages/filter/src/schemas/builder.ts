@@ -1,5 +1,4 @@
 import { z } from 'zod';
-
 import type { TFilter, TWhere } from '../common/types.ts';
 import type { TSchemaDecorator } from './common/index.ts';
 import { DEFAULT_MAX_WHERE_DEPTH, WhereDepthGuard } from './where-depth.ts';

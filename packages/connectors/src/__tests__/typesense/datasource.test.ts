@@ -1,18 +1,16 @@
-import { describe, test, expect } from 'bun:test';
-import { readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
-import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { HTTP } from '@venizia/ignis-helpers/common';
-
-import { model, repository } from '@venizia/ignis-kernel';
+import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
+import { TypesenseCollectionCompiler } from '#src/search/typesense/compiler/index';
 import {
-  TypesenseDataSource,
   type TypesenseConnector,
+  TypesenseDataSource,
   TypesenseQueryDialect,
 } from '#src/search/typesense/index';
-import { TypesenseCollectionCompiler } from '#src/search/typesense/compiler/index';
-import { MetadataRegistry } from '@venizia/ignis-kernel';
-import { BaseSearchEntity, SearchCollectionFactory, field } from '#src/search/core/models/index';
+import { HTTP } from '@venizia/ignis-helpers/common';
+import { ApplicationError } from '@venizia/ignis-helpers/core';
+import { MetadataRegistry, model, repository } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
+import { readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 
 /** Minimal fake Typesense client-shaped connector - records `ensureCollection`/`multiSearch`/synonym-set calls. */
 class FakeTypesenseConnector {

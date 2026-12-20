@@ -1,6 +1,6 @@
-import { describe, test, expect } from 'bun:test';
-import { AbstractEntity } from '@venizia/ignis-kernel';
 import { BasePostgresEntity } from '@venizia/ignis-connectors/postgres';
+import { AbstractEntity } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 
 class NoteDocument extends AbstractEntity {
   constructor() {

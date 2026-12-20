@@ -1,5 +1,5 @@
-import type { IdType } from '@venizia/ignis-kernel';
 import type { TConstValue, TNullable } from '@venizia/ignis-helpers/common';
+import type { IdType } from '@venizia/ignis-kernel';
 import type { TGrantRow } from './common/index.ts';
 
 /** The `edge` values of a `TPrincipalPolicyRow`: which branch of the principal-policy statement produced the row. */

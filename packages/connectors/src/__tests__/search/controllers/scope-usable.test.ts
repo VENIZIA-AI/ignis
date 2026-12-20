@@ -1,8 +1,12 @@
 // Must precede the controllers/factory import below: avoids a circular-import TDZ error.
 import '@venizia/ignis-kernel';
 
-import { describe, expect, test } from 'bun:test';
-
+import { SearchControllerFactory } from '#src/search/core/controllers/factory';
+import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
+import { DefaultSearchRepository } from '#src/search/core/repositories/index';
+import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
+import { MeilisearchDataSource } from '#src/search/meilisearch/index';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import type { TWhere } from '@venizia/ignis-kernel';
 import {
   controller as controllerDecorator,
@@ -10,14 +14,9 @@ import {
   repository,
   ScopeFilters,
 } from '@venizia/ignis-kernel';
-import { SearchControllerFactory } from '#src/search/core/controllers/factory';
-import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
-import { DefaultSearchRepository } from '#src/search/core/repositories/index';
-import { MeilisearchDataSource } from '#src/search/meilisearch/index';
-import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
+import { describe, expect, test } from 'bun:test';
 import { FakeMeilisearchClient } from '../../meilisearch/connector/fake-client.ts';
 import { FakeSearchDataSource } from '../repositories/fake-search-connector.ts';
-import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 /** A search controller's `scope` is applied only when it is a usable `where`; any other value refuses the request. */
 @model({ type: 'entity', name: 'scope_usable_documents' })

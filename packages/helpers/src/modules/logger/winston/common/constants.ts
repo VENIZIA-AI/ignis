@@ -1,5 +1,5 @@
-import { Parser } from '#src/modules/parser/index';
 import { Defaults } from '#src/common/constants/index';
+import { Parser } from '#src/modules/parser/index';
 
 /** Not re-exported from `common/index.ts` - keeps these off the `/winston` sub-path surface. */
 export const LOGGER_PREFIX = Defaults.APPLICATION_NAME;

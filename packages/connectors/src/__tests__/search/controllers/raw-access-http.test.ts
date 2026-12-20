@@ -1,16 +1,14 @@
 // Must precede the controllers/factory import below: avoids a circular-import TDZ error.
 import '@venizia/ignis-kernel';
 
-import { describe, expect, test } from 'bun:test';
-import type { OpenAPIHono } from '@hono/zod-openapi';
-
-import { repository, controller as controllerDecorator } from '@venizia/ignis-kernel';
 import {
-  SearchControllerFactory,
   type ISearchControllerOptions,
+  SearchControllerFactory,
 } from '#src/search/core/controllers/factory';
 import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
-
+import type { OpenAPIHono } from '@hono/zod-openapi';
+import { controller as controllerDecorator, repository } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 import {
   FakeSearchDataSource,
   ProductDocument,

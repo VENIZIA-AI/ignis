@@ -1,9 +1,9 @@
 import 'reflect-metadata';
 
-import { describe, expect, test } from 'bun:test';
 import { BindingKey } from '#src/modules/binding/common/constants';
 import { Container } from '#src/modules/container/container';
 import { metadataRegistry } from '#src/modules/registry/registry';
+import { describe, expect, test } from 'bun:test';
 
 class MailService {
   send(): string {

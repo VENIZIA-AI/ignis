@@ -1,12 +1,11 @@
-import type { AbstractRepository } from '#src/repositories/index';
 import { AuthorizationActions } from '#src/auth/authorize/common/constants/index';
 import type { IAuthorizationSpec } from '#src/auth/authorize/common/types/index';
-import type { AbstractEntity } from '#src/models/index';
-import { AuditFields, SchemaTypes } from '#src/models/common/constants';
-import type { TAnyObjectSchema } from '#src/controllers/common/schema-builders';
-import { VirtualSchema } from './virtual-schema.ts';
 import { BindingNamespaces } from '#src/common/bindings';
+import type { TAnyObjectSchema } from '#src/controllers/common/schema-builders';
 import { BindingKey, MetadataRegistry } from '#src/helpers/inversion/index';
+import { AuditFields, SchemaTypes } from '#src/models/common/constants';
+import type { AbstractEntity } from '#src/models/index';
+import type { AbstractRepository } from '#src/repositories/index';
 import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import { Resolver } from '@venizia/ignis-inversion';
@@ -20,6 +19,7 @@ import type {
 } from '../common/index.ts';
 import { PersistableCRUDController } from './crud/index.ts';
 import { RouteConfigResolver } from './definition.ts';
+import { VirtualSchema } from './virtual-schema.ts';
 
 /** Factory for generating typed CRUD controllers from entity definitions. */
 export class CRUDControllerFactory extends BaseHelper {

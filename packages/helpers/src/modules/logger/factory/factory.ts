@@ -1,7 +1,7 @@
 import { AbstractLogger } from '../abstract.ts';
-import { ConsoleLogger } from '../console.ts';
 import { LoggerDebugGate } from '../common/debug-gate.ts';
 import { type ILogger, type ILoggerProvider, LogLevels, type TLogLevel } from '../common/types.ts';
+import { ConsoleLogger } from '../console.ts';
 
 /**
  * Stable wrapper the factory hands out. The delegate is resolved on the first log call or by `use()`, never at

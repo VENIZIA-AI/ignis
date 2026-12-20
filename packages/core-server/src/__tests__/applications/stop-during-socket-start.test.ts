@@ -1,8 +1,8 @@
 import 'reflect-metadata';
 
 import { BaseApplication } from '#src/applications/index';
-import { SocketIOBindingKeys, SocketIOComponent } from '#src/components/socket-io/index';
 import { SocketIOBunHandler } from '#src/components/socket-io/handlers/index';
+import { SocketIOBindingKeys, SocketIOComponent } from '#src/components/socket-io/index';
 import { WebSocketBindingKeys, WebSocketComponent } from '#src/components/websocket/index';
 import {
   AbstractRedisHelper,

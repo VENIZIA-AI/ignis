@@ -2,9 +2,9 @@ import 'reflect-metadata';
 
 import { BaseApplication } from '#src/applications/index';
 import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/index';
-import { ControllerTransports } from '@venizia/ignis-kernel';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { HTTP, SizeUnits } from '@venizia/ignis-helpers/common';
+import { ControllerTransports } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 
 /** Where an application assigns its body limit: the constructor config, or (wrongly) a boot hook. */

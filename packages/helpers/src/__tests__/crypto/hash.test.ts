@@ -1,10 +1,10 @@
 /** Hash / HMAC Test Suite */
 
-import { describe, test, expect } from 'bun:test';
-import C from 'node:crypto';
 import { Hash } from '#src/modules/crypto/algorithms/index';
 import { HashAlgorithms, HashOutputEncodings } from '#src/modules/crypto/common/index';
 import type { THashAlgorithm, THashOutputEncoding } from '#src/modules/crypto/common/index';
+import { describe, expect, test } from 'bun:test';
+import C from 'node:crypto';
 
 const MESSAGE = 'IGNIS hash test payload';
 

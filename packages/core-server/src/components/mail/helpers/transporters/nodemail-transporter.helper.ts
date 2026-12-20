@@ -1,5 +1,5 @@
-import { BaseHelper } from '@venizia/ignis-helpers/core';
 import { Modular, Parser } from '@venizia/ignis-helpers';
+import { BaseHelper } from '@venizia/ignis-helpers/core';
 import type {
   IMailMessage,
   IMailSendResult,

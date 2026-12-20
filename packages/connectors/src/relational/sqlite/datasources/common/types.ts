@@ -1,4 +1,3 @@
-import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import type {
   IRelationalDataSource,
   IRelationalTransaction,
@@ -8,6 +7,7 @@ import type { IRelationalQueryDialect } from '#src/relational/core/query/common/
 import type { TSqliteConnector } from '#src/relational/sqlite/drivers/index';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 import { ConstClass } from '@venizia/ignis-helpers/common';
+import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 
 /**
  * SQLite's BEGIN axis is a locking mode, not an isolation level - every SQLite transaction is

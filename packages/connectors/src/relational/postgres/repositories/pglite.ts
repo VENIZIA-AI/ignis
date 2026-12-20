@@ -1,10 +1,10 @@
-import type { TPGliteDataSource } from '#src/relational/postgres/datasources/common/pglite';
-import type { IDatabaseExtraOptions } from '#src/relational/postgres/repositories/common/index';
 import type {
   TTableInsert,
   TTableObject,
   TTableSchemaWithId,
 } from '#src/relational/core/models/index';
+import type { TPGliteDataSource } from '#src/relational/postgres/datasources/common/pglite';
+import type { IDatabaseExtraOptions } from '#src/relational/postgres/repositories/common/index';
 import { DefaultCRUDRepository } from './default.ts';
 
 export type { TPGliteDataSource } from '#src/relational/postgres/datasources/common/pglite';

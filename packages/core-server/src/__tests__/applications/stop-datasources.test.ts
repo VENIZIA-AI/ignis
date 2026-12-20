@@ -4,7 +4,7 @@ import { BaseApplication } from '#src/applications/index';
 import { PGlite } from '@electric-sql/pglite';
 import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
 import { PGliteDriver } from '@venizia/ignis-connectors/postgres/pglite';
-import { type TValueOrPromise, DurationUnits } from '@venizia/ignis-helpers/common';
+import { DurationUnits, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import {
   AbstractDataSource,

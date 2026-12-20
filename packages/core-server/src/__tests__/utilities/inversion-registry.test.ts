@@ -1,10 +1,10 @@
-import { describe, expect, test } from 'bun:test';
 import {
   AbstractEntity,
   Container,
   type IDataSource,
   MetadataRegistry,
 } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 
 /** The registry is a PROCESS-WIDE singleton shared with every other test file, so nothing here calls clearAll() and every fixture carries a name no other suite uses. */
 const registry = MetadataRegistry.getInstance();

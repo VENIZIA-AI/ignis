@@ -12,10 +12,6 @@
 -->
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { data } from './changelog.data';
-import { data as guideCounts } from './changelog-guide-counts.data';
-import { data as versions } from './changelog-versions.data';
-import ChangelogCounts from './ChangelogCounts.vue';
 import {
   FILTERS,
   formatDate,
@@ -23,8 +19,12 @@ import {
   type TChangelogEntry,
   type TVersionEntry,
 } from './changelog-entries';
-import { latestPrerelease } from './changelog-prerelease-lookup';
+import { data as guideCounts } from './changelog-guide-counts.data';
 import { renderInline } from './changelog-items';
+import { latestPrerelease } from './changelog-prerelease-lookup';
+import { data as versions } from './changelog-versions.data';
+import { data } from './changelog.data';
+import ChangelogCounts from './ChangelogCounts.vue';
 import PrereleaseLatest from './PrereleaseLatest.vue';
 
 const props = withDefaults(defineProps<{ lede?: string; feed?: string; packageName?: string }>(), {

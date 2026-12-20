@@ -1,9 +1,9 @@
-import { matchesGlob, relative, resolve, sep } from 'node:path';
 import type { Rule } from 'eslint';
-import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
-import { ExecutionSupport } from './execution-support';
+import { matchesGlob, relative, resolve, sep } from 'node:path';
 import { LintRule } from '../lint-rule';
 import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
+import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
+import { ExecutionSupport } from './execution-support';
 
 /**
  * `@venizia/restrict-execution-call-sites`. A scoped run takes the values its caller names, so an application lists

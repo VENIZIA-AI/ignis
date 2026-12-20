@@ -1,5 +1,6 @@
-import { describe, expect, test } from 'bun:test';
 import { HTTP } from '#src/common/index';
+// Reached by module path, never through the barrel: axios is an optional peer.
+import { AxiosNetworkRequest } from '#src/modules/network/http-request/fetcher/axios-fetcher';
 import {
   AbstractNetworkFetchableHelper,
   type IFetchExchange,
@@ -8,8 +9,7 @@ import {
   NativeFetcher,
   NativeFetchNetworkRequest,
 } from '#src/modules/network/index';
-// Reached by module path, never through the barrel: axios is an optional peer.
-import { AxiosNetworkRequest } from '#src/modules/network/http-request/fetcher/axios-fetcher';
+import { describe, expect, test } from 'bun:test';
 
 /** A fetcher whose client is a recorder: it keeps the request the pipeline decided to send and answers 200. */
 class CapturingFetcher extends AbstractNetworkFetchableHelper<'native', IRequestOptions, Response> {

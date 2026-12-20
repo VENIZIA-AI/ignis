@@ -1,6 +1,6 @@
 import { NativeBasePreset } from './base';
 import type { ILintConfig } from './lint-types';
-import { LintPreset, type ILintPresetOptions } from './preset';
+import { type ILintPresetOptions, LintPreset } from './preset';
 import { NoRestrictedPropertiesRule } from './rules';
 
 /** The native rules of the browser preset, for the preset that builds on it. Internal: apps call `BrowserLintConfig.create`. */

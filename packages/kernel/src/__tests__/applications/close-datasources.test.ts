@@ -1,5 +1,5 @@
-import { RESTApplication } from '#src/applications/rest';
 import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/common/index';
+import { RESTApplication } from '#src/applications/rest';
 import { AbstractDataSource, DataSourceCloseDefaults } from '#src/datasources/index';
 import type { IDuration, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { DurationMultipliers, DurationUnits } from '@venizia/ignis-helpers/common';

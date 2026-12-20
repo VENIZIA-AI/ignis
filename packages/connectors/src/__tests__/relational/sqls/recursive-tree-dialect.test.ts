@@ -1,9 +1,9 @@
-import { describe, expect, test } from 'bun:test';
-import { mysqlTable, text as mysqlText } from 'drizzle-orm/mysql-core';
 import {
   RecursiveTreeDirections,
   RecursiveTreeSQL,
 } from '#src/relational/core/query/recursive-tree';
+import { describe, expect, test } from 'bun:test';
+import { mysqlTable, text as mysqlText } from 'drizzle-orm/mysql-core';
 
 /**
  * The engine is read off `table` itself (`is(table, PgTable)` / `is(table, SQLiteTable)`), never

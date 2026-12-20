@@ -2,15 +2,15 @@ import 'reflect-metadata';
 
 import { BaseApplication } from '#src/applications/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { Logger } from '@venizia/ignis-helpers/winston';
 import {
   BaseComponent,
   BootSequence,
   BootSteps,
   CoreBindings,
-  inject,
   type IApplicationInfo,
+  inject,
 } from '@venizia/ignis-kernel';
-import { Logger } from '@venizia/ignis-helpers/winston';
 import { describe, expect, spyOn, test } from 'bun:test';
 
 const MOMENTS = [

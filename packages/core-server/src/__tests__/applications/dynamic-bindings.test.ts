@@ -2,10 +2,10 @@ import 'reflect-metadata';
 
 import { BaseApplication } from '#src/applications/index';
 import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/index';
-import { BindingNamespaces, BindingKey } from '@venizia/ignis-kernel';
-import type { Binding } from '@venizia/ignis-kernel';
 import type { IConfigurable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
+import { BindingKey, BindingNamespaces } from '@venizia/ignis-kernel';
+import type { Binding } from '@venizia/ignis-kernel';
 import { beforeEach, describe, expect, test } from 'bun:test';
 
 class BareApplication extends BaseApplication {

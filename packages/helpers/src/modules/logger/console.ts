@@ -1,6 +1,6 @@
+import { AbstractLogger } from './abstract.ts';
 import { LoggerDebugGate } from './common/debug-gate.ts';
 import { type ILogger, LogLevels, type TLogLevel } from './common/types.ts';
-import { AbstractLogger } from './abstract.ts';
 
 /**
  * The default logger provider: it writes to the console, and it is the only provider a browser bundle reaches. It

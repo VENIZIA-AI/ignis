@@ -1,6 +1,6 @@
-import { SqliteQueryExecutor } from '#src/relational/sqlite/query/executor';
 import { DuckTyping } from '#src/common/internal/index';
 import type { TSqliteConnector } from '#src/relational/sqlite/drivers/index';
+import { SqliteQueryExecutor } from '#src/relational/sqlite/query/executor';
 import { describe, expect, test } from 'bun:test';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 

@@ -1,4 +1,6 @@
-import type { IExtraOptions } from '@venizia/ignis-kernel';
+import type { IRelationalDataSource } from '#src/relational/core/datasources/common/index';
+import type { TDeletedAtColumn } from '#src/relational/core/repositories/soft-deletable';
+import { SoftDeletableRelationalRepository } from '#src/relational/core/repositories/soft-deletable';
 import type { IPostgresDataSource } from '#src/relational/postgres/datasources/index';
 import type {
   TTableInsert,
@@ -6,9 +8,7 @@ import type {
   TTableSchemaWithId,
 } from '#src/relational/postgres/models/index';
 import type { IDatabaseExtraOptions } from '#src/relational/postgres/repositories/common/index';
-import type { IRelationalDataSource } from '#src/relational/core/datasources/common/index';
-import type { TDeletedAtColumn } from '#src/relational/core/repositories/soft-deletable';
-import { SoftDeletableRelationalRepository } from '#src/relational/core/repositories/soft-deletable';
+import type { IExtraOptions } from '@venizia/ignis-kernel';
 
 /** The `deletedAt` column bound is engine-neutral; re-exported so the postgres path keeps resolving. */
 export type { TDeletedAtColumn } from '#src/relational/core/repositories/soft-deletable';

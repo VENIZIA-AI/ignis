@@ -1,16 +1,16 @@
-import { HTTP } from '@venizia/ignis-helpers/common';
-import { getError } from '@venizia/ignis-helpers/core';
 import {
-  NativeFetcher,
-  URLGuard,
-  URLSafetyDefaults,
   type IBucketRef,
-  type IObjectRef,
   type IFileStat,
+  type IObjectRef,
   type IStorageHelper,
   type IUploadResult,
   type IURLSafetyPolicy,
+  NativeFetcher,
+  URLGuard,
+  URLSafetyDefaults,
 } from '@venizia/ignis-helpers';
+import { HTTP } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
 
 /**
  * What was stored, and what the backend reports about it. The stat is returned because `getStat`

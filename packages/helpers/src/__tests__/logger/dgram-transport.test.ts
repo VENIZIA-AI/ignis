@@ -1,5 +1,5 @@
-import { afterAll, describe, expect, test } from 'bun:test';
 import { DgramTransport } from '#src/modules/logger/winston/index';
+import { afterAll, describe, expect, test } from 'bun:test';
 
 const LEVEL = Symbol.for('level');
 

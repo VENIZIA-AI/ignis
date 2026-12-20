@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { SearchToggle } from '#src/search/core/controllers/toggles';
+import { describe, expect, test } from 'bun:test';
 
 const read = (toggle: unknown) => {
   return SearchToggle.read({ scope: 'ProbeController', name: 'modes.raw', toggle });

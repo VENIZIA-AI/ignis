@@ -4,14 +4,15 @@
 // `describe` callback before collecting its tests, so the reachability probe can gate
 // `describe.skipIf` without a top-level await (this package stays CommonJS, like every other
 // example).
+
+import { z } from '@hono/zod-openapi';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
 import { AppEnvs, LoggerFactory } from '@venizia/ignis-helpers';
 import { UUIDV4Generator } from '@venizia/ignis-helpers/uuid';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import postgres from 'postgres';
-import { z } from '@hono/zod-openapi';
-import { mintToken } from '../token';
 import { Application } from '../application';
+import { mintToken } from '../token';
 
 const HOST = '127.0.0.1';
 

@@ -1,17 +1,17 @@
 import {
+  type ChangePasswordRequestType,
+  type ChangePasswordResponseType,
+  Organization,
   organizationTable,
   policyDefinitionTable,
   Role,
   roleTable,
-  type ChangePasswordRequestType,
-  type ChangePasswordResponseType,
   type SignInRequestType,
   type SignInResponseType,
   type SignUpRequestType,
   type SignUpResponseType,
   userTable,
 } from '#src/models/index';
-import { Organization } from '#src/models/index';
 import { UserRepository } from '#src/repositories/index';
 import {
   Authentication,
@@ -24,7 +24,7 @@ import {
   UserStatuses,
   UserTypes,
 } from '@venizia/ignis';
-import { getError, HTTP, CredentialHash } from '@venizia/ignis-helpers';
+import { CredentialHash, getError, HTTP } from '@venizia/ignis-helpers';
 import { and, eq } from 'drizzle-orm';
 import { type Env } from 'hono';
 

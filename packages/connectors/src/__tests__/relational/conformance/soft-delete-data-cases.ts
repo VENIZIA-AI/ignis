@@ -1,14 +1,13 @@
-import { Rejection } from '@venizia/dev-configs/testing';
-import type { IUniqueKey } from '#src/relational/core/models/index';
+import type { IUniqueKey, TTableObject } from '#src/relational/core/models/index';
 import type { IRelationalQueryExecutor } from '#src/relational/core/query/common/index';
-import type { TTableObject } from '#src/relational/core/models/index';
 import type { TSoftDeletableTableSchema } from '#src/relational/core/repositories/soft-deletable';
-import type { TRepositoryPort, TSoftDeletablePort } from './repository-port.ts';
-import type { TScopeResolution } from './scope-resolution.ts';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { RepositoryErrorCodes, ScopeOperations } from '@venizia/ignis-kernel';
 import type { ITransaction, TScopeOperation } from '@venizia/ignis-kernel';
 import { describe, expect, spyOn, test } from 'bun:test';
+import type { TRepositoryPort, TSoftDeletablePort } from './repository-port.ts';
+import type { TScopeResolution } from './scope-resolution.ts';
 
 /** `deletedAt` on a real engine. Seed: 1 `A` and 3 `C` are merchant `m1`'s, 2 `B` is `m2`'s; all open and alive. */
 export interface ISoftDeleteDataRow {

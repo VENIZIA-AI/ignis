@@ -1,11 +1,11 @@
 import { model } from '@venizia/ignis';
 import {
+  ModelFactory,
+  one,
   PostgresDataTypeEnricher,
   PostgresIdEnricher,
   PostgresTzEnricher,
   PostgresUserAuditEnricher,
-  ModelFactory,
-  one,
   type TEntityObject,
 } from '@venizia/ignis-connectors/postgres';
 import { foreignKey, index, pgTable, text, unique } from 'drizzle-orm/pg-core';

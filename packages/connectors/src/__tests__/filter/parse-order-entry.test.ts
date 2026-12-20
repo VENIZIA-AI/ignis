@@ -1,7 +1,7 @@
-import { describe, expect, test } from 'bun:test';
-import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { Sorts } from '@venizia/ignis-filter';
 import type { TParsedOrderEntry, TSortDirection } from '@venizia/ignis-filter';
+import { ApplicationError } from '@venizia/ignis-helpers/core';
+import { describe, expect, test } from 'bun:test';
 
 /**
  * `Sorts` lives in `@venizia/ignis-filter`, which has no test runner of its own; it is

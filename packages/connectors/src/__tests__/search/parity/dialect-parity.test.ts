@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'bun:test';
 import { MeilisearchQueryDialect } from '#src/search/meilisearch/repositories/dialect/query-dialect';
 import { TypesenseQueryDialect } from '#src/search/typesense/repositories/dialect/query-dialect';
+import { describe, expect, test } from 'bun:test';
 
 /** Pins that both dialects agree on the byte-shared pagination/fields-CSV/operator-object helpers (search/repositories/common/dialect), so the lift stays honest. */
 describe('search dialect parity - shared pagination / fields helpers', () => {

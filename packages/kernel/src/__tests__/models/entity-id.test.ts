@@ -5,9 +5,9 @@
  * confirming `tsc` reports an error at that line.
  */
 
-import { describe, expect, test } from 'bun:test';
 import { EntityId } from '#src/models/common/index';
 import type { TEntityId } from '#src/models/common/index';
+import { describe, expect, test } from 'bun:test';
 
 describe('TEntityId', () => {
   test('a plain string does not assign - the reason the type exists', () => {

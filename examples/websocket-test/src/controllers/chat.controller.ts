@@ -7,13 +7,13 @@ import {
   inject,
   OpenAPIResponse,
 } from '@venizia/ignis';
-import { WebSocketBindingKeys } from '@venizia/ignis/websocket';
 import {
   getError,
   HTTP,
   WebSocketDefaults,
   type WebSocketServerHelper,
 } from '@venizia/ignis-helpers';
+import { WebSocketBindingKeys } from '@venizia/ignis/websocket';
 
 const MessageRequestSchema = z.object({ message: z.string().min(1) });
 

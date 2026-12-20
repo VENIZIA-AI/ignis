@@ -1,7 +1,7 @@
 import { MailDefaults } from '#src/components/mail/common/constants';
 import type { TMailOptions } from '#src/components/mail/common/types/options';
-import type { IGRPCLimits } from '#src/controllers/grpc/common/types';
 import type { TStaticAssetServerUploadOptions } from '#src/components/static-asset/common/types';
+import type { IGRPCLimits } from '#src/controllers/grpc/common/types';
 import { SizeMultipliers } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 

@@ -1,14 +1,14 @@
+import { IncludeStatement } from '#src/relational/core/query/include-statement';
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import * as drizzle from 'drizzle-orm';
-import { IncludeStatement } from '#src/relational/core/query/include-statement';
 import {
   expectExact,
   expectRefusedUnsent,
+  type IIncludeContext,
   plainOf,
   selectOf,
-  toolsOf,
-  type IIncludeContext,
   type TConfig,
+  toolsOf,
 } from './include-statement-harness.ts';
 
 /** Every refusal not covered elsewhere, with no SQL sent, and reads under casing and a PostgreSQL schema. */

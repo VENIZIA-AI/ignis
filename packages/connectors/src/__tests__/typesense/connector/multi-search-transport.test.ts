@@ -1,8 +1,8 @@
-import { describe, expect, test } from 'bun:test';
-import { DurationUnits } from '@venizia/ignis-helpers/common';
 import type { ISearchResult } from '#src/search/core/index';
-import { makeHelper } from './fake-client.ts';
 import { Rejection } from '@venizia/dev-configs/testing';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
+import { describe, expect, test } from 'bun:test';
+import { makeHelper } from './fake-client.ts';
 
 /**
  * `/multi_search` is the single transport: `search()` is its arity-1 case and `multiSearch()` its

@@ -1,8 +1,11 @@
 // Must precede the controllers/factory import below: avoids a circular-import TDZ error (BaseRESTController not yet defined when health-check's controller extends it).
 import '@venizia/ignis-kernel';
 
-import { describe, expect, test } from 'bun:test';
-
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { DefaultCRUDRepository } from '#src/relational/postgres/repositories/index';
+import { SearchControllerFactory } from '#src/search/core/controllers/factory';
+import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
+import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
 import {
   controller,
   CRUDControllerFactory,
@@ -11,12 +14,8 @@ import {
   repository,
 } from '@venizia/ignis-kernel';
 import type { TRepositoryDataObject, TRepositoryPersistObject } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 import { integer, pgTable, text } from 'drizzle-orm/pg-core';
-import { BasePostgresEntity } from '#src/relational/postgres/models/index';
-import { DefaultCRUDRepository } from '#src/relational/postgres/repositories/index';
-import { BaseSearchEntity, SearchCollectionFactory, field } from '#src/search/core/models/index';
-import { SearchControllerFactory } from '#src/search/core/controllers/factory';
-import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
 import { FakeSearchDataSource } from '../search/repositories/fake-search-connector.ts';
 
 type TEqual<A, B> =

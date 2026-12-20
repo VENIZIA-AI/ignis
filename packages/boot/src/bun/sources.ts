@@ -3,10 +3,10 @@ import { existsSync } from 'node:fs';
 import { dirname, join, matchesGlob, relative, resolve, sep } from 'node:path';
 import {
   ArtifactStereotypes,
-  ScanSkipReasons,
-  ScanSkipText,
   type IScannedArtifact,
   type IScanSkipped,
+  ScanSkipReasons,
+  ScanSkipText,
 } from '../generator/common/index.ts';
 import { ArtifactScanCache } from './scan-cache.ts';
 

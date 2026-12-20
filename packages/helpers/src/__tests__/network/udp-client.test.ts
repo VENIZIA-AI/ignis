@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, test } from 'bun:test';
 import { getError } from '#src/modules/error/index';
 import type { ILogger } from '#src/modules/logger/index';
 import { NetworkUdpClient } from '#src/modules/network/index';
+import { afterEach, describe, expect, test } from 'bun:test';
 import dgram from 'node:dgram';
 
 interface IDeferred<T> {

@@ -1,7 +1,7 @@
-import { getError } from '../error/index.ts';
 import { BaseHelper } from '#src/common/base-helper';
 import { type TBindingKey, type TClass, type TConstValue } from '#src/common/types';
 import type { IContainer } from '../container/common/types.ts';
+import { getError } from '../error/index.ts';
 import { BindingScopes, BindingValueTypes, type TBindingScope } from './common/constants.ts';
 import {
   type IBinding,

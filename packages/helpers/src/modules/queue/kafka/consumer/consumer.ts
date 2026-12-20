@@ -1,9 +1,9 @@
 import { DurationMultipliers, type IDuration } from '#src/common/constants/duration';
+import { HTTP } from '#src/common/constants/index';
 import { SizeMultipliers } from '#src/common/constants/size';
 import { getError } from '#src/modules/error/index';
-import { Parser } from '#src/modules/parser/index';
-import { HTTP } from '#src/common/constants/index';
 import { Execution, ExecutionFrames } from '#src/modules/execution/index';
+import { Parser } from '#src/modules/parser/index';
 import type {
   ConsumerGroupJoinPayload,
   ConsumerGroupLeavePayload,
@@ -23,8 +23,8 @@ import {
   type TKafkaBrokersDownReason,
 } from '../common/constants.ts';
 import type {
-  IKafkaConsumeStartOptions,
   IKafkaConsumerOptions,
+  IKafkaConsumeStartOptions,
   TKafkaGroupJoinCallback,
   TKafkaGroupLeaveCallback,
   TKafkaGroupRebalanceCallback,

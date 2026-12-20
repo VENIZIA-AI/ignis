@@ -1,12 +1,11 @@
-import { RESTApplication } from '#src/applications/rest';
 import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/common/index';
-import { component, configuration, model, service } from '#src/decorators/index';
-import { MetadataRegistry } from '#src/helpers/inversion/index';
+import { RESTApplication } from '#src/applications/rest';
 import { BaseComponent } from '#src/components/index';
 import { BaseConfiguration } from '#src/configurations/index';
+import { component, configuration, model, service } from '#src/decorators/index';
+import { BindingKey, MetadataRegistry } from '#src/helpers/inversion/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { beforeEach, describe, expect, test } from 'bun:test';
-import { BindingKey } from '#src/helpers/inversion/index';
 
 class DiscoveringApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {

@@ -1,8 +1,7 @@
-import type { z } from 'zod';
 import { getError } from '@venizia/ignis-helpers/core';
-
 import type { TSchemaType } from '@venizia/ignis-kernel';
 import { AbstractEntity } from '@venizia/ignis-kernel/repository';
+import type { z } from 'zod';
 import type { ISearchCollectionDefinition, TSearchDocument } from './common/index.ts';
 import { SearchCollectionFactory } from './define-search-collection.ts';
 

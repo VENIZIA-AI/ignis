@@ -1,12 +1,11 @@
 import 'reflect-metadata';
 
 import { BindingNamespaces } from '#src/common/bindings';
-import type { TRepositoryMetadata } from '#src/helpers/inversion/index';
+import type { MetadataRegistry, TRepositoryMetadata } from '#src/helpers/inversion/index';
 import { BindingKey, MetadataKeys } from '#src/helpers/inversion/index';
-import type { MetadataRegistry } from '#src/helpers/inversion/index';
 import { Resolver } from '@venizia/ignis-helpers/common';
-import type { IInjectMetadata } from '@venizia/ignis-inversion';
 import { getError } from '@venizia/ignis-helpers/core';
+import type { IInjectMetadata } from '@venizia/ignis-inversion';
 import { DataSourceRoot } from '../../../datasources/index.ts';
 import { validateFirstConstructorParameter } from './validate.ts';
 

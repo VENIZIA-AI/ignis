@@ -1,8 +1,8 @@
-import { afterEach, describe, expect, test } from 'bun:test';
-import { getError } from '@venizia/ignis-helpers/core';
 import { model } from '#src/decorators/index';
-import { AbstractEntity } from '#src/models/index';
 import { MetadataRegistry } from '#src/helpers/inversion/index';
+import { AbstractEntity } from '#src/models/index';
+import { getError } from '@venizia/ignis-helpers/core';
+import { afterEach, describe, expect, test } from 'bun:test';
 
 const registry = MetadataRegistry.getInstance();
 

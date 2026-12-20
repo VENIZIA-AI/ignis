@@ -1,7 +1,7 @@
-import { describe, expect, test } from 'bun:test';
 import { BaseNetworkRequest } from '#src/modules/network/http-request/base-network-request';
 import { NativeFetcher } from '#src/modules/network/http-request/fetcher/native-fetcher';
 import { URLBuilder } from '#src/modules/network/url/url-builder';
+import { describe, expect, test } from 'bun:test';
 
 const BASE = 'https://api.example.com/v1/tenant';
 

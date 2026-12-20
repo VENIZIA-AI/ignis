@@ -1,7 +1,6 @@
 import { Defaults } from '#src/common/constants/index';
 import pino from 'pino';
 import { LoggerConfig } from '../common/index.ts';
-
 import { PINO_CUSTOM_LEVELS, type TPinoInstance } from './common/index.ts';
 import { PinoDestination } from './destination.ts';
 

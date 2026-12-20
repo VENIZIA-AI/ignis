@@ -1,10 +1,10 @@
-import { RESTApplication } from '#src/applications/rest';
 import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/common/index';
-import { inject, service } from '#src/decorators/index';
+import { RESTApplication } from '#src/applications/rest';
 import { BindingNamespaces } from '#src/common/bindings';
+import { inject, service } from '#src/decorators/index';
+import { BindingKey } from '#src/helpers/inversion/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
-import { BindingKey } from '#src/helpers/inversion/index';
 
 /** Runs the real boot sequence; only the server-only hooks are stubbed. */
 class CheckedApplication extends RESTApplication {

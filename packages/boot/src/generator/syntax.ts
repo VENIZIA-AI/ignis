@@ -1,12 +1,12 @@
 import { getError, type TConstValue } from '@venizia/ignis-helpers';
 import { ConstClass } from '@venizia/ignis-helpers/common';
 import {
-  parseSync,
   type Class,
   type Expression,
   type ModuleExportName,
   type ObjectExpression,
   type ObjectPropertyKind,
+  parseSync,
   type Program,
   type VariableDeclarator,
 } from 'oxc-parser';

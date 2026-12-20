@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-import { CodemodFile } from './files';
 import { CLIOutput } from '../../common/cli-output';
+import { CodemodFile } from './files';
 
 const USAGE = `Usage: devz codemod connector-imports [paths...] [--write | --check] [--reverse]
 

@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync }
 import { join } from 'node:path';
 import ts from 'typescript';
 import { CodemodCommand } from '../cli/codemod';
-import { ClassRenameTable, ClassRename } from '../cli/codemod/class-renames';
+import { ClassRename, ClassRenameTable } from '../cli/codemod/class-renames';
 import { CLIOutput } from '../common/cli-output';
 import { GitFixture } from './git-fixture';
 

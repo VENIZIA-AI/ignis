@@ -1,7 +1,10 @@
-import type { TMailBackoffType } from '../constants.ts';
-import type { IDuration, TConstValue, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { IRedisHelper } from '@venizia/ignis-helpers';
-import type { BullMQExecutorModes, MailQueueExecutorTypes } from '../constants.ts';
+import type { IDuration, TConstValue, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type {
+  BullMQExecutorModes,
+  MailQueueExecutorTypes,
+  TMailBackoffType,
+} from '../constants.ts';
 
 /** Per-job options for a queued verification mail. `attempts` is the total number of tries, first included. */
 export interface IMailQueueOptions {

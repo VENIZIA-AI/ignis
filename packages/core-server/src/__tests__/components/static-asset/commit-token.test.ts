@@ -1,12 +1,12 @@
 import 'reflect-metadata';
 
-import { describe, expect, test } from 'bun:test';
-import { Hash, HashAlgorithms, HashOutputEncodings } from '@venizia/ignis-helpers';
-import {
-  StaticAssetTokenStages,
-  type IStaticAssetCommitTokenPayload,
-} from '#src/components/static-asset/common/index';
 import { StaticAssetCommitToken } from '#src/components/static-asset/commit/commit-token';
+import {
+  type IStaticAssetCommitTokenPayload,
+  StaticAssetTokenStages,
+} from '#src/components/static-asset/common/index';
+import { Hash, HashAlgorithms, HashOutputEncodings } from '@venizia/ignis-helpers';
+import { describe, expect, test } from 'bun:test';
 
 const SECRET = 'a-secret-nobody-else-has';
 

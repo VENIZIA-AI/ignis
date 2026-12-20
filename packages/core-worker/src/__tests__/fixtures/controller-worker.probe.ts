@@ -1,5 +1,5 @@
-import { BaseRESTController } from '@venizia/ignis-kernel';
 import { WorkerApplication } from '#src/applications/index';
+import { BaseRESTController } from '@venizia/ignis-kernel';
 
 /**
  * The same worker plus one REST controller - the validation and OpenAPI layer. Bundled by

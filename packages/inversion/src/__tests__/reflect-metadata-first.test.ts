@@ -1,6 +1,6 @@
+import { Spawn } from '@venizia/dev-configs/testing';
 import { describe, expect, test } from 'bun:test';
 import path from 'node:path';
-import { Spawn } from '@venizia/dev-configs/testing';
 
 /**
  * A bundler may evaluate a split chunk holding decorated code before the `reflect-metadata` module

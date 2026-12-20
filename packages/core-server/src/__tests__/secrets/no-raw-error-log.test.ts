@@ -1,10 +1,10 @@
 import { BaseApplication } from '#src/applications/base';
 import {
   AbstractSecretHelper,
-  SecretProviders,
-  SystemEnvHelper,
   LogFormat,
   LoggerFactory,
+  SecretProviders,
+  SystemEnvHelper,
   type TSecretRegistration,
 } from '@venizia/ignis-helpers';
 import { Logger } from '@venizia/ignis-helpers/winston';

@@ -1,11 +1,11 @@
-import type { TValueOrPromise } from '#src/common/index';
 import type { IDuration } from '#src/common/constants/duration';
 import type { ISize } from '#src/common/constants/size';
-import type { IRetryBackoffOptions, IRetryContext } from '#src/modules/retry/common/types';
+import type { TValueOrPromise } from '#src/common/index';
+import type { TNullable } from '#src/common/types/index';
 import type { IURLSafetyPolicy } from '#src/modules/network/url/safety/common/types';
+import type { IRetryBackoffOptions, IRetryContext } from '#src/modules/retry/common/types';
 import type { AxiosInstance, AxiosResponse } from 'axios';
 import type { TFetcherVariant } from '../../common/index.ts';
-import type { TNullable } from '#src/common/types/index';
 
 /** What a fetcher of this variant answers: a `Response` for `'native'`, an `AxiosResponse` for `'axios'`. */
 export type TFetcherResponse<T extends TFetcherVariant> = T extends 'native'

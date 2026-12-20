@@ -1,5 +1,5 @@
-import { join, resolve } from 'node:path';
 import { describe, expect, test } from 'bun:test';
+import { join, resolve } from 'node:path';
 
 /**
  * The codemod table of this package (`devz codemod namespace-functions`) is the only upgrade path

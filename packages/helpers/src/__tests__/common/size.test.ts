@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { SizeMultipliers, SizeUnits } from '#src/common/constants/size';
+import { describe, expect, test } from 'bun:test';
 
 /** JSON.parse answers any, so a value the types refuse reaches the code under test without a cast. */
 const foreign = (text: string) => {

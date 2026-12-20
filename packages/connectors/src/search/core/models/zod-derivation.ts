@@ -1,6 +1,5 @@
-import { z } from 'zod';
 import { getError } from '@venizia/ignis-helpers/core';
-
+import { z } from 'zod';
 import type { ISearchFieldDefinition } from './common/index.ts';
 import { SearchFieldTypes } from './common/index.ts';
 

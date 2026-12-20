@@ -1,6 +1,6 @@
 import { BaseApplication } from '#src/applications/base';
-import { CoreBindings } from '@venizia/ignis-kernel';
 import { AppEnvs, SecretProviders, type TSecretRegistration } from '@venizia/ignis-helpers';
+import { CoreBindings } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 
 class HydrateApp extends BaseApplication {

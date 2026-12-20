@@ -1,11 +1,11 @@
-import { describe, expect, test } from 'bun:test';
+import { SizeMultipliers } from '#src/common/constants/size';
+import type { IRequestOptions } from '#src/modules/network/http-request/fetcher/base-fetcher';
 import { HTTPResponseReader } from '#src/modules/network/http-request/fetcher/common/response-reader';
 import type { IFetcherDefaults } from '#src/modules/network/http-request/fetcher/common/types';
-import type { IRequestOptions } from '#src/modules/network/http-request/fetcher/base-fetcher';
+import { URLSafetyDefaults } from '#src/modules/network/url/safety/common/constants';
 import type { IURLSafetyPolicy } from '#src/modules/network/url/safety/common/types';
 import type { IKafkaConsumerOptions } from '#src/modules/queue/kafka/common/types/consumer';
-import { URLSafetyDefaults } from '#src/modules/network/url/safety/common/constants';
-import { SizeMultipliers } from '#src/common/constants/size';
+import { describe, expect, test } from 'bun:test';
 
 /**
  * A renamed option keeps its old key as `?: never`. Each `@ts-expect-error` below fails the typecheck the day its

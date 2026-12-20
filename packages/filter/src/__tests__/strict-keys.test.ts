@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { FilterSchema, InclusionSchema } from '#src/schemas/index';
+import { describe, expect, test } from 'bun:test';
 
 /** The issues of a refused input, or none when it parsed. */
 const issuesOf = (input: unknown) => {

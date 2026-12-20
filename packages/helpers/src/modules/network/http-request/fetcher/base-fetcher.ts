@@ -1,7 +1,8 @@
 import { DurationMultipliers, DurationUnits, type IDuration } from '#src/common/constants/duration';
 import { HTTP, type THTTPMethod } from '#src/common/constants/http';
-import { SizeMultipliers, SizeUnits, type ISize } from '#src/common/constants/size';
+import { type ISize, SizeMultipliers, SizeUnits } from '#src/common/constants/size';
 import { getError } from '#src/modules/error/index';
+import { Cancellation } from '#src/modules/execution/cancellation';
 // The leaf file, never the logger BARREL: that barrel reaches `node:module` and would drag this
 // browser-pure fetcher contract with it.
 import type { ILogger } from '#src/modules/logger/common/types';
@@ -9,7 +10,6 @@ import { URLSafetyDefaults } from '#src/modules/network/url/safety/common/consta
 import { URLFetchError, URLSafetyErrors } from '#src/modules/network/url/safety/common/errors';
 import type { IURLSafetyPolicy } from '#src/modules/network/url/safety/common/types';
 import { URLBuilder } from '#src/modules/network/url/url-builder';
-import { Cancellation } from '#src/modules/execution/cancellation';
 import { RetryDefaults } from '#src/modules/retry/common/constants';
 import { Retry } from '#src/modules/retry/retry';
 import type { z } from 'zod';
@@ -19,10 +19,10 @@ import { FetchSchemaError } from './common/errors.ts';
 import type { IFetchGuard, IFetchGuardHop, IFetchGuardRoute } from './common/guard.ts';
 import { FetchRequestContext } from './common/request-context.ts';
 import type {
-  IFetchParsed,
-  IHTTPRetryOptions,
   IFetcherDefaults,
   IFetcherHooks,
+  IFetchParsed,
+  IHTTPRetryOptions,
   THTTPHeaders,
 } from './common/types.ts';
 import { HTTPHeader, HTTPRedirect, HTTPRetry, HTTPStatus } from './common/utilities.ts';

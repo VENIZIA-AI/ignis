@@ -1,6 +1,6 @@
+import type { TValueOrResolver } from '@venizia/ignis-helpers/common';
 import type { IdType } from '@venizia/ignis-kernel';
 import { type RelationTypes } from '@venizia/ignis-kernel';
-import type { TValueOrResolver } from '@venizia/ignis-helpers/common';
 import type {
   AnyColumn,
   ColumnBuilderBase,

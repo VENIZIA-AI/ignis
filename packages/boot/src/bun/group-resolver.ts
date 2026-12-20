@@ -1,7 +1,7 @@
 import { getError } from '@venizia/ignis-helpers';
 import type { TClass } from '@venizia/ignis-helpers';
-import { ArtifactStereotypes, type TGeneratedArtifactIndex } from '../generator/common/index.ts';
 import { dirname } from 'node:path';
+import { ArtifactStereotypes, type TGeneratedArtifactIndex } from '../generator/common/index.ts';
 import { ArtifactSources } from './sources.ts';
 
 /** Fills an `ArtifactGroup` defined without content, from source: the defining package is the nearest `package.json` above the group's call site, and the group is every decorated class under a directory named `folder` in its `src`. */

@@ -1,9 +1,9 @@
-import type { IDuration, TConstValue } from '@venizia/ignis-helpers/common';
 import type {
   IBFFErrorEnvelope,
   IBFFRequestEnvelope,
   IBFFResponseEnvelope,
 } from '#src/envelope/common/index';
+import type { IDuration, TConstValue } from '@venizia/ignis-helpers/common';
 import { type BFFRoles, type ChannelMessageTypes } from './constants.ts';
 
 /** One of the `BFFRoles` values: `electing`, `leader` or `follower`. */

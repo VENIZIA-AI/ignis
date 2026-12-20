@@ -1,5 +1,5 @@
+import { Execution, ExecutionFrames } from '#src/modules/execution/index';
 import fs from 'node:fs';
-import { Execution } from '#src/modules/execution/index';
 import {
   BUFFER_SIZE,
   ENTRY_SIZE,
@@ -16,7 +16,6 @@ import {
   type TRingState,
 } from './common/index.ts';
 import { HfLogRing } from './ring.ts';
-import { ExecutionFrames } from '#src/modules/execution/index';
 
 /** Drains the ring in bounded batches, yielding between them - see the spec's lap accounting. */
 export class HfLogFlusher {

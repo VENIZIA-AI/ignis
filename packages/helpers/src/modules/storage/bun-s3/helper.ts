@@ -1,5 +1,5 @@
 import { HTTP, type THTTPMethod } from '#src/common/constants/http';
-import { SizeMultipliers, type ISize } from '#src/common/constants/size';
+import { type ISize, SizeMultipliers } from '#src/common/constants/size';
 import { getError } from '#src/modules/error/index';
 import { ErrorPrettier } from '#src/modules/logger/index';
 import { Echo } from '#src/modules/parser/echo';
@@ -31,9 +31,9 @@ import {
   S3Headers,
   StorageErrors,
   StorageLimits,
-  StorageTypes,
-  StorageResult,
   StoragePresignDefaults,
+  StorageResult,
+  StorageTypes,
 } from '../common/index.ts';
 import { S3Signature } from './s3-signature.ts';
 

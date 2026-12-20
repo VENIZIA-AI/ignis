@@ -1,3 +1,6 @@
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
+import { SqliteQueryDialect } from '#src/relational/sqlite/query/dialect';
 import type { PGlite } from '@electric-sql/pglite';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
@@ -6,7 +9,6 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { AnyColumn, SQL, SQLWrapper } from 'drizzle-orm';
 import { eq, sql } from 'drizzle-orm';
 import { drizzle as drizzleLibsql } from 'drizzle-orm/libsql';
-import { drizzle as drizzlePglite } from 'drizzle-orm/pglite';
 import {
   integer as pgInteger,
   jsonb,
@@ -15,15 +17,13 @@ import {
   serial,
   text as pgText,
 } from 'drizzle-orm/pg-core';
+import { drizzle as drizzlePglite } from 'drizzle-orm/pglite';
 import {
   integer as sqliteInteger,
   SQLiteSyncDialect,
   sqliteTable,
   text as sqliteText,
 } from 'drizzle-orm/sqlite-core';
-import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
-import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
-import { SqliteQueryDialect } from '#src/relational/sqlite/query/dialect';
 import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /**

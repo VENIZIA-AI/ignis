@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, test } from 'bun:test';
-import { ConsoleLogger } from '#src/modules/logger/console';
 import { LoggerDebugGate } from '#src/modules/logger/common/debug-gate';
 import { type ILoggerProvider, LogLevels } from '#src/modules/logger/common/types';
+import { ConsoleLogger } from '#src/modules/logger/console';
+import { afterEach, describe, expect, test } from 'bun:test';
 
 type TConsoleMethod = 'debug' | 'log' | 'warn' | 'error';
 

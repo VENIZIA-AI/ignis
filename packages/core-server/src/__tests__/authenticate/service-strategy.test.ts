@@ -1,17 +1,17 @@
-import { describe, expect, test } from 'bun:test';
-import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
-import { Context, type Env } from 'hono';
-import {
-  AuthenticateStrategy,
-  Authentication,
-  ServiceAssertion,
-  type IAuthUser,
-  type IServiceAuthOptions,
-} from '@venizia/ignis-kernel';
 import { ServiceAssertionSignerService } from '#src/components/auth/authenticate/services/service/signer.service';
 import { ServiceAssertionVerifierService } from '#src/components/auth/authenticate/services/service/verifier.service';
 import { ServiceAuthenticationStrategy } from '#src/components/auth/authenticate/strategies/service.strategy';
 import { Rejection } from '@venizia/dev-configs/testing';
+import {
+  AuthenticateStrategy,
+  Authentication,
+  type IAuthUser,
+  type IServiceAuthOptions,
+  ServiceAssertion,
+} from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
+import { Context, type Env } from 'hono';
+import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
 
 /**
  * The seam an application owns: `resolvePrincipal` returning `null`, a principal with no `userId`,

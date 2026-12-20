@@ -9,8 +9,8 @@ import type {
   TWhere,
 } from '#src/repositories/index';
 import type { TClass, TNullable, TValueOrResolver } from '@venizia/ignis-helpers/common';
-import type { IArtifactRegistrationOptions } from './artifact.ts';
 import type { IExecutionFrame } from '@venizia/ignis-helpers/core';
+import type { IArtifactRegistrationOptions } from './artifact.ts';
 
 /** The `authorize` settings of a model. */
 export interface IModelAuthorizeSettings {

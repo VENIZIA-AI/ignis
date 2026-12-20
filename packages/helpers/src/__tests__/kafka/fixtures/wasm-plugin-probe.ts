@@ -1,9 +1,9 @@
+import { Spawn } from '@venizia/dev-configs/testing';
 import type { BunPlugin } from 'bun';
 import { rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PlatformaticKafkaPlugin } from '../../../modules/queue/kafka';
-import { Spawn } from '@venizia/dev-configs/testing';
 
 const ENTRYPOINT = 'src/__tests__/kafka/fixtures/kafka-entrypoint.ts';
 

@@ -1,4 +1,3 @@
-import { describe, test, expect } from 'bun:test';
 import {
   AuthorizationActions,
   AuthorizationDecisions,
@@ -11,6 +10,7 @@ import {
   CasbinEnforcerModelDrivers,
   CasbinRuleVariants,
 } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 
 /** Covers the numeric/string isAllow|isDeny|isAbstain helpers and the const-classes' isValid/SCHEME_SET that constants.test.ts never touches. */
 

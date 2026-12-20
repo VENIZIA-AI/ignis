@@ -1,10 +1,10 @@
+import { Spawn } from '@venizia/dev-configs/testing';
 import { describe, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { ApplicationError, MessageCode } from '../index.ts';
-import { Spawn } from '@venizia/dev-configs/testing';
 
 /** `MessageCode.build` must throw `ApplicationError`, not the module-private fallback `Error` -
  * the shape a bundler silently keeps only when the registration lives in the package entry. */

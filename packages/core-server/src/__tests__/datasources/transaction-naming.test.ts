@@ -1,10 +1,4 @@
-import { describe, test, expect } from 'bun:test';
-import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
-
 import { model, repository } from '#src/metadata/index';
-import { type ITransaction } from '@venizia/ignis-kernel';
-import { type AbstractRepository } from '@venizia/ignis-kernel';
-import { type ICRUDRepository, type IExtraOptions } from '@venizia/ignis-kernel';
 import {
   BasePostgresDataSource,
   BasePostgresEntity,
@@ -15,6 +9,14 @@ import {
   type TTableInsert,
   type TTableObject,
 } from '@venizia/ignis-connectors/postgres';
+import {
+  type AbstractRepository,
+  type ICRUDRepository,
+  type IExtraOptions,
+  type ITransaction,
+} from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
+import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 
 /** Pins the transaction type naming: neutral `ITransaction` vs postgres's `IDatabaseTransaction` (narrowed via `IDatabaseExtraOptions`). `tsc --noEmit` is the real check here. */
 

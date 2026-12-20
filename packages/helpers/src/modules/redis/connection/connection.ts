@@ -1,8 +1,8 @@
 import { DurationMultipliers, DurationUnits, type IDuration } from '#src/common/constants/duration';
 import { HTTP } from '#src/common/index';
 import { getError } from '#src/modules/error/index';
-import type { ILogger } from '#src/modules/logger/index';
 import { Execution } from '#src/modules/execution/index';
+import type { ILogger } from '#src/modules/logger/index';
 import type { TRedisClient } from '../common/index.ts';
 
 const REDIS_READY_TIMEOUT: IDuration = { value: 30, unit: DurationUnits.SECOND };

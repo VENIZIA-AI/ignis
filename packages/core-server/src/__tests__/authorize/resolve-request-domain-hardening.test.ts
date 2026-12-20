@@ -1,8 +1,7 @@
-import { describe, expect, test } from 'bun:test';
-import type { IAuthorizationSpec, TAuthorizationDomainResolver } from '@venizia/ignis-kernel';
-import { AuthorizationDomainScopes } from '@venizia/ignis-kernel';
-import { RequestDomainResolver } from '@venizia/ignis-kernel';
 import type { TNullable } from '@venizia/ignis-helpers/common';
+import type { IAuthorizationSpec, TAuthorizationDomainResolver } from '@venizia/ignis-kernel';
+import { AuthorizationDomainScopes, RequestDomainResolver } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 
 /** RequestDomainResolver.resolveRequestDomain precedence: spec.domain -> declarative -> options.domainResolver -> SYSTEM_WIDE. A falsy or missing resolver returns SYSTEM_WIDE, NOT the next source - fail-closed, since only super-admins hold SYSTEM_WIDE grants. */
 

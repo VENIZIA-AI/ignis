@@ -1,11 +1,11 @@
-import { model } from '@venizia/ignis-kernel';
 import {
-  PostgresIdEnricher,
   many,
   ModelFactory,
   one,
+  PostgresIdEnricher,
   type TEntityObject,
 } from '@venizia/ignis-connectors/postgres';
+import { model } from '@venizia/ignis-kernel';
 import { type AnyPgColumn, jsonb, pgTable, text, timestamp, varchar } from 'drizzle-orm/pg-core';
 
 // PGlite is real Postgres, so `jsonb` and `timestamptz` work unchanged.

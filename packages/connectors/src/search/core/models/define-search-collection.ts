@@ -3,7 +3,6 @@ import { getError } from '@venizia/ignis-helpers/core';
 import type { TSchemaType } from '@venizia/ignis-kernel';
 import { SchemaTypes } from '@venizia/ignis-kernel/repository';
 import { z } from 'zod';
-
 import type {
   ISearchCollectionDefinition,
   ISearchEmbedConfig,

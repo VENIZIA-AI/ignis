@@ -1,8 +1,6 @@
-import { BaseRESTController } from '@venizia/ignis-kernel';
-import { inject } from '@venizia/ignis-kernel';
-import { BindingNamespaces } from '@venizia/ignis-kernel';
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { BindingKey } from '@venizia/ignis-inversion';
+import { BaseRESTController, BindingNamespaces, inject } from '@venizia/ignis-kernel';
 import { JWKSIssuerTokenService } from '../../services/index.ts';
 import { RouteConfigs } from './definitions.ts';
 

@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { Echo } from '#src/modules/parser/echo';
+import { describe, expect, test } from 'bun:test';
 
 describe('Echo.safe', () => {
   test('a plain value is quoted and otherwise unchanged', () => {

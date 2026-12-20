@@ -1,10 +1,10 @@
 import { model } from '@venizia/ignis';
 import {
-  SqliteIdEnricher,
-  SqliteTzEnricher,
   many,
   ModelFactory,
   one,
+  SqliteIdEnricher,
+  SqliteTzEnricher,
   type TEntityObject,
 } from '@venizia/ignis-connectors/sqlite';
 import { type AnySQLiteColumn, sqliteTable, text } from 'drizzle-orm/sqlite-core';

@@ -5,8 +5,8 @@ import type {
   IHTTPRequestContext,
   THTTPFetch,
 } from '#src/http/index';
-import { describe, expect, test } from 'bun:test';
 import type { THTTPHeaders, TNativeFetchSender } from '@venizia/ignis-helpers/core';
+import { describe, expect, test } from 'bun:test';
 
 /** The replacements the migration of `remove-unused-network-exports` names must compile: this file is that check. */
 type TRepositoryOptions = NonNullable<Parameters<HTTPRepository['existsWith']>[0]['options']>;

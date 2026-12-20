@@ -11,12 +11,12 @@
 <script setup lang="ts">
 import { useData } from 'vitepress';
 import { computed, onMounted, ref } from 'vue';
-import ChangelogPath from './ChangelogPath.vue';
-import CopyCommand from './CopyCommand.vue';
-import { useChangelogVersion, usePackageFilter } from './useChangelogPage';
 import { browserStorage, readDone, writeDone } from './changelog-done';
 import type { TGuideBlock } from './changelog-guides';
 import { renderInline, shortPackage } from './changelog-items';
+import ChangelogPath from './ChangelogPath.vue';
+import CopyCommand from './CopyCommand.vue';
+import { useChangelogVersion, usePackageFilter } from './useChangelogPage';
 
 /** Above this many symbols a card lists the first ones and counts the rest. */
 const SYMBOLS = 8;

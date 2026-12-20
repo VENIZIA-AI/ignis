@@ -1,8 +1,8 @@
 import type { IUniqueKey, TTableSchemaWithId } from '#src/relational/core/models/common/index';
-import { AuditFields } from '@venizia/ignis-kernel/repository';
 import { UniqueKeyReader } from '#src/relational/core/models/unique-key-reader';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { Echo, getError } from '@venizia/ignis-helpers/core';
+import { AuditFields } from '@venizia/ignis-kernel/repository';
 import type { AnyColumn, SQL } from 'drizzle-orm';
 import { getTableName, sql } from 'drizzle-orm';
 

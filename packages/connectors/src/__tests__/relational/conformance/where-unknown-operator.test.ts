@@ -1,11 +1,12 @@
 /** An object condition with a key that is no operator is refused, unless the column itself stores objects. */
-import { describe, expect, test } from 'bun:test';
-import { integer, jsonb, pgTable, text } from 'drizzle-orm/pg-core';
-import { integer as liteInteger, sqliteTable, text as liteText } from 'drizzle-orm/sqlite-core';
+
 import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
 import { SqliteQueryDialect } from '#src/relational/sqlite/query/dialect';
 import { MeilisearchQueryDialect } from '#src/search/meilisearch/repositories/dialect/query-dialect';
 import { TypesenseQueryDialect } from '#src/search/typesense/repositories/dialect/query-dialect';
+import { describe, expect, test } from 'bun:test';
+import { integer, jsonb, pgTable, text } from 'drizzle-orm/pg-core';
+import { integer as liteInteger, sqliteTable, text as liteText } from 'drizzle-orm/sqlite-core';
 
 const engines = [
   {

@@ -7,8 +7,8 @@ import {
   ServerApplication,
 } from '#src/applications/index';
 import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/index';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { OpenAPIHono } from '@hono/zod-openapi';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 
 const buildConfigs = (opts?: Partial<IApplicationConfigs>): IApplicationConfigs => {

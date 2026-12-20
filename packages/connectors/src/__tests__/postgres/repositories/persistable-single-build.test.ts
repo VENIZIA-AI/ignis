@@ -1,8 +1,8 @@
-import { describe, expect, test, spyOn } from 'bun:test';
-import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 import { BasePostgresEntity } from '#src/relational/postgres/models/index';
-import { PersistableRepository } from '#src/relational/postgres/repositories/index';
 import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
+import { PersistableRepository } from '#src/relational/postgres/repositories/index';
+import { describe, expect, spyOn, test } from 'bun:test';
+import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 import { buildFakeConnector } from './fake-connector.ts';
 import { StubDataSource } from './stub-data-source.ts';
 

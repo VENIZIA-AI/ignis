@@ -1,7 +1,7 @@
 import type { Rule } from 'eslint';
-import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { LintRule } from '../lint-rule';
 import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
+import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 
 /** A bare unit word (`ms`; `seconds`, `minutes` and `days` are also the parts of a calendar duration, so only the suffixed forms are caught), a camelCase suffix (`timeoutMs`) or a SCREAMING_CASE one (`GRACE_MS`). */
 const UNIT_NAMES = [

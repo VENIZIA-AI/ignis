@@ -4,13 +4,13 @@
  * error they expect stops happening.
  */
 
-import { describe, expect, test } from 'bun:test';
-import { BindingKey } from '#src/modules/binding/common/constants';
+import type { TBindingKey, TBindingKeyValue, TMetadataKey } from '#src/common/types';
 import { Binding } from '#src/modules/binding/binding';
+import { BindingKey } from '#src/modules/binding/common/constants';
 import { Container } from '#src/modules/container/index';
 import { inject } from '#src/modules/metadata/injectors';
 import { metadataRegistry } from '#src/modules/registry/index';
-import type { TBindingKey, TBindingKeyValue, TMetadataKey } from '#src/common/types';
+import { describe, expect, test } from 'bun:test';
 
 interface IMailer {
   send(opts: { to: string }): string;

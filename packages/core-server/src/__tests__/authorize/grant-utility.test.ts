@@ -1,8 +1,11 @@
-import { AuthorizationActions } from '@venizia/ignis-kernel';
-import { AuthorizationPolicyBuilder, GrantBuilder } from '@venizia/ignis-kernel';
 import { AuthModelColumn } from '#src/components/auth/models/entities/columns';
-import { pgTable } from 'drizzle-orm/pg-core';
+import {
+  AuthorizationActions,
+  AuthorizationPolicyBuilder,
+  GrantBuilder,
+} from '@venizia/ignis-kernel';
 import { describe, expect, it } from 'bun:test';
+import { pgTable } from 'drizzle-orm/pg-core';
 
 const grantBuilder = GrantBuilder.getInstance();
 

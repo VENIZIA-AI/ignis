@@ -3,8 +3,8 @@
  * `agent-contracts/ignis/2026-09-08-ssrf-fetch-guard-input.md`, and is the floor this must meet.
  */
 
-import { describe, expect, test } from 'bun:test';
 import { URLPolicy, URLSchemes } from '#src/modules/network/url/safety/policy';
+import { describe, expect, test } from 'bun:test';
 
 const NON_PUBLIC = [
   '169.254.169.254',

@@ -1,5 +1,5 @@
-import type { IDuration } from '@venizia/ignis-helpers/common';
 import type { ISearchConnectorCallbacks } from '#src/search/core/index';
+import type { IDuration } from '@venizia/ignis-helpers/common';
 import type { ITypesenseClientLike, ITypesenseNode } from './client.ts';
 
 /** Options of `TypesenseConnector`. */

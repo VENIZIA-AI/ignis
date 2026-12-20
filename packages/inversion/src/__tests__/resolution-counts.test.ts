@@ -1,8 +1,8 @@
 import 'reflect-metadata';
 
+import { BindingKey } from '#src/modules/binding/common/constants';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { Container } from '../modules/container/container.ts';
-import { BindingKey } from '#src/modules/binding/common/constants';
 
 class NoteService {}
 

@@ -1,4 +1,4 @@
-import { type TConstValue, ConstClass } from '@venizia/ignis-helpers/common';
+import { ConstClass, type TConstValue } from '@venizia/ignis-helpers/common';
 
 /**
  * What ONE `/multi_search` result entry turned out to be. The transport classifies; the two public

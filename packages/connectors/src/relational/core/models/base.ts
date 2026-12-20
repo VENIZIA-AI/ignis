@@ -1,16 +1,16 @@
+import type { TValueOrResolver } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
 import type { IModelTable, TIdSchemaType, TSchemaType } from '@venizia/ignis-kernel';
 import { AbstractEntity, MetadataRegistry, SchemaTypes } from '@venizia/ignis-kernel';
+import type { Table } from 'drizzle-orm';
+import { createSchemaFactory } from 'drizzle-zod';
 import type {
-  TRelationConfig,
   IEntity,
+  TRelationConfig,
   TTableInsert,
   TTableObject,
   TTableSchemaWithId,
 } from './common/index.ts';
-import type { TValueOrResolver } from '@venizia/ignis-helpers/common';
-import { getError } from '@venizia/ignis-helpers/core';
-import { createSchemaFactory } from 'drizzle-zod';
-import type { Table } from 'drizzle-orm';
 import { RelationalEntity } from './relational-entity.ts';
 import type { TPgTableConfig, TSqliteTableConfig, TTableConfigOf } from './table-config.ts';
 import { TableConfig } from './table-config.ts';

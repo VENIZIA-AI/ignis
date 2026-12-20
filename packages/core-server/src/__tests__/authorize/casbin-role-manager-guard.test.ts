@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'bun:test';
 import { CasbinAuthorizationEnforcer } from '#src/components/auth/authorize/enforcers/casbin.enforcer';
 import { CasbinRuleVariants } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 
 /** `registerMatchers` run on a stand-in enforcer whose `g` role manager is `roleManager`. */
 const register = (roleManager: unknown): Promise<void> => {

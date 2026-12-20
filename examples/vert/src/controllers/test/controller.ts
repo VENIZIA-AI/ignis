@@ -1,5 +1,5 @@
 import { Authentication, BaseRESTController, controller, get, post } from '@venizia/ignis';
-import type { TValueOrPromise, TContextOf } from '@venizia/ignis';
+import type { TContextOf, TValueOrPromise } from '@venizia/ignis';
 import { Environment, HTTP } from '@venizia/ignis-helpers';
 import { UUIDV7Generator } from '@venizia/ignis-helpers/uuid';
 import { RouteConfigs } from './definitions';

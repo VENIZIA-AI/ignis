@@ -1,12 +1,15 @@
-import { describe, test, expect } from 'bun:test';
-import { AuthorizationEnforcerTypes, AuthorizeBindingKeys } from '@venizia/ignis-kernel';
-import { authorize } from '@venizia/ignis-kernel';
+import {
+  AuthorizationEnforcerTypes,
+  authorize,
+  AuthorizeBindingKeys,
+  Container,
+} from '@venizia/ignis-kernel';
 import type { IAuthorizeOptions } from '@venizia/ignis-kernel';
-import { Container } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 import type { Context, MiddlewareHandler, Next } from 'hono';
 import {
-  createMockContext,
   createFreshRegistry,
+  createMockContext,
   TestAuthorizationEnforcer,
   type TTestRule,
 } from './helpers.ts';

@@ -1,8 +1,7 @@
-import { describe, expect, test } from 'bun:test';
-import { TypedContext } from '@venizia/ignis-kernel';
 import { CasbinAuthorizationEnforcer } from '#src/components/auth/authorize/enforcers/casbin.enforcer';
 import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '#src/components/auth/authorize/enforcers/models/rbac-domain.model';
-import { CasbinEnforcerModelDrivers } from '@venizia/ignis-kernel';
+import { CasbinEnforcerModelDrivers, TypedContext } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 import type { Enforcer, FilteredAdapter, Model } from 'casbin';
 
 // Per-user adapter with a delay so two loads interleave, emitting the 5-column scoped line with dom = SYSTEM_WIDE so the matcher grants regardless of membership.

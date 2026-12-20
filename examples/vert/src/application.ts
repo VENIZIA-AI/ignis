@@ -8,6 +8,7 @@ import {
   AuthorizeComponent,
   BaseApplication,
   BasicAuthenticationStrategy,
+  BindingKey,
   BindingNamespaces,
   CASBIN_RBAC_DOMAIN_SCOPED_MODEL,
   CasbinAuthorizationEnforcer,
@@ -17,20 +18,19 @@ import {
   type IApplicationInfo,
   JWKSIssuerAuthenticationStrategy,
   ScopedCasbinAdapter,
-  BindingKey,
 } from '@venizia/ignis';
-import { StaticAssetComponent } from '@venizia/ignis/static-asset';
+import AutoArtifacts from '@venizia/ignis-boot/auto';
 import {
   AppEnvs,
-  Parser,
   DurationUnits,
   Environment,
   getError,
   HTTP,
+  Parser,
   RedisSingleHelper,
   SizeUnits,
 } from '@venizia/ignis-helpers';
-import AutoArtifacts from '@venizia/ignis-boot/auto';
+import { StaticAssetComponent } from '@venizia/ignis/static-asset';
 import { cors } from 'hono/cors';
 import packageJSON from './../package.json';
 import { EnvironmentKeys } from './common';

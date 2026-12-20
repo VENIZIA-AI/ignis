@@ -1,7 +1,7 @@
-import { BindingKey } from '@venizia/ignis-inversion';
 import { ArtifactTypes } from '#src/helpers/inversion/index';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
+import { BindingKey } from '@venizia/ignis-inversion';
 
 /** Valid `BindingNamespaces` values. */
 export type TBindingNamespace = TConstValue<typeof BindingNamespaces>;

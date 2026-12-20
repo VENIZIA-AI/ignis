@@ -1,12 +1,12 @@
 import { DurationMultipliers, DurationUnits } from '#src/common/constants/duration';
+import { BullMQDefaults } from '#src/modules/queue/common/constants';
 import { BaseKafkaHelper } from '#src/modules/queue/kafka/base';
 import { KafkaDefaults } from '#src/modules/queue/kafka/common/constants';
 import type {
-  IKafkaConsumeStartOptions,
   IKafkaConsumerOptions,
+  IKafkaConsumeStartOptions,
 } from '#src/modules/queue/kafka/common/types/consumer';
 import { KafkaConsumerHelper } from '#src/modules/queue/kafka/index';
-import { BullMQDefaults } from '#src/modules/queue/common/constants';
 import type { ISecretHelperOptions } from '#src/modules/secret/common/index';
 import {
   DotenvVaultHelper,

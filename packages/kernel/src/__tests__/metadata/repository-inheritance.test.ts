@@ -1,14 +1,14 @@
-import { repository } from '#src/decorators/index';
-import { AbstractEntity } from '#src/models/index';
 import { BindingNamespaces } from '#src/common/bindings';
+import { repository } from '#src/decorators/index';
 import {
   BindingKey,
   Container,
   MetadataKeys,
   MetadataRegistry,
 } from '#src/helpers/inversion/index';
-import type { IInjectMetadata } from '@venizia/ignis-inversion';
+import { AbstractEntity } from '#src/models/index';
 import type { TClass } from '@venizia/ignis-helpers/common';
+import type { IInjectMetadata } from '@venizia/ignis-inversion';
 import { describe, expect, spyOn, test } from 'bun:test';
 import { ProbeDataSource } from '../support/artifact-fixtures.ts';
 

@@ -1,6 +1,3 @@
-import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
-import pino from 'pino';
-import type { Logger } from 'winston';
 import {
   AbstractLogger,
   ConsoleLogger,
@@ -13,6 +10,9 @@ import {
 } from '#src/modules/logger/index';
 import { PINO_CUSTOM_LEVELS, PinoBackingLogger, PinoLogger } from '#src/modules/logger/pino/index';
 import { WinstonLogger, WinstonLoggerFactory } from '#src/modules/logger/winston/index';
+import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
+import pino from 'pino';
+import type { Logger } from 'winston';
 
 /** From the most to the least severe, the order every call below writes in. */
 const LEVELS: Array<TLogLevel> = [

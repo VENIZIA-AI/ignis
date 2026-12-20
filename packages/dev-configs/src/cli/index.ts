@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
+import { CLIOutput } from '../common/cli-output';
 import { CheckCommand } from './check';
 import { CleanCommand } from './clean';
 import { CodemodCommand } from './codemod';
-import { CLIOutput } from '../common/cli-output';
 
 const buildUsage = (): string => {
   return `Usage: devz <command> [options]

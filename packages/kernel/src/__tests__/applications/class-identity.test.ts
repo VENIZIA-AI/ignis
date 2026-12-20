@@ -1,15 +1,14 @@
-import { RESTApplication } from '#src/applications/rest';
 import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/common/index';
+import { RESTApplication } from '#src/applications/rest';
+import { BindingNamespaces } from '#src/common/bindings';
 import { AbstractDataSource } from '#src/datasources/index';
-import { datasource, inject, repository, service } from '#src/decorators/index';
 import { ArtifactBindingKey } from '#src/decorators/artifact-keys';
+import { datasource, inject, repository, service } from '#src/decorators/index';
+import { BindingKey, MetadataRegistry } from '#src/helpers/inversion/index';
 import { AbstractEntity } from '#src/models/index';
 import { RepositoryTypes } from '#src/repositories/index';
-import { BindingNamespaces } from '#src/common/bindings';
-import { MetadataRegistry } from '#src/helpers/inversion/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
-import { BindingKey } from '#src/helpers/inversion/index';
 
 /* eslint-disable @typescript-eslint/naming-convention -- the classes are named the way a minified build names them */
 

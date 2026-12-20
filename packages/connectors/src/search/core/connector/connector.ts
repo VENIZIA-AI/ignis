@@ -1,6 +1,6 @@
 import type { ISynonym } from '#src/search/core/models/index';
 import type { IDuration, TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { BaseHelper, getError, ApplicationError } from '@venizia/ignis-helpers/core';
+import { ApplicationError, BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import { SearchConnectorInternal } from '../internal/index.ts';
 
 /** Outcome of a bulk import: how many rows succeeded and failed, and the engine's per-row responses. */

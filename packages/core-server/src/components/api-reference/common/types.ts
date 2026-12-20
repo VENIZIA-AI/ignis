@@ -1,7 +1,7 @@
 import type { OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
+import type { TConstValue } from '@venizia/ignis-helpers/common';
 import type { Context, Next } from 'hono';
 import type { DocumentUITypes } from './constants.ts';
-import type { TConstValue } from '@venizia/ignis-helpers/common';
 
 /** An OpenAPI security scheme (`apiKey`, `http`, `oauth2`, `openIdConnect`) or a reference to one, as the document registry takes it. */
 export type TAPIReferenceSecurityScheme = Parameters<

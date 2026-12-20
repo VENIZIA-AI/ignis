@@ -1,8 +1,8 @@
 import type { Rule } from 'eslint';
-import { AwaitSupport } from './await-support';
-import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { LintRule } from '../lint-rule';
 import type { ILintRule, TLintSeverity } from '../lint-types';
+import { AwaitSupport } from './await-support';
+import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 
 /**
  * `@venizia/no-inline-await`. `await` stands alone: as a whole statement (`await f();`) or as the whole initializer

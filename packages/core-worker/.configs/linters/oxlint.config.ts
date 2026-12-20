@@ -1,9 +1,9 @@
-import { builtinModules } from 'node:module';
 import {
   BrowserLintConfig,
   type ILintOverride,
   NoRestrictedImportsRule,
 } from '@venizia/dev-configs/linters';
+import { builtinModules } from 'node:module';
 
 /**
  * A browser Worker has no Node or Bun host. `tsconfig.build.json` sets `types: []`, which removes the

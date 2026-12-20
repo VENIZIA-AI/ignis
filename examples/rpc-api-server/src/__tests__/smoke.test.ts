@@ -1,10 +1,10 @@
 // Smoke test: boots the real application on a free port with an in-memory database, signs up and
 // signs in over HTTP, then calls the protected CRUD routes and a JSX page.
 import { z } from '@hono/zod-openapi';
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
-import { Application } from '../application';
 import { AppEnvs } from '@venizia/ignis-helpers';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { Application } from '../application';
 
 const HOST = '127.0.0.1';
 

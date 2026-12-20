@@ -1,17 +1,17 @@
 import * as connect from '@connectrpc/connect';
 import 'reflect-metadata';
+import type { IGRPCComponentConfig } from '#src/components/controller/grpc/index';
+import { BaseGRPCController } from '#src/controllers/grpc/base';
+import type { IConnectRPCModule } from '#src/controllers/grpc/common/types';
+import type { ConnectRouter, Interceptor } from '@connectrpc/connect';
+import type { UniversalHandler } from '@connectrpc/connect/protocol';
+import { Modular } from '@venizia/ignis-helpers';
+import { GRPC } from '@venizia/ignis-helpers/common';
+import { ControllerTransports, MetadataRegistry } from '@venizia/ignis-kernel';
 import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Modular } from '@venizia/ignis-helpers';
-import { ControllerTransports, MetadataRegistry } from '@venizia/ignis-kernel';
-import { BaseGRPCController } from '#src/controllers/grpc/base';
-import type { IConnectRPCModule } from '#src/controllers/grpc/common/types';
-import { GRPC } from '@venizia/ignis-helpers/common';
-import type { ConnectRouter, Interceptor } from '@connectrpc/connect';
-import type { IGRPCComponentConfig } from '#src/components/controller/grpc/index';
-import type { UniversalHandler } from '@connectrpc/connect/protocol';
 
 /** A router that only records that a service was registered on it. */
 class FakeConnectRouter implements ConnectRouter {

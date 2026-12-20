@@ -1,6 +1,6 @@
-import { OpenAPIResponse } from '@venizia/ignis-kernel';
 import { z } from '@hono/zod-openapi';
 import { HTTP } from '@venizia/ignis-helpers/common';
+import { OpenAPIResponse } from '@venizia/ignis-kernel';
 
 // The /certs endpoint is intentionally unauthenticated - it serves the public JWKS external verifiers need to validate tokens issued by this service.
 export const RouteConfigs = {

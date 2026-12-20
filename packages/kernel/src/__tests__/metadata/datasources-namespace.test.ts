@@ -1,7 +1,7 @@
 import { AbstractDataSource } from '#src/datasources/index';
-import { AbstractEntity } from '#src/models/index';
-import { MetadataRegistry } from '#src/helpers/inversion/index';
 import { RelationBuilderRegistry } from '#src/helpers/inversion/common/relation-builder.registry';
+import { MetadataRegistry } from '#src/helpers/inversion/index';
+import { AbstractEntity } from '#src/models/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { afterEach, describe, expect, test } from 'bun:test';
 

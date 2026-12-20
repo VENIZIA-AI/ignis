@@ -1,5 +1,5 @@
-import { type TConstValue } from '../types/index.ts';
 import { ConstClass } from '#src/common/const-class';
+import { type TConstValue } from '../types/index.ts';
 
 /** The top-level part of a MIME type (`image`, `video`, `text`), plus `unknown`. For the full content type see `ContentTypes`. */
 export class MIMETypes {

@@ -1,22 +1,23 @@
-import type { TScopeResolution } from './scope-resolution.ts';
-import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
-import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '#src/relational/postgres/models/index';
 import { UniqueKey } from '#src/relational/core/models/index';
 import {
   SoftDeletableRelationalRepository,
   type TSoftDeletableTableSchema,
 } from '#src/relational/core/repositories/soft-deletable';
-import { PGliteDefaultRepository, PGliteSoftDeletableRepository } from './pglite-repositories.ts';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
 import type { PGlite } from '@electric-sql/pglite';
 import {
   datasource,
   model,
-  type TScopeOperation,
   type TAnyDataSourceSchema,
+  type TScopeOperation,
 } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll } from 'bun:test';
 import { pgTable, serial, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
+import { PGliteDefaultRepository, PGliteSoftDeletableRepository } from './pglite-repositories.ts';
+import type { TScopeResolution } from './scope-resolution.ts';
 import {
   defineSoftDeleteDataCases,
   type ISoftDeleteDataInsert,
@@ -24,7 +25,6 @@ import {
   type ISoftDeleteDataRow,
 } from './soft-delete-data-cases.ts';
 import type { TSameShape } from './table-shape.ts';
-import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /** `deletedAt` on a real Postgres engine (PGlite); the cases are shared with libsql. */
 const TABLE_NAME = 'soft_delete_data_pg';

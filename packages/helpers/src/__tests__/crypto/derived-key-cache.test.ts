@@ -1,6 +1,6 @@
-import { createHash } from 'node:crypto';
-import { describe, expect, test } from 'bun:test';
 import { DerivedKeyCache } from '#src/modules/crypto/algorithms/derived-key-cache';
+import { describe, expect, test } from 'bun:test';
+import { createHash } from 'node:crypto';
 
 describe('DerivedKeyCache', () => {
   test('is bounded: distinct keys past the limit evict the least recently used', async () => {

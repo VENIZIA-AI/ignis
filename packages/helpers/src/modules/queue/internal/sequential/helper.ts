@@ -1,7 +1,8 @@
-import { Value } from '@venizia/ignis-inversion';
-import { AsyncLocalStorage } from 'node:async_hooks';
 import { type TValueOrPromise } from '#src/common/types/index';
 import { BaseHelper } from '#src/modules/base';
+import { ExecutionFrames } from '#src/modules/execution/index';
+import { Value } from '@venizia/ignis-inversion';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { QueueHook } from '../../common/index.ts';
 import {
   type IQueueCallback,
@@ -9,7 +10,6 @@ import {
   type TQueueElement,
   type TQueueStatus,
 } from './common/index.ts';
-import { ExecutionFrames } from '#src/modules/execution/index';
 
 /** Calls `task` in the async context captured when the runner was made. */
 type TContextRunner = <Result>(task: () => Result) => Result;

@@ -1,14 +1,14 @@
-import { describe, expect, test, setDefaultTimeout } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { Linter } from 'eslint';
 import ts from 'typescript';
 import tseslint from 'typescript-eslint';
 import {
+  houseEslintPlugin,
   NoAwaitPromiseChainRule,
   NoInlineAwaitRule,
   NoReturnAwaitRule,
   NoSilentCatchRule,
   PreferPromiseAllRule,
-  houseEslintPlugin,
 } from '../linters/house';
 import { PADDING_OFF } from './padding-off';
 import { houseConfigs, reactHouseConfigs } from './support/flat-configs';

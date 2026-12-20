@@ -1,13 +1,13 @@
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
-import { describe, expect, test } from 'bun:test';
-import { Spawn } from '@venizia/dev-configs/testing';
-import { PACKAGE_ROOT } from '../package/package-root.ts';
 import { ApplicationError } from '#src/modules/error/index';
 import type { ILogger } from '#src/modules/logger/index';
 import { LoggerFactory } from '#src/modules/logger/index';
 import { Modular } from '#src/modules/modular/index';
+import { Spawn } from '@venizia/dev-configs/testing';
+import { describe, expect, test } from 'bun:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { PACKAGE_ROOT } from '../package/package-root.ts';
 
 describe('Modular.load', () => {
   test('resolves a really-installed module through the function boundary', async () => {

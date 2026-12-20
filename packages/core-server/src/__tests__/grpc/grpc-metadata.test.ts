@@ -1,8 +1,8 @@
 import 'reflect-metadata';
-import { describe, test, expect, beforeEach } from 'bun:test';
-import { MetadataRegistry } from '@venizia/ignis-kernel';
 import { GRPC } from '@venizia/ignis-helpers/common';
+import { MetadataRegistry } from '@venizia/ignis-kernel';
 import type { IRPCMetadata } from '@venizia/ignis-kernel';
+import { beforeEach, describe, expect, test } from 'bun:test';
 
 describe('MetadataRegistry.controllers.grpc', () => {
   const registry = MetadataRegistry.getInstance();

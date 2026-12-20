@@ -1,3 +1,4 @@
+import { BaseHelper } from '#src/modules/base';
 import type {
   IBuildOptions,
   ILeavesOptions,
@@ -5,7 +6,6 @@ import type {
   IPrintOptions,
   ITreeNode,
 } from './common/types.ts';
-import { BaseHelper } from '#src/modules/base';
 
 /**
  * Static members call each other through the class name (`TreeBuilder.xxx`), never `this` - a

@@ -1,5 +1,3 @@
-import { Trash2 } from 'lucide-react';
-import { ListBase, useDelete, useListContext, useNotify, useRefresh } from 'ra-core';
 import { Button } from '~/components/ui/button';
 import {
   Table,
@@ -9,6 +7,8 @@ import {
   TableHeader,
   TableRow,
 } from '~/components/ui/table';
+import { Trash2 } from 'lucide-react';
+import { ListBase, useDelete, useListContext, useNotify, useRefresh } from 'ra-core';
 import type { INoteRecord } from './types';
 
 const NoteRows = () => {

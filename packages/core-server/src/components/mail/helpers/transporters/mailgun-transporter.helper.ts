@@ -1,6 +1,6 @@
+import { Modular, Parser } from '@venizia/ignis-helpers';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
-import { Modular, Parser } from '@venizia/ignis-helpers';
 import type {
   IMailAttachment,
   IMailgunMessagesClient,

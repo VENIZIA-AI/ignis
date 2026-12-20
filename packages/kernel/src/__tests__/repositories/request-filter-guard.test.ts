@@ -1,11 +1,11 @@
-import { describe, expect, test } from 'bun:test';
-import { ApplicationError } from '@venizia/ignis-helpers/core';
 import {
-  RequestFilterGuard,
-  RequestFilterParts,
   type IRequestFilterJudge,
   type IRequestFilterShape,
+  RequestFilterGuard,
+  RequestFilterParts,
 } from '#src/repositories/common/request-filter-guard';
+import { ApplicationError } from '@venizia/ignis-helpers/core';
+import { describe, expect, test } from 'bun:test';
 
 /** A filter that comes from a request cannot name a hidden field in its where, order or include scopes. */
 

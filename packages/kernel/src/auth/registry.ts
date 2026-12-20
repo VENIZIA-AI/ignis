@@ -1,8 +1,8 @@
-import { Value } from '@venizia/ignis-helpers/common';
-import { BindingKey, BindingScopes, type TBindingKey } from '@venizia/ignis-inversion';
 import type { Container } from '#src/helpers/inversion/container';
+import { Value } from '@venizia/ignis-helpers/common';
 import type { TClass } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
+import { BindingKey, BindingScopes, type TBindingKey } from '@venizia/ignis-inversion';
 
 /** A registered item: its class and the container that resolves it. */
 export type TRegistryDescriptor<TItem> = {

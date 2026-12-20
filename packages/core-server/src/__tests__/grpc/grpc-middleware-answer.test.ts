@@ -1,10 +1,10 @@
 import 'reflect-metadata';
-import { describe, expect, test } from 'bun:test';
-import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
-import { GRPC, HTTP, DurationUnits } from '@venizia/ignis-helpers/common';
-import { Execution } from '@venizia/ignis-helpers/core';
 import { BaseGRPCController } from '#src/controllers/grpc/base';
 import type { TRPCMiddleware } from '#src/controllers/grpc/common/types';
+import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
+import { DurationUnits, GRPC, HTTP } from '@venizia/ignis-helpers/common';
+import { Execution } from '@venizia/ignis-helpers/core';
+import { describe, expect, test } from 'bun:test';
 
 /** `greeter.v1.GreeterService` with one unary method, `SayHello`: the descriptor `protoc-gen-es` writes. */
 const GreeterService = serviceDesc(

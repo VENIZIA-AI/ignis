@@ -6,13 +6,13 @@ import {
   type IApplicationInfo,
   type TValueOrPromise,
 } from '@venizia/ignis';
-import { WebSocketBindingKeys, WebSocketComponent } from '@venizia/ignis/websocket';
 import {
   AppEnvs,
   Parser,
   RedisSingleHelper,
   type TWebSocketAuthenticateFn,
 } from '@venizia/ignis-helpers';
+import { WebSocketBindingKeys, WebSocketComponent } from '@venizia/ignis/websocket';
 import appInfo from '../package.json';
 
 export class Application extends BaseApplication {

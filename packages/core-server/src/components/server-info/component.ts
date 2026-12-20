@@ -1,7 +1,7 @@
 import { type BaseApplication } from '#src/applications/index';
 import { controller, inject } from '#src/metadata/index';
 import { BaseComponent, Binding, CoreBindings } from '@venizia/ignis-kernel';
-import { ServerInfoBindingKeys, type IServerInfoOptions } from './common/index.ts';
+import { type IServerInfoOptions, ServerInfoBindingKeys } from './common/index.ts';
 import { ServerInfoController } from './controller.ts';
 
 const DEFAULT_REST_PATH = '/server/info';

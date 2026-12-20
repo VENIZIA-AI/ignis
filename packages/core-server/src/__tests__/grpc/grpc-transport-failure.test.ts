@@ -1,14 +1,14 @@
 import 'reflect-metadata';
-import { describe, expect, test } from 'bun:test';
+import { GRPCRequestAdapter } from '#src/controllers/grpc/adapter';
+import { BaseGRPCController } from '#src/controllers/grpc/base';
+import { AppErrorMiddleware } from '#src/middlewares/app-error/app-error.middleware';
+import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
 import * as connect from '@connectrpc/connect';
 import * as protocol from '@connectrpc/connect/protocol';
-import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
 import { GRPC } from '@venizia/ignis-helpers/common';
+import { describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
 import { requestId } from 'hono/request-id';
-import { AppErrorMiddleware } from '#src/middlewares/app-error/app-error.middleware';
-import { BaseGRPCController } from '#src/controllers/grpc/base';
-import { GRPCRequestAdapter } from '#src/controllers/grpc/adapter';
 
 /** `greeter.v1.GreeterService` with one unary method, `SayHello`: the descriptor `protoc-gen-es` writes. */
 const GreeterService = serviceDesc(

@@ -6,8 +6,8 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
-import { ModuleGraph } from './module-cycles';
 import { CLIOutput } from '../common/cli-output';
+import { ModuleGraph } from './module-cycles';
 
 const SKIP = new Set(['node_modules', 'dist', '__tests__', 'generated', '.turbo']);
 

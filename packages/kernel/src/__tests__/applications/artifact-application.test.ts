@@ -1,15 +1,15 @@
 import { ArtifactApplication } from '#src/applications/artifact-application';
 import { BindingNamespaces } from '#src/common/bindings';
+import type { TBindingNamespace } from '#src/common/bindings';
 import { BaseComponent } from '#src/components/base';
 import { BaseConfiguration } from '#src/configurations/base';
+import type { IDataSource, TAnyDataSourceSchema } from '#src/datasources/index';
 import { configuration, provide, service } from '#src/decorators/index';
 import type { Binding, TBindingScope } from '#src/helpers/inversion/index';
 import { BindingKey, BindingScopes, MetadataRegistry } from '#src/helpers/inversion/index';
-import type { TBindingNamespace } from '#src/common/bindings';
 import type { TMixinOpts } from '#src/mixins/common/options';
 import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { DurationUnits } from '@venizia/ignis-helpers/common';
-import type { IDataSource, TAnyDataSourceSchema } from '#src/datasources/index';
 import { describe, expect, test } from 'bun:test';
 import { ProbeDataSource, ProbeRepository } from '../support/artifact-fixtures.ts';
 

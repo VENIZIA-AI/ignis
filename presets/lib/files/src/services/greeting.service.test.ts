@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { GreetingService } from '#src/services/greeting.service';
+import { describe, expect, test } from 'bun:test';
 
 describe('GreetingService', () => {
   test('greets by name', () => {

@@ -1,7 +1,7 @@
-import { describe, expect, test } from 'bun:test';
-import { sql, type SQL } from 'drizzle-orm';
-import { expectRead } from './fields-expect.ts';
 import type { TNullable } from '@venizia/ignis-helpers/common';
+import { describe, expect, test } from 'bun:test';
+import { type SQL, sql } from 'drizzle-orm';
+import { expectRead } from './fields-expect.ts';
 
 /**
  * A condition holding a subquery selects the same rows with `fields` as without. Expected ids are worked out by hand from

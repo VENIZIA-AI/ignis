@@ -2,11 +2,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { isAbsolute, relative, resolve } from 'node:path';
 import { CatalogCheck } from '../checks/catalog';
 import { ModuleCyclesCheck } from '../checks/module-cycles';
+import type { IPurityClaim, IPurityOptions } from '../checks/purity/manifest';
 import { PurityCheck } from '../checks/purity/run';
 import { SplitReport } from '../checks/split-report';
 import { TestControlsCheck } from '../checks/test-controls';
 import type { IControlEntry } from '../checks/test-controls';
-import type { IPurityClaim, IPurityOptions } from '../checks/purity/manifest';
 import { CLIOutput } from '../common/cli-output';
 
 const USAGE = `Usage: devz check <name> [options]

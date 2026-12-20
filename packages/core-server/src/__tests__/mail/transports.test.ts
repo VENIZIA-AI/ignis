@@ -1,9 +1,8 @@
-import { describe, expect, test } from 'bun:test';
 import {
-  MailErrors,
   type IAmazonSESSendEmailInput,
   type IMailgunMessagesClient,
   type INodemailerTransporter,
+  MailErrors,
   type TAmazonSESClient,
   type TAmazonSESConfig,
 } from '#src/components/mail/common/index';
@@ -12,6 +11,7 @@ import {
   MailgunTransportHelper,
   NodemailerTransportHelper,
 } from '#src/components/mail/helpers/transporters/index';
+import { describe, expect, test } from 'bun:test';
 import { catchApplicationError, catchError, wrongShape } from './fakes.ts';
 
 /** `nodemailer` and `mailgun.js` are OPTIONAL peers not installed here, so both helpers are exercised through their client-factory seam - no SMTP socket or Mailgun HTTP call is ever made. */

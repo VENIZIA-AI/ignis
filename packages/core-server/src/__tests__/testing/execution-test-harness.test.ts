@@ -8,6 +8,7 @@ import {
 } from '@venizia/ignis-connectors/sqlite';
 import { LibSQLDriver } from '@venizia/ignis-connectors/sqlite/libsql';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import {
   Execution,
   ExecutionModes,
@@ -18,7 +19,6 @@ import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-ker
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { Hono } from 'hono';
-import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 /** A test that boots no application: a repository, or a bare Hono app, gets frames from the harness alone. */
 const TABLE_NAME = 'harness_items';

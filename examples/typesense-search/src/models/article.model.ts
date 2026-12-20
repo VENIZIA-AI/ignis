@@ -1,8 +1,8 @@
 import { model } from '@venizia/ignis';
 import {
   BaseSearchEntity,
-  SearchCollectionFactory,
   field,
+  SearchCollectionFactory,
   type TSearchDocument,
 } from '@venizia/ignis-connectors/typesense';
 

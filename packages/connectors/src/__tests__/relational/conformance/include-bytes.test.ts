@@ -1,9 +1,10 @@
 /** Bytes of an included row decode where there is no global `Buffer`, as a browser build has none. */
+
+import { IncludeStatement } from '#src/relational/core/query/include-statement';
 import { expect, test } from 'bun:test';
 import * as drizzle from 'drizzle-orm';
 import { customType, integer, pgTable } from 'drizzle-orm/pg-core';
 import { drizzle as drizzlePglite } from 'drizzle-orm/pglite';
-import { IncludeStatement } from '#src/relational/core/query/include-statement';
 import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({

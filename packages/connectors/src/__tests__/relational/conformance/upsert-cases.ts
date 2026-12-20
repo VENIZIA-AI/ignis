@@ -1,12 +1,12 @@
 import type { IUniqueKey, TTableSchemaWithId } from '#src/relational/core/models/index';
 import type { IRelationalQueryExecutor } from '#src/relational/core/query/common/index';
-import type { TRepositoryPort } from './repository-port.ts';
-import type { TScopeResolution } from './scope-resolution.ts';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { RepositoryErrorCodes, ScopeOperations } from '@venizia/ignis-kernel';
 import type { ITransaction, TScopeOperation } from '@venizia/ignis-kernel';
-import { Rejection } from '@venizia/dev-configs/testing';
 import { describe, expect, spyOn, test } from 'bun:test';
+import type { TRepositoryPort } from './repository-port.ts';
+import type { TScopeResolution } from './scope-resolution.ts';
 
 /**
  * `upsert` against a real engine; the cases are shared by `pglite-upsert.test.ts` and `libsql-upsert.test.ts`. The

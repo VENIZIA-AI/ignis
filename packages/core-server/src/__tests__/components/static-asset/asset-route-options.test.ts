@@ -1,9 +1,9 @@
 import { StaticAssetRouteOptions } from '#src/components/static-asset/controller/routes/options';
 import { SizeMultipliers, SizeUnits } from '@venizia/ignis-helpers/common';
 import { BodyLimits } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
 import type { MiddlewareHandler } from 'hono';
-import { describe, expect, test } from 'bun:test';
 
 /**
  * The upload route holds its own body limit: `maxFiles` files of `maxSize` plus multipart framing, so it

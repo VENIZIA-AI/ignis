@@ -1,11 +1,11 @@
 import {
-  StorageResult,
   type IFileStat,
   type IObjectLocation,
   type IStorageHelper,
+  StorageResult,
 } from '@venizia/ignis-helpers';
 import { getError } from '@venizia/ignis-helpers/core';
-import { StaticAssetErrors, type IStaticAssetPin } from '../common/index.ts';
+import { type IStaticAssetPin, StaticAssetErrors } from '../common/index.ts';
 
 /**
  * The pending file as `validation.handler` sees it. Every read asks the storage for exactly the

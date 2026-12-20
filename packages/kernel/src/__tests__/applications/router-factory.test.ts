@@ -5,8 +5,8 @@ import { AbstractRESTController } from '#src/controllers/rest/abstract';
 import { OpenAPIHono } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { join } from 'node:path';
 import { Hono } from 'hono';
+import { join } from 'node:path';
 
 class RouterApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {

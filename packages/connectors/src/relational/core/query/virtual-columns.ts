@@ -7,8 +7,8 @@ import type {
 } from '@venizia/ignis-kernel';
 import { getTableColumns, is, SQL, sql } from 'drizzle-orm';
 import type { DriverValueDecoder, Table } from 'drizzle-orm';
-import { refuse, RESERVED_PREFIX } from './refusal.ts';
 import type { TRelationalDialect } from '../drivers/index.ts';
+import { refuse, RESERVED_PREFIX } from './refusal.ts';
 
 /** A whole number as PostgreSQL writes it: no sign but a minus, no leading zero, no space. */
 const INTEGER_TEXT = /^-?(0|[1-9]\d*)$/;

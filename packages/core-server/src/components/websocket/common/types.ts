@@ -1,6 +1,7 @@
+import type { z } from '@hono/zod-openapi';
 import type {
-  IRedisHelper,
   IBunWebSocketConfig,
+  IRedisHelper,
   TWebSocketAuthenticateFn,
   TWebSocketClientConnectedFn,
   TWebSocketClientDisconnectedFn,
@@ -11,7 +12,6 @@ import type {
 } from '@venizia/ignis-helpers';
 import { WebSocketDefaults } from '@venizia/ignis-helpers';
 import type { IDuration } from '@venizia/ignis-helpers/common';
-import type { z } from '@hono/zod-openapi';
 
 export interface IServerOptions {
   identifier: string;

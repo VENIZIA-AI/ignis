@@ -1,15 +1,15 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import type TypeScript from 'typescript';
+import { CLIOutput } from '../../common/cli-output';
 import { BindingKeysCommand } from './binding-keys';
 import { CodemodFile } from './files';
 import {
-  SatisfiesRewrite,
-  TextEdit,
   type ILeftConfig,
   type ISatisfiesCandidate,
+  SatisfiesRewrite,
+  TextEdit,
 } from './typed-route-context-satisfies';
-import { CLIOutput } from '../../common/cli-output';
 
 const USAGE = `Usage: devz codemod typed-route-context [paths...] [--write [--all] | --check]
 

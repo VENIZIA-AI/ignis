@@ -1,7 +1,7 @@
-import { describe, expect, test } from 'bun:test';
 import { HTTP } from '#src/common/constants/index';
 import type { TErrorDefinition, TRegisterErrors } from '#src/modules/error/index';
 import { ApplicationError, ErrorScopes, getError, MessageCode } from '#src/modules/error/index';
+import { describe, expect, test } from 'bun:test';
 
 describe('getError', () => {
   test('defaults the statusCode to 400', () => {

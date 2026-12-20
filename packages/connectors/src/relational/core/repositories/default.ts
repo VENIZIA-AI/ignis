@@ -1,10 +1,10 @@
-import type { IExtraOptions } from '@venizia/ignis-kernel';
 import type { IRelationalDataSource } from '#src/relational/core/datasources/common/index';
 import type {
   TTableInsert,
   TTableObject,
   TTableSchemaWithId,
 } from '#src/relational/core/models/index';
+import type { IExtraOptions } from '@venizia/ignis-kernel';
 import type { IRelationalExtraOptions } from './common/index.ts';
 import { PersistableRelationalRepository } from './persistable.ts';
 

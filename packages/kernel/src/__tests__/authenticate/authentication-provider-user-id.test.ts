@@ -1,5 +1,3 @@
-import { afterEach, describe, expect, spyOn, test } from 'bun:test';
-import { Hono } from 'hono';
 import type {
   IAuthenticationStrategy,
   IAuthUser,
@@ -8,6 +6,8 @@ import type {
 import { AuthenticationModes } from '#src/auth/authenticate/common/index';
 import { AuthenticationProvider } from '#src/auth/authenticate/providers/authentication.provider';
 import { AuthenticationStrategyRegistry } from '#src/auth/authenticate/strategies/strategy-registry';
+import { afterEach, describe, expect, spyOn, test } from 'bun:test';
+import { Hono } from 'hono';
 
 /**
  * A verified credential is not yet a user. A strategy that answers without a user id has not authenticated the request

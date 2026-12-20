@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'bun:test';
 import type { IJWSTokenServiceOptions, IJWTTokenPayload } from '#src/components/auth/index';
 import { JWSTokenService } from '#src/components/auth/index';
+import { describe, expect, test } from 'bun:test';
 
 const JWT_SECRET = 'jwt-secret-that-is-long-enough-for-hs256';
 

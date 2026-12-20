@@ -1,12 +1,12 @@
 // Must precede the scope import below: avoids a circular-import TDZ error.
 import '@venizia/ignis-kernel';
 
-import { afterAll, describe, expect, spyOn, test } from 'bun:test';
-import { MetadataRegistry, model } from '@venizia/ignis-kernel';
-import { ExecutionFrames } from '@venizia/ignis-helpers/core';
-import { integer, pgTable, text } from 'drizzle-orm/pg-core';
 import { ScopeFilter } from '#src/common/scope-filter';
 import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { ExecutionFrames } from '@venizia/ignis-helpers/core';
+import { MetadataRegistry, model } from '@venizia/ignis-kernel';
+import { afterAll, describe, expect, spyOn, test } from 'bun:test';
+import { integer, pgTable, text } from 'drizzle-orm/pg-core';
 
 const table = pgTable('columns_list_things', {
   id: integer('id').primaryKey(),

@@ -1,5 +1,5 @@
-import type { IContainer } from '../../container/common/types.ts';
 import { type TBindingKey, type TClass, type TConstValue } from '#src/common/types';
+import type { IContainer } from '../../container/common/types.ts';
 import type { BindingValueTypes, TBindingScope } from './constants.ts';
 
 /** A value source resolved against a container; `value` runs on each resolution of the binding it backs. */

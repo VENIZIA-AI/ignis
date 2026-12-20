@@ -1,10 +1,6 @@
 /** The shared pipeline with axios as the client: the same status check, schema, defaults, hooks and retries. */
 
-import { afterAll, describe, expect, test } from 'bun:test';
-import type { IRetryBackoffOptions } from '#src/modules/retry/common/types';
 import { DurationUnits } from '#src/common/constants/duration';
-import { Rejection } from '@venizia/dev-configs/testing';
-import { z } from 'zod';
 import {
   AxiosFetcher,
   AxiosNetworkRequest,
@@ -13,6 +9,10 @@ import {
 } from '#src/modules/network/http-request/fetcher/axios-fetcher';
 import { FetchSchemaError } from '#src/modules/network/http-request/fetcher/common/errors';
 import { URLFetchError } from '#src/modules/network/url/safety/common/errors';
+import type { IRetryBackoffOptions } from '#src/modules/retry/common/types';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { afterAll, describe, expect, test } from 'bun:test';
+import { z } from 'zod';
 
 const hits: Array<{ path: string; headers: Headers; body: string }> = [];
 

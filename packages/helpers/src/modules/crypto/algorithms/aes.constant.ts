@@ -1,5 +1,5 @@
-import type { TConstValue } from '#src/common/types/index';
 import { ConstClass } from '#src/common/const-class';
+import type { TConstValue } from '#src/common/types/index';
 
 /** The ciphers `AES` supports. */
 export class AESAlgorithms extends ConstClass {

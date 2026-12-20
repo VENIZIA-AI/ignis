@@ -3,10 +3,10 @@
  * is replaced, and the address it answers is the only way the request can reach the local server, which is the proof.
  */
 
-import { afterAll, afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
-import type { IRetryBackoffOptions } from '#src/modules/retry/common/types';
 import { DurationUnits } from '#src/common/constants/duration';
+import type { IRetryBackoffOptions } from '#src/modules/retry/common/types';
 import { Rejection } from '@venizia/dev-configs/testing';
+import { afterAll, afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 
 const lookupMock = mock(async (_hostname: string, _options?: unknown): Promise<unknown[]> => {
   return [];

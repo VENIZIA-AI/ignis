@@ -1,12 +1,12 @@
-import { describe, expect, test } from 'bun:test';
 import { TypesenseImportActions } from '#src/search/typesense/common/index';
 import type {
   ITypesenseCallOptions,
   ITypesenseConnectorOptions,
 } from '#src/search/typesense/common/index';
 import { TypesenseConnector } from '#src/search/typesense/connector/index';
-import { createFakeClient, makeHelper } from './fake-client.ts';
 import { DurationUnits } from '@venizia/ignis-helpers/common';
+import { describe, expect, test } from 'bun:test';
+import { createFakeClient, makeHelper } from './fake-client.ts';
 
 const collect = async (opts: { lines: AsyncIterable<string> }): Promise<string[]> => {
   const lines: string[] = [];

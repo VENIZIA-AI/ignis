@@ -2,7 +2,7 @@ import { mkdir, rm } from 'node:fs/promises';
 import { builtinModules } from 'node:module';
 import { join } from 'node:path';
 import { CLIOutput } from '../../common/cli-output';
-import { UnitValue, type ISize } from '../../common/units';
+import { type ISize, UnitValue } from '../../common/units';
 
 /** Outcome of probing one entry: `ok` is the verdict, `builtins` and `globals` are what made it fail, `size` is the bundle size. */
 export interface IPurityResult {

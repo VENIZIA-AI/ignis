@@ -1,10 +1,10 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import type ts from 'typescript';
+import { CLIOutput } from '../../common/cli-output';
 import { BindingKeysCommand } from './binding-keys';
 import { ConstClassSet } from './const-class-sets';
 import { CodemodFile } from './files';
-import { CLIOutput } from '../../common/cli-output';
 
 type TTypeScript = typeof ts;
 

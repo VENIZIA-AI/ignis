@@ -1,8 +1,6 @@
 import { BaseApplication } from '#src/applications/base';
-import { BaseComponent, BindingKey } from '@venizia/ignis-kernel';
-import { BindingNamespaces } from '@venizia/ignis-kernel';
-import { BindingScopes } from '@venizia/ignis-kernel';
-import { SecretProviders, type ISecretRotatable, type ISecretHelper } from '@venizia/ignis-helpers';
+import { type ISecretHelper, type ISecretRotatable, SecretProviders } from '@venizia/ignis-helpers';
+import { BaseComponent, BindingKey, BindingNamespaces, BindingScopes } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 
 const COMPONENT_DATASOURCE_KEY = BindingKey.build<unknown>({

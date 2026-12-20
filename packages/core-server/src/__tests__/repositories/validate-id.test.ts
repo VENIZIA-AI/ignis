@@ -1,5 +1,5 @@
-import { describe, test, expect } from 'bun:test';
 import { BasePostgresEntity, PersistableRepository } from '@venizia/ignis-connectors/postgres';
+import { describe, expect, test } from 'bun:test';
 import { pgTable, serial } from 'drizzle-orm/pg-core';
 
 const validateIdFixtureTable = pgTable('validate_id_fixture_entities', {

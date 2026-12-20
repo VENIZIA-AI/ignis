@@ -1,7 +1,8 @@
 // Env-gated (skips unless APP_ENV_TYPESENSE_NODES / APP_ENV_TYPESENSE_API_KEY are set).
-import { describe, test, expect } from 'bun:test';
-import { TypesenseConnector } from '#src/search/typesense/connector/index';
+
 import { TypesenseImportActions } from '#src/search/typesense/common/index';
+import { TypesenseConnector } from '#src/search/typesense/connector/index';
+import { describe, expect, test } from 'bun:test';
 
 const rawNodes = process.env['APP_ENV_TYPESENSE_NODES'];
 

@@ -1,7 +1,7 @@
-import { type TConstValue } from '#src/common/types/index';
 import { ConstClass } from '#src/common/const-class';
 import { DurationUnits, type IDuration } from '#src/common/constants/duration';
-import { SizeUnits, type ISize } from '#src/common/constants/size';
+import { type ISize, SizeUnits } from '#src/common/constants/size';
+import { type TConstValue } from '#src/common/types/index';
 
 /** Event names of the WebSocket protocol. `isValid` narrows a string to one of them. */
 export class WebSocketEvents extends ConstClass {

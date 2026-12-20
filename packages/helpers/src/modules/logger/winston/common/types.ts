@@ -1,7 +1,7 @@
 import type dgram from 'node:dgram';
 import type winston from 'winston';
 import type Transport from 'winston-transport';
-import { type TLogLevel, type TLoggerFormat } from '../../common/index.ts';
+import { type TLoggerFormat, type TLogLevel } from '../../common/index.ts';
 
 /** Options of `DgramTransport`. Only lines whose level is in `levels` are sent, as UDP datagrams to `host:port`, tagged with `label`; `socketOptions` go to `dgram.createSocket`. */
 export interface IDgramTransportOptions extends Transport.TransportStreamOptions {

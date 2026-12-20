@@ -4,8 +4,8 @@ import type { IApplication } from '../../applications/index.ts';
 import type { BaseComponent } from '../../components/index.ts';
 import type { IDataSource } from '../../datasources/index.ts';
 import type { IBaseRepository } from '../../repositories/index.ts';
-import type { TMixinOpts, TOptionsOf } from './options.ts';
 import type { IService } from '../../services/index.ts';
+import type { TMixinOpts, TOptionsOf } from './options.ts';
 
 /** Mixin contract for registering components on the application. */
 export interface IComponentMixin {

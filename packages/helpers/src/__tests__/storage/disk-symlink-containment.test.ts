@@ -1,3 +1,4 @@
+import { DiskHelper } from '#src/modules/storage/disk/index';
 import { afterEach, describe, expect, test } from 'bun:test';
 import {
   existsSync,
@@ -10,7 +11,6 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DiskHelper } from '#src/modules/storage/disk/index';
 
 /** A link inside the storage root cannot lead outside it, for a read, a stat, a delete or a write; a write never creates the bucket either. */
 const roots: string[] = [];

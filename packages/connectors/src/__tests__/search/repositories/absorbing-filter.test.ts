@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { DefaultSearchRepository } from '#src/search/core/repositories/index';
+import { describe, expect, test } from 'bun:test';
 import { FakeSearchDataSource, ProductDocumentNoDefaultFilter } from './fake-search-connector.ts';
 
 /**

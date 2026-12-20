@@ -4,12 +4,6 @@
  * character into the server log: it is escaped, and quoted, before it is written.
  */
 
-import { afterEach, describe, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import util from 'node:util';
-import { BaseLogger, type ILogger, type TLogLevel } from '#src/modules/logger/index';
 import {
   type IBucketInfo,
   type IBucketRef,
@@ -20,10 +14,16 @@ import {
   type IObjectRef,
   type IUploadFile,
 } from '#src/modules/index';
+import { BaseLogger, type ILogger, type TLogLevel } from '#src/modules/logger/index';
 import { BaseStorageHelper } from '#src/modules/storage/base';
 import { BunS3Helper } from '#src/modules/storage/bun-s3/index';
 import { DiskHelper } from '#src/modules/storage/disk/index';
+import { afterEach, describe, expect, test } from 'bun:test';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { type Readable } from 'node:stream';
+import util from 'node:util';
 
 /** Every line the helper wrote, formatted the way a provider formats it (`util.format`). */
 class RecordingLogger extends BaseLogger {

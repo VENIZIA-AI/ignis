@@ -1,8 +1,10 @@
 import { type NoteService } from '#src/services/note.service';
+import { z } from '@hono/zod-openapi';
 import {
-  Authentication,
   AuthenticateStrategy,
+  Authentication,
   BaseRESTController,
+  BindingKey,
   controller,
   del,
   get,
@@ -10,12 +12,10 @@ import {
   inject,
   OpenAPIResponse,
   post,
-  type TRouteContext,
-  BindingKey,
   type TContextOf,
+  type TRouteContext,
 } from '@venizia/ignis';
 import { getError, HTTP } from '@venizia/ignis-helpers';
-import { z } from '@hono/zod-openapi';
 
 const NoteSchema = z.object({
   id: z.string(),

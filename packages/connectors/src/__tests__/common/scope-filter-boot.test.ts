@@ -4,11 +4,11 @@
  * error a caller can trace back to the declaration, which is why the check runs at boot and throws.
  */
 
-import { AbstractEntity, MetadataRegistry } from '@venizia/ignis-kernel';
-import { afterEach, describe, expect, test, beforeEach, afterAll } from 'bun:test';
-import { pgTable, serial, text } from 'drizzle-orm/pg-core';
 import { ScopeFilter } from '#src/common/index';
 import { BaseSearchEntity } from '#src/search/core/models/index';
+import { AbstractEntity, MetadataRegistry } from '@venizia/ignis-kernel';
+import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { pgTable, serial, text } from 'drizzle-orm/pg-core';
 import { useExecutionRunner } from '../testing/execution-runner.ts';
 
 class RelationalOrder extends AbstractEntity {

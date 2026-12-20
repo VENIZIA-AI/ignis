@@ -1,8 +1,8 @@
+import { Multipart } from '#src/modules/request/multipart';
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import fs, { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Multipart } from '#src/modules/request/multipart';
 
 const directories: string[] = [];
 
