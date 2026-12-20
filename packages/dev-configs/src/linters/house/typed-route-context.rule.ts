@@ -357,9 +357,9 @@ export class TypedRouteContextRule {
         }
       };
 
-      /** The config a decorator names for a method, for each of its route decorators. */
-      const decoratedConfigs = (node: Rule.Node): string[] => {
-        const found: string[] = [];
+      /** The config each route decorator of a method names, `undefined` for one with an inline config. */
+      const decoratedConfigs = (node: Rule.Node): Array<string | undefined> => {
+        const found: Array<string | undefined> = [];
         const decorators = RouteNodes.list(node, 'decorators');
 
         for (const decorator of decorators) {
@@ -368,7 +368,7 @@ export class TypedRouteContextRule {
           const [options] = RouteNodes.list(call, 'arguments');
           const config = RouteNodes.chain(RouteNodes.property(options, 'configs'));
 
-          if (name !== undefined && RouteNodes.DECORATORS.has(name) && config !== undefined) {
+          if (name !== undefined && RouteNodes.DECORATORS.has(name)) {
             found.push(config);
           }
         }
@@ -385,7 +385,7 @@ export class TypedRouteContextRule {
         const configs = new Set(decoratedConfigs(node));
         const [expected] = configs;
 
-        // A method that serves two routes has no one config to name.
+        // A method that serves two routes, or one with an inline config beside a named one, has no one config to name.
         if (isHandTyped && configs.size === 1 && expected !== undefined) {
           context.report({ node, messageId: 'handTyped', data: { expected } });
         }

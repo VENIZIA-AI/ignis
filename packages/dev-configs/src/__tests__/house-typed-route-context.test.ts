@@ -140,6 +140,21 @@ describe('typed-route-context: a context typed by hand', () => {
     expect(message?.message).toContain('TContextOf<typeof Routes.CREATE>');
   });
 
+  test('a method with one decorated config and one inline config serves two routes and is left alone', () => {
+    expect(
+      lint(`
+        class C {
+          @get({ configs: Routes.A })
+          @get({ configs: { path: '/' } })
+          both(context: TRouteContext) {}
+          @get({ configs: { path: '/' } })
+          @get({ configs: Routes.A })
+          reversed(context: TRouteContext) {}
+        }
+      `),
+    ).toEqual([]);
+  });
+
   test('a typed context, an inline config, two routes, no decorator and an alias are left alone', () => {
     expect(
       lint(`
