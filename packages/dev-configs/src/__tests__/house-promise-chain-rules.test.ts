@@ -581,15 +581,17 @@ describe('@venizia/no-silent-catch', () => {
 
   test('the fix of no-await-promise-chain leaves a catch this rule reports, on purpose', () => {
     const [result] = LintFixture.batch({
-      codes: [wrap('const value = await f().catch(() => null);')],
+      codes: [
+        'export async function run() {\n  const value = await f().catch(() => null);\n  return value;\n}',
+      ],
       rules: PRESET_RULES,
       fix: true,
     });
 
     expect(result?.fixed).toContain('} catch {');
     expect(ofRule({ findings: result?.remaining ?? [], ruleId: SILENT }).length).toBe(1);
-    // The snippet's own unused variable and function style come with the full preset; any other rule left behind fails here.
-    const WRAPPER_NOISE = ['no-unused-vars', 'func-style'];
+    // The function style of the wrapper comes with the full preset; any other rule left behind, an unused variable the fix made included, fails here.
+    const WRAPPER_NOISE = ['func-style'];
 
     expect(
       (result?.remaining ?? [])
