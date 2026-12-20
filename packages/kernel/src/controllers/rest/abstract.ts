@@ -21,7 +21,6 @@ import type {
   IControllerOptions,
   IDefineRouteOptions,
   TContextOf,
-  TRouteHandler,
 } from '../common/types/index.ts';
 
 // Loading this module makes the application's routers `OpenAPIHono` (see `RouterFactories`).
@@ -118,8 +117,8 @@ export abstract class AbstractRESTController<
       }
 
       this.bindRoute({ configs: routeConfigs }).to({
-        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the method is found by its decorated name; it is checked to be a function, and its signature is the decorator's promise
-        handler: (handler as TRouteHandler<RouteEnv>).bind(this),
+        // The signature of a decorated method is the decorator's promise; `bind` answers `any`.
+        handler: handler.bind(this),
       });
     }
   }

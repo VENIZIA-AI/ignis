@@ -2,7 +2,7 @@ import { MetadataRegistry } from '#src/helpers/inversion/index';
 import type { TClass } from '@venizia/ignis-helpers/common';
 import { DurationMultipliers } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import type { IDataSource, TAnyDataSourceSchema, TDataSourceOpenMode } from './common/index.ts';
+import type { TAnyDataSourceSchema, TDataSourceOpenMode } from './common/index.ts';
 import { DataSourceOpenDefaults, DataSourceOpenModes } from './common/index.ts';
 import { DataSourceRoot } from './root.ts';
 
@@ -36,8 +36,7 @@ export abstract class AbstractDataSource<
   /** Model classes bound to this datasource via `@repository` metadata - paradigm-free (no schema/relation resolution). */
   protected getBoundModelClasses(): Array<TClass<unknown>> {
     return MetadataRegistry.getInstance().datasources.modelClasses({
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `this.constructor` is typed `Function`; here it is the class of this data source
-      dataSource: this.constructor as TClass<IDataSource>,
+      dataSource: this.constructor,
     });
   }
 

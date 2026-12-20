@@ -1,6 +1,5 @@
 import 'reflect-metadata';
 
-import type { IDataSource } from '#src/datasources/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TClass } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
@@ -12,8 +11,8 @@ import type {
 } from '../common/types/index.ts';
 import type { ModelRegistry } from './model.registry.ts';
 
-/** A datasource named by its class, or by the string a repository named it with. */
-export type TDataSourceRef = string | TClass<IDataSource>;
+/** A datasource named by its class, or by the string a repository named it with. Only a map key and a name are read, so any class, `this.constructor` included, names it. */
+export type TDataSourceRef = string | Function;
 
 /** A model class read for the statics `@model` entities carry; each is optional, so any class fits. */
 type TStaticReadableModelClass = TClass<unknown> & IEntityStatics;
