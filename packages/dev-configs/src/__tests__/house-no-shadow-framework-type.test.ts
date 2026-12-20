@@ -1,11 +1,9 @@
 import { afterAll, describe, expect, test } from 'bun:test';
-import { Linter } from 'eslint';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import tseslint from 'typescript-eslint';
-import { FrameworkExports, houseEslintPlugin, NoShadowFrameworkTypeRule } from '../linters/house';
-import { houseConfigs } from './support/flat-configs';
+import { FrameworkExports, NoShadowFrameworkTypeRule } from '../linters/house';
+import { LintFixture } from './support/lint-fixture';
 
 const NAME = NoShadowFrameworkTypeRule.NAME;
 
@@ -23,19 +21,22 @@ const write = (opts: { root: string; path: string; content: string }) => {
   writeFileSync(file, opts.content);
 };
 
-/**
- * A project that depends on a fake `@venizia/fake-helpers`, installed under node_modules with a root entry that re-exports
- * the declarations of `types.d.ts` (`export *`) and a narrow `./common` entry for one of them.
- */
-const buildProject = (opts?: { name?: string; dependsOn?: string; umbrellaOnly?: boolean }) => {
-  const root = mkdtempSync(join(tmpdir(), 'no-shadow-'));
-  roots.push(root);
-  const installed = join('node_modules', '@venizia', 'fake-helpers');
+interface IProjectOptions {
+  name?: string;
+  dependsOn?: string;
+  umbrellaOnly?: boolean;
+}
 
-  write({
-    root,
-    path: 'package.json',
-    content: JSON.stringify({
+/**
+ * The files of a project that depends on a fake `@venizia/fake-helpers`, installed under node_modules with a root entry that
+ * re-exports the declarations of `types.d.ts` (`export *`) and a narrow `./common` entry for one of them.
+ */
+const projectFiles = (opts?: IProjectOptions): Record<string, string> => {
+  const installed = join('node_modules', '@venizia', 'fake-helpers');
+  const umbrella = join('node_modules', '@venizia', 'fake-umbrella');
+
+  return {
+    'package.json': JSON.stringify({
       name: opts?.name ?? 'app',
       dependencies: {
         [opts?.umbrellaOnly
@@ -43,84 +44,75 @@ const buildProject = (opts?: { name?: string; dependsOn?: string; umbrellaOnly?:
           : (opts?.dependsOn ?? '@venizia/fake-helpers')]: '1.0.0',
       },
     }),
-  });
-  write({
-    root,
-    path: join(installed, 'package.json'),
-    content: JSON.stringify({
+    [join(installed, 'package.json')]: JSON.stringify({
       name: '@venizia/fake-helpers',
       exports: {
         '.': { types: './dist/index.d.ts', default: './dist/index.js' },
         './common': { types: './dist/common.d.ts', default: './dist/common.js' },
       },
     }),
-  });
-  write({
-    root,
-    path: join('node_modules', '@venizia', 'fake-umbrella', 'package.json'),
-    content: JSON.stringify({
+    [join(umbrella, 'package.json')]: JSON.stringify({
       name: '@venizia/fake-umbrella',
       exports: {
         '.': { types: './dist/index.d.ts' },
         './helpers': { types: './dist/helpers.d.ts' },
       },
     }),
-  });
-  write({
-    root,
-    path: join('node_modules', '@venizia', 'fake-umbrella', 'dist', 'index.d.ts'),
-    content: `export declare const umbrella: number;\nexport type TUmbrella = string;\n`,
-  });
-  write({
-    root,
-    path: join('node_modules', '@venizia', 'fake-umbrella', 'dist', 'helpers.d.ts'),
-    content: `export type * from '@venizia/fake-helpers';\n`,
-  });
-  write({
-    root,
-    path: join(installed, 'dist', 'index.d.ts'),
-    content: `export * from './types.js';\nexport { Runner } from './runner.js';\nexport * as Tools from './tools.js';\nexport declare const VERSION: string;\n`,
-  });
-  write({
-    root,
-    path: join(installed, 'dist', 'types.d.ts'),
-    content: `export type TNullable<T> = T | undefined | null;\nexport interface IApplicationInfo { name: string }\nexport type T<X> = X;\nexport type TValueOrPromise<T> = T | Promise<T>;\nexport declare class Logger {}\nexport declare const HTTPStatus: { OK: 200 };\nexport declare enum Mode { A }\n`,
-  });
-  write({
-    root,
-    path: join(installed, 'dist', 'common.d.ts'),
-    content: `export type { TNullable } from './types.js';\n`,
-  });
-  write({
-    root,
-    path: join(installed, 'dist', 'runner.d.ts'),
-    content: `export declare class Runner {}\n`,
-  });
-  write({
-    root,
-    path: join(installed, 'dist', 'tools.d.ts'),
-    content: `export declare const tool: number;\n`,
-  });
+    [join(umbrella, 'dist', 'index.d.ts')]:
+      'export declare const umbrella: number;\nexport type TUmbrella = string;\n',
+    [join(umbrella, 'dist', 'helpers.d.ts')]: "export type * from '@venizia/fake-helpers';\n",
+    [join(installed, 'dist', 'index.d.ts')]:
+      "export * from './types.js';\nexport { Runner } from './runner.js';\nexport * as Tools from './tools.js';\nexport declare const VERSION: string;\n",
+    [join(installed, 'dist', 'types.d.ts')]:
+      'export type TNullable<T> = T | undefined | null;\nexport interface IApplicationInfo { name: string }\nexport type T<X> = X;\nexport type TValueOrPromise<T> = T | Promise<T>;\nexport declare class Logger {}\nexport declare const HTTPStatus: { OK: 200 };\nexport declare enum Mode { A }\n',
+    [join(installed, 'dist', 'common.d.ts')]: "export type { TNullable } from './types.js';\n",
+    [join(installed, 'dist', 'runner.d.ts')]: 'export declare class Runner {}\n',
+    [join(installed, 'dist', 'tools.d.ts')]: 'export declare const tool: number;\n',
+  };
+};
+
+/** The project of `projectFiles` on disk, for the tests that read its names directly. */
+const buildProject = (opts?: IProjectOptions) => {
+  const root = mkdtempSync(join(tmpdir(), 'no-shadow-'));
+  roots.push(root);
+
+  for (const [path, content] of Object.entries(projectFiles(opts))) {
+    write({ root, path, content });
+  }
 
   return { root, filename: join(root, 'src', 'subject.ts') };
 };
 
-const lint = (opts: {
-  project: { root: string; filename: string };
-  code: string;
-  options?: Linter.RuleEntry;
+/** What `bun lint` finds for the rule in files of a fixture project. */
+const lintFiles = (opts: {
+  project?: Record<string, string>;
+  files: Record<string, string>;
+  options?: unknown;
 }) => {
-  const config: Linter.Config[] = [
-    {
-      files: ['**/*.ts'],
-      languageOptions: { parser: tseslint.parser as Linter.Parser },
-      plugins: { '@venizia': houseEslintPlugin },
-      rules: { [NAME]: opts.options ?? ['error'] },
-    },
-  ];
+  const result = LintFixture.run({
+    files: opts.files,
+    project: opts.project ?? projectFiles(),
+    rules: { [NAME]: opts.options ?? ['error'] },
+    isolated: true,
+  });
 
-  return new Linter({ cwd: opts.project.root }).verify(opts.code, config, {
-    filename: opts.project.filename,
+  return Object.values(result.findings)
+    .flat()
+    .filter((finding) => {
+      return finding.rule === NAME;
+    });
+};
+
+const lint = (opts: {
+  project?: Record<string, string>;
+  code: string;
+  options?: unknown;
+  file?: string;
+}) => {
+  return lintFiles({
+    project: opts.project,
+    files: { [opts.file ?? 'src/subject.ts']: opts.code },
+    options: opts.options,
   });
 };
 
@@ -251,148 +243,120 @@ describe('FrameworkExports', () => {
 
 describe('@venizia/no-shadow-framework-type', () => {
   test('an unreadable package is one finding for the package, not one per linted file', () => {
-    const root = mkdtempSync(join(tmpdir(), 'no-shadow-unreadable-'));
-    roots.push(root);
     const installed = join('node_modules', '@venizia', 'unreadable-types');
-    write({
-      root,
-      path: 'package.json',
-      content: JSON.stringify({
+    const project = {
+      'package.json': JSON.stringify({
         name: 'app',
         dependencies: { '@venizia/unreadable-types': '1.0.0' },
       }),
-    });
-    write({
-      root,
-      path: join(installed, 'package.json'),
-      content: JSON.stringify({
+      [join(installed, 'package.json')]: JSON.stringify({
         name: '@venizia/unreadable-types',
         exports: { '.': { types: './dist/index.d.ts' } },
       }),
-    });
-    write({ root, path: join(installed, 'dist', 'index.d.ts'), content: 'export type = ;\n' });
-    const project = { root, filename: join(root, 'src', 'subject.ts') };
-    const code = `export type TMine = string;\ninterface IMine { a: 1 }\n`;
+      [join(installed, 'dist', 'index.d.ts')]: 'export type = ;\n',
+    };
+    const code = 'export type TMine = string;\ninterface IMine { a: 1 }\n';
+    const findings = lintFiles({ project, files: { 'src/first.ts': code, 'src/second.ts': code } });
 
-    const first = lint({ project, code });
-    const second = lint({ project, code });
-
-    expect(
-      first.map((finding) => {
-        return finding.messageId;
-      }),
-    ).toEqual(['unreadable']);
-    expect(first[0]?.message).toContain('@venizia/unreadable-types');
-    expect(second).toHaveLength(0);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.message).toContain('This rule cannot tell which types');
+    expect(findings[0]?.message).toContain('@venizia/unreadable-types');
   });
 
   test('a type alias or interface with a framework name is reported with the module to import it from', () => {
-    const project = buildProject();
     const findings = lint({
-      project,
-      code: `export type TNullable<T> = T | null | undefined;\ninterface IApplicationInfo { id: string }\ntype TValueOrPromise<X> = X;\n`,
+      code: 'export type TNullable<T> = T | null | undefined;\ninterface IApplicationInfo { id: string }\ntype TValueOrPromise<X> = X;\n',
     });
 
     expect(findings).toHaveLength(3);
     expect(findings[0]?.message).toContain(
-      `import type { TNullable } from '@venizia/fake-helpers/common';`,
+      "import type { TNullable } from '@venizia/fake-helpers/common';",
     );
     expect(findings[1]?.message).toContain('IApplicationInfo');
   });
 
   test('a name the file imports, a short name, an unknown name and a value are not reported', () => {
-    const project = buildProject();
+    const imported = lint({
+      code: "import type { TNullable } from '@venizia/fake-helpers/common';\nexport type TOther = TNullable<string>;\n",
+    });
+    const short = lint({ code: 'type T<X> = X;\ninterface Id { a: 1 }\n' });
+    const unknown = lint({ code: 'type TMine = string;\ninterface IMine { a: 1 }\n' });
+    const value = lint({ code: 'const TNullable = 1;\nexport class Runner2 {}\n' });
 
-    expect(
-      lint({
-        project,
-        code: `import type { TNullable } from '@venizia/fake-helpers/common';\nexport type TOther = TNullable<string>;\n`,
-      }),
-    ).toHaveLength(0);
-    expect(lint({ project, code: `type T<X> = X;\ninterface Id { a: 1 }\n` })).toHaveLength(0);
-    expect(
-      lint({ project, code: `type TMine = string;\ninterface IMine { a: 1 }\n` }),
-    ).toHaveLength(0);
-    expect(lint({ project, code: `const TNullable = 1;\nexport class Runner2 {}\n` })).toHaveLength(
-      0,
-    );
+    expect(imported).toHaveLength(0);
+    expect(short).toHaveLength(0);
+    expect(unknown).toHaveLength(0);
+    expect(value).toHaveLength(0);
   });
 
   test('a declaration inside declare module or declare global (an augmentation) is not reported', () => {
-    const project = buildProject();
+    const findings = lint({
+      code: "declare module 'x' { interface IApplicationInfo { id: string } }\ndeclare global { type TNullable<T> = T }\n",
+    });
 
-    expect(
-      lint({
-        project,
-        code: `declare module 'x' { interface IApplicationInfo { id: string } }\ndeclare global { type TNullable<T> = T }\n`,
-      }),
-    ).toHaveLength(0);
+    expect(findings).toHaveLength(0);
   });
 
   test('an interface or alias that shares a name with a framework class or const is not reported', () => {
-    const project = buildProject();
+    const findings = lint({
+      code: "interface Logger { log(): void }\ntype HTTPStatus = 200 | 404;\ntype Mode = 'a';\n",
+    });
 
-    expect(
-      lint({
-        project,
-        code: `interface Logger { log(): void }\ntype HTTPStatus = 200 | 404;\ntype Mode = 'a';\n`,
-      }),
-    ).toHaveLength(0);
+    expect(findings).toHaveLength(0);
   });
 
   test('an interface that extends the framework type of the same name is not reported', () => {
-    const project = buildProject();
-    const code = `import type * as H from '@venizia/fake-helpers';\ninterface IApplicationInfo extends H.IApplicationInfo { id: string }\n`;
+    const extended = lint({
+      code: "import type * as H from '@venizia/fake-helpers';\ninterface IApplicationInfo extends H.IApplicationInfo { id: string }\n",
+    });
+    const aliased = lint({
+      code: "import type { IApplicationInfo as Base } from '@venizia/fake-helpers';\ninterface IApplicationInfo extends Base { id: string }\n",
+    });
 
-    expect(lint({ project, code })).toHaveLength(0);
-    expect(
-      lint({
-        project,
-        code: `import type { IApplicationInfo as Base } from '@venizia/fake-helpers';\ninterface IApplicationInfo extends Base { id: string }\n`,
-      }),
-    ).toHaveLength(1);
+    expect(extended).toHaveLength(0);
+    expect(aliased).toHaveLength(1);
   });
 
   test('a project that depends only on an umbrella package is told to import from it', () => {
-    const project = buildProject({ umbrellaOnly: true });
-    const findings = lint({ project, code: `type TValueOrPromise<T> = T | Promise<T>;\n` });
+    const findings = lint({
+      project: projectFiles({ umbrellaOnly: true }),
+      code: 'type TValueOrPromise<T> = T | Promise<T>;\n',
+    });
 
     expect(findings).toHaveLength(1);
     expect(findings[0]?.message).toContain('@venizia/fake-umbrella/helpers');
   });
 
   test('allow and minLength narrow it', () => {
-    const project = buildProject();
-    const code = `type TNullable<T> = T;\ninterface IApplicationInfo { a: 1 }\n`;
+    const code = 'type TNullable<T> = T;\ninterface IApplicationInfo { a: 1 }\n';
 
-    expect(lint({ project, code, options: ['error', { allow: ['TNullable'] }] })).toHaveLength(1);
-    expect(lint({ project, code, options: ['error', { minLength: 30 }] })).toHaveLength(0);
+    expect(lint({ code, options: ['error', { allow: ['TNullable'] }] })).toHaveLength(1);
+    expect(lint({ code, options: ['error', { minLength: 30 }] })).toHaveLength(0);
   });
 
   test('a package may declare what it exports itself, and a declaration file is skipped', () => {
-    const own = buildProject({ name: '@venizia/fake-helpers' });
+    const own = lint({
+      project: projectFiles({ name: '@venizia/fake-helpers' }),
+      code: 'export type TNullable<T> = T | null;\n',
+    });
+    const declaration = lint({ code: 'export type TNullable<T> = T;\n', file: 'src/subject.d.ts' });
 
-    expect(lint({ project: own, code: `export type TNullable<T> = T | null;\n` })).toHaveLength(0);
-
-    const project = buildProject();
-    const dts = { ...project, filename: join(project.root, 'src', 'subject.d.ts') };
-
-    expect(lint({ project: dts, code: `export type TNullable<T> = T;\n` })).toHaveLength(0);
+    expect(own).toHaveLength(0);
+    expect(declaration).toHaveLength(0);
   });
 
-  test('houseConfigs turns it on as an error', () => {
-    const project = buildProject();
-    const messages = new Linter({ cwd: project.root }).verify(
-      `export type TNullable<T> = T;\n`,
-      houseConfigs,
-      {
-        filename: project.filename,
-      },
-    );
-    const finding = messages.find((message) => {
-      return message.ruleId === NAME;
-    });
+  test('the presets turn it on as an error', () => {
+    for (const preset of ['base', 'react'] as const) {
+      const result = LintFixture.run({
+        files: { 'src/subject.ts': 'export type TNullable<T> = T;\n' },
+        project: projectFiles(),
+        preset,
+      });
+      const finding = (result.findings['src/subject.ts'] ?? []).find((entry) => {
+        return entry.rule === NAME;
+      });
 
-    expect(finding?.severity).toBe(2);
+      expect(finding?.severity, preset).toBe('error');
+    }
   });
 });
