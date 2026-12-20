@@ -94,7 +94,7 @@ export class ReadableRelationalRepository<
         return {
           merged: this.queryDialect.mergeFilter({
             defaultFilter: this.getDefaultFilter(),
-            // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the request filter is unchecked here; `mergeFilter` is what refuses a malformed one
+            // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the request filter is unchecked here; the route's filter schema has already refused anything that is not an object, and `mergeFilter` only merges it
             userFilter: filter as TFilter<DataObject>,
           }),
         };
