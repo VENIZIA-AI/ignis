@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 
-const CLI = join(import.meta.dir, '..', 'cli', 'index.ts');
+const CLI = join(__dirname, '..', 'cli', 'index.ts');
 
 test('devz codemod exits 1 and says the codemods were removed and where to find them', () => {
   const child = Bun.spawnSync({
