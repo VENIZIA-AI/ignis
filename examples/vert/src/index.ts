@@ -1,7 +1,7 @@
 import { BuildInfoStamp } from '@venizia/ignis-boot/build-info';
 import { AppEnvs, LoggerFactory, Modular } from '@venizia/ignis-helpers';
 import { WinstonLogger } from '@venizia/ignis-helpers/winston';
-import ioredis from 'ioredis';
+import * as ioredis from 'ioredis';
 import { Application, beConfigs } from './application';
 
 // The server picks Winston by itself when the application starts. Choosing it here, by class reference, puts it in effect before the application is built, because building it already logs.

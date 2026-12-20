@@ -98,7 +98,7 @@ Optional peers (such as Redis, BullMQ, Kafka, or Pino) loaded dynamically fail i
 ```typescript
 // src/index.ts
 import { Modular } from '@venizia/ignis-helpers';
-import ioredis from 'ioredis';
+import * as ioredis from 'ioredis';
 
 Modular.register({ modules: { ioredis } });
 ```
