@@ -11,7 +11,6 @@ const REQUIRED = [
   'LICENSE.md',
   'Makefile',
   'README.md',
-  'bunfig.toml',
   'package.json',
   'src',
   'tsconfig.json',
@@ -47,6 +46,12 @@ const trackedRootOf = (opts: { name: string }): string[] => {
 describe('package layout', () => {
   test.each(PACKAGES)('%s tracks exactly the shared root entries', (name) => {
     expect(trackedRootOf({ name })).toEqual([...REQUIRED, ...(EXTRA_ROOT[name] ?? [])].sort());
+  });
+
+  test('no bunfig.toml is tracked but the root one', () => {
+    const listed = Bun.spawnSync(['git', 'ls-files', '*bunfig.toml'], { cwd: ROOT }).stdout.toString();
+
+    expect(listed.trim().split('\n')).toEqual(['bunfig.toml']);
   });
 
   test.each(PACKAGES)('%s publishes the shared files list', async (name) => {
