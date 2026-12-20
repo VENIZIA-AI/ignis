@@ -55,11 +55,11 @@ export class QuerySchemaFactory {
     const FieldNamesSchema = z.array(z.string());
     const fieldsMetadata = {
       description:
-        'Fields selection - either an array of field names to include, or an object with field names as keys and boolean values (true to include, false to exclude)',
+        'Fields selection - either an array of field names to include, or an object with field names as keys and boolean values (true to include; a key set to false is ignored, so it does not exclude a field)',
       examples: [
         JSON.stringify(['id', 'name', 'email']),
         JSON.stringify({ id: true, name: true }),
-        JSON.stringify({ id: true, name: true, email: true, fullName: false }),
+        JSON.stringify({ id: true, name: true, email: true }),
       ],
     };
 

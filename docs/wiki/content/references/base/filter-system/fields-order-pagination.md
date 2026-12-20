@@ -50,8 +50,6 @@ await userRepository.find({
 >
 > A selection with no `true` entry (an empty list or object, or only `false`) reads every visible column. `{ name: false }` therefore returns `name` too, including in a model's default filter. To keep a property out of results, list it in [hidden properties](/references/base/models-reference/hidden-properties).
 
-Note that the OpenAPI description on `FieldsSchema` currently reads `"(true to include, false to exclude)"`, which does not match the runtime behavior above.
-
 ### The result type follows `fields`
 
 A literal `fields` narrows the row returned by `find`, `findOne`, and `findById` to the selected columns:
