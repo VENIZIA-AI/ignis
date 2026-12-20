@@ -88,7 +88,7 @@ you open it - see [Health check](/extensions/components/health-check).
 
 ```json
 "build": {
-  "service": "@nx/sale", "version": "1.4.2",
+  "service": "@acme/orders", "version": "1.4.2",
   "commit": "8f80b2a90d12", "branch": "develop",
   "builtAt": "2026-09-10T15:00:00.000Z"
 }
@@ -108,11 +108,11 @@ compiles, because `define()` reads them there.
 | `APP_ENV_BUILD_DATE` or `APP_BUILD_DATE` | `builtAt` |
 
 GitLab and GitHub names (`CI_COMMIT_SHA`, `GITHUB_SHA`, and the rest) are read without any wiring -
-the [reference table](/references/base/bootstrapping#build-stamp) lists the full order.
+the [reference table](/references/base/bootstrapping/generator#build-stamp) lists the full order.
 
 ## A field reading `unspecified` is telling you something
 
-Anything the resolver cannot find is the literal `unspecified`. That is deliberate: a variable your
+Anything the resolver cannot find is the literal `unspecified`, except `builtAt`, which falls back to the current time. That is deliberate: a variable your
 pipeline forgot shows up as a word you can grep for, never as an absent key.
 
 | You see | It means |
@@ -139,21 +139,9 @@ const stamp = await BuildInfoResolver.getInstance().resolve();
 await Bun.write('public/build-info.json', JSON.stringify(stamp, null, 2));
 ```
 
-## Moving off `ignis-build-info`
-
-The `ignis-build-info` binary and the generated `src/_build_info.ts` are gone. See the
-[changelog](/changelogs/2026-10-20-build-stamp-at-compile) for the before and after.
-
 ## See also
 
-- [Build stamp reference](/references/base/bootstrapping#build-stamp) - the API and the full precedence table
+- [Build stamp reference](/references/base/bootstrapping/generator#build-stamp) - API and precedence table
 - [Registering artifacts](/guides/core-concepts/application/bootstrapping) - the other tool `@venizia/ignis-boot` ships
 - [Health check](/extensions/components/health-check) - the route that reports the stamp
-- [Changelog 2026-09-11](/changelogs/2026-09-11-build-info-and-health-stats) - why the stamp is pushed, never read back by the reporter
-
-**Files:**
-
-- [`packages/boot/src/build-info/stamp.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/boot/src/build-info/stamp.ts) - `BuildInfoStamp`
-- [`packages/boot/src/build-info/resolver.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/boot/src/build-info/resolver.ts) - `BuildInfoResolver`
-- [`packages/dev-configs/src/compilers/bun.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/dev-configs/src/compilers/bun.ts) - `BunCompiler`
-- [`packages/helpers/src/registries/build-info.registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/registries/build-info.registry.ts) - `BuildInfoRegistry`, `IBuildInfo`
+- [Changelog 2026-10-20](/changelogs/2026-10-20-build-stamp-at-compile) - migration off the removed `ignis-build-info` binary

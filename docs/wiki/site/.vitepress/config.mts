@@ -62,7 +62,16 @@ const coreApiSidebar: DefaultTheme.SidebarItem[] = [
     items: [
       { text: 'Overview', link: '/references/base/' },
       { text: 'Application', link: '/references/base/application' },
-      { text: 'Artifact Registration', link: '/references/base/bootstrapping' },
+      {
+        text: 'Artifact Registration',
+        collapsed: true,
+        items: [
+          { text: 'Overview', link: '/references/base/bootstrapping' },
+          { text: 'Artifact Index & Groups', link: '/references/base/bootstrapping/artifact-index' },
+          { text: 'Scanner, Plugins & Build Stamp', link: '/references/base/bootstrapping/generator' },
+          { text: 'Boot Checks & Counting', link: '/references/base/bootstrapping/boot-checks' },
+        ],
+      },
       { text: 'Components', link: '/references/base/components' },
       {
         text: 'Controllers',
@@ -712,6 +721,8 @@ const config = defineConfig({
                   text: 'Registering Artifacts',
                   link: '/guides/core-concepts/application/bootstrapping',
                 },
+                { text: 'Graceful Shutdown', link: '/guides/core-concepts/application/shutdown' },
+                { text: 'Compiled Binary', link: '/guides/core-concepts/application/compiled-binary' },
                 { text: 'Stamping A Build', link: '/guides/core-concepts/application/build-info' },
               ],
             },
