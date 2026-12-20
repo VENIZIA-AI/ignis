@@ -64,9 +64,23 @@ const PROOFS: Record<string, Array<IProof>> = {
           });
         };
 
-        return [read('APP_ENV_FLAG'), read('APP_ENV_MISSING'), read('APP_ENV_BLANK')];
+        const unsetDefaultsTrue: boolean = env.get('APP_ENV_MISSING', {
+          transform: (raw) => {
+            return raw === undefined
+              ? undefined
+              : Parser.toBoolean({ input: raw, name: 'APP_ENV_MISSING' });
+          },
+          defaultValue: true,
+        });
+
+        return [
+          read('APP_ENV_FLAG'),
+          read('APP_ENV_MISSING'),
+          read('APP_ENV_BLANK'),
+          unsetDefaultsTrue,
+        ];
       },
-      expected: [true, false, false],
+      expected: [true, false, false, true],
     },
   ],
   'env-read-conversion': [
@@ -112,7 +126,7 @@ const PROOFS: Record<string, Array<IProof>> = {
           call: () => {
             return 'done';
           },
-          timeout: { value: 1, unit: 'second' },
+          timeout: { value: 5, unit: 'second' },
         });
       },
       expected: 'done',

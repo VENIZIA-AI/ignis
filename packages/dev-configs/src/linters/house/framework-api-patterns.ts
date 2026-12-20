@@ -136,7 +136,7 @@ export class FrameworkAPIPatterns {
           .join(', '),
       },
       message:
-        "Read a boolean setting with `AppEnvs.get(key, { transform: (raw) => (raw === undefined ? undefined : Parser.toBoolean({ input: raw, name: key })), defaultValue: false })` (`false` is an example default), not a comparison with `'true'` or `'false'`: `import { Parser } from '@venizia/ignis-helpers/core';`",
+        "Read a boolean setting with `AppEnvs.get(key, { transform: (raw) => (raw === undefined ? undefined : Parser.toBoolean({ input: raw, name: key })), defaultValue: false })` (`defaultValue` is what the old code answered for an unset key: `false` for `=== 'true'`, `true` for `!== 'false'`), not a comparison with `'true'` or `'false'`: `import { Parser } from '@venizia/ignis-helpers/core';`",
       dependsOn: '@venizia/ignis',
       owner: '@venizia/ignis-helpers',
     },
@@ -144,7 +144,7 @@ export class FrameworkAPIPatterns {
       id: 'env-read-conversion',
       match: { type: 'selector', selector: ENV_READ_CONVERSIONS },
       message:
-        "Convert and default inside the read, not around it: `AppEnvs.get(key, { defaultValue: 'localhost' })`, or for a number `AppEnvs.get(key, { transform: (raw) => Parser.toNumber({ input: raw }), defaultValue: 3000 })` (the defaults are examples): `import { Parser } from '@venizia/ignis-helpers/core';`",
+        "Convert and default inside the read, not around it: `AppEnvs.get(key, { defaultValue: 'localhost' })`, or for a number `AppEnvs.get(key, { transform: (raw) => Parser.toNumber({ input: raw }), defaultValue: 3000 })` (the defaults are examples). A blank value answers the default, and `Parser.toNumber` throws for a text that is not a number: `import { Parser } from '@venizia/ignis-helpers/core';`",
       dependsOn: '@venizia/ignis',
       owner: '@venizia/ignis-helpers',
     },
@@ -176,7 +176,7 @@ export class FrameworkAPIPatterns {
           "CallExpression[callee.object.name='Promise'][callee.property.name='race']:has(CallExpression[callee.name='setTimeout'])",
       },
       message:
-        "Use `Execution.withTimeout({ call, timeout })`, which clears its timer on every path, not `Promise.race` against a `setTimeout`: `import { Execution } from '@venizia/ignis-helpers/core';`",
+        "Use `Execution.withTimeout({ call, timeout })`, which clears its timer on every path (`timeout` is `{ value, unit }`, for example `{ value: 5, unit: 'second' }`), not `Promise.race` against a `setTimeout`: `import { Execution } from '@venizia/ignis-helpers/core';`",
       dependsOn: '@venizia/ignis',
       owner: '@venizia/ignis-helpers',
     },
