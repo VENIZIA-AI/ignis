@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
+import { resolve } from 'node:path';
 import type { IFrameworkAPIPattern } from '../linters/house';
-import { PreferFrameworkAPIRule } from '../linters/house';
+import { FrameworkAPIPatterns, PreferFrameworkAPIRule } from '../linters/house';
 import { LintFixture } from './support/lint-fixture';
 
 const NAME = PreferFrameworkAPIRule.NAME;
@@ -489,5 +490,121 @@ describe('@venizia/prefer-framework-api, the reuse rows', () => {
 
     expect(messages).toHaveLength(1);
     expect(messages[0]).toStartWith('Convert and default inside the read');
+  });
+});
+
+describe('@venizia/prefer-framework-api, only the global and only a real status', () => {
+  const FETCH = 'Use `NativeFetcher`';
+  const STATUS = 'Write a status code with `HTTP.ResultCodes`';
+
+  test('a width or a size that is not a status code is not reported', () => {
+    const results = each([
+      'const column = { name: 200, status: 140 };',
+      'const a = { status: 99 };',
+      'const a = { statusCode: 599 };',
+      'if (row.status === 250) { skip(); }',
+      'context.status(299);',
+    ]);
+
+    for (const { messages } of results) {
+      expect(messages).toEqual([]);
+    }
+  });
+
+  test('a status code that exists is still reported', () => {
+    const results = each([
+      'const a = { status: 404 };',
+      'const a = { statusCode: 100 };',
+      'if (response.status === 511) { fail(); }',
+      'context.status(500);',
+      'return context.json(body, 201);',
+    ]);
+
+    expect(
+      results.map(({ messages }) => {
+        return messages.length;
+      }),
+    ).toEqual([1, 1, 1, 1, 0]);
+
+    const reported = results.slice(0, 4);
+
+    for (const { messages } of reported) {
+      expect(messages[0]).toStartWith(STATUS);
+    }
+  });
+
+  test('the status codes of the rule are the numbers of HTTP.ResultCodes', async () => {
+    const source = await Bun.file(
+      resolve(
+        __dirname,
+        '..',
+        '..',
+        '..',
+        'helpers',
+        'src',
+        'common',
+        'constants',
+        'http-groups.ts',
+      ),
+    ).text();
+    const block = source.slice(source.indexOf('export const ResultCodes'));
+    const codes = [...block.matchAll(/:\s*(\d{3}),/g)].map((entry) => {
+      return Number(entry[1]);
+    });
+    const row = FrameworkAPIPatterns.TABLE.find((entry) => {
+      return entry.id === 'http-status-literal';
+    });
+    const selector = row?.match.type === 'selector' ? row.match.selector : '';
+    const listed = [...(/raw=\/\^\(([\d|]+)\)\$\//.exec(selector)?.[1] ?? '').split('|')].map(
+      Number,
+    );
+
+    expect(codes.length).toBeGreaterThan(40);
+    expect(listed.toSorted()).toEqual(codes.toSorted());
+  });
+
+  test('a fetch the file binds itself is not the global one', () => {
+    const results = each([
+      'const { fetch } = props; fetch({ page: 1 });',
+      'const load = (fetch) => { return fetch({ page: 1 }); };',
+      "import { fetch } from './client'; fetch('/x');",
+      'function fetch(query) { return query; } fetch({ page: 1 });',
+    ]);
+
+    for (const { messages } of results) {
+      expect(messages).toEqual([]);
+    }
+  });
+
+  test('a bare global fetch is reported, in a function that binds another name too', () => {
+    const results = each([
+      "const response = await fetch('/x');",
+      "const load = async (url) => { return fetch('/x'); };",
+      "const outer = (fetcher) => { const inner = () => { return fetch('/x'); }; return inner(fetcher); };",
+    ]);
+
+    for (const { messages } of results) {
+      expect(messages).toHaveLength(1);
+      expect(messages[0]).toStartWith(FETCH);
+    }
+  });
+
+  test('globalThis.fetch is not reported, as before', () => {
+    expect(lint("const response = await globalThis.fetch('/x');")).toEqual([]);
+  });
+
+  test('an AbortSignal the file binds itself is not the global one', () => {
+    const results = each([
+      'import { AbortSignal } from "./signal"; const s = AbortSignal.any([a, b]);',
+      'const run = (AbortSignal) => { return AbortSignal.any([a, b]); };',
+    ]);
+
+    for (const { messages } of results) {
+      expect(messages).toEqual([]);
+    }
+
+    const [hit] = lintMany(['const signal = AbortSignal.any([a, b]);']);
+
+    expect(hit).toHaveLength(1);
   });
 });

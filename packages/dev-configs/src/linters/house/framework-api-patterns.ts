@@ -48,8 +48,18 @@ const ENV_READ_CONVERSIONS: string = [
   )
   .join(', ');
 
-/** A numeric literal that reads as an HTTP status code: three digits, 100 to 599. */
-const STATUS_LITERAL = 'Literal[raw=/^[1-5][0-9][0-9]$/]';
+/**
+ * The numbers of `HTTP.ResultCodes` in `@venizia/ignis-helpers`, kept here because this package does not depend on it
+ * (a test compares the two lists). A width of `140` or `250` is not a status code.
+ */
+const STATUS_CODES: ReadonlyArray<number> = [
+  100, 101, 103, 200, 201, 202, 203, 204, 205, 206, 207, 301, 302, 304, 307, 308, 400, 401, 402,
+  403, 404, 405, 406, 408, 409, 410, 411, 412, 413, 414, 415, 416, 417, 422, 423, 424, 425, 426,
+  428, 429, 431, 451, 500, 501, 502, 503, 504, 505, 507, 508, 511,
+];
+
+/** A numeric literal that is a status code `HTTP.ResultCodes` names. */
+const STATUS_LITERAL = `Literal[raw=/^(${STATUS_CODES.join('|')})$/]`;
 
 /** The `parseInt` and `parseFloat` calls, bare or on `Number`. */
 const PARSE_CALL = [
