@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
-import ts from 'typescript';
+import { parseSync } from 'oxc-parser';
 
 /** A call that registers something to be run later. */
 const METHODS = new Set([
@@ -23,165 +23,213 @@ const SCHEDULERS = new Set([
   'setTimeout',
 ]);
 
-const calleeOf = (node: ts.CallExpression) => {
-  const target = node.expression;
+const SHORT_CIRCUITS = new Set(['&&', '||', '??']);
 
-  if (ts.isIdentifier(target)) {
-    return target.text;
+/** An ESTree node, read without the oxc types: every field is checked where it is used. */
+type TNode = { type: string; [key: string]: unknown };
+
+const isNode = (value: unknown): value is TNode => {
+  return (
+    typeof value === 'object' && value !== null && 'type' in value && typeof value.type === 'string'
+  );
+};
+
+const nodeOf = (node: TNode, key: string): TNode | undefined => {
+  const value = node[key];
+
+  return isNode(value) ? value : undefined;
+};
+
+const nodesOf = (node: TNode, key: string): TNode[] => {
+  const value = node[key];
+
+  return Array.isArray(value) ? value.filter(isNode) : [];
+};
+
+const childrenOf = (node: TNode): TNode[] => {
+  return Object.values(node).flatMap((value) => {
+    if (Array.isArray(value)) {
+      return value.filter(isNode);
+    }
+
+    return isNode(value) ? [value] : [];
+  });
+};
+
+const isFunction = (node: TNode) => {
+  return node.type === 'ArrowFunctionExpression' || node.type === 'FunctionExpression';
+};
+
+const nameOf = (node: TNode | undefined) => {
+  return node?.type === 'Identifier' && typeof node.name === 'string' ? node.name : '';
+};
+
+const calleeOf = (node: TNode) => {
+  const target = nodeOf(node, 'callee');
+
+  if (target?.type === 'Identifier') {
+    return nameOf(target);
   }
 
-  return ts.isPropertyAccessExpression(target) ? target.name.text : '';
+  return target?.type === 'MemberExpression' ? nameOf(nodeOf(target, 'property')) : '';
 };
 
 /** Whether the call hands over something to run: a method needs a function among its arguments, or two of them. */
-const isRegistration = (node: ts.CallExpression, file: ts.SourceFile) => {
+const isRegistration = (node: TNode) => {
   const name = calleeOf(node);
 
   if (SCHEDULERS.has(name)) {
     return true;
   }
 
-  if (node.expression.getText(file) === 'CronJob.from') {
+  const target = nodeOf(node, 'callee');
+
+  if (
+    target?.type === 'MemberExpression' &&
+    nameOf(nodeOf(target, 'object')) === 'CronJob' &&
+    name === 'from'
+  ) {
     return true;
   }
 
-  const hasFunction = node.arguments.some((item) => {
-    return ts.isArrowFunction(item) || ts.isFunctionExpression(item);
-  });
+  const args = nodesOf(node, 'arguments');
 
-  return METHODS.has(name) && (hasFunction || node.arguments.length > 1);
+  return METHODS.has(name) && (args.some(isFunction) || args.length > 1);
 };
 
-const isFramesCall = (opts: { node: ts.Node; methods: string[] }) => {
+const isFramesCall = (opts: { node: TNode; methods: string[] }) => {
   const { node, methods } = opts;
+  const target = nodeOf(node, 'callee');
 
-  if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) {
+  if (node.type !== 'CallExpression' || target?.type !== 'MemberExpression') {
     return false;
   }
 
-  const { expression, name } = node.expression;
-
   return (
-    ts.isIdentifier(expression) &&
-    expression.text === 'ExecutionFrames' &&
-    methods.includes(name.text)
+    nameOf(nodeOf(target, 'object')) === 'ExecutionFrames' &&
+    methods.includes(nameOf(nodeOf(target, 'property')))
   );
 };
 
-const isLoopRegistration = (node: ts.Node) => {
-  return ts.isForOfStatement(node) && node.awaitModifier !== undefined;
+const isLoopRegistration = (node: TNode) => {
+  return node.type === 'ForOfStatement' && node.await === true;
 };
-
-const SHORT_CIRCUITS: ReadonlySet<ts.SyntaxKind> = new Set([
-  ts.SyntaxKind.AmpersandAmpersandToken,
-  ts.SyntaxKind.BarBarToken,
-  ts.SyntaxKind.QuestionQuestionToken,
-]);
 
 /**
  * Whether a body opens a frame itself. What a registration inside it hands over is judged on its own. Not read: a
  * frame skipped by an early return, a `switch` case or a `try` block counts as opened.
  */
-const opensFrame = (node: ts.Node, file: ts.SourceFile): boolean => {
-  if (isLoopRegistration(node) || (ts.isCallExpression(node) && isRegistration(node, file))) {
+const opensFrame = (node: TNode | undefined): boolean => {
+  if (!node) {
+    return false;
+  }
+
+  if (isLoopRegistration(node) || (node.type === 'CallExpression' && isRegistration(node))) {
     return false;
   }
 
   // A frame opened on one branch only leaves the other unframed.
-  if (ts.isIfStatement(node)) {
+  if (node.type === 'IfStatement') {
+    const otherwise = nodeOf(node, 'alternate');
+
     return (
-      opensFrame(node.expression, file) ||
-      (opensFrame(node.thenStatement, file) &&
-        node.elseStatement !== undefined &&
-        opensFrame(node.elseStatement, file))
+      opensFrame(nodeOf(node, 'test')) ||
+      (opensFrame(nodeOf(node, 'consequent')) && otherwise !== undefined && opensFrame(otherwise))
     );
   }
 
-  if (ts.isConditionalExpression(node)) {
+  if (node.type === 'ConditionalExpression') {
     return (
-      opensFrame(node.condition, file) ||
-      (opensFrame(node.whenTrue, file) && opensFrame(node.whenFalse, file))
+      opensFrame(nodeOf(node, 'test')) ||
+      (opensFrame(nodeOf(node, 'consequent')) && opensFrame(nodeOf(node, 'alternate')))
     );
   }
 
   // The right side runs on one outcome of the left only.
-  if (ts.isBinaryExpression(node) && SHORT_CIRCUITS.has(node.operatorToken.kind)) {
-    return opensFrame(node.left, file);
+  if (node.type === 'LogicalExpression' && SHORT_CIRCUITS.has(String(node.operator))) {
+    return opensFrame(nodeOf(node, 'left'));
   }
 
   return (
     isFramesCall({ node, methods: ['root', 'run'] }) ||
-    ts.forEachChild(node, (child) => {
-      return opensFrame(child, file) || undefined;
-    }) === true
+    childrenOf(node).some((child) => {
+      return opensFrame(child);
+    })
   );
 };
 
 /** For each callback an argument hands over, whether it is framed. One passed by name or built by a call is not read. */
-const callbacksOf = (node: ts.Node, file: ts.SourceFile): boolean[] => {
-  if (ts.isArrowFunction(node) || ts.isFunctionExpression(node) || ts.isMethodDeclaration(node)) {
-    return [node.body !== undefined && opensFrame(node.body, file)];
+const callbacksOf = (node: TNode): boolean[] => {
+  if (isFunction(node)) {
+    return [opensFrame(nodeOf(node, 'body'))];
   }
 
   if (isFramesCall({ node, methods: ['listener'] })) {
     return [true];
   }
 
-  if (ts.isObjectLiteralExpression(node)) {
-    return node.properties.flatMap((property) => {
-      return callbacksOf(ts.isPropertyAssignment(property) ? property.initializer : property, file);
+  if (node.type === 'ObjectExpression') {
+    return nodesOf(node, 'properties').flatMap((property) => {
+      const value = nodeOf(property, 'value');
+
+      return property.type === 'Property' && value ? callbacksOf(value) : [];
     });
   }
 
-  if (ts.isBinaryExpression(node)) {
-    return [...callbacksOf(node.left, file), ...callbacksOf(node.right, file)];
+  if (node.type === 'LogicalExpression' || node.type === 'BinaryExpression') {
+    const left = nodeOf(node, 'left');
+    const right = nodeOf(node, 'right');
+
+    return [...(left ? callbacksOf(left) : []), ...(right ? callbacksOf(right) : [])];
   }
 
   return [];
 };
 
 /** A registration is framed when it hands over at least one framed callback and no unframed one. */
-const isFramed = (node: ts.CallExpression | ts.ForOfStatement, file: ts.SourceFile) => {
-  if (ts.isForOfStatement(node)) {
-    return opensFrame(node.statement, file);
+const isFramed = (node: TNode) => {
+  if (node.type === 'ForOfStatement') {
+    return opensFrame(nodeOf(node, 'body'));
   }
 
-  const callbacks = node.arguments.flatMap((item) => {
-    return callbacksOf(item, file);
+  const callbacks = nodesOf(node, 'arguments').flatMap((item) => {
+    return callbacksOf(item);
   });
 
   return callbacks.length > 0 && callbacks.every(Boolean);
 };
 
+/** What the first argument of a registration names: its text, or the property of a `Class.NAME`. */
+const eventOf = (node: TNode) => {
+  const [first] = nodesOf(node, 'arguments');
+
+  if (first?.type === 'Literal' && typeof first.value === 'string') {
+    return first.value;
+  }
+
+  return first?.type === 'MemberExpression' ? nameOf(nodeOf(first, 'property')) : '';
+};
+
 const scan = (opts: { path: string; text: string }) => {
-  const file = ts.createSourceFile(opts.path, opts.text, ts.ScriptTarget.Latest, true);
   const unframed: string[] = [];
 
-  const visit = (node: ts.Node): void => {
-    const isLoop = ts.isForOfStatement(node) && node.awaitModifier !== undefined;
-    const isCall = ts.isCallExpression(node) && isRegistration(node, file);
+  const visit = (node: TNode): void => {
+    const isCall = node.type === 'CallExpression' && isRegistration(node);
 
-    if ((isLoop || isCall) && !isFramed(node, file)) {
-      let key = 'for await';
-
-      if (ts.isCallExpression(node)) {
-        const [first] = node.arguments;
-        const event =
-          first && ts.isStringLiteralLike(first)
-            ? first.text
-            : first && ts.isPropertyAccessExpression(first)
-              ? first.name.text
-              : '';
-        key = `${calleeOf(node)}(${event})`;
-      }
+    if ((isLoopRegistration(node) || isCall) && !isFramed(node)) {
+      const key = isCall ? `${calleeOf(node)}(${eventOf(node)})` : 'for await';
 
       unframed.push(`${opts.path} | ${key}`);
     }
 
-    ts.forEachChild(node, visit);
+    childrenOf(node).forEach(visit);
   };
 
-  visit(file);
+  const { program } = parseSync(opts.path, opts.text);
+
+  if (isNode(program)) {
+    visit(program);
+  }
 
   return unframed;
 };
