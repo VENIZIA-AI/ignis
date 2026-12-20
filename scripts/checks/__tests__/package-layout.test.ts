@@ -56,6 +56,16 @@ describe('package layout', () => {
     expect(listed.trim()).toBe('');
   });
 
+  test.each(PACKAGES)('%s has a test script that loads the temp preload', async (name) => {
+    const manifest = await Bun.file(join(ROOT, 'packages', name, 'package.json')).json();
+
+    expect(manifest.scripts.test).toContain(
+      name === 'dev-configs'
+        ? '--preload ./src/testing/tmpdir-preload.ts'
+        : '--preload @venizia/dev-configs/testing/tmpdir-preload',
+    );
+  });
+
   test.each(PACKAGES)('%s publishes the shared files list', async (name) => {
     const manifest = await Bun.file(join(ROOT, 'packages', name, 'package.json')).json();
     // dev-configs also ships its tsconfig bases, which consumers extend, and the lint preset files `bun lint` reads.
