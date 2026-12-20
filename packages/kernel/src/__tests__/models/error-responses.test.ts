@@ -117,4 +117,11 @@ describe('OpenAPISchema.idParams', () => {
     expect(schema.safeParse({ id: '7' })).toMatchObject({ success: true, data: { id: 7 } });
     expect(schema.safeParse({ id: 'abc' }).success).toBe(false);
   });
+
+  test('a blank id is read as 0, as the CRUD routes always did', () => {
+    const schema = OpenAPISchema.idParams({ idType: 'number' });
+
+    expect(schema.safeParse({ id: '' })).toMatchObject({ success: true, data: { id: 0 } });
+    expect(schema.safeParse({ id: ' ' })).toMatchObject({ success: true, data: { id: 0 } });
+  });
 });
