@@ -38,6 +38,7 @@ const enabled = Toggle.isUsed({ use: true }); // true
 - **Accepted:** finite numbers, and trimmed decimal strings with optional sign, fraction, and exponent (`' 12 '`, `'1e3'`, `'-5'`, `'.5'`, `'5.'`, `'0'`).
 - **Rejected (throws `ApplicationError`):** `undefined`, `null`, blank strings, `'abc'`, `'12px'`, `'0x10'`, `'1,000'`, `'Infinity'`, `NaN`, non-finite numbers, booleans, arrays, objects, and bigints.
 - **Rounding:** half rounds up (`2.5` is `3`, `-2.5` is `-2`; `1.00005` at 4 digits is `1.0001`, `-1.00005` is `-1`). PostgreSQL `round` rounds a half away from zero, so the two differ on negative halves. Negative zero becomes `0`. Values shifted to `>= 2 ** 53` are returned unrounded. A number of 16 or 17 significant digits can differ in its last digit.
+- **Cutting instead of rounding:** `Math.trunc(Parser.toNumber({ input }))` (`'12.7'` is `12`).
 - **`digits` validation:** `toFloat` always throws `[toFloat] digits must be a non-negative integer | value: <echo>` when `digits` is negative or not an integer, whether or not `orElse` is passed.
 
 ### Fallback with `orElse`
