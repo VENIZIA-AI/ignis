@@ -186,10 +186,7 @@ export abstract class BaseRelationalDataSource<
   }
 
   hasDiscoverableModels(): boolean {
-    const registry = MetadataRegistry.getInstance();
-
-    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `this.constructor` is typed `Function`; here it is the class of this data source
-    return registry.datasources.has({ dataSource: this.constructor as TClass<IDataSource> });
+    return this.getBoundModelClasses().length > 0;
   }
 
   override getCapabilities() {
