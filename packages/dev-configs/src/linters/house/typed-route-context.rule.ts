@@ -261,7 +261,7 @@ export class TypedRouteContextRule {
           'This context is typed from its route: remove the type argument of `valid()`, which replaces the schema type.',
         otherRoute: 'This route is `{{expected}}`, and the context is typed from `{{actual}}`.',
         handTyped:
-          'This route is `{{expected}}`: type its context `TContextOf<typeof {{expected}}>`, not `TRouteContext`, which does not check the body.',
+          'This route is `{{expected}}`: type its context `TContextOf<typeof {{expected}}>`, not `TRouteContext`, whose `req.valid()` is not typed from the route (params, query and body).',
         forwarded:
           'The route `{{expected}}` passes its context to `{{method}}`, which is typed from `{{actual}}`.',
       },
