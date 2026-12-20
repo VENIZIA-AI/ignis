@@ -1,0 +1,56 @@
+typescript-7:
+  symbols: [typescript]
+  upgrade:
+    steps:
+      - "Raise `typescript` to `^7.1.2` when upgrading to IGNIS 0.5.2."
+      - "Remove `typescript-eslint` from your dependencies."
+      - "Move any code that imports `typescript` for the synchronous compiler API to `oxc-parser` for syntax reads or `typescript/async` for type queries."
+      - "Run `bun check` to verify the project compiles on TypeScript 7."
+  downgrade:
+    steps:
+      - "Pin the IGNIS packages back to 0.5.1 and restore `typescript` `^6.0.3`."
+  data: Nothing stored changes.
+
+devz-codemod-removed:
+  symbols: [CodemodCommand]
+  upgrade:
+    steps:
+      - "If your app is still on 0.5.0, upgrade to 0.5.1 first and run every needed `devz codemod` command there."
+      - "Once all 0.5.1 codemods are done, upgrade `@venizia/dev-configs` and the other IGNIS packages to 0.5.2."
+  downgrade:
+    steps:
+      - "Pin `@venizia/dev-configs` to 0.5.1 to run `devz codemod` again."
+  data: Nothing stored changes.
+
+arrow-body-style-house-rule:
+  symbols: [ArrowBodyStyleRule]
+  upgrade:
+    steps:
+      - "Upgrade `@venizia/dev-configs` to 0.5.2 first."
+      - "Remove `--rule=arrow-body-style:off` from your `lint:fix` script."
+      - "Update any `arrow-body-style` disable comment or rule override to `@venizia/arrow-body-style`."
+      - "Run `bun lint` to confirm no stale overrides remain."
+  downgrade:
+    steps:
+      - "Pin `@venizia/dev-configs` to 0.5.1 and put `--rule=arrow-body-style:off` back into your `lint:fix` script."
+      - "Rename any `@venizia/arrow-body-style` override or disable comment back to `arrow-body-style`."
+  data: Nothing stored changes.
+
+cast-rule-error:
+  symbols: [BaseLintConfig.create]
+  upgrade:
+    before: |-
+      [lint.rules]
+    after: |-
+      [lint.rules]
+      "typescript/consistent-type-assertions" = ["warn", { assertionStyle = "never" }]
+    steps:
+      - "Run `bun lint`. Apps using the house lint script with `--max-warnings=0` already failed on casts, so nothing new fails there."
+      - "Remove each reported cast where possible."
+      - "To lower the rule to a warning in `.configs/linters/lint.toml`, set `\"typescript/consistent-type-assertions\" = [\"warn\", { assertionStyle = \"never\" }]` under `[lint.rules]`."
+      - "Or lower it in `oxlint.config.ts` with `BaseLintConfig.create({ rules: { 'typescript/consistent-type-assertions': ['warn', { assertionStyle: 'never' }] } })`."
+      - "Because `--max-warnings=0` still fails on warnings, set the rule to `off` if you want lint to pass without fixing casts."
+  downgrade:
+    steps:
+      - "Pin `@venizia/dev-configs` to 0.5.1 and remove any temporary override you added."
+  data: Nothing stored changes.
