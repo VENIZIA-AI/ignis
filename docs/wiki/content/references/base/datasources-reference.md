@@ -1,57 +1,46 @@
 ---
-title: DataSources - Full Reference
-description: Complete reference for the engine-neutral DataSource contract, the relational tier, the PostgreSQL branch, the driver seam, and the transaction API
+title: DataSources Full Reference
+description: Complete reference for DataSourceRoot, IDataSource, AbstractDataSource, the relational tier, drivers, deferred open, and transactions
 difficulty: intermediate
 ---
 
-# DataSources - Full Reference
+# DataSources Full Reference
 
-Exhaustive reference for `IDataSource`, `AbstractDataSource`, the engine-neutral relational tier (`AbstractRelationalDataSource`/`BaseRelationalDataSource`), the PostgreSQL branch (`AbstractPostgresDataSource`/`BasePostgresDataSource`), the driver seam, and transactions. For a readable introduction and the common tasks, start with the [DataSources overview](/references/base/datasources).
+Complete API reference for `DataSourceRoot`, `IDataSource`, `AbstractDataSource`, the relational tier (`AbstractRelationalDataSource` and `BaseRelationalDataSource`), engine branches, the driver seam, deferred open, and transaction entry points. For an introduction and common tasks, start with the [DataSources overview](/references/base/datasources).
 
-**Files:**
-
-- [`packages/kernel/src/datasources/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/datasources/abstract.ts) - neutral `AbstractDataSource`
-- [`packages/kernel/src/datasources/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/datasources/common/types.ts) - `IDataSource`, `DataSourceDrivers`, neutral transaction types
-- [`packages/connectors/src/relational/core/datasources/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/datasources/abstract.ts) - neutral `AbstractRelationalDataSource` - the driver seam
-- [`packages/connectors/src/relational/core/datasources/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/datasources/base.ts) - neutral `BaseRelationalDataSource` - schema auto-discovery, transactions, `getCapabilities()`
-- [`packages/connectors/src/relational/postgres/datasources/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/datasources/abstract.ts) - `AbstractPostgresDataSource`
-- [`packages/connectors/src/relational/postgres/datasources/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/datasources/base.ts) - `BasePostgresDataSource`
-- [`packages/connectors/src/relational/postgres/datasources/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/datasources/common/types.ts) - PostgreSQL transaction types, `IsolationLevels`
-- [`packages/connectors/src/relational/postgres/drivers/driver.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/drivers/driver.ts) - PostgreSQL connector types
-- [`packages/connectors/src/relational/core/drivers/driver.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/drivers/driver.ts) - `IRelationalDriver`, `IRelationalConnection`, `IStatementResult`
-- [`packages/connectors/src/relational/postgres/drivers/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/drivers) - `NodePostgresDriver`, `PostgresJsDriver`, `PGliteDriver`
-
-> [!IMPORTANT] Base vs. connectors
-> - **Three layers.** Engine-neutral root at `packages/kernel/src/datasources/`; an engine-neutral relational tier at `packages/connectors/src/relational/core/datasources/`; one branch per engine below it (`relational/postgres`, `relational/sqlite`, `search/typesense`, `search/meilisearch`).
-> - **`AbstractDataSource` has no SQL, no Drizzle, no `pool`.** Those arrive in the relational tier, not in the postgres branch. See [Connectors](/references/base/connectors) for the full architecture, the subpath exports, and how to add a new engine.
-> - **Scope of this page.** The neutral contract plus the PostgreSQL branch in depth; see [Search & Typesense](/guides/core-concepts/persistent/search-typesense) for a search engine.
+> [!IMPORTANT] Layer separation
+> IGNIS uses four datasource layers: `DataSourceRoot` (no DI, no SQL), `AbstractDataSource` (DI metadata lookup), the relational tier (`AbstractRelationalDataSource` and `BaseRelationalDataSource`), and one branch per engine (`relational/postgres`, `relational/sqlite`, `search/typesense`, `search/meilisearch`). See [Connectors](/references/base/connectors) for subpath exports and custom engines.
 
 ## Quick reference
 
 | Class / interface | Purpose | Key members |
-|---|---|---|
-| `IDataSource` | Engine-neutral contract for all datasources | `name`, `settings`, `schema`, `getSchema()`, `getSettings()`, `configure()`, optional `close()` |
-| `AbstractDataSource` | Engine-neutral base implementation with logging | Extends `BaseHelper`; `getCapabilities()`, `beginTransaction()`, `close()` have neutral defaults |
-| `AbstractRelationalDataSource` | Engine-neutral SQL root; a raw-SQL engine extends it | Constructor, `connector`, `client`, `driver`, the whole driver seam |
-| `BaseRelationalDataSource` | Engine-neutral SQL base | Abstract `getConnectionString()` and dialect/executor, schema auto-discovery, `beginTransaction()`, `getCapabilities() -> { transactions: true }` |
-| `AbstractPostgresDataSource` | Postgres binding of the tier | Supplies `PostgresQueryDialect` and `PostgresQueryExecutor`; narrows `Client` to `Pool` |
-| `BasePostgresDataSource` | Concrete class to extend for PostgreSQL | Supplies `BEGIN TRANSACTION ISOLATION LEVEL` and attaches `isolationLevel` |
-| `IConnectorDriver` | What every driver supplies | `createConnector()`, `getClient()`, `end()` |
-| `IRelationalDriver` | `IConnectorDriver` plus connection acquisition | adds `acquire()` |
-| `IRelationalConnection` | One dedicated physical connection, for one transaction | `connector`, `execute()`, `query()`, `release()` |
-| `ITransaction` | Engine-neutral transaction contract | `isActive`, `commit()`, `rollback()` (no `connector` field) |
-| `IDatabaseTransaction` | PostgreSQL transaction object | Extends `ITransaction`, adds `connector`, `isolationLevel` |
-| `IsolationLevels` | Isolation level constants (PostgreSQL) | `READ_COMMITTED`, `REPEATABLE_READ`, `SERIALIZABLE` |
+| :--- | :--- | :--- |
+| `IDataSource` | Engine-neutral datasource contract | `name`, `settings`, `schema`, `configure()`, `close?()`, `ensureOpen?()` |
+| `DataSourceRoot` | Root class with no DI import | `isDataSourceClass()`, deferred open, `getCapabilities()`, `beginTransaction()` |
+| `AbstractDataSource` | DI-aware neutral base | Overrides `getOpenMode()` / `getOpenTimeoutMs()`; adds discovery helpers |
+| `AbstractRelationalDataSource` | Neutral SQL root with driver seam | `connector`, `client`, `driver`, `isRelationalTransaction()`, `useDriver()` |
+| `BaseRelationalDataSource` | Neutral SQL base with transactions | `getConnectionString()`, discovery, `beginTransaction()`, `supportsDeferredOpen()` |
+| `AbstractPostgresDataSource` | Postgres dialect and executor | `PostgresQueryDialect`, `PostgresQueryExecutor`, `isDatabaseTransaction()` |
+| `BasePostgresDataSource` | Concrete base for PostgreSQL | Builds `BEGIN TRANSACTION ISOLATION LEVEL`; attaches `isolationLevel` |
+| `AbstractSqliteDataSource` | SQLite dialect and executor | `SqliteQueryDialect`, `SqliteQueryExecutor` |
+| `BaseSqliteDataSource` | Concrete base for SQLite | Builds `BEGIN <mode>`; attaches `beginMode` (default `IMMEDIATE`) |
+| `IConnectorDriver` | Base driver contract | `createConnector()`, `getClient()`, `end()` |
+| `IRelationalDriver` | SQL driver contract | Adds `acquire()` and an optional `dialect` |
+| `IRelationalConnection` | Dedicated connection for a transaction | `connector`, `execute()`, `query()`, `release()` |
+| `ITransaction` | Neutral transaction contract | `isActive`, `commit()`, `rollback()` |
+| `IDatabaseTransaction` | PostgreSQL transaction handle | Extends `IRelationalTransaction`; adds `isolationLevel` |
+| `ISqliteTransaction` | SQLite transaction handle | Extends `IRelationalTransaction`; adds `beginMode` |
 
-By default `AbstractDataSource.getCapabilities()` returns `{ transactions: false }`, `beginTransaction()` calls `ApplicationError.throwNotSupported(...)`, and `close()` releases nothing. `BaseDataSource` is a compatibility alias re-exporting `BasePostgresDataSource`.
+`BaseDataSource` is the same class as `BasePostgresDataSource`.
 
 ## `IDataSource` interface
 
-Engine-neutral contract implemented by every datasource in the framework, regardless of engine.
-
-`Source ->` [`packages/kernel/src/datasources/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/datasources/common/types.ts)
+Engine-neutral contract implemented by every datasource, regardless of engine.
 
 ```typescript
+import type { IConfigurable, TValueOrPromise } from '@venizia/ignis-helpers';
+import type { IDataSourceOpening, TAnyDataSourceSchema } from '@venizia/ignis-kernel';
+
 interface IDataSource<
   Settings extends object = {},
   Schema extends TAnyDataSourceSchema = TAnyDataSourceSchema,
@@ -65,89 +54,124 @@ interface IDataSource<
   getSchema(): Schema;
 
   close?(): Promise<void>;
+  configure(opts?: ConfigurableOptions, opening?: IDataSourceOpening): TValueOrPromise<void>;
+
+  isOpenDeferred?(): boolean;
+  deferOpen?(opts: { options?: ConfigurableOptions }): void;
+  ensureOpen?(): Promise<void>;
 }
 ```
 
 ### Type parameters
 
 | Type parameter | Default | Description |
-|---|---|---|
-| `Settings` | `{}` | Connection configuration type (host, port, etc.) |
-| `Schema` | `TAnyDataSourceSchema` | Combined schema type; the shape depends on the connector |
+| :--- | :--- | :--- |
+| `Settings` | `{}` | Connection configuration type (host, port, URL) |
+| `Schema` | `TAnyDataSourceSchema` | Combined schema type; shape depends on the connector |
 | `ConfigurableOptions` | `{}` | Options passed to `configure()` |
-
-`Schema` holds Drizzle tables for PostgreSQL and collection definitions for typesense.
 
 ### Members
 
 | Member | Type | Description |
-|---|---|---|
+| :--- | :--- | :--- |
 | `name` | `string` | Datasource name |
 | `settings` | `Settings` | Configuration object |
-| `schema` | `Schema` | Combined schema - auto-discovered or manual |
+| `schema` | `Schema` | Combined schema (auto-discovered or manual) |
 | `getSchema()` | `Schema` | Returns the combined schema |
 | `getSettings()` | `Settings` | Returns connection settings |
-| `configure(opts?)` | `TValueOrPromise<void>` | Initializes the underlying connection - inherited from `IConfigurable` |
-| `close()` | `Promise<void>` | Optional. Releases what `configure()` opened |
+| `configure(opts?, opening?)` | `TValueOrPromise<void>` | Initializes the connection; receives `opening` handles |
+| `close?()` | `Promise<void>` | Releases resources opened by `configure()` |
+| `isOpenDeferred?()` | `boolean` | `true` when `@datasource({ open: { on: 'first-use' } })` is set |
+| `deferOpen?(opts)` | `void` | Stores `configure()` options for deferred open without opening |
+| `ensureOpen?()` | `Promise<void>` | Resolves once the datasource is open |
 
-`stop()` calls `close()` on every datasource the boot configured; a datasource without it is skipped.
+`application.stop()` calls `close()` on every datasource configured at boot, using `DataSourceCloseDefaults.TIMEOUT` (10 seconds) unless `dataSourceCloseTimeout` overrides it.
 
-> [!NOTE]
-> `getCapabilities()` and `beginTransaction()` are not part of `IDataSource` - they are declared on `AbstractDataSource` (below), which every connector extends.
+## Deferred open and `IDataSourceOpening`
 
-## `AbstractDataSource` (engine-neutral root)
+`DataSourceOpenModes` defines `'start'` (default) and `'first-use'`. Configure it through `@datasource({ open })`.
 
-Top-level abstract class extended by every engine. Extends `BaseHelper` for scoped logging. Contains **no SQL, no Drizzle, and no connection-pool members** - those are added by each connector.
+| Option | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `on` | `'start' \| 'first-use'` | `'start'` | Open at boot or on first use |
+| `timeout` | `IDuration` | `{ value: 60, unit: 'second' }` | Max wait for first-use open (`0` waits forever) |
+| `timeoutMs` | `never` | not read | TypeScript refuses it; plain JavaScript silently ignores it. Use `timeout` |
 
-`Source ->` [`packages/kernel/src/datasources/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/datasources/abstract.ts)
+| Constant | Value | Meaning |
+| :--- | :--- | :--- |
+| `DataSourceOpenModes.START` | `'start'` | Open during application startup |
+| `DataSourceOpenModes.FIRST_USE` | `'first-use'` | Open on first call that awaits `ensureOpen()` |
+| `DataSourceOpenDefaults.TIMEOUT` | `{ value: 60, unit: 'second' }` | Default first-use open timeout |
+| `DataSourceCloseDefaults.TIMEOUT` | `{ value: 10, unit: 'second' }` | Default `close()` timeout during `stop()` |
+
+On a datasource that opens on first use, `configure()` must use only its `opening` argument (`opening.beginTransaction()` included). The public `getConnector()` and `getClient()` throw; `beginTransaction()` and repository calls wait for the open that is running, which is this one, and fail after `open.timeout` (never, if it is `0`):
 
 ```typescript
-abstract class AbstractDataSource<
-  Settings extends object = {},
-  Schema extends TAnyDataSourceSchema = TAnyDataSourceSchema,
-  ConfigurableOptions extends object = {},
-> extends BaseHelper implements IDataSource<Settings, Schema, ConfigurableOptions>
+import type { ITransaction, ITransactionOptions } from '@venizia/ignis-kernel';
+
+interface IDataSourceOpening<
+  TConnector = unknown,
+  Client = unknown,
+  TTransaction extends ITransaction = ITransaction,
+  TTransactionOptions extends ITransactionOptions = ITransactionOptions,
+> {
+  getConnector(): TConnector;
+  getClient(): Client;
+  beginTransaction(opts?: TTransactionOptions): Promise<TTransaction>;
+}
 ```
 
-**Properties:**
+The relational tier narrows this to `TRelationalDataSourceOpening<TConnector, Client>` (exported from `@venizia/ignis-connectors/relational`), which types `beginTransaction()` to return `Promise<IRelationalTransaction<TConnector>>`.
 
-| Property | Type | Visibility | Description |
-|---|---|---|---|
-| `name` | `string` | public | Datasource identifier |
-| `settings` | `Settings` | public | Connection configuration |
-| `schema` | `Schema` | public | Combined schema |
+## `DataSourceRoot` and `AbstractDataSource`
 
-**Abstract methods** (must be implemented by connectors):
+### `DataSourceRoot`
 
-| Method | Return type | Description |
-|---|---|---|
-| `configure(opts?)` | `TValueOrPromise<void>` | Initialize the underlying connection. The **only** abstract member of the neutral root |
+Root abstract class extending `BaseHelper` with no dependency-injection import. It holds `DATA_SOURCE_BRAND` (`Symbol.for('@venizia/ignis-kernel:abstract-data-source')`) so `DataSourceRoot.isDataSourceClass(value)` works across separate package copies.
 
-`getConnectionString()` is not part of the neutral root. It is declared on `BaseRelationalDataSource` (see below).
-
-**Concrete methods** (defaults, overridable by connectors):
-
-| Method | Return type | Default behavior |
-|---|---|---|
+| Member | Return type | Default behavior |
+| :--- | :--- | :--- |
+| `configure(opts?, opening?)` | `TValueOrPromise<void>` | Abstract; only abstract member on the root |
 | `getSettings()` | `Settings` | Returns `this.settings` |
-| `getSchema()` | `Schema` | Returns `this.schema`; throws if not initialized |
+| `getSchema()` | `Schema` | Returns `this.schema`; throws if unset |
 | `getCapabilities()` | `IDataSourceCapabilities` | Returns `{ transactions: false }` |
-| `beginTransaction(opts?)` | `Promise<ITransaction>` | Throws HTTP 501 through `ApplicationError.throwNotSupported(...)` |
-| `close()` | `Promise<void>` | Resolves at once; the root holds no connection |
+| `beginTransaction(opts?)` | `Promise<ITransaction>` | Throws HTTP 501 (`core.not_supported`) |
+| `close()` | `Promise<void>` | Resolves immediately |
+| `getOpenMode()` | `TDataSourceOpenMode` | Returns `'start'` |
+| `isOpenDeferred()` | `boolean` | `getOpenMode() === 'first-use'` |
+| `getOpenTimeoutMs()` | `number` | Returns `60000` (from `DataSourceOpenDefaults.TIMEOUT`) |
+| `isOpen()` | `boolean` | Reflects deferred-open state and `isClosed()` |
+| `isOpening()` | `boolean` | `true` while a deferred open is in flight |
+| `isClosed()` | `boolean` | `true` once `close()` has begun |
+| `deferOpen({ options? })` | `void` | Stores options if `supportsDeferredOpen()`, else throws |
+| `ensureOpen()` | `Promise<void>` | Runs `configure()` once with timeout; rejects after `close()` |
 
-The `normalized.code` of the 501 resolves to `'core.not_supported'`. The search datasources keep the default `close()`.
+Protected hooks on `DataSourceRoot`:
 
-**Protected helpers:**
+| Method | Default | Purpose |
+| :--- | :--- | :--- |
+| `supportsDeferredOpen()` | `false` | Override to `true` only when every entry awaits `ensureOpen()` |
+| `createOpening()` | Throws 501 for each member | Builds the `opening` argument passed to `configure()` |
+| `discardPartialOpen()` | No-op | Cleans up after a failed or timed-out `configure()` |
+| `settleOpening()` | Waits for in-flight open | Called by `close()` so shutdown never races an open |
 
-| Method | Description |
-|---|---|
-| `getBoundModelClasses()` | Returns the model classes bound to this datasource via `@repository` metadata, read from `MetadataRegistry` |
-| `discoverDefinitions({ read, label })` | Walks the bound model classes and returns a name-keyed registry of what `read` returns |
+If a deferred open exceeds `timeout`, `ensureOpen()` rejects waiting callers with a timeout error and tracks the in-flight promise. When that abandoned attempt eventually settles, `discardPartialOpen()` cleans up what it built before another retry is allowed.
 
-`discoverDefinitions` skips undefined reads, throws on duplicate names, and honors `autoDiscovery: false`. It is the shared plumbing every connector's own `discoverSchema()`-equivalent builds on.
+### `AbstractDataSource`
+
+Extends `DataSourceRoot` and connects to `MetadataRegistry`:
+
+| Member | Behavior |
+| :--- | :--- |
+| `getOpenMode()` | Reads `open.on` from `@datasource` metadata (default `'start'`) |
+| `getOpenTimeoutMs()` | Reads `open.timeout` from `@datasource` metadata (default 60 s) |
+| `getBoundModelClasses()` | Protected. Returns model classes bound via `@repository` |
+| `discoverDefinitions({ read, label })` | Protected. Builds a name-keyed registry; honors `autoDiscovery: false` |
+
+`discoverDefinitions()` skips undefined reads and throws on duplicate names across different model classes.
 
 > [!NOTE] NotSupported convention
-> Every capability an engine does not implement - transactions, row-level locking, an isolation level SQLite has no concept of - uses the same `ApplicationError.throwNotSupported({ scope, feature })` ([`packages/inversion/src/modules/error/app-error.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/error/app-error.ts)). It produces a consistent `501 Not Implemented` whose `normalized.code` resolves to `'core.not_supported'`. This is how a connector signals "not applicable to this engine" instead of silently no-op-ing. It writes no log line: code that catches the error logs it if it wants one.
+> Unsupported capabilities use `ApplicationError.throwNotSupported({ scope, feature })`, returning HTTP 501 with `normalized.code: 'core.not_supported'`. It writes no log line.
 
 ### `IDataSourceCapabilities`
 
@@ -157,29 +181,31 @@ interface IDataSourceCapabilities {
 }
 ```
 
-`BaseRelationalDataSource` overrides `getCapabilities()` to return `{ transactions: true }`. That override sits on the engine-neutral class, not on `BasePostgresDataSource`, which is why SQLite gets transactions from the same line. The search datasources inherit the neutral default (`{ transactions: false }`).
+`BaseRelationalDataSource` overrides `getCapabilities()` to return `{ transactions: true }`, enabling transactions for both PostgreSQL and SQLite. Search datasources report `transactions: false` (plus their own `search` flags) and inherit the 501 `beginTransaction()`.
 
-## The relational chain: five classes, not two
+## The relational hierarchy
 
-`Source ->` [`packages/connectors/src/relational/core/datasources/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/datasources), [`packages/connectors/src/relational/postgres/datasources/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/datasources)
-
+```text
+DataSourceRoot                      (@venizia/ignis-kernel)
+└── AbstractDataSource              (@venizia/ignis-kernel)
+    └── AbstractRelationalDataSource (@venizia/ignis-connectors/relational)
+        └── BaseRelationalDataSource (@venizia/ignis-connectors/relational)
+            ├── AbstractPostgresDataSource (@venizia/ignis-connectors/postgres)
+            │   └── BasePostgresDataSource (@venizia/ignis-connectors/postgres)
+            └── AbstractSqliteDataSource   (@venizia/ignis-connectors/sqlite)
+                └── BaseSqliteDataSource   (@venizia/ignis-connectors/sqlite)
 ```
-AbstractDataSource                 (@venizia/ignis-kernel)
-└── AbstractRelationalDataSource   (@venizia/ignis-connectors/relational) - driver seam
-    └── BaseRelationalDataSource   (@venizia/ignis-connectors/relational) - discovery, transactions
-        ├── AbstractPostgresDataSource (@venizia/ignis-connectors/postgres) - dialect, executor
-        │   └── BasePostgresDataSource (@venizia/ignis-connectors/postgres) - BEGIN, isolation levels
-        └── AbstractSqliteDataSource   (@venizia/ignis-connectors/sqlite)
-            └── BaseSqliteDataSource   (@venizia/ignis-connectors/sqlite)
-```
 
-None of these is an alias of another. `@venizia/ignis-connectors/postgres` does not re-export the two neutral names, so `import { BaseRelationalDataSource } from '@venizia/ignis-connectors/postgres'` does not resolve - use `@venizia/ignis-connectors/relational`.
+`@venizia/ignis-connectors/postgres` does not re-export `AbstractRelationalDataSource` or `BaseRelationalDataSource`; import them from `@venizia/ignis-connectors/relational`.
 
 ### `AbstractRelationalDataSource`
 
-Extends `AbstractDataSource` with the connector, the driver seam and the constructor. It has no SQL members and no transactions, and it does not implement `IRelationalDataSource`. A [raw SQL engine](/guides/core-concepts/persistent/raw-sql) extends it directly.
+Adds the connector, driver seam, secret rotation, and safe shutdown. A raw SQL engine extends it directly.
 
 ```typescript
+import type { IConnectorDriver } from '@venizia/ignis-connectors/relational';
+import { AbstractDataSource, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
+
 abstract class AbstractRelationalDataSource<
   Settings extends object = {},
   Schema extends TAnyDataSourceSchema = TAnyDataSourceSchema,
@@ -190,59 +216,47 @@ abstract class AbstractRelationalDataSource<
 > extends AbstractDataSource<Settings, Schema, ConfigurableOptions>
 ```
 
-**Additional properties:**
-
 | Property | Type | Visibility | Description |
-|---|---|---|---|
-| `connector` | `TConnector` | public, optional | What the driver builds: a Drizzle instance on Postgres and SQLite |
-| `client` | `Client` | protected, optional | The raw driver client `configure()` builds |
-| `driver` | `TDriver` | protected, optional | The connection driver, built lazily or by `useDriver()` |
+| :--- | :--- | :--- | :--- |
+| `connector` | `TConnector` | public, optional | Built by the driver (Drizzle instance on PG/SQLite) |
+| `client` | `Client` | protected, optional | Raw client assigned by `configure()` |
+| `driver` | `TDriver` | protected, optional | Connection driver wired lazily or via `useDriver()` |
 
-The postgres branch binds `connector` to `TRelationalConnector<Schema>`, a `PgDatabase`; SQLite binds it to an async `BaseSQLiteDatabase`. `client` is a `pg.Pool`, a postgres-js `Sql`, a `PGlite` or a libsql `Client`. Assigning it is enough: `wireDriverFromMetadata()` instantiates the `@datasource({ driver })` class over it on first use, and `client` is absent once `useDriver()` wired a driver instead.
+| Static / public method | Return type | Description |
+| :--- | :--- | :--- |
+| `isRelationalTransaction(tx)` | `tx is IRelationalTransaction<unknown>` | Type guard checking `'connector' in tx` |
+| `getConnector()` | `TConnector` | Asserts open, wires driver lazily, returns `this.connector` |
+| `getClient()` | `Client` | Asserts open, returns raw driver client or `this.client` |
+| `onSecretRotated(opts)` | `Promise<void>` | Rebuilds client/driver/connector with rotated secret |
+| `close()` | `Promise<void>` | Waits for open, ends driver once (cached promise) |
 
-The fourth generic, `Client`, is what lets a postgres-js datasource declare `Client = Sql` and keep `getClient()` honestly typed. `AbstractPostgresDataSource` defaults it to `Pool`.
+| Protected method | Description |
+| :--- | :--- |
+| `wireDriverFromMetadata()` | Lazy, idempotent: constructs driver class over `this.client` and calls `useDriver()` |
+| `resolveDriverClass()` | Reads `@datasource({ driver })` class; throws if not a function |
+| `resolveDriver()` | Calls `wireDriverFromMetadata()` and returns `this.driver`; throws if unset |
+| `useDriver({ driver, schema? })` | Sets `this.driver` and builds `this.connector` in one step |
+| `drainClient({ client })` | Calls `end()` (`pg`, `postgres-js`) or `close()` (`PGlite`, `libsql`) |
+| `mapSecretToSettings({ secret })` | Maps `{ username, password }` to `{ user, password }` |
 
-**Concrete methods:**
+Key details:
 
-| Method | Return type | Description |
-|---|---|---|
-| `getConnector()` | `TConnector` | Wires the driver on first use (via `wireDriverFromMetadata()`), then returns `this.connector` |
-| `getClient()` | `Client` | Raw driver client escape hatch; throws if neither a driver nor a client is set |
-| `onSecretRotated(opts)` | `Promise<void>` | Applies rotated credentials and rebuilds the driver, connector and client on a fresh pool |
-| `close()` | `Promise<void>` | Ends the connection through the driver's `end()` |
-
-Concrete method details:
-
-- `getClient()` is `pg.Pool` for node-postgres and `Sql` for postgres-js. It reads `this.driver.getClient()` if a driver is resolved, else `this.client` directly.
-- `onSecretRotated()` calls `this.configure()`, constructs a new driver from the class `resolveDriverClass()` returns and a connector from it, then drains the old client once the new ones are in place. On a datasource that opens on first use and is not open yet, it only changes the settings. See [Secrets & Vault](/guides/core-concepts/secrets-vault).
-- `close()` wires the driver first when nothing has queried yet. PGlite's `end()` also clears the exit status it plants on the host. A client no driver can wrap is drained with `drainClient()`. It runs once: every later call returns the first call's promise. No client means nothing to close.
-
-**Protected methods:**
-
-| Method | Description |
-|---|---|
-| `wireDriverFromMetadata()` | Idempotent, lazy: wires the driver and connector on first use |
-| `resolveDriver()` | Calls `wireDriverFromMetadata()`, then returns `this.driver`. Throws when there is none, as when `this.connector` was assigned by hand |
-| `useDriver({ driver, schema? })` | Assigns `this.driver` **and** builds `this.connector` from it in one step |
-| `drainClient({ client })` | Shuts a client down with whichever verb its engine uses |
-| `mapSecretToSettings({ secret })` | Maps Vault's `{ username, password }` secret to `pg`'s `{ user, password }` settings |
-
-- `wireDriverFromMetadata()`: if `this.connector` already exists, it does nothing. If `this.driver` exists but `this.connector` does not, it builds the connector from it. Otherwise it reads the class named in `@datasource({ driver })` from `MetadataRegistry`, instantiates it over `this.client`, and calls `useDriver()`. It throws if neither `client` nor `driver` is set, or if the named `driver` metadata is not a class. A string, historically valid for search engines, is rejected with a message pointing at `NodePostgresDriver`.
-- `useDriver()`: the two-step form (driver set, connector forgotten) is unrepresentable. `schema` defaults to `getSchema()`. It is the public escape hatch for a custom or third-party driver, bypassing `@datasource({ driver })` entirely.
-- `drainClient()`: `end()` on `pg.Pool` and postgres-js, `close()` on PGlite and libsql. It probes for the verb rather than type-testing, so this tier names no engine.
-
-> [!NOTE] Driver seam
-> - **Class, not a string.** `@datasource({ driver })` names the driver **class** (`NodePostgresDriver`, `PostgresJsDriver`, `PGliteDriver`, `LibSQLDriver`). A driver-name string cannot carry the client package into the app's bundle - only a real class reference can.
-> - **`configure()` only assigns `this.client`.** The protected `wireDriverFromMetadata()` (called internally by `getConnector()`/`resolveDriver()`) instantiates the named class over it and builds `this.connector`, lazily and idempotently.
-> - **Where the drivers live.** Every client package is an optional peer dependency. The concrete drivers live at `@venizia/ignis-connectors/postgres/node-postgres`, `@venizia/ignis-connectors/postgres/postgres-js`, `@venizia/ignis-connectors/postgres/pglite` and `@venizia/ignis-connectors/sqlite/libsql`, with Supabase support at `@venizia/ignis-connectors/postgres/supabase`. See [Postgres Drivers & Supabase](/guides/core-concepts/persistent/postgres-drivers).
+- `wireDriverFromMetadata()` throws `No driver and no client | Assign this.client in configure(), or wire a custom driver with useDriver()` if neither `this.driver` nor `this.client` is set.
+- `useDriver()` is a **protected** method for custom or third-party drivers bypassing `@datasource({ driver })`. `schema` defaults to `getSchema()`.
+- `onSecretRotated()` only updates `this.settings` if a deferred-open datasource has not opened yet. When open, it builds and wires the new pool before swapping references and draining the old pool.
+- `close()` runs once and returns the same promise on subsequent calls. For `PGlite`, `end()` also clears the WASM host exit status.
 
 ### `BaseRelationalDataSource`
 
-Extends `AbstractRelationalDataSource` with **schema auto-discovery**, opening on first use, and a real `beginTransaction()` backed by the driver. Engine-neutral: this is where transactions become available to every SQL engine. Its driver is an `IRelationalDriver`, so `acquire()` is required here.
-
-`Source ->` [`packages/connectors/src/relational/core/datasources/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/datasources/base.ts)
+Adds schema auto-discovery, `supportsDeferredOpen() === true`, query dialect/executor ports, and `beginTransaction()` backed by `IRelationalDriver.acquire()`.
 
 ```typescript
+import type { TValueOrPromise } from '@venizia/ignis-helpers';
+import type {
+  IRelationalQueryDialect,
+  IRelationalQueryExecutor,
+} from '@venizia/ignis-connectors/relational';
+
 abstract class BaseRelationalDataSource<
   Settings extends object = {},
   Schema extends TAnyDataSourceSchema = TAnyDataSourceSchema,
@@ -250,103 +264,50 @@ abstract class BaseRelationalDataSource<
   Client = unknown,
   TConnector = unknown,
 >
-  extends AbstractRelationalDataSource<
-    Settings,
-    Schema,
-    ConfigurableOptions,
-    Client,
-    TConnector,
-    IRelationalDriver<TConnector>
-  >
-  implements IRelationalDataSource<Settings, Schema, ConfigurableOptions, Client, TConnector>
 ```
 
-**Abstract methods:**
+| Abstract method | Visibility | Return type | Description |
+| :--- | :--- | :--- | :--- |
+| `getConnectionString()` | public | `TValueOrPromise<string>` | Returns the database connection URL or path |
+| `getQueryDialect()` | public | `IRelationalQueryDialect` | Engine dialect (`PostgresQueryDialect`, `SqliteQueryDialect`) |
+| `getQueryExecutor()` | public | `IRelationalQueryExecutor<TConnector>` | Engine executor (`PostgresQueryExecutor`, `SqliteQueryExecutor`) |
+| `buildBeginStatement(opts?)` | protected | `string` | Engine-specific `BEGIN` SQL string |
 
-| Method | Return type | Description |
-|---|---|---|
-| `getConnectionString()` | `TValueOrPromise<string>` | Return the connection URL |
-| `getQueryDialect()` | `IRelationalQueryDialect` | Supplied by each engine branch - `PostgresQueryDialect`, `SqliteQueryDialect` |
-| `getQueryExecutor()` | `IRelationalQueryExecutor<TConnector>` | Supplied by each engine branch - `PostgresQueryExecutor`, `SqliteQueryExecutor` |
-| `buildBeginStatement(opts?)` | `string` | Protected: the one place the BEGIN wording is engine vocabulary |
+### Engine branches
 
-### `AbstractPostgresDataSource` and `BasePostgresDataSource`
+- **`AbstractPostgresDataSource`:** supplies singleton `PostgresQueryDialect` and `PostgresQueryExecutor`, defaults `Client` to `pg.Pool`, pins `TConnector` to `TRelationalConnector<Schema>`, and adds `static isDatabaseTransaction(tx)`.
+- **`BasePostgresDataSource`:** validates `isolationLevel` against `IsolationLevels`, emits `BEGIN TRANSACTION ISOLATION LEVEL <level>`, and attaches `isolationLevel` to produce `IDatabaseTransaction<Schema>`.
+- **`AbstractSqliteDataSource` / `BaseSqliteDataSource`:** supplies SQLite dialect/executor, reads `settings.url` in `getConnectionString()`, validates `beginMode` against `SqliteBeginModes` (default `IMMEDIATE`), emits `BEGIN <mode>`, throws HTTP 501 if `isolationLevel` is passed, and attaches `beginMode` to produce `ISqliteTransaction<Schema>`.
 
-`Source ->` [`packages/connectors/src/relational/postgres/datasources/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/datasources/abstract.ts), [`packages/connectors/src/relational/postgres/datasources/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/datasources/base.ts)
-
-```typescript
-abstract class AbstractPostgresDataSource<
-  Settings extends object = {},
-  Schema extends TAnyDataSourceSchema = TAnyDataSourceSchema,
-  ConfigurableOptions extends object = {},
-  Client = Pool,
-> extends BaseRelationalDataSource<
-  Settings,
-  Schema,
-  ConfigurableOptions,
-  Client,
-  TRelationalConnector<Schema>
->
-
-abstract class BasePostgresDataSource<
-  Settings extends object = {},
-  Schema extends TAnyDataSourceSchema = TAnyDataSourceSchema,
-  ConfigurableOptions extends object = {},
-  Client = Pool,
-> extends AbstractPostgresDataSource<Settings, Schema, ConfigurableOptions, Client>
-```
-
-`AbstractPostgresDataSource` supplies `getQueryDialect()` and `getQueryExecutor()` as process-wide singletons, and pins `TConnector` to a Drizzle `PgDatabase`. `BasePostgresDataSource` supplies `buildBeginStatement()` and attaches `isolationLevel` to the transaction handle, validating the level before it reaches the SQL string.
-
-> [!TIP] Naming
-> `BasePostgresDataSource` is the class to extend for Postgres. `import { BaseDataSource } from '@venizia/ignis'` (or `@venizia/ignis-connectors/postgres`) resolves to the exact same class via a re-export in `connectors/postgres/datasources/index.ts`, so existing code is unaffected. `BaseRelationalDataSource` is a **different, wider** class and is not published on the postgres subpath.
-
-#### Key features
-
-| Feature | Description |
-|---|---|
-| Schema auto-discovery | Schema is automatically built from registered `@repository` decorators |
-| Manual override | You can pass `schema` in the constructor for full control |
-| Built-in transaction support | `beginTransaction()` acquires its connection from the resolved driver |
-
-`BaseRelationalDataSource` overrides `getCapabilities()` to return `{ transactions: true }`.
-
-> [!TIP]
-> Set `autoDiscovery: false` in the `@datasource` decorator to disable automatic schema discovery, when you want to provide the schema manually.
-
-### Constructor options
+## Schema auto-discovery and constructor
 
 ```typescript
 constructor(opts: {
-  name: string;      // DataSource name (usually the class name)
-  config: Settings;  // Database connection settings
-  schema?: Schema;   // Optional - auto-discovered if not provided
+  name: string;
+  config: Settings;
+  schema?: Schema;
 })
 ```
 
-### Schema auto-discovery
+`getSchema()` populates `this.schema` lazily on first call via `discoverSchema()` when `this.schema` is unset. `discoverSchema()` performs four steps:
 
-When a model is bound via `@repository({ model: YourModel, dataSource: YourDataSource })`, the framework automatically:
-
-1. Registers the model-datasource binding in `MetadataRegistry`
-2. When `getSchema()` is called and `this.schema` is not already set, calls `discoverSchema()`
-3. `discoverSchema()` queries `MetadataRegistry.getInstance().datasources.schema({ dataSource })` for every model bound to this datasource and merges their tables and relations into a single schema object
-
-This means tables and relations never need to be manually merged in the datasource constructor.
+1. Returns `{}` immediately when `@datasource({ autoDiscovery: false })` is set.
+2. Calls `MetadataRegistry.getInstance().datasources.schema({ dataSource })`: maps each model to `schema[model.name]` and relations to `relations[\`${model.name}Relations\`]`. Throws HTTP 500 if two different tables share the same model name.
+3. Calls `VirtualColumns.assertEntry()` on every bound table model so models reached only through `include` are validated.
+4. Calls `RelationPairing.inspect()` on the merged schema: throws on any fatal unpaired inverse `one()`, warns on other unpaired relations, and logs debug messages for relations pointing outside this datasource.
 
 ### Configuration flow
 
-1. **Your DataSource's `constructor` runs.** You call `super()` with `name` and `config`. Schema is auto-discovered from `@repository` bindings unless `schema` is provided manually.
-2. **`Application.registerDataSources()` runs during startup.** The application fetches your datasource instance from the DI container and calls `configure()` on it.
-3. **Your `configure()` method runs.** Its only job is to create the raw client and assign it to `this.client`. `getConnector()`/`beginTransaction()` lazily instantiate the class named in `@datasource({ driver })` over it and build the Drizzle connector. `configure()` never touches `this.connector` directly.
+1. Constructor calls `super({ name, config, schema? })`.
+2. Application boot calls `configure(opts, opening)` for `open: { on: 'start' }`, or `deferOpen({ options })` for `open: { on: 'first-use' }`.
+3. `configure()` assigns `this.client` (or calls `this.useDriver()`).
+4. First `getConnector()` or `beginTransaction()` call lazily wires the driver and builds `this.connector`.
 
-### Example implementations
-
-#### Pattern 1: auto-discovery (recommended)
+### Example: auto-discovery
 
 ```typescript
-// src/datasources/postgres.datasource.ts
-import { datasource, TValueOrPromise } from '@venizia/ignis';
+import { datasource } from '@venizia/ignis';
+import type { TValueOrPromise } from '@venizia/ignis';
 import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
 import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-postgres';
 import { AppEnvs, Parser } from '@venizia/ignis-helpers';
@@ -363,8 +324,6 @@ interface IDataSourceConfigs {
 
 @datasource({ driver: NodePostgresDriver })
 export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfigs> {
-  private readonly protocol = 'postgresql';
-
   constructor() {
     super({
       name: PostgresDataSource.name,
@@ -378,78 +337,62 @@ export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfig
         password: AppEnvs.get('APP_ENV_POSTGRES_PASSWORD', { defaultValue: '' }),
         ssl: false,
       },
-      // NO schema property - auto-discovered from @repository bindings.
     });
   }
 
   override configure(): TValueOrPromise<void> {
-    const schema = Object.keys(this.getSchema());
-    this.logger.debug(
-      '[configure] Auto-discovered schema | Schema + Relations (%s): %o',
-      schema.length,
-      schema,
-    );
-
-    // That is all - the base class wires the driver + connector from @datasource({ driver }).
     this.client = new Pool(this.settings);
   }
 
   override getConnectionString(): TValueOrPromise<string> {
     const { host, port, user, password, database } = this.settings;
-    return `${this.protocol}://${user}:${password}@${host}:${port}/${database}`;
+    return `postgresql://${user}:${password}@${host}:${port}/${database}`;
   }
 }
 ```
 
-With this pattern, defining repositories is enough for `PostgresDataSource.schema` to include their tables and relations:
+### Example: manual schema
 
 ```typescript
-@repository({ model: User, dataSource: PostgresDataSource })
-export class UserRepository extends DefaultCRUDRepository<typeof User.schema> {}
-
-@repository({ model: Configuration, dataSource: PostgresDataSource })
-export class ConfigurationRepository extends DefaultCRUDRepository<typeof Configuration.schema> {}
-```
-
-#### Pattern 2: manual schema (full control)
-
-```typescript
-import { datasource, TValueOrPromise } from '@venizia/ignis';
+import { datasource } from '@venizia/ignis';
+import type { TValueOrPromise } from '@venizia/ignis';
 import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
 import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-postgres';
-import { Pool } from 'pg';
-import { User, userTable, userRelations } from '#src/models/user.model';
-import { Configuration, configurationTable, configurationRelations } from '#src/models/configuration.model';
 import { AppEnvs, Parser } from '@venizia/ignis-helpers';
+import { Pool } from 'pg';
+import { configurationRelations, configurationTable, userRelations, userTable } from '#src/models';
 
-@datasource({ driver: NodePostgresDriver })
-export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfigs> {
+@datasource({ driver: NodePostgresDriver, autoDiscovery: false })
+export class ManualPostgresDataSource extends BasePostgresDataSource<{
+  host: string;
+  port: number;
+  database: string;
+  user: string;
+  password: string;
+}> {
   constructor() {
     super({
-      name: PostgresDataSource.name,
+      name: ManualPostgresDataSource.name,
       config: {
-        host: AppEnvs.get('APP_ENV_POSTGRES_HOST') ?? 'localhost',
+        host: AppEnvs.get('APP_ENV_POSTGRES_HOST', { defaultValue: 'localhost' }),
         port: AppEnvs.get('APP_ENV_POSTGRES_PORT', {
           transform: raw => Parser.toNumber({ input: raw }),
           defaultValue: 5432,
         }),
-        database: AppEnvs.get('APP_ENV_POSTGRES_DATABASE') ?? 'mydb',
-        user: AppEnvs.get('APP_ENV_POSTGRES_USERNAME') ?? 'postgres',
+        database: AppEnvs.get('APP_ENV_POSTGRES_DATABASE', { defaultValue: 'mydb' }),
+        user: AppEnvs.get('APP_ENV_POSTGRES_USERNAME', { defaultValue: 'postgres' }),
         password: AppEnvs.get('APP_ENV_POSTGRES_PASSWORD', { defaultValue: '' }),
       },
-      // Manually provide schema using spread syntax.
       schema: {
-        // The key is the model's name: `@model({ name })`, else the class name.
         User: userTable,
         Configuration: configurationTable,
-        ...userRelations.relations,
-        ...configurationRelations.relations,
+        UserRelations: userRelations.relations,
+        ConfigurationRelations: configurationRelations.relations,
       },
     });
   }
 
   override configure(): TValueOrPromise<void> {
-    // Manually-provided schema is used as-is by the connector the base class builds from this.client.
     this.client = new Pool(this.settings);
   }
 
@@ -461,66 +404,55 @@ export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfig
 ```
 
 > [!IMPORTANT]
-> `configure()` must leave the datasource with a way to reach the database. Either assign the raw client to `this.client`, paired with naming the driver class in `@datasource({ driver })`. Or wire a driver directly with `this.useDriver({ driver })` for a custom or third-party driver. `getConnector()`/`beginTransaction()` resolve the driver lazily from whichever you provided. With neither, `wireDriverFromMetadata()` throws `No driver and no client`.
+> `configure()` must assign `this.client` (paired with `@datasource({ driver })`) or call `this.useDriver({ driver })`. Otherwise `wireDriverFromMetadata()` throws `No driver and no client | Assign this.client in configure(), or wire a custom driver with useDriver()`.
 
 ### `@datasource` decorator
 
-`Source ->` [`packages/kernel/src/decorators/persistents/datasource.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/decorators/persistents/datasource.ts)
-
 ```typescript
 @datasource({
-  driver: NodePostgresDriver,   // Driver CLASS (relational), or a driver-name string (search)
-  autoDiscovery?: true,         // Optional - defaults to true
+  driver: NodePostgresDriver,
+  autoDiscovery: true,
+  open: { on: 'start' },
 })
 ```
 
 | Option | Type | Default | Description |
-|---|---|---|---|
-| `driver` | `TDataSourceDriverClass` | - | The driver **class**, imported from its own subpath. Omit it for a search datasource |
-| `autoDiscovery` | `boolean` | `true` | Enable/disable schema auto-discovery |
+| :--- | :--- | :--- | :--- |
+| `driver` | `TDataSourceDriverClass` | none | Driver class; omit for search datasources |
+| `autoDiscovery` | `boolean` | `true` | Enable or disable schema auto-discovery |
+| `open` | `IDataSourceOpenOptions` | `{ on: 'start', timeout: 60s }` | Startup vs. first-use open mode and timeout |
 
-The driver class is `NodePostgresDriver`, `PostgresJsDriver`, `PGliteDriver` or `LibSQLDriver`. A relational datasource never takes a driver-name string: a class reference is the only thing that carries the client package into the app's bundle. A search datasource omits it, because `extends TypesenseDataSource` already names the engine and carries `typesense` into the bundle.
+`@datasource({ driver })` accepts only a driver class (`NodePostgresDriver`, `PostgresJsDriver`, `PGliteDriver`, or `LibSQLDriver`), never a string. Search datasources omit `driver` because their base class already imports the search client.
 
-`autoDiscovery: false` makes `discoverSchema()`/`discoverDefinitions()` return an empty object instead of querying `MetadataRegistry`.
-
-### Abstract methods (extending `BasePostgresDataSource`)
-
-| Method | Return type | Description |
-|---|---|---|
-| `configure(opts?)` | `TValueOrPromise<void>` | Initialize the client: set `this.client`, or call `this.useDriver()` |
-| `getConnectionString()` | `TValueOrPromise<string>` | Return the database connection string |
-
-The base class wires the driver and Drizzle connector from `@datasource({ driver })` once `this.client` is set. Call `this.useDriver()` directly for a custom driver.
-
-### Helper methods
+### Helper methods on `BaseRelationalDataSource`
 
 | Method | Description |
-|---|---|
-| `getSchema()` | Returns the schema, auto-discovering via `discoverSchema()` if not manually provided |
+| :--- | :--- |
+| `getSchema()` | Lazily runs `discoverSchema()` if `this.schema` is unset |
 | `getSettings()` | Returns connection settings |
-| `getConnector()` | Returns the Drizzle connector, wiring the driver first if needed |
-| `hasDiscoverableModels()` | Returns `true` if there are models registered for this datasource via `@repository` |
-
-### Protected methods
-
-| Method | Description |
-|---|---|
-| `discoverSchema()` | Builds one schema from every `@repository` binding that targets this datasource |
-
-`discoverSchema()` queries `MetadataRegistry`, then calls `datasources.schema()` to merge tables and relations. It returns `{}` when `autoDiscovery: false`.
+| `getConnector()` | Throws while a first-use datasource is not open; wires the driver lazily, returns the connector |
+| `hasDiscoverableModels()` | `true` if `@repository` binds models to this datasource |
+| `discoverSchema()` | Protected. Merges schemas, validates virtual columns and pairings |
 
 ## Driver interface
 
-`Source ->` [`packages/connectors/src/relational/core/drivers/driver.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/drivers/driver.ts)
-
-`IRelationalDriver` owns connection acquisition and the raw control statements (`BEGIN`/`COMMIT`/`ROLLBACK`) - the only two places the connector is hard-wired to a specific client library.
+`IRelationalDriver` owns connection acquisition, raw control statements, and the SQL dialect flag.
 
 ```typescript
-interface IRelationalDriver<TConnector, Client = unknown> {
-  createConnector(opts: { schema: TAnyDataSourceSchema }): TConnector;
-  acquire(opts: { schema: TAnyDataSourceSchema }): Promise<IRelationalConnection<TConnector>>;
-  getClient(): Client;
-  end(): Promise<void>;
+import type { TConstValue } from '@venizia/ignis-helpers';
+import { ConstClass } from '@venizia/ignis-helpers';
+import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
+
+class RelationalDialects extends ConstClass {
+  static readonly POSTGRES = 'postgres';
+  static readonly SQLITE = 'sqlite';
+}
+
+type TRelationalDialect = TConstValue<typeof RelationalDialects>;
+
+interface IStatementResult {
+  count: number;
+  command?: string;
 }
 
 interface IRelationalConnection<TConnector> {
@@ -530,214 +462,111 @@ interface IRelationalConnection<TConnector> {
   release(opts?: { destroy?: boolean }): void;
 }
 
-interface IStatementResult {
-  count: number;
+interface IConnectorDriver<TConnector, Client = unknown> {
+  createConnector(opts: { schema: TAnyDataSourceSchema }): TConnector;
+  getClient(): Client;
+  end(): Promise<void>;
+}
+
+interface IRelationalDriver<TConnector, Client = unknown>
+  extends IConnectorDriver<TConnector, Client> {
+  readonly dialect?: TRelationalDialect;
+  acquire(opts: { schema: TAnyDataSourceSchema }): Promise<IRelationalConnection<TConnector>>;
 }
 ```
 
-> [!IMPORTANT] The first generic is the connector, not the schema
-> `IRelationalDriver` and `IRelationalConnection` are parameterized by the **connector** type. The schema parameter on `createConnector()`/`acquire()` is always the base `TAnyDataSourceSchema`. Each engine narrows the pair into its own aliases, and those are the ones carrying `Schema`: `TRelationalDriver<Schema, Client>` / `TRelationalConnection<Schema>` for Postgres, `TSqliteDriver<Schema, Client>` / `TSqliteConnection<Schema>` for SQLite. Write a custom driver against the neutral interface, and declare it with the engine alias.
+> [!IMPORTANT] First generic is the connector
+> `IRelationalDriver` and `IRelationalConnection` are parameterized by the connector type. Use the engine aliases when typing application code: `TRelationalDriver<Schema, Client>` / `TRelationalConnection<Schema>` for Postgres, and `TSqliteDriver<Schema, Client>` / `TSqliteConnection<Schema>` for SQLite.
 
 | Member | Description |
-|---|---|
-| `createConnector({ schema })` | Builds the pooled Drizzle connector - what `wireDriverFromMetadata()` assigns to `this.connector` |
-| `acquire({ schema })` | Checks out one dedicated connection for an explicit transaction |
-| `getClient()` | Raw client escape - `pg.Pool` for node-postgres, `Sql` for postgres-js |
-| `end()` | Closes the underlying client/pool |
-| `IRelationalConnection.execute({ statement })` | Runs a control statement verbatim; returns the affected-row `count` |
-| `IRelationalConnection.query({ statement })` | Rows from a verbatim statement, with no Drizzle schema |
-| `IRelationalConnection.release({ destroy? })` | Returns the connection to the pool, or discards it when `destroy: true` |
+| :--- | :--- |
+| `dialect` | Optional `'postgres'` or `'sqlite'` (`RelationalDialects`) |
+| `createConnector({ schema })` | Builds the pooled Drizzle connector |
+| `acquire({ schema })` | Checks out a dedicated connection for a transaction |
+| `getClient()` | Returns raw client (`pg.Pool`, `Sql`, `PGlite`, libsql `Client`) |
+| `end()` | Closes the client or pool |
+| `execute({ statement })` | Runs unparameterized SQL control statement; returns `{ count, command? }` |
+| `query({ statement })` | Runs unparameterized SQL query returning rows |
+| `release({ destroy? })` | Returns connection, or destroys it when `destroy: true` |
 
-`acquire()` returns a connector bound to that connection plus `execute()`, `query()` and `release()`.
+When `COMMIT` returns `command: 'ROLLBACK'`, `CommitOutcome.assertCommitted()` throws `TransactionErrors.COMMIT_ROLLED_BACK` (HTTP 500, `core.database.commit_rolled_back`).
 
-- `execute()` is never parameterized: `BEGIN TRANSACTION ISOLATION LEVEL $1` is not valid SQL.
-- `query()` serves callers with no Drizzle schema to query through; the migration ledger is the one in-tree case. It is unparameterized too, because placeholder syntax is not portable (`$1` on Postgres, `?` on SQLite), so a caller needing a value must prove it is a literal.
-- `release({ destroy: true })` is required after a failed `COMMIT` or `ROLLBACK`, since the session may still hold an open transaction.
+### Built-in drivers
 
-Four concrete drivers ship today, all satisfying `IRelationalDriver` and all proven by the same conformance suite:
+| Driver | Subpath | Package | Validation / behavior |
+| :--- | :--- | :--- | :--- |
+| `NodePostgresDriver` | `@venizia/ignis-connectors/postgres/node-postgres` | `pg` | Requires `connect()` and `totalCount`; destroys on failed end |
+| `PostgresJsDriver` | `@venizia/ignis-connectors/postgres/postgres-js` | `postgres` | Requires `reserve()` and `unsafe()`; cannot destroy on failed end |
+| `PGliteDriver` | `@venizia/ignis-connectors/postgres/pglite` | `@electric-sql/pglite` | Single-session WASM Postgres; 1-slot pool |
+| `LibSQLDriver` | `@venizia/ignis-connectors/sqlite/libsql` | `@libsql/client` | Single-session SQLite; 1-slot pool; 501 on non-`file:` `acquire()` |
 
-| Driver | Subpath | Package | Notes |
-|---|---|---|---|
-| `NodePostgresDriver` | `@venizia/ignis-connectors/postgres/node-postgres` | `pg` | Rejects a client without `connect()` **and** `totalCount` (pool accounting) - catches a bare `pg.Client` |
-| `PostgresJsDriver` | `@venizia/ignis-connectors/postgres/postgres-js` | `postgres` | Rejects a client without `reserve()` **and** `unsafe()` - catches a `pg.Pool` passed to the wrong driver |
-| `PGliteDriver` | `@venizia/ignis-connectors/postgres/pglite` | `@electric-sql/pglite` | Postgres compiled to WASM, in-process; reports PostgreSQL 18.x |
-| `LibSQLDriver` | `@venizia/ignis-connectors/sqlite/libsql` | `@libsql/client` | `:memory:`, a local file, remote Turso and embedded replicas; one-slot pool |
+#### `TPGliteDriverOptions` and `TLibSQLDriverOptions`
 
-`PGliteDriver` reports PostgreSQL 18.x, so the dialect works unchanged. It has one session, so `acquire()` hands out a one-slot pool. `LibSQLDriver` has an async result kind, so it never blocks the event loop.
+Both single-session drivers accept `Omit<IPoolControlOptions, 'size'> & { client }`:
 
-- **PGlite and libsql hold one session.** A `createConnector()` write runs **inside** any open transaction and dies with its `ROLLBACK`. Under concurrency, write through `acquire()`. Both drivers time an unreleased slot out after 30 seconds, turning a leaked transaction into a named error instead of a hung process.
-- **Driver asymmetry, deliberate.** After a failed `COMMIT`, `pg` can destroy the poisoned connection (`release(err)`). postgres-js has no destroy semantics - `ReservedSql.release()` takes no argument - so it returns the connection to the pool regardless.
-- **Every driver accepts the same call.** `IRelationalConnection.release({ destroy: true })` is accepted by all of them and honored by the ones that can. See [Postgres Drivers & Supabase](/guides/core-concepts/persistent/postgres-drivers) for the full driver comparison and Supabase's transaction-pooler requirements.
+| Option | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `client` | `PGlite` or `Client` | required | Pre-constructed client instance |
+| `acquireTimeout` | `IDuration` | `{ value: 30, unit: 'second' }` | Max wait for the single pool slot |
+| `acquireTimeoutMs` | `never` | not read | TypeScript refuses it; plain JavaScript silently ignores it. Use `acquireTimeout` |
+| `maxWaitingClients` | `number` | unlimited | Max queued callers before rejecting |
+| `scope` | `string` | driver name | Logger scope |
 
-## Connector types
+`LibSQLDriver.acquire()` throws HTTP 501 (`core.not_supported`) for non-`file:` client protocols because remote HTTP or `libsql://` streams cannot hold `BEGIN` across statements. Use `file:`, `:memory:`, or an embedded replica for explicit transactions.
 
-`Source ->` [`packages/connectors/src/relational/postgres/drivers/driver.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/drivers/driver.ts)
+See [Postgres Drivers & Supabase](/guides/core-concepts/persistent/postgres-drivers) for driver comparison and Supabase pooler rules.
+
+## Connector types and `DataSourceDrivers`
 
 | Type | Description |
-|---|---|
-| `TRelationalConnector<Schema>` | Canonical connector type; use it in new code |
+| :--- | :--- |
+| `TRelationalConnector<Schema>` | Canonical Drizzle `PgDatabase` connector type |
 | `TAnyConnector<Schema>` | Alias of `TRelationalConnector<Schema>` |
-| `TAnyDataSourceSchema` | Base type for all schema objects, shared across engines |
+| `TSqliteConnector<Schema>` | Async Drizzle `BaseSQLiteDatabase` connector type |
+| `TAnyDataSourceSchema` | Base schema type (`Record<string, any>`) |
 
-`TRelationalConnector` is a Drizzle `PgDatabase` that **every** pg driver (`node-postgres`, `postgres-js`) satisfies. `TAnyDataSourceSchema` is `Record<string, any>`, defined in `packages/kernel/src/datasources/common/types.ts`.
+`DataSourceDrivers` provides identity string constants for driver names:
 
-### `DataSourceDrivers`
-
-`Source ->` [`packages/kernel/src/datasources/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/datasources/common/types.ts)
-
-An identity-only const-class - the engine actually used is chosen by which driver **class** `@datasource({ driver })` names, not by this constant. `DataSourceDrivers` is read by nothing else in `src`; it never routes connector configuration.
-
-```typescript
-class DataSourceDrivers {
-  // Relational - PGlite is a Postgres DRIVER (Postgres compiled to WASM), not a separate engine.
-  static readonly NODE_POSTGRES = 'node-postgres';
-  static readonly POSTGRES_JS = 'postgres-js';
-  static readonly PGLITE = 'pglite';
-  static readonly LIBSQL = 'libsql';
-
-  // Search
-  static readonly TYPESENSE = 'typesense';
-  static readonly MEILISEARCH = 'meilisearch';
-
-  static readonly RELATIONAL_SCHEME_SET: Set<string>;
-  static readonly SEARCH_SCHEME_SET: Set<string>;
-  static readonly SCHEME_SET: Set<string>;
-
-  static isValid(value: string): boolean;
-}
-```
-
-| Member | Value | Family |
-|---|---|---|
+| Constant | Value | Family |
+| :--- | :--- | :--- |
 | `NODE_POSTGRES` | `'node-postgres'` | relational |
 | `POSTGRES_JS` | `'postgres-js'` | relational |
 | `PGLITE` | `'pglite'` | relational |
 | `LIBSQL` | `'libsql'` | relational |
 | `TYPESENSE` | `'typesense'` | search |
 | `MEILISEARCH` | `'meilisearch'` | search |
-| `RELATIONAL_SCHEME_SET` | the four relational values | - |
-| `SEARCH_SCHEME_SET` | the two search values | - |
-| `SCHEME_SET` | all six | - |
-| `isValid(value)` | `SCHEME_SET.has(value)` | - |
+| `RELATIONAL_SCHEME_SET` | Set of 4 relational values | helper |
+| `SEARCH_SCHEME_SET` | Set of 2 search values | helper |
+| `SCHEME_SET` | Set of all 6 values | helper |
+| `isValid(value)` | `boolean` | helper |
 
-> [!NOTE]
-> These remain valid `TDataSourceDriver` string values. But `@datasource({ driver })` on a **relational** datasource no longer accepts them - it takes the driver class instead (see [Postgres Drivers & Supabase](/guides/core-concepts/persistent/postgres-drivers)). Search connectors (`TYPESENSE`, `MEILISEARCH`) still take the driver-name string form. `extends TypesenseDataSource` already names the engine, and that is what carries the client into the bundle.
+Do not pass these strings to `@datasource({ driver })`. Relational datasources require a driver class, and search datasources omit `driver`.
 
 ## Transaction support
 
-Only engines that declare `getCapabilities().transactions === true` implement real transactions - every relational datasource, Postgres and SQLite alike, because the override sits on the shared `BaseRelationalDataSource`. Calling `beginTransaction()` on a search datasource throws `NotSupported` (HTTP 501).
+Every relational datasource implements `beginTransaction()` via `BaseRelationalDataSource` (`getCapabilities().transactions === true`). Search datasources report `transactions: false` (plus their own `search` flags) and inherit `beginTransaction()` from `DataSourceRoot`, which throws HTTP 501 (`core.not_supported`).
 
-SQLite has no isolation levels - every SQLite transaction is serializable - so it takes a `beginMode` from `SqliteBeginModes` (`DEFERRED`, `IMMEDIATE`, `EXCLUSIVE`, defaulting to `IMMEDIATE`) where Postgres takes an `isolationLevel`. Passing an `isolationLevel` to a SQLite datasource throws `NotSupported` with a message naming the modes.
+| Engine | Options type | Handle type | Engine field |
+| :--- | :--- | :--- | :--- |
+| Neutral SQL | `TRelationalTransactionOptions` | `IRelationalTransaction<TConnector>` | `connector` |
+| PostgreSQL | `IDatabaseTransactionOptions` | `IDatabaseTransaction<Schema>` | `isolationLevel` (default `'READ COMMITTED'`) |
+| SQLite | `ISqliteTransactionOptions` | `ISqliteTransaction<Schema>` | `beginMode` (default `'IMMEDIATE'`) |
 
-### How it works
+`BaseSqliteDataSource.beginTransaction()` throws HTTP 501 if `isolationLevel` is passed.
 
-The loop lives on `BaseRelationalDataSource.beginTransaction()`; only the BEGIN wording comes from the engine:
+For the `commit()` / `rollback()` end rules, see [Transactions: second-end rules](/guides/core-concepts/persistent/transactions#second-end-rules). `rollback()` can throw itself; see [Transactions](/guides/core-concepts/persistent/transactions#using-transactions).
 
-1. Resolves a driver (via `resolveDriver()`) and calls `driver.acquire({ schema })` to check out a dedicated physical connection
-2. Executes whatever `buildBeginStatement()` returns on that connection - `BEGIN TRANSACTION ISOLATION LEVEL <level>` on Postgres, `BEGIN <mode>` on SQLite
-3. On a failed `BEGIN`, destroys the connection (`release({ destroy: true })`) and rethrows - it is never leaked back to the pool in an unknown state
-4. Returns a transaction object exposing `isActive`, `commit()`, `rollback()`, and the connection-scoped `connector`. `BasePostgresDataSource` then attaches `isolationLevel`, producing an `IDatabaseTransaction`
-
-- **Shared `end()`.** `commit()`/`rollback()` share one end path, `TransactionLifecycle.end()`. It flips `isActive` to `false` **before** issuing the statement, so a commit racing a rollback cannot double-release the same connection, then runs `COMMIT`/`ROLLBACK`.
-- **Outcome handling.** On success the connection is released back to the pool; on failure it is destroyed and the error is rethrown.
-
-> [!WARNING] `commit()`/`rollback()` throw on failure
-> - **A failed `COMMIT` or `ROLLBACK` throws** - a failed `COMMIT` never resolves as success.
-> - **The poisoned connection is destroyed**, not returned to the pool, where the driver supports it. `node-postgres` can discard a connection; `postgres-js` has no destroy semantics and pools it anyway.
-> - **Nest `rollback()` in its own `try...catch`.** It can throw and is normally called from a `catch`, so nesting keeps the rollback error from replacing the original cause.
-> - **Calling `rollback()` twice is safe.** After a transaction already ended by failure, `rollback()` is a silent no-op, because it's already torn down.
-> - **The canonical shape.** `catch { await tx.rollback(); throw error; }` always works. See [Transactions](/guides/core-concepts/persistent/transactions) and [Postgres Drivers & Supabase](/guides/core-concepts/persistent/postgres-drivers).
-
-### Neutral vs. PostgreSQL transaction types
-
-The kernel declares the engine-neutral shape; the PostgreSQL branch narrows it with connection details.
-
-```typescript
-// packages/kernel/src/datasources/common/types.ts - engine-neutral
-interface ITransaction {
-  isActive: boolean;
-  commit(): Promise<void>;
-  rollback(): Promise<void>;
-}
-
-// packages/connectors/src/relational/postgres/datasources/common/types.ts - PostgreSQL
-interface IDatabaseTransaction<Schema extends TAnyDataSourceSchema = TAnyDataSourceSchema>
-  extends ITransaction {
-  connector: TRelationalConnector<Schema>;
-  isolationLevel: TIsolationLevel;
-}
-```
-
-| Type | Description |
-|---|---|
-| `ITransactionOptions` | Engine-neutral options, `{ isolationLevel?: string }` |
-| `ITransaction` | Engine-neutral contract - `isActive`, `commit()`, `rollback()`. No `connector` field |
-| `IDatabaseTransactionOptions` | PostgreSQL options; narrows `isolationLevel` to `TIsolationLevel` |
-| `IDatabaseTransaction<Schema>` | PostgreSQL transaction object - extends `ITransaction` with `connector` and `isolationLevel` |
-| `TIsolationLevel` | Union type: `'READ COMMITTED'` \| `'REPEATABLE READ'` \| `'SERIALIZABLE'` |
-| `IsolationLevels` | Const-class with isolation level constants and validation |
-
-`ITransactionOptions` is loose on purpose: isolation levels are engine vocabulary, not universal. `IDatabaseTransactionOptions` extends it.
-
-> [!NOTE]
-> `AbstractRepository` names its options type parameter `TOptions` in the kernel. `PostgresBaseRepository` rebinds it to `IDatabaseExtraOptions` so repository code bound to a PostgreSQL repository sees `IDatabaseTransaction` (with `connector`/`isolationLevel`) rather than the bare neutral `ITransaction`.
-
-### Isolation levels
-
-```typescript
-import { IsolationLevels } from '@venizia/ignis-connectors/postgres';
-
-IsolationLevels.READ_COMMITTED   // 'READ COMMITTED' - default, prevents dirty reads
-IsolationLevels.REPEATABLE_READ  // 'REPEATABLE READ' - consistent reads within the transaction
-IsolationLevels.SERIALIZABLE     // 'SERIALIZABLE' - strictest isolation
-
-IsolationLevels.isValid('READ COMMITTED'); // true
-IsolationLevels.isValid('INVALID');        // false
-```
-
-> [!NOTE]
-> `READ COMMITTED` is used when `beginTransaction()` is called without an `isolationLevel` option.
-
-### Usage example
-
-```typescript
-import { IsolationLevels } from '@venizia/ignis-connectors/postgres';
-import { userTable, profileTable } from '#src/schemas';
-
-const transaction = await postgresDataSource.beginTransaction({
-  isolationLevel: IsolationLevels.SERIALIZABLE,
-});
-
-try {
-  await transaction.connector.insert(userTable).values({ name: 'Alice' });
-  await transaction.connector.insert(profileTable).values({ userId: '...', bio: 'Hello' });
-
-  await transaction.commit();
-} catch (error) {
-  // rollback() throws if ROLLBACK itself fails - nest it so it never replaces the original cause.
-  try {
-    await transaction.rollback();
-  } catch (rollbackError) {
-    console.error('Rollback failed | %s', rollbackError);
-  }
-  throw error;
-}
-```
-
-> [!TIP]
-> For most use cases, prefer `repository.beginTransaction()`, which provides a higher-level API. See [Repositories](/references/base/repositories/#run-inside-a-transaction).
-
-This architecture keeps datasource configuration consistent. The fully-initialized Drizzle connector, aware of all schemas and relations, is available to repositories for querying.
+See [Transactions](/guides/core-concepts/persistent/transactions) for full usage patterns, `runInTransaction()`, `CommitOutcome.assertCommitted()`, isolation levels, and repository internals.
 
 ## See also
 
-- [DataSources overview](/references/base/datasources) - introduction and common tasks
-- [Tutorial](/guides/core-concepts/persistent/datasources) - creating datasources step by step
-- [Connectors](/references/base/connectors) - the base-vs-connector architecture, dual-door exports
-- [Postgres Drivers & Supabase](/guides/core-concepts/persistent/postgres-drivers) - node-postgres vs. postgres-js, Supabase presets
-- [Repositories](/references/base/repositories/) - the data access layer that consumes a DataSource
-- [Transactions](/guides/core-concepts/persistent/transactions) - multi-operation database transactions
-- [SQLite](/guides/core-concepts/persistent/sqlite) - the SQLite branch, the libsql driver, and the begin modes
-- [PGlite](/guides/core-concepts/persistent/pglite) - Postgres in WASM, in-process
-- [Search & Typesense](/guides/core-concepts/persistent/search-typesense) - the typesense connector
-- [Secrets & Vault](/guides/core-concepts/secrets-vault) - `onSecretRotated()` and credential rotation
+- [DataSources overview](/references/base/datasources): introduction and common tasks
+- [Tutorial](/guides/core-concepts/persistent/datasources): creating datasources step by step
+- [Connectors](/references/base/connectors): base vs. connector architecture
+- [Postgres Drivers & Supabase](/guides/core-concepts/persistent/postgres-drivers): driver details and Supabase presets
+- [Repositories](/references/base/repositories/): querying through a datasource
+- [Transactions](/guides/core-concepts/persistent/transactions): multi-operation transactions and `runInTransaction()`
+- [SQLite](/guides/core-concepts/persistent/sqlite): SQLite branch, libsql driver, begin modes
+- [PGlite](/guides/core-concepts/persistent/pglite): in-process WASM Postgres
+- [Search & Typesense](/guides/core-concepts/persistent/search-typesense): search connector
+- [Secrets & Vault](/guides/core-concepts/secrets-vault): `onSecretRotated()` and credential rotation

@@ -6,7 +6,7 @@ difficulty: intermediate
 
 # Relations & Includes
 
-Declare `one`/`many` relations on a model, then eager-load them with `include` on any `find`/`findOne` call - one-to-one, one-to-many, and many-to-many. For CRUD basics, start with the [Repositories overview](/references/base/repositories/).
+Declare `one`/`many` relations on a model, then eager-load them with `include` on any `find`/`findOne` call: one-to-one, one-to-many, and many-to-many. For CRUD basics, start with the [Repositories overview](/references/base/repositories/).
 
 ## In one example
 
@@ -31,7 +31,7 @@ const user = await userRepository.findOne({
 ```
 
 > [!NOTE]
-> An `include` builds one SQL statement with a Drizzle Core select: main rows plus every related level, with related rows as JSON. A read with `fields` and no `include` is also one Core select. `canUseCoreAPI` in `ReadableRelationalRepository` picks the plain path when a read has neither. See [Performance Optimization](./advanced#performance-optimization).
+> An `include` builds one SQL statement with a Drizzle Core select: main rows plus every related level, with related rows as JSON. A read with `fields` and no `include` is also one Core select. A read with neither `include` nor `fields` uses the plain Core select path. See [Performance Optimization](./advanced/return-types-and-debugging#performance-optimization).
 
 ## `TInclusion` options
 
@@ -39,11 +39,11 @@ Each element of the `include` array accepts:
 
 | Option | Type | Default | Meaning |
 |---|---|---|---|
-| `relation` | `string` | required | Name of the relation to include, matching an entry in the model's `relations` array |
-| `scope` | `TFilter` | none | Nested filter on the related rows - `where`, `order`, `limit`, `fields`, `include` |
-| `shouldSkipDefaultFilter` | `boolean` | `false` | Skip the related model's default filter for this inclusion only |
+| `relation` | `string` | required | Name of the relation matching the model's `relations` definition |
+| `scope` | `TFilter` | none | Nested filter: `where`, `order`, `limit`, `offset`/`skip`, `fields`, `include` |
+| `shouldSkipDefaultFilter` | `boolean` | `false` | Skip the related model's default filter (does not skip `settings.access` row scope) |
 
-`scope` takes the same shape as a top-level filter - see the [Filter System](/references/base/filter-system/) reference for every `where` operator.
+`scope` takes the same shape as a top-level filter. See the [Filter System](/references/base/filter-system/) reference for every `where` operator.
 
 ## How an include is read
 
@@ -68,7 +68,11 @@ The database compares the parent's key columns with the child's, all of them whe
 | A related table object not registered in the schema, or a second table object with the same name | The relation cannot be told apart |
 | An include through a table that several models share | Hidden columns and the row scope of the related rows are unknown. Give the table one model |
 | More than 100 columns and relations on one level below the main table | Fixed size limit of the statement (the main table has no such limit) |
-| A name that starts with `__ignis_` | The prefix is reserved for IGNIS |
+| A name that starts with `__ignis_` (case-insensitive) | The prefix is reserved for IGNIS |
+| An aliased table | Aliased tables cannot stand in a `from` clause |
+| A circular include config | A level object cannot contain itself |
+| Zero selected fields on a level | At least one column, virtual column, or relation must be selected |
+| Non-virtual `extras` entries | Only IGNIS-marked virtual column expressions are allowed |
 | A column type that cannot be carried exactly (PostgreSQL) | A wrong value is worse than a refusal |
 
 Rule: register all tables before the first read, and register the exact table object the relation uses. Changing a schema object after its first read is not supported.
@@ -90,7 +94,7 @@ Carried exactly: integers, serial types, boolean, text, varchar, char, uuid, ine
 Any other type is refused with the error:
 
 ```
-Column '<table>.<column>' has a type that cannot be included exactly.
+Column '<table>.<column>' has a type that cannot be included exactly: <columnType> (<sqlType>)
 ```
 
 Fix: do not select that column on related rows, or read it in a separate query.
@@ -106,18 +110,18 @@ No column type is refused. Each related value is carried by its stored type (int
 | PGlite | bytea | `Buffer` | `Uint8Array` |
 | PGlite | custom int8 | text | `bigint` |
 | postgres-js | null element of a text array | `null` | the text `"NULL"` |
-| SQLite | -0.0 | `0` | not confirmed |
+| SQLite | -0.0 | `0` | driver-dependent |
 
-An application's own driver parsers are not applied to related values. Checked on local libsql, PGlite, pg and postgres-js; other setups were not checked.
+Application driver parsers are not applied to related values. The table above lists the behavior of local libSQL, PGlite, pg, and postgres-js; other driver setups may differ.
 
 ### SQLite version
 
-Both ways of keeping a related list's order return the same rows. Window functions came with SQLite 3.25.0 (2018-09-15); the JSON functions an include uses are built in by default from 3.38.0 (2022-02-22). The remote libSQL server used in the checks ran 3.47.0. The version of other remote or embedded SQLite builds is not confirmed.
+Includes need SQLite 3.38.0 or newer (built-in JSON functions). A server without ordered aggregates (before 3.44.0) is detected by a probe, not by its version, and falls back to window functions (3.25.0 or newer). Both ways of keeping a related list's order return the same rows.
 
 
 ## Declaring relations on a model
 
-A model built with `ModelFactory.defineEntity` declares its relations keyed by name, each pointing at a **table**:
+A model built with `ModelFactory.defineEntity` declares its relations keyed by name, each pointing at a **table** (see [Definition patterns](/references/base/models-reference#definition-patterns)):
 
 ```typescript
 // src/models/user.model.ts
@@ -152,18 +156,19 @@ export class Post extends ModelFactory.defineEntity({
 
 - **`one(userTable)` needs no `fields`.** `postTable` has exactly one foreign key to `userTable`, so the columns are read off it. The full rules, including two keys to one table, are in [How `one` finds its columns](/references/base/models-reference#how-one-finds-its-columns).
 - **A `many` pairs with the `one` its `relationName` names.** A `one` relation's key is also its drizzle `relationName`, so `posts` pairs with `author`.
-- **An inverse `one` pairs with the `one` back.** `profile: one(profileTable)` on User, where the key is on `profileTable`, needs Profile to declare `user: one(userTable)` - see [Pairing the inverse side](/references/base/models-reference#pairing-the-inverse-side).
-- **Every relation is paired once, when the datasource builds its schema.** A relation that cannot pair fails there, naming the entity and the relation - not on the first query that includes it.
+- **An inverse `one` pairs with the `one` back.** `profile: one(profileTable)` on User, where the key is on `profileTable`, needs Profile to declare `user: one(userTable)`. See [Pairing the inverse side](/references/base/models-reference#pairing-the-inverse-side).
+- **Every relation is paired once, when the datasource builds its schema.** A relation that cannot pair fails there, naming the entity and the relation, not on the first query that includes it.
 - **The thunk runs on first use, once.** That is what lets the two models live in two files without importing each other.
 
 ### The class form
 
-A class-based model declares a static `relations` resolver instead, returning an array of `TRelationConfig`. `MetadataRegistry` resolves the array during schema discovery and passes it to `RelationsFactory.create`. `RelationsFactory.create` builds the actual Drizzle `relations()` definition - application code never calls it directly.
+A class-based model declares a static `relations` resolver instead, returning an array of `TRelationConfig`. `MetadataRegistry` resolves the array during schema discovery and passes it to `RelationsFactory.create`. `RelationsFactory.create` builds the actual Drizzle `relations()` definition; application code never calls it directly.
 
 ```typescript
 // src/models/user.model.ts
 import { model, RelationTypes } from '@venizia/ignis';
-import { BaseEntity, TRelationConfig } from '@venizia/ignis-connectors/postgres';
+import { BaseEntity } from '@venizia/ignis-connectors/postgres';
+import type { TRelationConfig } from '@venizia/ignis-connectors/postgres';
 import { pgTable, text } from 'drizzle-orm/pg-core';
 import { Post } from './post.model';
 
@@ -190,14 +195,14 @@ Write the resolver as an arrow function (`() => [...]`), not a plain array. IGNI
 
 ### `TRelationConfig` fields
 
-| Field | Type | Meaning |
-|---|---|---|
-| `name` | `string` | Relation name used in `include` |
-| `type` | `RelationTypes.ONE` \| `RelationTypes.MANY` | Which Drizzle relation helper to build |
-| `schema` | `TTableSchemaWithId` | The related model's Drizzle table schema |
-| `metadata` | inferred from Drizzle's `one()`/`many()` params | Optional for `ONE`: `{ fields?, references?, relationName? }`; `{ relationName? }` for `MANY` |
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `name` | `string` | required | Relation name used in `include` |
+| `type` | `RelationTypes.ONE` \| `RelationTypes.MANY` | required | Which Drizzle relation helper to build |
+| `schema` | `TTableSchemaWithId` | required | The related model's Drizzle table schema |
+| `metadata` | Drizzle `one()`/`many()` params | ONE: optional; MANY: required key, value may be `undefined` | Drizzle `one()` / `many()` options |
 
-When `fields` and `references` are left out for `ONE`, they are read off the foreign key.
+For `ONE`, `metadata` accepts `{ fields?, references?, relationName? }`. When `fields` and `references` are left out, they are read off the foreign key. For `MANY`, `metadata` accepts `{ relationName? }` (or `undefined`).
 
 `metadata`'s shape comes straight from Drizzle's own `one()`/`many()` parameter types, not a hand-duplicated one.
 
@@ -209,11 +214,11 @@ When `fields` and `references` are left out for `ONE`, they are read off the for
 | `RelationTypes.MANY` (`'many'`) | `many()` | One-to-many | User has many Posts |
 
 > [!NOTE]
-> IGNIS uses Drizzle ORM's relation model, which has only `one` and `many`. A "belongsTo" relationship is `type: RelationTypes.ONE` - its `fields` (the local foreign key) and `references` (the remote primary key) are read off the table, or written in `metadata`.
+> IGNIS uses Drizzle ORM's relation model, which has only `one` and `many`. A "belongsTo" relationship is `type: RelationTypes.ONE`; its `fields` (the local foreign key) and `references` (the remote primary key) are read off the table, or written in `metadata`.
 
 ### A model with both types
 
-This mirrors `examples/vert`'s `SaleChannelProduct` junction model: one `ONE` relation per foreign key, plus a `MANY` relation elsewhere.
+A model can declare both `ONE` and `MANY` relations in the same resolver:
 
 ```typescript
 @model()
@@ -318,7 +323,7 @@ const user = await userRepository.findOne({
 ```
 
 > [!WARNING] Performance
-> Each nested `include` adds SQL complexity. **Maximum 2 levels recommended.** For deeper relationships, run multiple queries instead - see [Performance Tips](#performance-tips).
+> Each nested `include` adds SQL complexity. **Maximum 2 levels recommended.** For deeper relationships, run multiple queries instead. See [Performance Tips](#performance-tips).
 
 ### Many-to-many through a junction table
 
@@ -378,7 +383,7 @@ async function getUser(id: string, includePosts: boolean) {
 
 ### Type included results with a generic
 
-For a model built with `defineEntity`, `TEntityObject<typeof User>` is the row plus every declared relation, each optional:
+For a model built with `defineEntity`, `TEntityObject<typeof User>` is the row plus every declared relation, each typed optional (`| undefined` when absent; at runtime an empty `one` relation returns `null`):
 
 ```typescript
 import type { TEntityObject } from '@venizia/ignis-connectors/postgres';
@@ -387,14 +392,16 @@ const user = await userRepository.findOne<TEntityObject<typeof User>>({
   filter: { where: { id: '123' }, include: [{ relation: 'posts' }] },
 });
 
-user?.posts?.[0].title; // string
+user?.posts?.[0]?.title; // string | undefined
 ```
 
-For a class-based model, write the shape `include` produces as the type argument, so the result is fully typed instead of falling back to the base entity:
+For a class-based model, compose the included shape from `TTableObject<typeof X.schema>` instead of the entity class, so the result matches the returned row shape:
 
 ```typescript
-type UserWithPosts = User & {
-  posts: Post[];
+import type { TTableObject } from '@venizia/ignis-connectors/postgres';
+
+type UserWithPosts = TTableObject<typeof User.schema> & {
+  posts: TTableObject<typeof Post.schema>[];
 };
 
 const user = await userRepository.findOne<UserWithPosts>({
@@ -412,9 +419,9 @@ if (user) {
 The same pattern nests for a two-level include:
 
 ```typescript
-type ProductWithChannels = Product & {
-  saleChannelProducts: (SaleChannelProduct & {
-    saleChannel: SaleChannel;
+type ProductWithChannels = TTableObject<typeof Product.schema> & {
+  saleChannelProducts: (TTableObject<typeof SaleChannelProduct.schema> & {
+    saleChannel: TTableObject<typeof SaleChannel.schema> | null;
   })[];
 };
 
@@ -428,7 +435,7 @@ const product = await productRepository.findOne<ProductWithChannels>({
   },
 });
 
-product?.saleChannelProducts[0].saleChannel.name; // Fully typed access
+product?.saleChannelProducts[0]?.saleChannel?.name; // Fully typed access
 ```
 
 ## Hidden properties in relations
@@ -441,26 +448,26 @@ const post = await postRepository.findOne({
   filter: { include: [{ relation: 'author' }] },
 });
 
-// post.author will NOT include password - excluded at SQL level
+// post.author will NOT include password; excluded at SQL level
 ```
 
-See [Hidden Properties](./advanced#hidden-properties) for the top-level equivalent.
+See [Hidden Properties](/references/base/models-reference#hidden-properties) for the top-level equivalent.
 
 ## Errors
 
 | Error | Cause | Fix |
 |---|---|---|
-| `[FilterBuilder][toInclude] Relation NOT FOUND \| relation: 'x'` | `include` names a relation absent from the model's `relations` array | Check the model's `relations` definition and match the name exactly |
+| `[FilterBuilder][toInclude] Relation NOT FOUND \| relation: 'x'` | `include` names a relation absent from the model's `relations` definition | Check the model's `relations` definition and match the name exactly |
 | `[FilterBuilder][toInclude] Invalid include format \| include: ...` | An `include` element has no `relation` string | Give every include element a `relation` field |
-| `[<Repository>] Schema key mismatch \| Entity name 'X' not found in connector.query` | The model's name (`@model({ name })`, else the class name) doesn't match its schema registration key | See [Query Interface Validation](./advanced#query-interface-validation) |
+| `[<Repository>] Schema key mismatch \| Entity name 'X' not found in connector.query` | The model's name (`@model({ name })`, else the class name) doesn't match its schema registration key | See [Query Interface Validation](./advanced/return-types-and-debugging#query-interface-validation) |
 
 ## Performance tips
 
-1. **Limit nesting depth** - max 2 levels recommended.
-2. **Use `fields` in scope** - fetch only the columns you need.
-3. **Use `limit` in scope** - don't fetch unbounded related data.
-4. **Consider separate queries** - for complex data needs, several simple queries often outperform one deeply nested one.
-5. **Use `shouldSkipDefaultFilter` sparingly** - only when you explicitly need filtered-out records.
+1. **Limit nesting depth**: max 2 levels recommended.
+2. **Use `fields` in scope**: fetch only the columns you need.
+3. **Set `limit` in scope**: `MANY` includes default to `limit: 10` (unless overridden by `scope.limit` or the related model's `query.limit.default`).
+4. **Consider separate queries**: for complex data needs, several simple queries often outperform one deeply nested one.
+5. **Use `shouldSkipDefaultFilter` sparingly**: only when you explicitly need filtered-out records.
 
 ```typescript
 // Instead of deep nesting, use separate queries
@@ -488,16 +495,8 @@ const comments = await commentRepository.find({
 
 ## See also
 
-- [Repositories overview](/references/base/repositories/) - CRUD basics, common tasks
-- [Advanced Features](./advanced) - transactions, hidden properties, performance
-- [Filter System](/references/base/filter-system/) - every `where` operator, ordering, pagination
-- [Models - Full Reference](/references/base/models-reference) - `@model`, entity hierarchy, schema enrichers
-- [Drizzle ORM Relations](https://orm.drizzle.team/docs/rqb#relations) - relation definition guide
-
-**Files:**
-
-- [`packages/filter/src/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/filter/src/common/types.ts) - `TFilter`, `TInclusion`
-- [`packages/kernel/src/repositories/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/repositories/common/constants.ts) - `RelationTypes`
-- [`packages/connectors/src/relational/core/models/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/common/types.ts) - `TRelationConfig`
-- [`packages/connectors/src/relational/core/query/filter.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/query/filter.ts) - `FilterBuilder` (`resolveRelations`, `toInclude`)
-- [`packages/connectors/src/relational/core/models/relation-factory.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/relation-factory.ts) - `RelationsFactory.create` (config -> Drizzle `relations()`)
+- [Repositories overview](/references/base/repositories/): CRUD basics, common tasks
+- [Advanced Features](./advanced): `shouldQueryRange`, locking, bulk operations, performance
+- [Filter System](/references/base/filter-system/): every `where` operator, ordering, pagination
+- [Models: Full Reference](/references/base/models-reference): `@model`, entity hierarchy, schema enrichers
+- [Drizzle ORM Relations](https://orm.drizzle.team/docs/rqb#relations): relation definition guide

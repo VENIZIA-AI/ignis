@@ -100,7 +100,25 @@ const coreApiSidebar: DefaultTheme.SidebarItem[] = [
           { text: 'Overview', link: '/references/base/repositories/' },
           { text: 'SoftDeletableRepository', link: '/references/base/repositories/soft-deletable' },
           { text: 'Relations & Includes', link: '/references/base/repositories/relations' },
-          { text: 'Advanced Features', link: '/references/base/repositories/advanced' },
+          {
+            text: 'Advanced Features',
+            collapsed: true,
+            items: [
+              { text: 'Overview', link: '/references/base/repositories/advanced' },
+              {
+                text: 'Locking & Read Retry',
+                link: '/references/base/repositories/advanced/locking-and-read-retry',
+              },
+              {
+                text: 'Bulk & Nested Updates',
+                link: '/references/base/repositories/advanced/bulk-and-nested-updates',
+              },
+              {
+                text: 'Return Types & Debugging',
+                link: '/references/base/repositories/advanced/return-types-and-debugging',
+              },
+            ],
+          },
         ],
       },
       {

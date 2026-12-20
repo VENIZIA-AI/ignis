@@ -286,7 +286,7 @@ const article = await articleRepository.findById({
 });
 ```
 
-Same options, same rules as PostgreSQL - see [Read Retry](/references/base/repositories/advanced#read-retry-replica-lag). The only difference is moot: retry skips inside a transaction, and search has no transactions to begin with.
+Same options, same rules as PostgreSQL - see [Read Retry](/references/base/repositories/advanced/locking-and-read-retry#read-retry-replica-lag). The only difference is moot: retry skips inside a transaction, and search has no transactions to begin with.
 
 ### Envelope differences vs. PostgreSQL
 
